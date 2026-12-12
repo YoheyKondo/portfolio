@@ -83,9 +83,19 @@ export function localRefs(html) {
   return refs
 }
 
+// decodeURI は不正な % で例外を投げ、検査全体が止まるので null にする
+function safeDecode(s) {
+  try {
+    return decodeURI(s)
+  } catch {
+    return null
+  }
+}
+
 // 相対パスを、リポジトリ内のファイルパスに直す。ディレクトリを指すときは index.html を補う
 export function resolveRef(fromFile, value, exists) {
-  const clean = decodeURI(value.split(/[?#]/)[0])
+  const clean = safeDecode(value.split(/[?#]/)[0])
+  if (clean === null) return { ok: false, reason: '不正なパーセントエンコード (% の後に 16 進数 2 桁がない)' }
   if (!clean) return { ok: true }
   if (clean.startsWith('/')) return { ok: false, reason: '/ 始まりの絶対パスは GitHub Pages のサブパス (/portfolio/) で壊れる。相対パスにする' }
   let target = posix.normalize(posix.join(posix.dirname(fromFile), clean))
@@ -105,7 +115,9 @@ export function sitemapTargets(xml) {
 
 export function sitemapFile(url) {
   if (!url.startsWith(SITE_PREFIX)) return null
-  let path = decodeURI(url.slice(SITE_PREFIX.length).split(/[?#]/)[0])
+  const raw = url.slice(SITE_PREFIX.length).split(/[?#]/)[0]
+  // 解読できない URL はそのままのパスで探す (実在しないので「存在しない」と報告される)
+  let path = safeDecode(raw) ?? raw
   if (path === '' || path.endsWith('/')) path += 'index.html'
   return path
 }

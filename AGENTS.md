@@ -56,7 +56,7 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 - 作業ブランチは `claude/<作業内容>`。`master` へ直接 commit・push しない
 - コミットメッセージは `type(scope): 日本語の要約`（type は feat / fix / docs / style / refactor / test / ci / chore、scope はアプリのフォルダ名など）。本文には Why を書く。1 コミットに 1 つの論点
 - PR の本文は `.github/pull_request_template.md` の節に沿って書く
-- マージは **squash だけ**。マージしてよい条件: 検査とテストが通る / CI が成功 / セルフレビューの結果を PR にコメントした / コンフリクトがない / 人の確認が必要な変更を含まない
+- マージは **squash だけ**で、`gh api` の PUT に確認した head の SHA を付けて行う（`gh pr merge` と自動マージ（auto_merge）は使わない）。マージしてよい条件: 検査とテストが通る / CI が成功 / セルフレビューの結果を PR にコメントした / コンフリクトがない / 人の確認が必要な変更を含まない
 - PR の購読（`subscribe_pr_activity`）や定期チェックインは設定しない。CI の結果は、マージの直前にそのターンの中で完了を待って確かめる
 - 手順の詳細は `/ship` スキル
 
@@ -66,7 +66,7 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 
 1. **広告・外部送信・プライバシー**: 広告・アフィリエイト・アクセス解析のタグ、外部ドメインからの読み込み（フォント・画像・スクリプト・iframe など）や外部への送信、`about.html` などのプライバシーポリシー・外部送信の表記、`ads.txt`
 2. **プロフィール**: ルートの `README.md` と `index.html`
-3. **自動マージの仕組みそのもの**: `.github/scripts/merge-policy.mjs`・`.claude/hooks/`・`.claude/settings.json`（Claude が判定を緩めてからマージできないようにするため）
+3. **自動マージの仕組みそのもの**: `.github/scripts/`（判定・検査）・`.github/workflows/`（CI）・`.claude/hooks/`・`.claude/settings.json`（Claude が判定や検査を緩めてからマージできないようにするため）
 
 判定の正本は `.github/scripts/merge-policy.mjs`。マージ API を呼んだときにもフックが同じ判定をする。
 ユーザーがチャットでその PR のマージを明示的に承認したときだけ、マージのコマンドの先頭に `PORTFOLIO_HUMAN_APPROVED=<PR番号>` を付けて実行する。

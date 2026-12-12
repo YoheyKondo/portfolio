@@ -9,8 +9,11 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
-      "Bash(git branch:*)",
-      "Bash(git fetch:*)"
+      "Bash(git branch --show-current)",
+      "Bash(git branch -a)",
+      "Bash(git branch --list:*)",
+      "Bash(git fetch origin)",
+      "Bash(git fetch origin master)"
     ],
     "deny": ["Bash(git diff *--output*)", "Bash(git log *--output*)", "Bash(git show *--output*)"]
   },
@@ -22,7 +25,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.mjs\"",
-            "timeout": 60
+            "timeout": 120
           }
         ]
       }

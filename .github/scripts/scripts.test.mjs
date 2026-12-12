@@ -33,6 +33,9 @@ test('check: 相対パスの参照先を解決し、/ 始まりの絶対パス�
   assert.equal(resolveRef('app/index.html', 'guide', exists).ok, false)
   assert.equal(resolveRef('app/index.html', 'missing.html', exists).ok, false)
   assert.match(resolveRef('app/index.html', '/app/', exists).reason, /絶対パス/)
+  // 不正な % でも例外にせず、そのリンクの問題として報告する
+  assert.match(resolveRef('app/index.html', '100%.html', exists).reason, /パーセントエンコード/)
+  assert.equal(sitemapFile('https://yoheykondo.github.io/portfolio/a%zz.html'), 'a%zz.html')
 })
 
 test('check: sitemap の URL をファイルパスに直す', () => {
@@ -58,7 +61,17 @@ test('policy: アプリ内の通常の変更は自動マージしてよい', () 
 })
 
 test('policy: プロフィール・プライバシー・仕組みの変更は人の確認が必要', () => {
-  for (const filename of ['README.md', 'index.html', 'koori-dandori/about.html', '.claude/settings.json', '.claude/hooks/guard-git.mjs', '.github/scripts/merge-policy.mjs']) {
+  const gated = [
+    'README.md',
+    'index.html',
+    'koori-dandori/about.html',
+    '.claude/settings.json',
+    '.claude/hooks/guard-git.mjs',
+    '.github/scripts/merge-policy.mjs',
+    '.github/scripts/check.mjs',
+    '.github/workflows/ci.yml',
+  ]
+  for (const filename of gated) {
     assert.equal(classify([{ filename, status: 'modified', patch: '@@\n+x' }]).needsHuman, true, filename)
   }
   assert.equal(classify([{ filename: 'koori-dandori/README.md', status: 'modified', patch: '@@\n+x' }]).needsHuman, false)
@@ -70,6 +83,10 @@ test('policy: 広告タグと外部読み込みの追加は人の確認が必要
     '+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP">',
     '+  background: url("https://example.com/a.png");',
     "+  fetch('https://example.com/collect', { method: 'POST' })",
+    '+<script\n+  src="https://cdn.example.com/x.js"></script>',
+    "+import confetti from 'https://cdn.example.com/confetti.mjs'",
+    '+<form action="https://forms.example.com/submit" method="post">',
+    "+new Image().src = 'https://example.com/pixel.gif'",
   ]
   for (const line of lines) {
     assert.equal(classify([{ filename: 'app/index.html', status: 'modified', patch: `@@\n${line}` }]).needsHuman, true, line)
@@ -81,7 +98,7 @@ test('policy: 広告タグと外部読み込みの追加は人の確認が必要
 
 test('policy: 配信されない . 始まりのフォルダは追加行を検査しない', () => {
   const patch = '@@\n+const re = /adsbygoogle|googlesyndication/'
-  assert.equal(classify([{ filename: '.github/scripts/check.mjs', status: 'modified', patch }]).needsHuman, false)
+  assert.equal(classify([{ filename: '.claude/skills/ship/SKILL.md', status: 'modified', patch }]).needsHuman, false)
   assert.equal(classify([{ filename: 'app/assets/app.js', status: 'modified', patch }]).needsHuman, true)
 })
 
@@ -107,6 +124,10 @@ test('policy: git diff を API と同じ形に分ける', () => {
   assert.equal(files[0].status, 'added')
   assert.match(files[0].patch, /^@@ -0,0 \+1 @@\n\+x\n/)
   assert.equal(files[1].patch, undefined)
+  // 引用符で囲まれたパスの見出しも読む
+  const quoted = parseGitDiff('diff --git "a/\\343\\201\\202/index.html" "b/\\343\\201\\202/index.html"\n@@ -1 +1 @@\n+x')
+  assert.equal(quoted.length, 1)
+  assert.equal(quoted[0].filename, '\\343\\201\\202/index.html')
 })
 
 test('policy: CI の状態をまとめる', () => {
@@ -130,15 +151,26 @@ test('hook: master への push と force push を止め、作業ブランチへ�
 })
 
 test('hook: マージ API の呼び出しを読み取る', () => {
-  const cmd = 'gh api -X PUT repos/YoheyKondo/portfolio/pulls/12/merge -f merge_method=squash'
-  assert.deepEqual(parseMerge(cmd), { slug: 'YoheyKondo/portfolio', number: 12, method: 'squash', approved: false })
+  const sha = 'a'.repeat(40)
+  const cmd = `gh api -X PUT repos/YoheyKondo/portfolio/pulls/12/merge -f merge_method=squash -f sha=${sha}`
+  assert.deepEqual(parseMerge(cmd), { kind: 'merge', slug: 'YoheyKondo/portfolio', number: 12, method: 'squash', sha, approved: false })
   assert.equal(parseMerge('PORTFOLIO_HUMAN_APPROVED=12 ' + cmd).approved, true)
   assert.equal(parseMerge('PORTFOLIO_HUMAN_APPROVED=13 ' + cmd).approved, false)
-  // 自動マージの有効化もマージとして扱う。読み取りと解除は対象外
-  const prefix = 'gh api -X PUT repos/YoheyKondo/portfolio/pulls/12/'
-  assert.equal(parseMerge(prefix + 'ccr/auto_merge -f merge_method=rebase').method, 'rebase')
+  // PUT の書き方の違いも拾う
+  assert.equal(parseMerge('gh api --method=PUT repos/o/r/pulls/12/merge').kind, 'merge')
+  assert.equal(parseMerge('gh api -XPUT repos/o/r/pulls/12/merge').kind, 'merge')
+  assert.equal(parseMerge('gh api -X PUT repos/o/r/pulls/12/merge').sha, null)
+  // 自動マージの有効化と gh pr merge も拾う。読み取りと自動マージの解除は対象外
+  assert.equal(parseMerge('gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge -f merge_method=squash').kind, 'auto-merge')
+  assert.equal(parseMerge('gh pr merge 12 --squash').kind, 'pr-merge')
   assert.equal(parseMerge('gh api repos/YoheyKondo/portfolio/pulls/12/merge'), null)
   assert.equal(parseMerge('gh api -X DELETE repos/YoheyKondo/portfolio/pulls/12/ccr/auto_merge'), null)
+})
+
+test('hook: 引用符の中の ; や | ではコマンドを分けない', () => {
+  const cmd = "gh api repos/o/r/pulls/12/merge -f commit_title='fix; cleanup | x' -f merge_method=merge -X PUT"
+  assert.equal(segments(cmd).length, 1)
+  assert.equal(parseMerge(segments(cmd)[0]).method, 'merge')
 })
 
 test('hook: 先頭が git / gh でない行 (文字列や heredoc の本文) は止めない', () => {

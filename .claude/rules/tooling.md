@@ -27,4 +27,4 @@ paths:
 - 編集の前にファイル全体を読み、追記だけで済ませない。方針を変えたら古い記述は消す
 - ユーザーの決定は「YYYY-MM-DD ユーザー決定」と日付をつけて書く
 - スキルの `description` には、何をするかと使う場面を書く。`SKILL.md` の本文は 100 行程度に収め、長い資料は同じフォルダの別ファイルに分ける
-- `merge-policy.mjs`・`.claude/hooks/`・`.claude/settings.json` の変更は人の確認が必要な変更（AGENTS.md）
+- `.github/scripts/`・`.github/workflows/`・`.claude/hooks/`・`.claude/settings.json` の変更は人の確認が必要な変更（AGENTS.md）

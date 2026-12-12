@@ -19,13 +19,13 @@ const PATH_RULES = [
   { re: /(^|\/)about\.html$/, reason: 'プライバシーポリシー・外部送信の表記 (about.html)' },
   { re: /(^|\/)privacy[^/]*\.html$/, reason: 'プライバシーポリシー' },
   { re: /(^|\/)(app-)?ads\.txt$/, reason: '広告 (ads.txt)' },
-  { re: /^\.github\/scripts\/merge-policy\.mjs$/, reason: '自動マージの判定そのもの' },
+  { re: /^\.github\/(scripts|workflows)\//, reason: '自動マージの判定・検査・CI' },
   { re: /^\.claude\/hooks\//, reason: '自動マージを止めるフック' },
   { re: /^\.claude\/settings(\.local)?\.json$/, reason: 'Claude Code の権限・フック設定' },
 ]
 
-// 追加された行 (+ で始まる行) で決まるもの
-const LINE_RULES = [
+// 追加された行 (+ で始まる行) で決まるもの。複数行にまたがるタグも拾えるよう、ファイルごとに追加行をつないだ文字列に掛ける
+const ADDED_RULES = [
   {
     re: /adsbygoogle|googlesyndication|doubleclick\.net|googletagmanager|google-analytics|\bgtag\(|data-ad-client|amazon-adsystem|a8\.net|valuecommerce|moshimo|afl\.rakuten|clarity\.ms|connect\.facebook\.net|platform\.twitter\.com/i,
     reason: '広告・アフィリエイト・計測のタグ',
@@ -39,6 +39,9 @@ const LINE_RULES = [
     re: /\b(fetch|sendBeacon|EventSource|WebSocket|XMLHttpRequest)\b[^\n]*["'`](https?|wss?):\/\//,
     reason: '外部への通信 (外部送信にあたる)',
   },
+  { re: /\bimport\b[^;\n]*["'`](https?:)?\/\//, reason: '外部のモジュールの読み込み (外部送信にあたる)' },
+  { re: /<form\b[^>]*\baction\s*=\s*["']?(https?:)?\/\//i, reason: '外部へのフォーム送信 (外部送信にあたる)' },
+  { re: /\.src\s*=\s*["'`](https?:)?\/\//, reason: 'スクリプトからの外部読み込み (外部送信にあたる)' },
 ]
 
 const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|svgz|woff2?|ttf|otf|pdf|zip)$/i
@@ -63,10 +66,12 @@ export function classify(files) {
       if (!BINARY.test(f.filename) && f.status !== 'removed') add(f.filename, '差分を取得できず中身を判定できない')
       continue
     }
-    for (const line of f.patch.split('\n')) {
-      if (!line.startsWith('+') || line.startsWith('+++')) continue
-      for (const rule of LINE_RULES) if (rule.re.test(line)) add(f.filename, rule.reason)
-    }
+    const added = f.patch
+      .split('\n')
+      .filter((line) => line.startsWith('+') && !line.startsWith('+++'))
+      .map((line) => line.slice(1))
+      .join('\n')
+    for (const rule of ADDED_RULES) if (rule.re.test(added)) add(f.filename, rule.reason)
   }
   return { needsHuman: reasons.length > 0, reasons }
 }
@@ -77,7 +82,8 @@ export function parseGitDiff(diff) {
   let cur = null
   let inHunk = false
   for (const line of diff.split('\n')) {
-    const head = line.match(/^diff --git a\/(.+) b\/(.+)$/)
+    // 呼び出し側は core.quotepath=off で実行するが、特殊な文字を含むパスは引用符で囲まれることがある
+    const head = line.match(/^diff --git "?a\/(.+?)"? "?b\/(.+?)"?$/)
     if (head) {
       cur = { filename: head[2], status: 'modified', patch: '' }
       if (head[1] !== head[2]) cur.previous_filename = head[1]
@@ -135,7 +141,8 @@ export function fetchCi(slug, number) {
 }
 
 function printCi({ pr, runs, state }) {
-  console.log(`CI (${pr.head.sha.slice(0, 7)}): ${state}`)
+  console.log(`head: ${pr.head.sha} (マージでは -f sha= にこの値を渡す)`)
+  console.log(`CI: ${state}`)
   for (const r of runs) console.log(`  - ${r.name}: ${r.status}${r.conclusion ? ' / ' + r.conclusion : ''}`)
   if (pr.state !== 'open') console.log(`PR の状態: ${pr.state}`)
   if (pr.mergeable === false) console.log('コンフリクトがある (mergeable: false)')
@@ -144,7 +151,7 @@ function printCi({ pr, runs, state }) {
 async function main(argv) {
   if (argv[0] === '--local') {
     const base = argv[1] || 'origin/master'
-    const diff = execFileSync('git', ['diff', '--no-color', '-M', `${base}...HEAD`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    const diff = execFileSync('git', ['-c', 'core.quotepath=off', 'diff', '--no-color', '-M', `${base}...HEAD`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     return report(classify(parseGitDiff(diff)))
   }
   const number = Number(argv[0])

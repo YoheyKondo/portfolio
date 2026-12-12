@@ -68,9 +68,11 @@ PR を開いたまま止まり、ユーザーに PR の URL・該当した区分
 ## 7. マージ
 
 ```bash
-gh api -X PUT repos/YoheyKondo/portfolio/pulls/<N>/merge -f merge_method=squash -f commit_title='<PR のタイトル> (#<N>)'
+gh api -X PUT repos/YoheyKondo/portfolio/pulls/<N>/merge -f merge_method=squash -f sha=<5 で表示された head の SHA> -f commit_title='<PR のタイトル> (#<N>)'
 ```
 
+- `sha` は 5 で確かめたコミット（40 桁）。確認の後に push したなら 5 からやり直す
+- `gh pr merge` と自動マージ（auto_merge）は使わない（フックが止める）
 - 作業ブランチはマージ時に GitHub が自動で消す（リポジトリ設定 `delete_branch_on_merge`）
 - `git fetch origin master` でマージされたことを確かめ、PR の URL とマージ結果をユーザーに伝える
 - フックに止められたら、理由を読んで条件を満たしてから再実行する。フックを外したり迂回したりしない
