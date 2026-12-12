@@ -18,20 +18,31 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export function segments(command) {
   return command
     .split(/&&|\|\||[;|\n]/)
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/^[({]\s*/, '').replace(/\s*[)}]$/, ''))
     .filter(Boolean)
 }
 
-function tokens(segment) {
-  return segment.match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^["']|["']$/g, '')) || []
+// 先頭の環境変数の代入 (VAR=値) を env に分け、残りを単語の並びで返す。
+// 先頭の単語で git / gh の呼び出しかを決める (heredoc の本文や文字列の中に同じ文字列があっても止めないため)
+export function words(segment) {
+  const all = segment.match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^["']|["']$/g, '')) || []
+  const env = {}
+  let i = 0
+  for (; i < all.length; i++) {
+    const m = all[i].match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
+    if (!m) break
+    env[m[1]] = m[2]
+  }
+  return { env, words: all.slice(i) }
 }
 
 const PROTECTED = /^(refs\/heads\/)?(master|main)$/
 
 // push の問題を返す。問題がなければ null。currentBranch は refspec を書かない push の判定に使う
 export function checkPush(segment, currentBranch) {
-  const t = tokens(segment)
-  const i = t.findIndex((x, k) => x === 'push' && t.slice(0, k).includes('git'))
+  const t = words(segment).words
+  if (t[0] !== 'git') return null
+  const i = t.indexOf('push')
   if (i < 0) return null
   const args = t.slice(i + 1)
   if (args.some((a) => a === '--force' || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a) || (/^\+/.test(a) && a.length > 1))) {
@@ -52,15 +63,16 @@ export function checkPush(segment, currentBranch) {
 }
 
 // マージ API の呼び出しなら { slug, number, method, approved } を返す
-export function parseMerge(segment, whole) {
-  if (!/\bgh\b/.test(segment) || !/\bapi\b/.test(segment)) return null
+export function parseMerge(segment) {
+  const { env, words: t } = words(segment)
+  if (t[0] !== 'gh' || !t.includes('api')) return null
   const m = segment.match(/repos\/([^/\s"']+)\/([^/\s"']+)\/pulls\/(\d+)\/(merge|ccr\/auto_merge)\b/)
   if (!m) return null
-  if (m[4] === 'merge' && !/(-X|--method)\s*["']?PUT\b/i.test(segment)) return null
+  // 読み取り (GET) と自動マージの解除 (DELETE) はマージではない
+  if (!/(-X|--method)\s*["']?PUT\b/i.test(segment)) return null
   const number = Number(m[3])
   const method = (segment.match(/merge_method=["']?(\w+)/) || [])[1] || null
-  const approvedMatch = whole.match(/PORTFOLIO_HUMAN_APPROVED=["']?(\d+)/)
-  return { slug: `${m[1]}/${m[2]}`, number, method, approved: approvedMatch ? Number(approvedMatch[1]) === number : false }
+  return { slug: `${m[1]}/${m[2]}`, number, method, approved: Number(env.PORTFOLIO_HUMAN_APPROVED) === number }
 }
 
 function currentBranch(cwd) {
@@ -117,12 +129,13 @@ async function main() {
     return
   }
   const command = input?.tool_input?.command
-  if (typeof command !== 'string' || !/\b(push|merge)\b/.test(command)) return
+  // \b を付けない: auto_merge や merge_method の _ は単語の文字なので、\bmerge\b では引っかからない
+  if (typeof command !== 'string' || !/push|merge/.test(command)) return
   const cwd = input.cwd || process.cwd()
   for (const seg of segments(command)) {
     const pushProblem = /\bpush\b/.test(seg) ? checkPush(seg, currentBranch(cwd)) : null
     if (pushProblem) return deny(pushProblem)
-    const merge = parseMerge(seg, command)
+    const merge = parseMerge(seg)
     if (merge) {
       const problem = await checkMerge(merge)
       if (problem) return deny(problem)

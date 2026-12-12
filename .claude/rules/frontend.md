@@ -9,7 +9,7 @@ paths:
 
 - ビルドなしの素の DOM API で書く。ライブラリ・フレームワーク・CDN を使わない
 - パスは相対パスで書く。公開先が `/portfolio/` のサブパスなので、`/` で始まる絶対パスは壊れる（`check.mjs` が検出する）
-- 外部ドメインからの読み込み（フォント・画像・スクリプト・iframe）や外部への送信を足すときは、人の確認が必要な変更として扱う（AGENTS.md）。Web フォントは使わず、システムフォントを並べて指定する
+- 外部ドメインからの読み込み（フォント・画像・スクリプト・iframe）や外部への送信を足すときは、人の確認が必要な変更として扱う（AGENTS.md）。Web フォントも外部からの読み込みになるので、システムフォントを並べて指定するのを基本にする
 - 利用者の入力は端末の `localStorage` にだけ保存する。読み出しは `try` / `catch` で囲み、保存値の形が想定と違えば捨てて既定値に戻す（壊れた保存値で画面が出なくならないように）
 - 文字列を DOM に入れるときは `textContent` か `createElement` を使う。テンプレート文字列を `innerHTML` に入れるときは、差し込む値をすべてエスケープ関数（例: `koori-dandori/assets/app.js` の `esc()`）に通す
 - ページには `<!DOCTYPE html>`、`<html lang="ja">`、`<meta charset="utf-8">`、viewport、`<title>`、`<meta name="description">` を置く（トップのアプリ一覧が title と description を読む。`check.mjs` が検査する）

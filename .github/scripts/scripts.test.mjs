@@ -131,13 +131,20 @@ test('hook: master への push と force push を止め、作業ブランチへ�
 
 test('hook: マージ API の呼び出しを読み取る', () => {
   const cmd = 'gh api -X PUT repos/YoheyKondo/portfolio/pulls/12/merge -f merge_method=squash'
-  assert.deepEqual(parseMerge(cmd, cmd), { slug: 'YoheyKondo/portfolio', number: 12, method: 'squash', approved: false })
-  const approved = 'PORTFOLIO_HUMAN_APPROVED=12 ' + cmd
-  assert.equal(parseMerge(approved, approved).approved, true)
-  const other = 'PORTFOLIO_HUMAN_APPROVED=13 ' + cmd
-  assert.equal(parseMerge(other, other).approved, false)
-  // 読み取りだけの呼び出しはマージではない
-  const get = 'gh api repos/YoheyKondo/portfolio/pulls/12/merge'
-  assert.equal(parseMerge(get, get), null)
-  assert.deepEqual(segments('git add . && git commit -m x; git push'), ['git add .', 'git commit -m x', 'git push'])
+  assert.deepEqual(parseMerge(cmd), { slug: 'YoheyKondo/portfolio', number: 12, method: 'squash', approved: false })
+  assert.equal(parseMerge('PORTFOLIO_HUMAN_APPROVED=12 ' + cmd).approved, true)
+  assert.equal(parseMerge('PORTFOLIO_HUMAN_APPROVED=13 ' + cmd).approved, false)
+  // 自動マージの有効化もマージとして扱う。読み取りと解除は対象外
+  const prefix = 'gh api -X PUT repos/YoheyKondo/portfolio/pulls/12/'
+  assert.equal(parseMerge(prefix + 'ccr/auto_merge -f merge_method=rebase').method, 'rebase')
+  assert.equal(parseMerge('gh api repos/YoheyKondo/portfolio/pulls/12/merge'), null)
+  assert.equal(parseMerge('gh api -X DELETE repos/YoheyKondo/portfolio/pulls/12/ccr/auto_merge'), null)
+})
+
+test('hook: 先頭が git / gh でない行 (文字列や heredoc の本文) は止めない', () => {
+  assert.equal(parseMerge("const s = 'gh api -X PUT repos/o/r/pulls/1/merge'"), null)
+  assert.equal(checkPush('echo git push origin master', 'claude/x'), null)
+  assert.equal(checkPush('git commit -m "push origin master"', 'claude/x'), null)
+  assert.ok(checkPush('git -C /tmp/repo push origin master', 'claude/x'))
+  assert.deepEqual(segments('git add . && git commit -m x; (cd /a; git push)'), ['git add .', 'git commit -m x', 'cd /a', 'git push'])
 })
