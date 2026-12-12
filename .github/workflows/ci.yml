@@ -1,0 +1,29 @@
+name: CI
+
+# 静的サイトなのでビルドはしない。検査スクリプト (Node.js 標準のみ) とそのテストだけを実行する。
+# 同じコミットで 2 回走らないよう、push は master だけにし、作業ブランチは PR で確認する。
+# Action はタグの付け替えで中身が変わらないようコミット SHA で固定する (行末は対応するバージョン)。
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 静的検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node .github/scripts/check.mjs
+      - run: node --test .github/scripts/*.test.mjs
