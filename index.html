@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yohei Kondo | Portfolio</title>
+<meta name="description" content="PHP / Node.js のリアルタイムシステムと AWS インフラを手がけるフルスタックエンジニア、Yohei Kondo のポートフォリオです。">
+<style>
+  :root {
+    --canvas: #faf9f5;
+    --surface-soft: #f5f0e8;
+    --surface-card: #efe9de;
+    --surface-cream-strong: #e8e0d2;
+    --surface-dark: #181715;
+    --surface-dark-elevated: #252320;
+    --ink: #141413;
+    --body: #3d3d3a;
+    --muted: #6c6a64;
+    --hairline: #e6dfd8;
+    --primary: #cc785c;
+    --primary-active: #a9583e;
+    --on-dark: #faf9f5;
+    --on-dark-soft: #a09d96;
+    --serif: Copernicus, "Tiempos Headline", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+    --sans: StyreneB, Inter, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--body);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { color: var(--primary-active); text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(250, 249, 245, 0.92);
+    backdrop-filter: saturate(140%) blur(8px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  header.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { font-family: var(--serif); font-size: 20px; color: var(--ink); }
+  .brand:hover { color: var(--ink); text-decoration: none; }
+  nav ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+  nav a { color: var(--ink); font-size: 14px; font-weight: 500; }
+
+  /* hero */
+  .hero { padding: 96px 0 72px; }
+  .eyebrow {
+    font-size: 12px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 16px;
+  }
+  h1, h2 { font-family: var(--serif); font-weight: 400; color: var(--ink); }
+  h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.1; letter-spacing: -1px; margin: 0 0 24px; }
+  .lead { font-size: 18px; max-width: 680px; margin: 0 0 32px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; height: 40px; padding: 0 20px;
+    border-radius: 8px; font-size: 14px; font-weight: 500;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-active); color: #fff; text-decoration: none; }
+  .btn-secondary { background: var(--canvas); color: var(--ink); border: 1px solid var(--hairline); }
+  .btn-secondary:hover { color: var(--ink); background: var(--surface-soft); text-decoration: none; }
+
+  /* sections */
+  section { padding: 72px 0; border-top: 1px solid var(--hairline); }
+  h2 { font-size: clamp(28px, 4vw, 36px); line-height: 1.2; letter-spacing: -0.5px; margin: 0 0 12px; }
+  .section-lead { color: var(--muted); margin: 0 0 32px; max-width: 680px; }
+
+  /* apps */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .card {
+    display: flex; flex-direction: column; gap: 8px;
+    background: var(--surface-card); color: var(--body);
+    border-radius: 12px; padding: 28px;
+    transition: transform .15s ease, background .15s ease;
+  }
+  a.card:hover { text-decoration: none; color: var(--body); background: var(--surface-cream-strong); transform: translateY(-2px); }
+  .card h3 { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  .card p { margin: 0; font-size: 14px; line-height: 1.6; }
+  .card .path { margin-top: auto; padding-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--primary); }
+  .status { color: var(--muted); font-size: 14px; }
+
+  /* skills */
+  .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .skill { background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: 12px; padding: 24px; }
+  .skill h3 { margin: 0 0 8px; font-size: 16px; font-weight: 500; color: var(--ink); }
+  .skill p { margin: 0; font-size: 14px; }
+
+  /* stack */
+  dl.stack { margin: 0; display: grid; grid-template-columns: 160px 1fr; border-top: 1px solid var(--hairline); }
+  dl.stack dt, dl.stack dd { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; }
+  dl.stack dt { font-weight: 500; color: var(--ink); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { background: var(--surface-card); border-radius: 9999px; padding: 2px 12px; font-size: 13px; color: var(--body); }
+
+  /* work */
+  ol.work { list-style: none; margin: 0; padding: 0; counter-reset: w; }
+  ol.work li { counter-increment: w; position: relative; padding: 16px 0 16px 48px; border-bottom: 1px solid var(--hairline); }
+  ol.work li::before {
+    content: counter(w, decimal-leading-zero); position: absolute; left: 0; top: 16px;
+    font-family: var(--mono); font-size: 13px; color: var(--primary);
+  }
+
+  /* english + footer */
+  .dark { background: var(--surface-dark); color: var(--on-dark-soft); border-top: 0; }
+  .dark h2 { color: var(--on-dark); }
+  .dark p { max-width: 720px; font-size: 17px; }
+  footer { background: var(--surface-dark); color: var(--on-dark-soft); padding: 32px 0 48px; font-size: 13px; border-top: 1px solid var(--surface-dark-elevated); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  footer a { color: var(--on-dark); }
+
+  @media (max-width: 640px) {
+    nav ul { gap: 14px; }
+    .hero { padding: 64px 0 48px; }
+    section { padding: 56px 0; }
+    dl.stack { grid-template-columns: 1fr; }
+    dl.stack dt { border-bottom: 0; padding-bottom: 4px; }
+    dl.stack dd { padding-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .card { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./">Yohei Kondo</a>
+    <nav aria-label="ページ内">
+      <ul>
+        <li><a href="#apps">Apps</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#about">About</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <p class="eyebrow">Full-stack Engineer / AWS</p>
+    <h1>リアルタイムなWebと、<br>それを支えるインフラを。</h1>
+    <p class="lead">Webアプリケーションとクラウドインフラの両方を担当するフルスタックエンジニアです。PHP / Node.js によるリアルタイムシステムの開発から、AWS 上での構築・運用・障害対応まで、一貫して手がけています。</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#apps">アプリを見る</a>
+      <a class="btn btn-secondary" href="https://github.com/YoheyKondo" rel="me">GitHub</a>
+    </div>
+  </div>
+
+  <section id="apps">
+    <div class="wrap">
+      <p class="eyebrow">Apps</p>
+      <h2>公開中のアプリ</h2>
+      <p class="section-lead">ブラウザだけで動く静的なWebアプリです。新しいアプリはフォルダを追加すると、ここに自動で並びます。</p>
+      <div class="grid" id="app-list" aria-live="polite">
+        <p class="status" id="app-status">読み込み中…</p>
+      </div>
+      <noscript>
+        <p class="status">アプリの一覧は JavaScript で表示しています。<a href="https://github.com/YoheyKondo/portfolio">リポジトリ</a>から各フォルダを開けます。</p>
+      </noscript>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="wrap">
+      <p class="eyebrow">Skills</p>
+      <h2>得意分野</h2>
+      <p class="section-lead">アプリ側とインフラ側の両方に立ち、本番で止まらない仕組みづくりを得意としています。</p>
+      <div class="skills">
+        <div class="skill">
+          <h3>リアルタイムWeb</h3>
+          <p>WebSocket（PHP / Node.js）を使った入札・通知システム。再接続、ハートビート、iOS Safari のバックグラウンド時の切断対策。</p>
+        </div>
+        <div class="skill">
+          <h3>WebRTC 配信基盤</h3>
+          <p>mediasoup による SFU サーバーの構築・運用（EC2、PM2、Socket.IO）。</p>
+        </div>
+        <div class="skill">
+          <h3>AWS インフラ</h3>
+          <p>EC2 / ECS / ALB / CloudFront / Lambda@Edge の設計・運用と障害調査。</p>
+        </div>
+        <div class="skill">
+          <h3>信頼性とセキュリティ</h3>
+          <p>競合状態（レースコンディション）の調査と修正、コードレビュー、脆弱性対応。</p>
+        </div>
+        <div class="skill">
+          <h3>開発の自動化</h3>
+          <p>GitHub Actions と生成AIを組み合わせたコードレビューや業務の自動化。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="stack">
+    <div class="wrap">
+      <p class="eyebrow">Stack</p>
+      <h2>技術スタック</h2>
+      <dl class="stack">
+        <dt>言語</dt>
+        <dd><div class="tags"><span class="tag">PHP</span><span class="tag">JavaScript (Node.js)</span><span class="tag">SQL</span></div></dd>
+        <dt>リアルタイム</dt>
+        <dd><div class="tags"><span class="tag">WebSocket (Ratchet)</span><span class="tag">Socket.IO</span><span class="tag">WebRTC (mediasoup)</span></div></dd>
+        <dt>インフラ</dt>
+        <dd><div class="tags"><span class="tag">EC2</span><span class="tag">ECS</span><span class="tag">ALB</span><span class="tag">CloudFront</span><span class="tag">Lambda</span><span class="tag">Lambda@Edge</span><span class="tag">RDS</span><span class="tag">Apache</span><span class="tag">Amazon Linux</span><span class="tag">Ubuntu</span></div></dd>
+        <dt>データベース</dt>
+        <dd><div class="tags"><span class="tag">MySQL</span></div></dd>
+        <dt>ツール</dt>
+        <dd><div class="tags"><span class="tag">Git</span><span class="tag">GitHub Actions</span><span class="tag">PM2</span><span class="tag">AWS SAM</span><span class="tag">New Relic</span></div></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="work">
+    <div class="wrap">
+      <p class="eyebrow">Work</p>
+      <h2>取り組んできたこと</h2>
+      <ol class="work">
+        <li>リアルタイム入札システムで、同時入札時に起きる競合状態を特定し、DB側で一度に判定・登録する形に改修</li>
+        <li>WebSocket サーバーのセキュリティ・品質レビューを行い、認証情報の扱いや SQL インジェクションなどの課題を洗い出して改善</li>
+        <li>高負荷時の ECS タスクの CPU 不足とヘルスチェック失敗を調査し、処理の分割による改善策を提示</li>
+        <li>Lambda@Edge の画像リサイズ処理を AWS SDK v3 と新しい Node.js ランタイムへ移行</li>
+        <li>WebRTC SFU サーバーの依存ライブラリ更新と脆弱性（CVE）対応</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="about" class="dark">
+    <div class="wrap">
+      <p class="eyebrow">About</p>
+      <h2>About (English)</h2>
+      <p>Full-stack engineer working across web applications and AWS infrastructure. I build real-time systems with PHP and Node.js (WebSocket, WebRTC / mediasoup) and run them in production on EC2 and ECS, from design through incident response.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; <span id="year">2026</span> Yohei Kondo</span>
+    <a href="https://github.com/YoheyKondo/portfolio">Source on GitHub</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // App folders are listed from the repository itself, so adding a folder
+  // with an index.html is enough to show it here. No list to keep in sync.
+  var OWNER = "YoheyKondo";
+  var REPO = "portfolio";
+  var CACHE_KEY = "portfolio-apps-v1";
+  var CACHE_MS = 10 * 60 * 1000;
+
+  var list = document.getElementById("app-list");
+  var status = document.getElementById("app-status");
+  document.getElementById("year").textContent = new Date().getFullYear();
+
+  function setStatus(text, withRepoLink) {
+    status.textContent = text;
+    if (withRepoLink) {
+      status.appendChild(document.createTextNode(" "));
+      var a = document.createElement("a");
+      a.href = "https://github.com/" + OWNER + "/" + REPO;
+      a.textContent = "リポジトリで見る";
+      status.appendChild(a);
+    }
+  }
+
+  // The unauthenticated GitHub API allows 60 requests an hour per visitor,
+  // so the list is cached for 10 minutes, and the last good list is kept
+  // to show when the API can't be reached or the limit is hit.
+  function readCache(allowStale) {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data.apps)) return null;
+      return allowStale || Date.now() - data.at < CACHE_MS ? data.apps : null;
+    } catch (e) { return null; }
+  }
+
+  function writeCache(apps) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), apps: apps })); } catch (e) {}
+  }
+
+  function listFolders() {
+    var url = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/";
+    return fetch(url, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (res) {
+        if (!res.ok) throw new Error("GitHub API " + res.status);
+        return res.json();
+      })
+      .then(function (items) {
+        return items
+          .filter(function (it) { return it.type === "dir" && !/^[._]/.test(it.name); })
+          .map(function (it) { return it.name; })
+          .sort();
+      });
+  }
+
+  // Reads title and description from each app's own index.html (same site).
+  function describe(name) {
+    return fetch("./" + encodeURIComponent(name) + "/index.html")
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.text().then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var title = (doc.querySelector("title") || {}).textContent || name;
+          var meta = doc.querySelector('meta[name="description"]');
+          return {
+            name: name,
+            title: title.trim(),
+            description: meta ? (meta.getAttribute("content") || "").trim() : ""
+          };
+        });
+      })
+      .catch(function () { return null; });
+  }
+
+  function render(apps) {
+    list.innerHTML = "";
+    if (!apps.length) {
+      list.appendChild(status);
+      setStatus("アプリは準備中です。");
+      return;
+    }
+    apps.forEach(function (app) {
+      var a = document.createElement("a");
+      a.className = "card";
+      a.href = "./" + encodeURIComponent(app.name) + "/";
+      var h3 = document.createElement("h3");
+      h3.textContent = app.title;
+      a.appendChild(h3);
+      if (app.description) {
+        var p = document.createElement("p");
+        p.textContent = app.description;
+        a.appendChild(p);
+      }
+      var path = document.createElement("span");
+      path.className = "path";
+      path.textContent = "/" + app.name + "/";
+      a.appendChild(path);
+      list.appendChild(a);
+    });
+  }
+
+  var cached = readCache(false);
+  if (cached) { render(cached); return; }
+
+  listFolders()
+    .then(function (names) { return Promise.all(names.map(describe)); })
+    .then(function (apps) {
+      apps = apps.filter(Boolean);
+      writeCache(apps);
+      render(apps);
+    })
+    .catch(function () {
+      var stale = readCache(true);
+      if (stale && stale.length) { render(stale); return; }
+      setStatus("アプリの一覧を読み込めませんでした。時間をおいて開き直すか、", true);
+    });
+})();
+</script>
+</body>
+</html>
