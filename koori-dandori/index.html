@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コオリダンドリ｜冷凍作り置きの段取り表メーカー</title>
+<meta name="claude:search" content="冷凍の作り置きをまとめて作るための段取り表メーカー。料理とコンロの口数を選ぶと、手もと・コンロ・レンジの並行作業を並べたタイムライン、やることリストとタイマー、まとめた買い物リスト、冷凍日入りのラベルを出す。白地に霜の水色とマスキングテープ風の黄色で描いたスマホ向けの画面。作り置きスケジューラー、まとめ調理の手順表とも呼べる。">
+<meta name="description" content="作りたい料理とコンロの口数を選ぶと、冷凍作り置きを並行して進める段取り表、まとめた買い物リスト、冷凍日入りのラベルを作ります。登録不要・入力内容はブラウザの中だけで計算します。">
+<link rel="canonical" href="https://yoheykondo.github.io/portfolio/koori-dandori/">
+<meta property="og:title" content="コオリダンドリ｜冷凍作り置きの段取り表メーカー">
+<meta property="og:description" content="料理とコンロの口数を選ぶだけで、作り置きの並行作業の順番・買い物リスト・冷凍ラベルを作ります。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#dceef8">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='4' fill='%23b9dcef'/%3E%3Crect x='3' y='15' width='26' height='2' fill='%2322719e'/%3E%3Crect x='8' y='9' width='12' height='4' rx='1' fill='%23f3d36b'/%3E%3Crect x='8' y='20' width='16' height='4' rx='1' fill='%23f3d36b'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="#top" aria-label="コオリダンドリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="4" fill="var(--frost2)"/><rect x="3" y="15" width="26" height="2" fill="var(--ice)"/><rect x="8" y="9" width="12" height="4" rx="1" fill="var(--tape)"/><rect x="8" y="20" width="16" height="4" rx="1" fill="var(--tape)"/></svg>コオリダンドリ</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#pick" data-v="pick">料理をえらぶ</a><a href="guide/freezer-days.html">冷凍の目安</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-top">
+  <div class="hero"><div class="col">
+    <h1>週末の冷凍作り置きを、<br>台所の段取りごと組み立てる</h1>
+    <p class="lead">作りたい料理とコンロの口数を選ぶだけ。手もと・コンロ・レンジを同時に動かす順番、まとめた買い物リスト、冷凍日入りのラベルまで出します。</p>
+    <svg viewBox="0 0 640 280" role="img" aria-label="冷凍庫の引き出しに、冷凍日を書いたテープ付きの保存袋が立てて並んでいる絵">
+      <defs><linearGradient id="fz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7fbfe"/><stop offset="1" stop-color="#cfe6f4"/></linearGradient></defs>
+      <rect x="40" y="20" width="560" height="236" rx="18" fill="#9cc6dd"/>
+      <rect x="54" y="34" width="532" height="208" rx="12" fill="url(#fz)"/>
+      <rect x="40" y="226" width="560" height="30" rx="10" fill="#7fb2cf"/>
+      <rect x="250" y="234" width="140" height="10" rx="5" fill="#5f97b7"/>
+      <g>
+        <rect x="80" y="72" width="88" height="150" rx="8" fill="#e9f4fb" stroke="#a9cfe4" stroke-width="2"/><rect x="80" y="72" width="88" height="10" fill="#4f9cc8"/><rect x="92" y="98" width="64" height="26" fill="#f3d36b"/><text x="124" y="116" font-size="13" text-anchor="middle" fill="#2a2410" font-weight="700">鶏むね</text><rect x="92" y="140" width="64" height="70" rx="6" fill="#f2d9c4"/>
+        <rect x="182" y="58" width="88" height="164" rx="8" fill="#e9f4fb" stroke="#a9cfe4" stroke-width="2"/><rect x="182" y="58" width="88" height="10" fill="#4f9cc8"/><rect x="194" y="84" width="64" height="26" fill="#f3d36b"/><text x="226" y="102" font-size="13" text-anchor="middle" fill="#2a2410" font-weight="700">ソース</text><rect x="194" y="126" width="64" height="84" rx="6" fill="#c9553b"/>
+        <rect x="284" y="78" width="88" height="144" rx="8" fill="#e9f4fb" stroke="#a9cfe4" stroke-width="2"/><rect x="284" y="78" width="88" height="10" fill="#4f9cc8"/><rect x="296" y="102" width="64" height="26" fill="#f3d36b"/><text x="328" y="120" font-size="13" text-anchor="middle" fill="#2a2410" font-weight="700">きのこ</text><rect x="296" y="144" width="64" height="66" rx="6" fill="#b88a5a"/>
+        <rect x="386" y="66" width="88" height="156" rx="8" fill="#e9f4fb" stroke="#a9cfe4" stroke-width="2"/><rect x="386" y="66" width="88" height="10" fill="#4f9cc8"/><rect x="398" y="90" width="64" height="26" fill="#f3d36b"/><text x="430" y="108" font-size="13" text-anchor="middle" fill="#2a2410" font-weight="700">鮭</text><rect x="398" y="132" width="64" height="78" rx="6" fill="#ef9f7c"/>
+        <rect x="488" y="84" width="80" height="138" rx="8" fill="#e9f4fb" stroke="#a9cfe4" stroke-width="2"/><rect x="488" y="84" width="80" height="10" fill="#4f9cc8"/><rect x="498" y="108" width="60" height="26" fill="#f3d36b"/><text x="528" y="126" font-size="13" text-anchor="middle" fill="#2a2410" font-weight="700">青菜</text><rect x="498" y="150" width="60" height="60" rx="6" fill="#6aa55b"/>
+      </g>
+    </svg>
+    <div class="row"><a class="btn pri" href="#pick">料理をえらんで段取りを組む</a><a class="btn sec" href="guide/freezer-days.html">冷凍は何日もつ？</a></div>
+  </div></div>
+  <div class="col">
+    <div class="steps"><div><b>1 えらぶ</b>料理とコンロの口数</div><div><b>2 段取り表</b>並行作業の順番とタイマー</div><div><b>3 しまう</b>買い物リストと冷凍ラベル</div></div>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>よく組まれるセット</h2>
+    <div class="cards" id="sets"></div>
+    <h2>読みもの</h2>
+    <p><a href="guide/freezer-days.html">家庭で冷凍した作り置きは何日もつ？ 目安と、捨てずに回すコツ</a></p>
+    <p><a href="guide/parallel-cooking.html">作り置きを短い時間で終わらせる段取りのコツ</a></p>
+    <p class="sub">選んだ料理や設定は、この端末のブラウザの中だけで計算・保存します。サーバーには送りません。</p>
+  </div>
+</section>
+
+<section class="view" id="v-pick">
+  <div class="col wide">
+    <h1>何を作る？</h1>
+    <div class="grid2">
+      <div>
+        <h2 style="font-size:17px">料理（3〜6品がおすすめ）</h2>
+        <div id="reclist"></div>
+      </div>
+      <div>
+        <h2 style="font-size:17px">台所の設定</h2>
+        <fieldset><legend>コンロの口数</legend><div class="seg">
+          <label><input type="radio" name="b" value="1" id="b1">1口</label><label><input type="radio" name="b" value="2" id="b2">2口</label><label><input type="radio" name="b" value="3" id="b3">3口</label></div></fieldset>
+        <fieldset><legend>使える道具</legend><div class="seg">
+          <label><input type="checkbox" id="mw">電子レンジ</label></div></fieldset>
+        <fieldset><legend>何人分ずつ</legend><div class="seg">
+          <label><input type="radio" name="s" value="2" id="s2">2人分</label><label><input type="radio" name="s" value="4" id="s4">4人分</label></div></fieldset>
+        <p class="sub">設定はこの端末に保存され、次回も同じ状態で開きます。作業時間は目安です。</p>
+      </div>
+    </div>
+    <div class="sum"><div class="row"><span id="pickSum" style="flex:1"></span><button class="pri" id="go">段取り表をつくる</button></div></div>
+    <button class="ghost" data-back>← 戻る</button>
+  </div>
+</section>
+
+<section class="view" id="v-plan">
+  <div class="col wide">
+    <h1>段取り表</h1>
+    <div class="big" id="big"></div>
+    <div class="gantt" id="gantt" aria-label="作業のタイムライン"></div>
+    <div class="timer" id="timer" hidden role="status"><span id="tname" style="flex:1"></span><b id="tleft">0:00</b><button class="tbtn" id="tstop">止める</button></div>
+    <div class="warn">火にかけている間に次の下ごしらえを進める順番です。炒め物・揚げ物など火を使う作業中は、そばを離れないでください。肉や魚は中まで火を通してください。</div>
+    <h2>やることリスト</h2>
+    <p class="sub">終わったら左の時刻をタップ。タイマーはこの画面の中で動き、時間になると音と振動で知らせます（端末によっては鳴りません）。</p>
+    <ol class="todo" id="todo"></ol>
+    <div class="row"><button class="pri" data-go="done">できた → 買い物リストとラベルへ</button><button class="sec" data-go="pick">料理を選び直す</button></div>
+    <button class="ghost" data-back>← 戻る</button>
+  </div>
+</section>
+
+<section class="view" id="v-done">
+  <div class="col">
+    <h1>買い物リストと冷凍ラベル</h1>
+    <h2>買い物リスト</h2>
+    <p class="sub" id="shopNote"></p>
+    <ul class="shop" id="shop"></ul>
+    <h3>調味料（家にあるか確認）</h3>
+    <ul class="shop" id="season"></ul>
+    <div class="row"><button class="sec" id="copy">リストをコピー</button><span class="msg" id="copied" aria-live="polite"></span></div>
+    <div class="print-area">
+      <h2>冷凍ラベル</h2>
+      <p class="sub">冷凍した日と、食べ切りの目安（冷凍日から3週間）。マスキングテープに書き写すか、印刷して切り取って使います。</p>
+      <div class="labels" id="labels"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="sec" id="print">ラベルを印刷</button></div>
+    <p class="sub" style="margin-top:14px">家庭の冷凍庫で凍らせたものは2〜3週間以内に使い切るのが目安です（<a href="guide/freezer-days.html">くわしく</a>）。においや色がおかしいものは食べないでください。</p>
+    <div class="ad-slot" data-ad="done"></div>
+    <button class="ghost" data-back>← 戻る</button>
+  </div>
+</section>
+</main>
+
+<footer><div class="col"><a href="guide/freezer-days.html">冷凍の目安</a><a href="guide/parallel-cooking.html">段取りのコツ</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+<script src="assets/recipes.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
