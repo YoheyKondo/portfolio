@@ -9,6 +9,10 @@ const SEASON = new Set(['大さじ','小さじ','少々']);
 let st = {sel:['tori','meat','kinoko','aona'], b:2, s:2, mw:true, done:[]};
 try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.sel)) st = Object.assign(st, v); } catch (e) {}
 st.sel = st.sel.filter(id => R.some(r => r.id === id));
+if (![1,2,3].includes(st.b)) st.b = 2;
+if (![2,4].includes(st.s)) st.s = 2;
+st.mw = st.mw !== false;
+if (!Array.isArray(st.done)) st.done = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
