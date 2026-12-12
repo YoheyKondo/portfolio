@@ -10,6 +10,7 @@
     --canvas: #faf9f5;
     --surface-soft: #f5f0e8;
     --surface-card: #efe9de;
+    --surface-cream-strong: #e8e0d2;
     --surface-dark: #181715;
     --surface-dark-elevated: #252320;
     --ink: #141413;
@@ -84,7 +85,7 @@
     border-radius: 12px; padding: 28px;
     transition: transform .15s ease, background .15s ease;
   }
-  a.card:hover { text-decoration: none; color: var(--body); background: var(--surface-cream-strong, #e8e0d2); transform: translateY(-2px); }
+  a.card:hover { text-decoration: none; color: var(--body); background: var(--surface-cream-strong); transform: translateY(-2px); }
   .card h3 { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); line-height: 1.4; }
   .card p { margin: 0; font-size: 14px; line-height: 1.6; }
   .card .path { margin-top: auto; padding-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--primary); }
@@ -279,17 +280,21 @@
     }
   }
 
-  function readCache() {
+  // The unauthenticated GitHub API allows 60 requests an hour per visitor,
+  // so the list is cached for 10 minutes, and the last good list is kept
+  // to show when the API can't be reached or the limit is hit.
+  function readCache(allowStale) {
     try {
-      var raw = sessionStorage.getItem(CACHE_KEY);
+      var raw = localStorage.getItem(CACHE_KEY);
       if (!raw) return null;
       var data = JSON.parse(raw);
-      return Date.now() - data.at < CACHE_MS ? data.apps : null;
+      if (!Array.isArray(data.apps)) return null;
+      return allowStale || Date.now() - data.at < CACHE_MS ? data.apps : null;
     } catch (e) { return null; }
   }
 
   function writeCache(apps) {
-    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), apps: apps })); } catch (e) {}
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), apps: apps })); } catch (e) {}
   }
 
   function listFolders() {
@@ -353,7 +358,7 @@
     });
   }
 
-  var cached = readCache();
+  var cached = readCache(false);
   if (cached) { render(cached); return; }
 
   listFolders()
@@ -364,7 +369,9 @@
       render(apps);
     })
     .catch(function () {
-      setStatus("アプリの一覧を読み込めませんでした。", true);
+      var stale = readCache(true);
+      if (stale && stale.length) { render(stale); return; }
+      setStatus("アプリの一覧を読み込めませんでした。時間をおいて開き直すか、", true);
     });
 })();
 </script>
