@@ -79,6 +79,12 @@ test('policy: 広告タグと外部読み込みの追加は人の確認が必要
   assert.equal(r.needsHuman, false)
 })
 
+test('policy: 配信されない . 始まりのフォルダは追加行を検査しない', () => {
+  const patch = '@@\n+const re = /adsbygoogle|googlesyndication/'
+  assert.equal(classify([{ filename: '.github/scripts/check.mjs', status: 'modified', patch }]).needsHuman, false)
+  assert.equal(classify([{ filename: 'app/assets/app.js', status: 'modified', patch }]).needsHuman, true)
+})
+
 test('policy: 差分を取れない大きなテキストファイルは判定できないものとして扱う', () => {
   assert.equal(classify([{ filename: 'app/data.js', status: 'modified' }]).needsHuman, true)
   assert.equal(classify([{ filename: 'app/icon.png', status: 'added' }]).needsHuman, false)

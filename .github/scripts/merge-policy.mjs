@@ -42,6 +42,9 @@ const LINE_RULES = [
 ]
 
 const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|svgz|woff2?|ttf|otf|pdf|zip)$/i
+// 追加行の検査は公開されるファイルだけに掛ける。. で始まるフォルダ (.github / .claude) は Pages で配信されないうえ、
+// 検査スクリプトやテストが検出パターンそのものを含むため
+const PUBLISHED = (name) => !name.split('/').some((part) => part.startsWith('.'))
 
 // files: [{ filename, previous_filename?, status, patch? }] (GitHub API の pulls/{n}/files と同じ形)
 export function classify(files) {
@@ -54,6 +57,7 @@ export function classify(files) {
     for (const name of [f.filename, f.previous_filename].filter(Boolean)) {
       for (const rule of PATH_RULES) if (rule.re.test(name)) add(name, rule.reason)
     }
+    if (!PUBLISHED(f.filename)) continue
     if (typeof f.patch !== 'string') {
       // 大きな差分は API が patch を省く。追加行を確かめられないので、判定できないものとして扱う
       if (!BINARY.test(f.filename) && f.status !== 'removed') add(f.filename, '差分を取得できず中身を判定できない')
