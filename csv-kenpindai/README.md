@@ -24,7 +24,9 @@ CSVファイルを表計算ソフトや取り込みシステムに渡す前に�
 - 読み取り：RFC 4180 を基本に、CRLF・LF・CR のどれでも行を区切る。引用符の中の改行・`""` を扱い、閉じていない引用符や値の途中の引用符は最後まで読んだうえで印を付ける
 - Shift_JIS の書き出し：`TextDecoder('shift_jis')` で2バイト文字をすべて一度だけ読み、逆引き表を作る。同じ文字が2か所にあるときは WHATWG Encoding Standard と同じく、NEC 選定 IBM 拡張（ポインタ 8272〜8835）を除いて最初の位置を使う。外字（私用領域）は書き出さない。表せない文字は近い文字（例：𠮷→吉、〜→～）か 〓 に置き換え、置き換え一覧（UTF-8 BOM 付き CSV）を作る
 - .xlsx：`[Content_Types].xml`・`_rels/.rels`・`xl/workbook.xml`・`xl/_rels/workbook.xml.rels`・`xl/styles.xml`・`xl/worksheets/sheet1.xml` を自前で組み立て、無圧縮（stored）の ZIP に CRC32 つきで入れる。値はインライン文字列（`t="inlineStr"`、書式は文字列 `@`）で書くので先頭の0が残る。0で始まらない15桁以内の数字だけの列は、設定により数値で書く。無圧縮のため、ファイルは CSV より大きくなる（10万行・6列で約47MB）
-- 「表計算ソフトで変わる」判定：`0` で始まる2桁以上の数字、有効桁数が15桁を超える数字、`123E5` のような指数の形、`1-2`・`3/4`・`MAR1` のような月日の形。どう読まれるかは環境によるため目安
+- 「表計算ソフトで変わる」判定：`=`・`+`・`@`・タブ・CR・LF（全角の `＝`・`＋`・`＠` も）で始まる値と、数値ではない `-`・`－` で始まる値（数式として読まれる形。負の数と `-` だけの値は除く）、`0` で始まる2桁以上の数字、有効桁数が15桁を超える数字、`123E5` のような指数の形、`1-2`・`3/4`・`1-2-3`・`MAR1` のような月日の形、`12:30` のような時刻の形。どう読まれるかは環境によるため目安。これらがある列は .xlsx で文字列のセルにする
+- CSV の書き出し：区切り文字は読み込んだファイルと同じ（選んで変えられる。タブのときは拡張子 `.tsv`）。数式として読まれる値の先頭に `'` を付ける設定がある（既定でオン）
+- 読み込めるファイルは20MBまで（処理はすべてメインスレッドで同期して行うため）。10MBを超えると、時間がかかる旨を表示する
 
 ## 公開手順（GitHub Pages）
 
@@ -53,3 +55,4 @@ CSVファイルを表計算ソフトや取り込みシステムに渡す前に�
 - Microsoft サポート「Excel specifications and limits」：https://support.microsoft.com/en-us/excel/excel-specifications-and-limits
 - RFC 4180「Common Format and MIME Type for Comma-Separated Values (CSV) Files」：https://rfc-editor.org/rfc/rfc4180
 - WHATWG「Encoding Standard」：https://encoding.spec.whatwg.org/
+- OWASP「CSV Injection」：https://community.owasp.org/attacks/CSV_Injection

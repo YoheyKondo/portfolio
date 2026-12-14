@@ -194,9 +194,38 @@ function sigDigits(v) {
   return s.length;
 }
 
+const RE_TIME = /^(\d{1,2}):([0-5]\d)(:[0-5]\d(\.\d+)?)?(\s?[AaPp][Mm])?$/;
+const RE_DMY = /^(\d{1,4})([\/-])(\d{1,2})\2(\d{1,4})$/;
+
+// 数式として読まれうる値：= + @ タブ CR LF（全角の ＝ ＋ ＠ も）で始まる値と、数値ではない - で始まる値。
+// 負の数（-3、-1.5 など）は数式ではないので含めない
+function isFormulaLike(v) {
+  if (!v) return false;
+  const c0 = v.charCodeAt(0);
+  if (c0 === 61 || c0 === 43 || c0 === 64 || c0 === 9 || c0 === 13 || c0 === 10) return true; // = + @ TAB CR LF
+  if (c0 === 0xFF1D || c0 === 0xFF0B || c0 === 0xFF20) return true; // ＝ ＋ ＠
+  if (c0 === 45 || c0 === 0xFF0D) { // - －
+    if (v.length < 2) return false; // 「-」だけの値は空欄の印として使われるので除く
+    if (c0 === 45 && (RE_INT.test(v) || RE_DEC.test(v) || RE_EXP.test(v))) return false;
+    return true;
+  }
+  return false;
+}
+
+// 3つの数字の組（1-2-3、12/31/26 など）。4桁の年で始まる「年月日」は日付として扱うので除く
+function threePartDate(v) {
+  const m = RE_DMY.exec(v);
+  if (!m || RE_DATE.test(v)) return false;
+  const a = +m[1], b = +m[3], c = +m[4];
+  const md = (x, y) => x >= 1 && x <= 12 && y >= 1 && y <= 31;
+  if (m[1].length > 2 && m[4].length > 2) return false;
+  return md(b, c) || md(a, b) || md(b, a);
+}
+
 // Excel などの表計算ソフトがそのまま開くと値が変わる可能性
 function excelRisk(v) {
   if (!v) return null;
+  if (isFormulaLike(v)) return 'formula';
   const c0 = v.charCodeAt(0);
   const numStart = (c0 >= 48 && c0 <= 57) || c0 === 45 || c0 === 43;
   if (numStart) {
@@ -205,9 +234,22 @@ function excelRisk(v) {
     if (RE_EXP.test(v)) return 'expo';
     const m = RE_MDAY.exec(v);
     if (m) { const a = +m[1], b = +m[2]; if ((a >= 1 && a <= 12 && b >= 1 && b <= 31) || (b >= 1 && b <= 12 && a >= 1 && a <= 31)) return 'datey'; }
+    if (threePartDate(v)) return 'datey';
+    if (RE_TIME.test(v)) return 'timey';
   }
   if (v.length <= 16 && (RE_MON1.test(v) || RE_MON2.test(v))) return 'datey';
   return null;
+}
+
+// CSV 用：数式として読まれうる値の先頭に ' を付ける。n は付けたセルの数
+function neutralizeRows(rows) {
+  let n = 0;
+  const out = rows.map(row => row.map(v => {
+    if (!isFormulaLike(v)) return v;
+    n++;
+    return "'" + v;
+  }));
+  return { rows: out, n };
 }
 
 // 年月日の形の値：書き方の種類と、存在する日付かどうか
@@ -326,7 +368,9 @@ const DEFS = {
   zero: { lv: 'r', t: '先頭の0が消える', tag: '先頭0', d: '表計算ソフトでそのまま開くと数値として読まれ、先頭の0が消えます。' },
   long: { lv: 'r', t: '15桁を超える数字が丸められる', tag: '15桁超', d: 'Excel の数値は有効桁数15桁まで。16桁目以降は0になります。' },
   expo: { lv: 'r', t: '指数（E）として読まれる', tag: '指数化', d: '「123E5」のような値は、数値の指数表記として読まれることがあります。' },
-  datey: { lv: 'r', t: '日付に化ける', tag: '日付化', d: '「1-2」「3/4」「MAR1」のような値は、日付として読まれることがあります。' },
+  formula: { lv: 'r', t: '数式として読まれる', tag: '数式', d: '「=」「+」「-」「@」やタブ・改行で始まる値は、表計算ソフトで開くと数式として読まれ、値が変わったり計算されたりすることがあります（CSVインジェクションと呼ばれます）。負の数は含めません。' },
+  datey: { lv: 'r', t: '日付に化ける', tag: '日付化', d: '「1-2」「3/4」「1-2-3」「MAR1」のような値は、日付として読まれることがあります。' },
+  timey: { lv: 'r', t: '時刻に化ける', tag: '時刻化', d: '「12:30」のような値は、時刻として読まれることがあります。' },
   datemix: { lv: 'w', t: '日付の書き方がまちまち', tag: '日付混在', d: '同じ列の中で、区切りや0埋めの違う日付が混ざっています。' },
   baddate: { lv: 'w', t: '存在しない日付', tag: '日付', d: '2月30日のような、カレンダーにない日付です。' },
   digitmix: { lv: 'w', t: '全角と半角の数字が混在', tag: '全角数字', d: '同じ列に全角数字（０〜９）と半角数字が混ざっています。検索や並べ替えで別の値として扱われます。' },
@@ -339,7 +383,7 @@ const DEFS = {
   blank: { lv: 'w', t: '空の行', tag: '', d: '値が何もない行です。' },
   eol: { lv: 'w', t: '改行コードが混在', tag: '', d: '行の区切りに CRLF・LF・CR が混ざっています。' }
 };
-const ORDER = ['badbyte', 'unclosed', 'colcount', 'zero', 'long', 'expo', 'datey', 'datemix', 'baddate', 'digitmix', 'space', 'newline', 'kana', 'nosjis', 'stray', 'dup', 'blank', 'eol'];
+const ORDER = ['badbyte', 'unclosed', 'colcount', 'formula', 'zero', 'long', 'expo', 'datey', 'timey', 'datemix', 'baddate', 'digitmix', 'space', 'newline', 'kana', 'nosjis', 'stray', 'dup', 'blank', 'eol'];
 const CAP = 5000;
 
 function colName(i) {
@@ -478,7 +522,7 @@ function analyze(parsed, opts) {
   });
   const colTags = names.map(() => []);
   list.forEach(s => { if (s.tag) s.colIdx.forEach(c => { if (!colTags[c].some(t => t.tag === s.tag)) colTags[c].push({ tag: s.tag, lv: s.lv }); }); });
-  // 書き出しで「文字列」として守る列：先頭0・15桁超・指数・日付化が1つでもある列
+  // 書き出しで「文字列」として守る列：数式・先頭0・15桁超・指数・日付化・時刻化が1つでもある列
   const textCols = colRiskIds.map(s => s.size > 0);
   // 数値として書いてよい列：見出し以外の値がすべて安全な数字
   const numCols = [];
@@ -667,6 +711,12 @@ function xmlEsc(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// シート名：使えない文字（\ / ? * [ ] :）を _ にし、31文字に切り、先頭と末尾の ' を取り除く
+function safeSheetName(n) {
+  const strip = x => x.replace(/^'+|'+$/g, '');
+  return strip(strip(String(n).replace(/[\\\/?*\[\]:]/g, '_')).slice(0, 31));
+}
+
 // rows：値の配列、o: {header, numCols:boolean[], numeric:boolean, sheetName}
 function buildXlsx(rows, o) {
   o = o || {};
@@ -717,7 +767,7 @@ function buildXlsx(rows, o) {
   parts.push('</sheetData></worksheet>');
   if (truncated) warn.push(truncated + 'セルが1セルの上限（32,767文字）を超えたため、上限で切りました');
 
-  const sheetName = xmlEsc((o.sheetName || 'データ').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 31)) || 'Sheet1';
+  const sheetName = xmlEsc(safeSheetName(o.sheetName || 'データ')) || 'Sheet1';
   const enc = new TextEncoder();
   const files = [
     { name: '[Content_Types].xml', text: XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
@@ -754,7 +804,7 @@ function eolLabel(e) {
 return {
   ENC_LABEL, DELIMS, DELIM_LABEL, DEFS, DEFAULT_OPTS,
   detectEncoding, decodeBytes, detectDelimiter, parse, analyze, inspect, eolLabel,
-  excelRisk, dateInfo, isSafeNumber, kanaToFull, digitsToHalf, colName,
+  excelRisk, isFormulaLike, neutralizeRows, safeSheetName, dateInfo, isSafeNumber, kanaToFull, digitsToHalf, colName,
   transform, makeCellFixer, toCSV, sjisRows, sjisSafe, sjisTable, sjisCanEncode, encodeSJIS, encodeUTF8,
   crc32, zipStore, concatBytes, buildXlsx, xmlEsc
 };

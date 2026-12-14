@@ -56,7 +56,8 @@
       <li>文字コード（UTF-8 の BOM あり・なし、Shift_JIS）と区切り文字（カンマ・タブなど）</li>
       <li>列の数がそろっていない行、閉じていない引用符、位置のおかしい引用符</li>
       <li>CRLF と LF の混在、セルの中の改行、空の行、まったく同じ行</li>
-      <li>先頭の0が消える値、15桁を超える番号、指数や日付に化ける値</li>
+      <li>先頭の0が消える値、15桁を超える番号、指数・日付・時刻に化ける値</li>
+      <li>「=」「+」「-」「@」などで始まり、数式として読まれる値</li>
       <li>日付の書き方の混在、存在しない日付</li>
       <li>全角と半角の数字の混在、半角カナ、前後の空白、Shift_JISで表せない文字</li>
     </ul>
@@ -77,6 +78,7 @@
       <h1 id="ckTitle">検品結果</h1>
       <p class="noad">読み込んだデータを表示する画面です。この画面には広告を置きません。</p>
       <div class="file" id="fileBar"></div>
+      <p class="note" data-big hidden></p>
       <details class="tune" id="tune">
         <summary>読み方を変える（文字コード・区切り・見出し）</summary>
         <div class="fields">
@@ -131,6 +133,9 @@
             <div class="opt sel"><label for="o-date"><b>日付の書き方 <span class="cnt" data-cnt="datemix"></span></b><small>年月日の形の値だけを変えます。存在しない日付は変えません。</small></label>
               <select id="o-date"><option value="keep">そのまま</option><option value="iso">2026-01-05 にそろえる</option><option value="slash">2026/01/05 にそろえる</option></select></div>
             <label class="opt" data-only="xlsx"><input type="checkbox" id="o-numeric"><b>数字だけの列は数値として保存する</b><small>単価や数量など、0で始まらず15桁以内の数字だけの列を計算に使える数値にします。</small></label>
+            <label class="opt" data-only="csv"><input type="checkbox" id="o-formula"><b>数式として読まれる値の先頭に ' を付ける <span class="cnt" data-cnt="formula"></span></b><small>「=」「+」「-」「@」やタブ・改行で始まる値は、表計算ソフトで開くと数式として読まれ、計算されることがあります。先頭に ' を付けると文字列として扱われます。' は値の一部として書き出すので、プログラムや取り込みシステムに渡すときは外してください。負の数（-3 など）には付けません。</small></label>
+            <div class="opt sel" data-only="csv"><label for="o-delim"><b>区切り文字</b><small>読み込んだファイルと同じ区切り文字にするか、選んで変えます。</small></label>
+              <select id="o-delim"><option value="same">読み込んだファイルと同じ</option><option value=",">カンマ</option><option value="tab">タブ（.tsv）</option><option value=";">セミコロン</option><option value="|">縦棒（|）</option></select></div>
             <div class="opt sel" data-only="csv"><label for="o-eol"><b>改行コード</b><small>行の区切りをそろえます。</small></label>
               <select id="o-eol"><option value="crlf">CRLF（Windows で一般的）</option><option value="lf">LF</option></select></div>
           </div>
@@ -139,6 +144,7 @@
           <h2 id="prevTitle">書き出し後の値（先頭20行）</h2>
           <div class="scroll" tabindex="0" role="region" aria-labelledby="prevTitle"><table id="prev"></table></div>
           <p class="legend" id="note"></p>
+          <p class="note" data-big hidden></p>
           <p class="err" id="fixErr" role="alert" hidden></p>
           <div class="row" style="margin-top:16px"><button class="btn g" type="button" id="export">書き出す</button><a class="btn alt" href="#check">検品結果に戻る</a></div>
         </div>

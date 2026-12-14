@@ -2,15 +2,19 @@
 'use strict';
 const C = window.CsvCore;
 const KEY = 'csv-kenpindai-v1';
-const MAX_BYTES = 100 * 1024 * 1024;
+// 処理はすべてメインスレッドで同期して行うため、大きすぎるファイルは受け付けない
+const MAX_BYTES = 20 * 1024 * 1024;
+const WARN_BYTES = 10 * 1024 * 1024;
+const BIG_MSG = 'ファイルが大きいため、処理に時間がかかることがあります。その間は画面が止まったように見えます。';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString('ja-JP');
 
 /* 書き出しの設定だけを保存する（ファイルの中身は保存しない）。壊れた値は既定値に戻す */
 const OUTS = ['xlsx', 'bom', 'sjis', 'utf8'];
-const DEF = { out: 'xlsx', nl: true, trim: true, pad: true, blank: true, dedupe: false, kana: false, digits: false, date: 'keep', numeric: true, eol: 'crlf' };
-const BOOLS = ['nl', 'trim', 'pad', 'blank', 'dedupe', 'kana', 'digits', 'numeric'];
+const DEF = { out: 'xlsx', nl: true, trim: true, pad: true, blank: true, dedupe: false, kana: false, digits: false, date: 'keep', numeric: true, formula: true, eol: 'crlf', delim: 'same' };
+const BOOLS = ['nl', 'trim', 'pad', 'blank', 'dedupe', 'kana', 'digits', 'numeric', 'formula'];
+const OUT_DELIMS = ['same', ',', 'tab', ';', '|'];
 let opt = Object.assign({}, DEF);
 try {
   const v = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -19,6 +23,7 @@ try {
     BOOLS.forEach(k => { if (typeof v[k] === 'boolean') opt[k] = v[k]; });
     if (['keep', 'iso', 'slash'].includes(v.date)) opt.date = v.date;
     if (['crlf', 'lf'].includes(v.eol)) opt.eol = v.eol;
+    if (OUT_DELIMS.includes(v.delim)) opt.delim = v.delim;
   }
 } catch (e) { /* 読めないときは既定値のまま */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch (e) { /* 保存できなくても使える */ } };
@@ -51,12 +56,17 @@ function runInspect() {
 function readFile(f) {
   const msg = $('#loadMsg');
   if (!f) return;
-  if (f.size > MAX_BYTES) { msg.textContent = 'ファイルが大きすぎます（100MBまで）。分けてから読み込んでください。'; return; }
-  msg.textContent = '読み込んでいます…';
+  if (f.size > MAX_BYTES) { msg.textContent = 'ファイルが大きすぎます（20MBまで）。分けてから読み込んでください。'; return; }
+  const big = f.size > WARN_BYTES;
+  msg.textContent = big ? '読み込んでいます…' + BIG_MSG : '読み込んでいます…';
   const fr = new FileReader();
   fr.onload = () => {
-    try { loadBytes(new Uint8Array(fr.result), f.name); msg.textContent = ''; }
-    catch (e) { msg.textContent = '読み込めませんでした。CSV などのテキストファイルか確かめてください。'; }
+    const run = () => {
+      try { loadBytes(new Uint8Array(fr.result), f.name); msg.textContent = ''; }
+      catch (e) { msg.textContent = '読み込めませんでした。CSV などのテキストファイルか確かめてください。'; }
+    };
+    // 大きいファイルは、知らせを画面に出してから処理を始める
+    if (big) setTimeout(run, 50); else run();
   };
   fr.onerror = () => { msg.textContent = 'ファイルを読めませんでした。もう一度選んでください。'; };
   fr.readAsArrayBuffer(f);
@@ -123,6 +133,10 @@ function headRow(an, extraFirst) {
 }
 
 /* ---------- 検品結果 ---------- */
+function syncBig() {
+  const big = !!(file && file.bytes.length > WARN_BYTES);
+  $$('[data-big]').forEach(el => { el.hidden = !big; el.textContent = big ? BIG_MSG : ''; });
+}
 function encText(d) {
   let s = C.ENC_LABEL[d.enc] || d.enc;
   if (d.bom) s += '（BOM付き）';
@@ -143,6 +157,7 @@ function renderCheck() {
   add('区切り: ' + (C.DELIM_LABEL[cur.delim] || cur.delim));
   add('改行: ' + C.eolLabel(cur.parsed.eol));
   $('#encSel').value = readOpt.enc; $('#delSel').value = readOpt.delim; $('#hdr').checked = readOpt.header;
+  syncBig();
 
   const box = $('#issues');
   if (!an.issues.length) {
@@ -214,10 +229,16 @@ const NOTES = {
   sjis: '黄色は直したセルや、Shift_JISにない文字を置き換えたセルです。見た目が近い文字がないものは「〓」にし、置き換えた場所の一覧を一緒に作ります。',
   utf8: 'BOMを付けずにUTF-8で書き出します。黄色は直したセルです。'
 };
+function outDelim() {
+  return opt.delim === 'same' ? cur.delim : opt.delim === 'tab' ? '\t' : opt.delim;
+}
+const delimName = d => C.DELIM_LABEL[d] || d;
 function syncFix() {
   $$('input[name=out]').forEach(r => { r.checked = r.value === opt.out; });
   BOOLS.forEach(k => { const el = $('#o-' + k); if (el) el.checked = opt[k]; });
-  $('#o-date').value = opt.date; $('#o-eol').value = opt.eol;
+  $('#o-date').value = opt.date; $('#o-eol').value = opt.eol; $('#o-delim').value = opt.delim;
+  $('#o-delim option[value=same]').textContent = '読み込んだファイルと同じ（' + delimName(cur.delim) + '）';
+  syncBig();
   $$('[data-only]').forEach(el => { el.hidden = el.dataset.only === 'xlsx' ? opt.out !== 'xlsx' : opt.out === 'xlsx'; });
   const counts = {};
   cur.an.issues.forEach(i => { counts[i.id] = i.count; });
@@ -227,6 +248,7 @@ function readFix() {
   const r = $('input[name=out]:checked'); if (r && OUTS.includes(r.value)) opt.out = r.value;
   BOOLS.forEach(k => { const el = $('#o-' + k); if (el) opt[k] = el.checked; });
   opt.date = $('#o-date').value; opt.eol = $('#o-eol').value;
+  const dl = $('#o-delim').value; if (OUT_DELIMS.includes(dl)) opt.delim = dl;
 }
 function renderPrev() {
   const an = cur.an;
@@ -234,6 +256,7 @@ function renderPrev() {
   const t = C.transform(part, an, opt);
   let rows = t.rows.slice(0, an.header ? 21 : 20), src = t.src.slice(0, rows.length);
   let repl = null;
+  if (opt.out !== 'xlsx' && opt.formula) rows = C.neutralizeRows(rows).rows;
   if (opt.out === 'sjis') { const s = C.sjisRows(rows, src); rows = s.rows; repl = new Set(s.list.map(x => x.out + ',' + x.col)); }
   const tbl = $('#prev'); tbl.textContent = '';
   const thead = document.createElement('thead');
@@ -267,7 +290,7 @@ function renderPrev() {
     tb.appendChild(tr);
   });
   tbl.appendChild(tb);
-  $('#note').textContent = NOTES[opt.out];
+  $('#note').textContent = NOTES[opt.out] + (opt.out === 'xlsx' ? '' : '区切り文字は「' + delimName(outDelim()) + '」で書き出します。');
 }
 $('#fixForm').addEventListener('change', () => { readFix(); save(); syncFix(); renderPrev(); $('#fixErr').hidden = true; });
 $('#fixForm').addEventListener('submit', e => e.preventDefault());
@@ -290,22 +313,30 @@ function makeExport() {
   const base = baseName(file.name);
   const eol = opt.eol === 'lf' ? '\n' : '\r\n';
   const dataRows = t.rows.length - (an.header && t.rows.length ? 1 : 0);
-  const res = { rows: dataRows, changed: t.changed, warn: [], repl: null };
+  const res = { rows: dataRows, changed: t.changed, warn: [], repl: null, neutral: 0, delim: null };
+  let csvRows = t.rows;
+  const delim = outDelim();
+  const ext = delim === '\t' ? '.tsv' : '.csv';
+  const mime = delim === '\t' ? 'text/tab-separated-values' : 'text/csv';
+  if (opt.out !== 'xlsx') {
+    res.delim = delim;
+    if (opt.formula) { const nz = C.neutralizeRows(t.rows); csvRows = nz.rows; res.neutral = nz.n; }
+  }
   if (opt.out === 'xlsx') {
     const x = C.buildXlsx(t.rows, { header: an.header, numCols: an.numCols, numeric: opt.numeric, sheetName: base, date: new Date() });
     Object.assign(res, { parts: x.parts, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: base + '_検品済.xlsx' });
     res.warn = x.warn;
   } else if (opt.out === 'sjis') {
-    const s = C.sjisRows(t.rows, t.src);
-    const e = C.encodeSJIS(C.toCSV(s.rows, { eol }));
-    Object.assign(res, { parts: [e.bytes], mime: 'text/csv;charset=shift_jis', name: base + '_sjis.csv' });
+    const s = C.sjisRows(csvRows, t.src);
+    const e = C.encodeSJIS(C.toCSV(s.rows, { eol, delim }));
+    Object.assign(res, { parts: [e.bytes], mime: mime + ';charset=shift_jis', name: base + '_sjis' + ext });
     if (s.list.length) {
       const lines = [['元の行', '列', '元の文字', '置き換え後', 'コードポイント']].concat(s.list.map(x => [String(cur.parsed.rowLine[x.row] || x.row + 1), an.names[x.col] || C.colName(x.col), x.from, x.to, 'U+' + x.from.codePointAt(0).toString(16).toUpperCase()]));
       res.repl = { name: base + '_sjis置き換え一覧.csv', parts: [C.encodeUTF8(C.toCSV(lines, { eol: '\r\n' }), true)], n: s.list.length };
     }
   } else {
-    const bytes = C.encodeUTF8(C.toCSV(t.rows, { eol }), opt.out === 'bom');
-    Object.assign(res, { parts: [bytes], mime: 'text/csv;charset=utf-8', name: base + (opt.out === 'bom' ? '_utf8bom.csv' : '_utf8.csv') });
+    const bytes = C.encodeUTF8(C.toCSV(csvRows, { eol, delim }), opt.out === 'bom');
+    Object.assign(res, { parts: [bytes], mime: mime + ';charset=utf-8', name: base + (opt.out === 'bom' ? '_utf8bom' : '_utf8') + ext });
   }
   return res;
 }
@@ -327,6 +358,8 @@ function renderDone() {
   $('#doneMsg').textContent = `${last.name}（${fmtSize(last.size || 0)}）を書き出しました。ブラウザのダウンロード先に保存されます。`;
   const items = [];
   items.push(last.changed ? `直したセル：${num(last.changed)}か所（元のファイルは変更していません）` : '値は変えずに形式だけを変えました（元のファイルは変更していません）');
+  if (last.delim) items.push('区切り文字：' + delimName(last.delim));
+  if (last.neutral) items.push(`数式として読まれるおそれのある${num(last.neutral)}セルの先頭に ' を付けました（' も値の一部として書き出しています）`);
   if (last.repl) items.push(`Shift_JISにない文字を${num(last.repl.n)}か所置き換えました。場所は置き換え一覧で確かめられます`);
   last.warn.forEach(w => items.push(w));
   items.push('読み込んだデータはこのタブの中だけにあり、閉じると消えます');
