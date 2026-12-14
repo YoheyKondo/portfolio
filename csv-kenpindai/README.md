@@ -16,6 +16,7 @@ CSVファイルを表計算ソフトや取り込みシステムに渡す前に�
 | `assets/style.css` | 見た目 |
 | `guide/excel-mojibake.html` | 解説：CSVをExcelで開くと文字化けする理由と直し方（UTF-8・BOM・Shift_JIS） |
 | `guide/leading-zero.html` | 解説：CSVの先頭の0が消える・日付や指数に化けるのを防ぐ方法 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 
 ## 処理のしかた（メモ）
@@ -40,6 +41,7 @@ CSVファイルを表計算ソフトや取り込みシステムに渡す前に�
 - `<div class="ad-slot" data-ad="...">` が広告を置く場所です。空のあいだは表示されません
   - 置く：解説記事の導入後と末尾（`guide/*.html` の `article-top` / `article-bottom`）
   - 置かない：`index.html` の全画面（読み込んだCSVの中身をメモリに持ち、表示する画面のため。トップ画面もファイルを読み込む操作をする画面なので置かない）
+- 広告タグを入れたら、`about.html` の「外部送信について」に送信先・送信される情報・目的・オプトアウト方法の表を追加する（電気通信事業法の外部送信規律）
 - AdSense の `ads.txt` はドメインのルートに置く必要があるため、`yoheykondo.github.io/portfolio/csv-kenpindai/` のようなサブパスでは置けません。ユーザーサイト（`YoheyKondo.github.io` リポジトリ）のルートに置くか、独自ドメインに移すときに対応してください
 - アフィリエイトを置く場合は、リンクの近くに「広告」「PR」と表示する
 
