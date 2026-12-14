@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マノメモリ｜スピーチ原稿の時間を見積もり、段落ごとの速さと間を測る</title>
+<meta name="description" content="スピーチや発表の原稿を貼ると、文字数から話す時間を見積もり、原稿用紙のマスで1分の位置を示します。読み上げながら段落の終わりでタップすると、段落ごとの速さ（字/分）と段落のあいだの間を測れます。音声は使わず、原稿は端末の中だけに保存します。">
+<meta property="og:title" content="マノメモリ｜スピーチ原稿の時間見積もりと、段落ごとの速さ・間の計測">
+<meta property="og:description" content="原稿の文字数から話す時間を見積もり、読み上げながらタップして段落ごとの速さと間を測る練習ツール。マイクは使いません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/mano-memori/">
+<meta name="theme-color" content="#c23a1e">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='5' fill='%23fff'/%3E%3Crect x='3' y='5' width='22' height='18' fill='none' stroke='%23c23a1e' stroke-width='2'/%3E%3Cpath d='M10.3 5v18M17.6 5v18M3 11h22M3 17h22' stroke='%23c23a1e'/%3E%3Crect x='4.5' y='6.5' width='4.5' height='3.5' fill='%231d1c1a'/%3E%3Crect x='11.8' y='6.5' width='4.5' height='3.5' fill='%231d1c1a'/%3E%3Crect x='19' y='12.5' width='4.5' height='3.5' fill='%232741b8'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="#top" aria-label="マノメモリ トップへ"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="18" fill="none" stroke="currentColor" class="logo-frame" stroke-width="2"/><path d="M10.3 5v18M17.6 5v18M3 11h22M3 17h22" class="logo-rule" stroke-width="1"/><rect x="4.5" y="6.5" width="4.5" height="3.5" class="logo-ink"/><rect x="11.8" y="6.5" width="4.5" height="3.5" class="logo-ink"/><rect x="19" y="12.5" width="4.5" height="3.5" class="logo-ai"/></svg>マノメモリ</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#script" data-v="script">原稿</a><a href="#rec" data-v="rec">計測</a><a href="#result" data-v="result">結果</a><a href="guide/speech-mojisu.html">何文字？</a><a href="guide/hayakuchi-ma.html">早口と間</a></nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top">
+  <div class="col">
+    <h1>あなたの1分は、何文字？</h1>
+    <p class="lead">スピーチや発表の原稿を貼ると、話す時間の目安がわかります。読み上げながら段落の終わりでタップすれば、段落ごとの速さと、段落のあいだの「間」を測れます。マイクは使わず、原稿はこの端末の中だけに保存します。</p>
+    <div class="sheet" role="img" aria-label="400字詰め原稿用紙のうち300マスを塗った図。1分間に約300字が目安であることを示す">
+      <div class="grid" id="hero" aria-hidden="true"></div>
+      <div class="cap"><span>400字詰め原稿用紙</span><span>1分の目安とされる量 ＝ 塗ったマス <b>約300字</b></span></div>
+    </div>
+    <div class="stackb"><a class="btn shu" href="#script">原稿を貼って見積もる</a><a class="btn alt" href="guide/speech-mojisu.html">1分スピーチの文字数を読む</a></div>
+    <ol class="steps">
+      <li><b>1 原稿を貼る</b>空行で段落を分けます。「／」を書いた所は短い間として見積もります。</li>
+      <li><b>2 読み上げて押す</b>段落を読み終えたらタップ（キーボードならスペースか →）。次の段落を読み始めるときにもう一度押すと、間も測れます。</li>
+      <li><b>3 段落ごとに見る</b>どの段落で速くなったか、間が短すぎないかを帯で見られます。</li>
+    </ol>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>読みもの</h2>
+    <ul class="links">
+      <li><a href="guide/speech-mojisu.html">1分・3分・5分スピーチは何文字？<span>早見表と、自分の速さを測って原稿を作る手順</span></a></li>
+      <li><a href="guide/hayakuchi-ma.html">早口になる段落の見つけ方と「間」のとり方<span>段落ごとの速さを見る理由と、間を入れる場所</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="view" id="v-script">
+  <div class="col">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>原稿から時間を見積もる</h1>
+    <p class="note">原稿はこの端末のブラウザの中だけで扱い、外へは送りません。</p>
+    <label class="f" for="txt">原稿（空行で段落を区切ります。「／」は短い間の印）</label>
+    <textarea id="txt" maxlength="20000" spellcheck="false" aria-describedby="txtNote"></textarea>
+    <p class="sub" id="txtNote">文字数は空白・改行・「／」を除いて数えます。句読点やかぎかっこも1字です。</p>
+    <p class="row" id="sampleRow" hidden><button type="button" class="btn small alt" id="sampleBtn">サンプルの原稿を入れる</button></p>
+    <span class="f" id="spdL">想定する速さ</span>
+    <div class="seg" id="spd" role="group" aria-labelledby="spdL">
+      <button type="button" data-s="260" aria-pressed="false">ゆっくり<br>260字/分</button>
+      <button type="button" data-s="300" aria-pressed="true">標準<br>300字/分</button>
+      <button type="button" data-s="350" aria-pressed="false">速め<br>350字/分</button>
+    </div>
+    <div class="est" aria-live="polite"><span class="big" id="estT">0:00</span><span id="estC">0字・0段落</span><span class="sub" id="estB"></span></div>
+    <p class="warn" id="truncNote" hidden>原稿が長すぎるため、先頭から20,000字ぶんだけを使っています。</p>
+    <div class="sheet">
+      <div class="grid" id="sg" aria-hidden="true"></div>
+      <div class="cap"><span id="sgCap">原稿をマスに流し込んだ図（段落ごとに行を改めます）</span><span><b>朱の下線</b>＝話す時間で1分ごとの位置（間を除く）</span></div>
+    </div>
+    <details class="opts" id="opts">
+      <summary>間と計測の設定</summary>
+      <div class="optgrid">
+        <div><label class="f" for="pp">段落の切れ目の間</label><select id="pp"><option value="0">0秒</option><option value="0.5">0.5秒</option><option value="1">1秒</option><option value="1.5">1.5秒</option><option value="2">2秒</option></select></div>
+        <div><label class="f" for="mp">「／」の所の間</label><select id="mp"><option value="0">0秒</option><option value="0.3">0.3秒</option><option value="0.5">0.5秒</option><option value="1">1秒</option></select></div>
+        <div><label class="f" for="split">段落の区切り</label><select id="split"><option value="blank">空行で区切る</option><option value="line">改行ごとに区切る</option></select></div>
+        <div><label class="f" for="mode">押し方</label><select id="mode"><option value="two">段落の終わりと次の始まりで押す（間も測る）</option><option value="one">段落の終わりで1回だけ押す</option></select></div>
+      </div>
+      <p class="chk"><input type="checkbox" id="cueOver"><label for="cueOver">段落の目安の時間を過ぎたら、小さな音で知らせる</label></p>
+      <p class="chk"><input type="checkbox" id="cueGap"><label for="cueGap">段落のあとの間が、設定の秒数に達したら音で知らせる（間も測る押し方のとき）</label></p>
+      <p class="sub">音はこの端末で鳴らすだけです。マイクや録音は使いません。</p>
+    </details>
+    <div class="stackb"><a class="btn shu" href="#rec">読み上げて測る</a></div>
+  </div>
+</section>
+
+<section class="view" id="v-rec">
+  <div class="col">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <div id="recEmpty" hidden>
+      <h1>原稿がまだありません</h1>
+      <p>先に原稿を貼ってください。段落ごとに区切って読み上げを測ります。</p>
+      <div class="stackb"><a class="btn shu" href="#script">原稿を貼る</a></div>
+    </div>
+    <div id="recBody">
+      <p class="status" aria-live="polite"><span class="dot" id="recDot"></span><span id="recState">準備ができたら「スタート」</span></p>
+      <div class="clocks">
+        <div><small>全体</small><span class="big" id="clock">0:00</span></div>
+        <div><small id="paraClockL">この段落</small><span class="mid" id="paraClock">0.0秒</span><small class="sub" id="paraExp"></small></div>
+      </div>
+      <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+      <p class="sub" id="recPos">第1段落（全1段落）</p>
+      <div class="reader" id="reader" aria-live="off"></div>
+      <p class="nextp" id="nextP"></p>
+      <button type="button" class="btn shu huge" id="tapBtn">スタート</button>
+      <div class="row2"><button type="button" class="btn alt" id="undoBtn">ひとつ戻す</button><button type="button" class="btn alt" id="stopBtn">止めて結果を見る</button></div>
+      <p class="sub keys">キーボード：<kbd>スペース</kbd>・<kbd>Enter</kbd>・<kbd>→</kbd> で進む、<kbd>←</kbd> でひとつ戻す、<kbd>Esc</kbd> で止める</p>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="col">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <div id="resEmpty" hidden>
+      <h1>まだ記録がありません</h1>
+      <p>原稿を読み上げながら段落ごとに押すと、ここに段落ごとの速さが出ます。</p>
+      <div class="stackb"><a class="btn shu" href="#script">原稿を貼る</a></div>
+    </div>
+    <div id="resBody">
+      <h1 id="resHead">結果</h1>
+      <p class="lead" id="resLead"></p>
+      <div class="kpis" id="kpis"></div>
+      <h2>段落ごとの速さ</h2>
+      <div class="bars" id="bars"></div>
+      <div class="axis" aria-hidden="true"><span></span><div id="axis"></div><span></span></div>
+      <p class="sub" id="barNote"></p>
+      <div id="gapBox">
+        <h2>段落のあいだの間</h2>
+        <ul class="gaps" id="gaps"></ul>
+      </div>
+      <h2>次の練習で意識すること</h2>
+      <ul class="tips" id="tips"></ul>
+      <div class="stackb"><a class="btn shu" href="#rec">もう一度測る</a><a class="btn alt" href="#script">原稿を直す</a></div>
+      <h2>これまでの記録</h2>
+      <div class="scroll"><table><thead><tr><th>日時</th><th>合計</th><th>平均の速さ</th><th>段落</th></tr></thead><tbody id="hist"></tbody></table></div>
+      <p class="row"><button type="button" class="btn small alt" id="clearHist">記録を消す</button></p>
+      <p class="sub">記録には時間と文字数だけを残し、原稿の本文は表示しません。</p>
+      <div class="ad-slot" data-ad="result"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="col"><a href="guide/speech-mojisu.html">1分スピーチは何文字？</a><a href="guide/hayakuchi-ma.html">早口と「間」</a></div></footer>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

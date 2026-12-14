@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15161a">
+<title>消費税の端数処理でつまずくところ：税率ごとに1回・税込からの逆算・小数の誤差｜差分ドリル</title>
+<meta name="description" content="請求書の消費税を計算するプログラムで間違えやすいところを、開発者向けにまとめました。適格請求書の「税率ごとに1回」の端数処理、10%と8%の混在、税込金額からの逆算、1.1 を掛けたときの小数の誤差、税率を日付で持つ理由。国税庁の資料をもとにした目安です。">
+<meta property="og:title" content="消費税の端数処理でつまずくところ：税率ごとに1回・税込からの逆算・小数の誤差">
+<meta property="og:description" content="適格請求書の端数処理は税率ごとに1回。10%と8%の混在、税込からの逆算、小数の誤差など、税計算のコードで間違えやすいところ。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sabun-drill/guide/tax-rounding.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="../index.html" aria-label="差分ドリル トップへ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9h5M6 13h8M6 17h4" stroke="currentColor" stroke-width="2"/><path d="M15 15l2 2 4-5" stroke="#cf1b16" stroke-width="2.5" fill="none"/></svg>差分ドリル</a>
+  <nav aria-label="読みもの"><a href="review-business-logic.html">レビューの見どころ</a><a href="tax-rounding.html" aria-current="page">消費税の端数</a></nav>
+</div></header>
+<main><div class="col">
+<p class="crumb"><a href="../index.html">トップ</a> › 消費税の端数</p>
+<article>
+  <h1>消費税の端数処理でつまずくところ：税率ごとに1回・税込からの逆算・小数の誤差</h1>
+  <p class="lead">請求書や見積書の消費税を計算するコードは、短いわりに間違えやすいところです。この記事では、プログラムを書く人・レビューする人の目線で、つまずきやすい点をまとめました。</p>
+  <p class="note">この記事は、2026年12月時点で国税庁が公表している資料をもとにした、開発のための<b>目安</b>です。税務上の判断や助言ではありません。実際の取り扱いは、最新の公表資料や税理士・税務署に確かめてください。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>税率は2つ：標準税率10%と軽減税率8%</h2>
+  <p>国税庁の説明では、消費税の税率は2019年10月1日にそれまでの8%から10%に引き上げられ、同じ日から軽減税率制度が始まりました。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>区分</th><th>税率</th><th>内訳</th><th>主な対象</th></tr></thead>
+    <tbody>
+      <tr><td>標準税率</td><td>10%</td><td>消費税7.8%、地方消費税2.2%</td><td>軽減税率の対象以外</td></tr>
+      <tr><td>軽減税率</td><td>8%</td><td>消費税6.24%、地方消費税1.76%</td><td>酒類と外食を除く飲食料品、定期購読契約による週2回以上発行の新聞</td></tr>
+    </tbody>
+  </table></div>
+  <p>1枚の請求書に10%と8%の商品が混ざることはよくあります。商品ごとに税率を持たせ、<code>1.1</code> のような固定の値を掛けないのが基本です。どの商品が軽減税率の対象になるかには細かい条件（外食やケータリングにあたるか、おもちゃ付きのお菓子のような一体資産か など）があるので、判断は国税庁の資料で確かめます。</p>
+
+  <h2>適格請求書の端数処理は「1枚につき税率ごとに1回」</h2>
+  <p>国税庁の説明によると、適格請求書（インボイス）に書く消費税額等に1円未満の端数が出る場合は、<b>1枚の適格請求書につき、税率ごとに1回</b>端数処理をします。端数を切り上げるか、切り捨てるか、四捨五入するかは、事業者が決めてよいとされています。一方で、<b>商品ごとに消費税額を計算して端数処理し、それを合計する</b>やり方は認められていません。</p>
+  <p>コードにすると、次の順番です。</p>
+  <ol>
+    <li>税率ごとに、対象の金額を合計する</li>
+    <li>税率ごとに税額を計算し、ここで1回だけ端数処理する</li>
+    <li>最後に合算する</li>
+  </ol>
+<pre><code>// 税抜価格で計算し、税率ごとに1回切り捨てる例
+function taxByRate(items) {
+  const base = {};
+  for (const it of items) base[it.rate] = (base[it.rate] || 0) + it.price * it.qty;
+  const tax = {};
+  for (const rate of Object.keys(base)) tax[rate] = Math.floor(base[rate] * Number(rate) / 100);
+  return { base, tax };
+}</code></pre>
+  <p>行ごとに丸めると、1行あたり最大1円未満のずれが積み重なります。たとえば次の請求書（税抜価格、切り捨て）では、8%の税額が1円ずれます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>明細</th><th>税抜金額</th><th>行ごとに切り捨て（誤り）</th></tr></thead>
+    <tbody>
+      <tr><td>8% 商品A 298円×3</td><td>894円</td><td>71円（71.52）</td></tr>
+      <tr><td>8% 商品B 158円×1</td><td>158円</td><td>12円（12.64）</td></tr>
+      <tr><td>8% の合計</td><td>1,052円</td><td>83円 ／ 税率ごとに1回なら <b>84円</b>（84.16）</td></tr>
+    </tbody>
+  </table></div>
+  <p>どの端数処理を選ぶか（切り捨て・切り上げ・四捨五入）は会社の決まりなので、コードに書く前にどれを使うのかを確かめます。差分ドリルの問題では、背景に「社内ルール」として書いています。</p>
+
+  <h2>税込金額から税額を出すときは 10/110・8/108</h2>
+  <p>レジのように税込金額で記録している場合、税込金額に税率を掛けても税額にはなりません。税込金額から税額を出すときは、10%なら <code>税込 × 10 / 110</code>、8%なら <code>税込 × 8 / 108</code> です。税込11,000円（10%）の税額は1,000円で、<code>11,000 × 0.1 = 1,100</code> ではありません。</p>
+
+  <h2>1.1 を掛けると小数の誤差が出る</h2>
+  <p>JavaScript などの数は、0.1 や 1.1 をぴったりには表せません。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>式</th><th>結果</th><th>起きること</th></tr></thead>
+    <tbody>
+      <tr><td><code>Math.ceil(100 * 1.1)</code></td><td>111</td><td><code>100 * 1.1</code> が <code>110.00000000000001</code> になり、切り上げで1円多くなる</td></tr>
+      <tr><td><code>Math.round(1.15 * 50)</code></td><td>57</td><td>57.5 のはずが <code>57.49999999999999</code> になり、四捨五入で1円少なくなる</td></tr>
+      <tr><td><code>Math.ceil(100 * 110 / 100)</code></td><td>110</td><td>整数で掛けてから割ると誤差が出ない</td></tr>
+    </tbody>
+  </table></div>
+  <p>金額は円（単価に銭があるなら銭）の整数で扱い、掛け算は整数どうしで行って、割るのは最後の1回にします。<code>toFixed</code> での四捨五入も、同じ理由で思った結果にならないことがあります。</p>
+
+  <h2>税率は「日付つき」で持つ</h2>
+  <p>税率は変わることがあります。2019年10月1日の引き上げのように、過去の取引を扱うシステムでは、取引日によって使う税率が変わります。税率を定数として埋め込まず、「いつからいつまで、どの区分に何%」というデータで持っておくと、変更のときに直す場所が少なくて済みます。</p>
+  <p>2026年12月時点の国税庁の資料（リーフレット）には、2026年9月の閣議決定に基づく案として、令和9年（2027年）4月1日から令和11年（2029年）3月31日までの2年間、飲食料品の税率を1%（国・地方合計）に引き下げる内容が示されています。新聞の定期購読は8%のまま、それ以外は10%とされています。法律の成立が前提とされているので、実装の前に最新の情報を確かめてください。</p>
+
+  <h2>申告の計算は、また別のルール</h2>
+  <p>ここまでは請求書に書く税額の話です。申告で納める税額を計算するときには、課税標準額の1,000円未満を切り捨てるなど、別の端数処理の決まりがあります（国税庁タックスアンサー No.6371）。会計や申告に関わる計算をコードにするときは、どの場面の計算なのかを最初に確かめます。</p>
+
+  <h2>レビューで見るところ</h2>
+  <ul>
+    <li><code>1.1</code> や <code>1.08</code> を固定で掛けていないか。商品ごとの税率を使っているか</li>
+    <li>丸める場所が「税率ごとに1回」になっているか。行ごとに丸めていないか</li>
+    <li>丸め方（切り捨て・切り上げ・四捨五入）が社内の決まりと合っているか</li>
+    <li>税込金額から税額を出すところで、10/110・8/108 を使っているか</li>
+    <li>小数を掛けてから丸めていないか。金額を整数で扱っているか</li>
+    <li>税率の切り替え日を、取引日で判定しているか</li>
+  </ul>
+  <p>差分ドリルには、こうした書き換えを見抜く問題があります。<a href="../index.html#archive/0">端数処理の問題</a>や<a href="../index.html#archive/1">税率・税額の問題</a>から解いてみてください。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="row2"><a class="btn" href="../index.html#q">今日の1問を解く</a><a class="btn line" href="review-business-logic.html">レビューの見どころを読む</a></div>
+
+  <div class="src">
+    <p><b>出典</b>（2026年12月に確認）</p>
+    <ul>
+      <li>国税庁 タックスアンサー No.6371「端数計算」：https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6371.htm</li>
+      <li>国税庁「適格請求書に記載する消費税額等の端数処理」（インボイス制度に関するQ&amp;A）：https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/57.pdf</li>
+      <li>国税庁 タックスアンサー No.6102「消費税の軽減税率制度」：https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6102.htm</li>
+      <li>国税庁「軽減税率制度の概要」：https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/01.htm</li>
+      <li>国税庁 リーフレット（飲食料品に係る消費税率の引下げ）：https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026008-127_leaflet.pdf</li>
+    </ul>
+  </div>
+</article>
+</div></main>
+<footer><div class="col"><a href="review-business-logic.html">レビューの見どころ</a><a href="tax-rounding.html">消費税の端数</a></div></footer>
+</body>
+</html>

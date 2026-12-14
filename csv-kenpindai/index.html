@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSV検品台｜CSVをExcelで開く前に、先頭の0・日付化・文字化け・列ずれを見つけて直す</title>
+<meta name="description" content="CSVファイルを置くだけで、文字コード（UTF-8・Shift_JIS）と区切り文字を判定し、先頭の0が消える列、15桁を超える番号、日付に化ける値、列数のずれ、閉じていない引用符、重複行などを一覧にします。直したファイルを .xlsx・BOM付きUTF-8・Shift_JIS で書き出せます。ファイルはブラウザの中だけで読み、送信しません。">
+<meta property="og:title" content="CSV検品台｜CSVを開く前に、壊れる列を見つけて直す">
+<meta property="og:description" content="先頭の0・15桁超の番号・日付化・文字化け・列ずれをブラウザの中だけで検品し、壊れない形で書き出します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/csv-kenpindai/">
+<meta name="theme-color" content="#00653b">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300653b'/%3E%3Crect x='5' y='8' width='18' height='17' rx='2' fill='%23fff'/%3E%3Cpath d='M8 13h12M8 17h12M8 21h8M12 9v16' stroke='%2300653b' stroke-width='1.8'/%3E%3Cpath d='M21 4l7 3-2 7-7-3z' fill='%23e5484d'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="CSV検品台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="22" height="20" rx="3" fill="#fff"/><path d="M7 12h14M7 17h14M7 22h9M12 7v19" stroke="#00653b" stroke-width="2"/><path d="M22 3l7 3-2 7-7-3z" fill="#e5484d"/><circle cx="24.5" cy="6.5" r="1.2" fill="#fff"/></svg>CSV検品台</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#check" data-v="check">検品</a><a href="#fix" data-v="fix">書き出し</a><a href="guide/excel-mojibake.html">文字化けの解説</a><a href="guide/leading-zero.html">先頭0の解説</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-top">
+  <div class="hero"><div class="w hgrid">
+    <div>
+      <h1>開く前に、壊れる列を見つける</h1>
+      <p class="lead">CSVを表計算ソフトでそのまま開くと、先頭の0や長い番号、型番が書き換わることがあります。ここにファイルを置くと、どの列のどのセルが危ないかを一覧にし、壊れない形で書き出します。</p>
+      <div class="drop" id="drop">
+        <b>CSVファイルをここにドロップ</b>
+        <small>ファイルはこのブラウザの中だけで読み、どこにも送信しません</small>
+        <div class="row center">
+          <label class="btn g" for="file">ファイルを選ぶ</label>
+          <input type="file" id="file" class="vh" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values">
+          <button type="button" class="btn alt" id="sample">サンプルで試す</button>
+        </div>
+        <p class="status" id="loadMsg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="cmp" role="table" aria-label="表計算ソフトでそのまま開いた場合と、検品して書き出した場合の比較">
+      <div class="hd" role="row"><span role="columnheader">列</span><span role="columnheader">そのまま開くと</span><span role="columnheader">検品後</span></div>
+      <div class="r" role="row"><span class="k" role="cell">品番</span><span class="v" role="cell"><span class="bad">00123</span> → 123</span><span class="v ok" role="cell">00123</span></div>
+      <div class="r" role="row"><span class="k" role="cell">型番</span><span class="v" role="cell"><span class="bad">MAR1</span> → 日付</span><span class="v ok" role="cell">MAR1</span></div>
+      <div class="r" role="row"><span class="k" role="cell">サイズ</span><span class="v" role="cell"><span class="bad">1-2</span> → 日付</span><span class="v ok" role="cell">1-2</span></div>
+      <div class="r" role="row"><span class="k" role="cell">ロット番号</span><span class="v" role="cell"><span class="bad">18桁</span> → 16桁目から0</span><span class="v ok" role="cell">202612090000001234</span></div>
+      <div class="r" role="row"><span class="k" role="cell">文字コード</span><span class="v" role="cell"><span class="bad">BOMなしUTF-8</span> → 化けることも</span><span class="v ok" role="cell">選んで書き出し</span></div>
+    </div>
+  </div></div>
+  <div class="w">
+    <div class="three">
+      <div><b>送らない</b><span>読み込みも変換もブラウザの中だけ。顧客名簿が入ったCSVでも外に出ません。</span></div>
+      <div><b>セルごとに検品</b><span>先頭0・15桁超・日付化・文字コード・列ずれ・引用符・改行コード・重複行などを見つけます。</span></div>
+      <div><b>行き先で選ぶ</b><span>Excelで見る用の .xlsx、BOM付きUTF-8、取り込みシステム用の Shift_JIS などで書き出せます。</span></div>
+    </div>
+    <h2>見つけるもの</h2>
+    <ul class="ck two">
+      <li>文字コード（UTF-8 の BOM あり・なし、Shift_JIS）と区切り文字（カンマ・タブなど）</li>
+      <li>列の数がそろっていない行、閉じていない引用符、位置のおかしい引用符</li>
+      <li>CRLF と LF の混在、セルの中の改行、空の行、まったく同じ行</li>
+      <li>先頭の0が消える値、15桁を超える番号、指数・日付・時刻に化ける値</li>
+      <li>「=」「+」「-」「@」などで始まり、数式として読まれる値</li>
+      <li>日付の書き方の混在、存在しない日付</li>
+      <li>全角と半角の数字の混在、半角カナ、前後の空白、Shift_JISで表せない文字</li>
+    </ul>
+    <h2>よくある「CSVが壊れた」の解説</h2>
+    <ul class="links">
+      <li><a href="guide/excel-mojibake.html">CSVをExcelで開くと文字化けする理由と直し方<span>UTF-8・BOM・Shift_JIS の違いと、化けずに開く手順</span></a></li>
+      <li><a href="guide/leading-zero.html">CSVの先頭の0が消える・日付や指数に化けるのを防ぐ<span>15桁の上限、自動データ変換の設定、.xlsx で渡す方法</span></a></li>
+    </ul>
+    <p class="sub">読み込んだファイルの中身は保存しません。書き出しの設定（形式やチェックの有無）だけを、この端末のブラウザに保存します。</p>
+  </div>
+</section>
+
+<section class="view" id="v-check">
+  <div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <div class="nodata" data-nodata><h1>検品</h1><p>まだファイルを読み込んでいません。</p><p><a class="btn g" href="#top">ファイルを選ぶ</a></p></div>
+    <div data-hasdata>
+      <h1 id="ckTitle">検品結果</h1>
+      <p class="noad">読み込んだデータを表示する画面です。この画面には広告を置きません。</p>
+      <div class="file" id="fileBar"></div>
+      <p class="note" data-big hidden></p>
+      <details class="tune" id="tune">
+        <summary>読み方を変える（文字コード・区切り・見出し）</summary>
+        <div class="fields">
+          <div><label class="lbl" for="encSel">文字コード</label>
+            <select id="encSel"><option value="auto">自動で判定</option><option value="utf-8">UTF-8</option><option value="shift_jis">Shift_JIS</option><option value="utf-16le">UTF-16（LE）</option><option value="utf-16be">UTF-16（BE）</option></select></div>
+          <div><label class="lbl" for="delSel">区切り文字</label>
+            <select id="delSel"><option value="auto">自動で判定</option><option value=",">カンマ</option><option value="tab">タブ</option><option value=";">セミコロン</option><option value="|">縦棒（|）</option></select></div>
+          <div class="cbx"><input type="checkbox" id="hdr" checked><label for="hdr">1行目は見出し</label></div>
+        </div>
+      </details>
+      <div class="chk">
+        <div>
+          <h2>見つかった問題</h2>
+          <div class="issues" id="issues"></div>
+          <p class="legend">項目を押すと、右の表に該当する行だけを出し、セルを強調します。もう一度押すと元に戻ります。</p>
+        </div>
+        <div>
+          <h2 id="pvTitle">先頭20行のプレビュー</h2>
+          <div class="scroll" tabindex="0" role="region" aria-labelledby="pvTitle"><table id="tbl"></table></div>
+          <p class="legend">赤札＝表計算ソフトでそのまま開くと値が変わる列やファイルが壊れている箇所。黄札＝取り込み先によっては問題になる列。↵ はセル内の改行、␣ は前後の空白です。</p>
+          <div class="row" style="margin-top:16px"><a class="btn g" href="#fix">直して書き出す</a><button class="btn alt" type="button" data-reset>別のファイルにする</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-fix">
+  <div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <div class="nodata" data-nodata><h1>書き出し</h1><p>まだファイルを読み込んでいません。</p><p><a class="btn g" href="#top">ファイルを選ぶ</a></p></div>
+    <div data-hasdata>
+      <h1>どこで使いますか</h1>
+      <p class="noad">書き出すファイルはブラウザの中で作り、どこにも送信しません。</p>
+      <div class="fixg">
+        <form id="fixForm" novalidate>
+          <fieldset class="opts"><legend class="vh">書き出す形式</legend>
+            <label class="opt"><input type="radio" name="out" value="xlsx"><b>Excelで見る・編集する（.xlsx）<span class="badge">おすすめ</span></b><small>危ない列を「文字列」のセルとして保存します。先頭の0・長い番号・型番がそのまま残ります。</small></label>
+            <label class="opt"><input type="radio" name="out" value="bom"><b>Excelで開くCSV（UTF-8・BOM付き）</b><small>文字化けは防げます。先頭の0や日付化は、開く側での設定や取り込み方が必要です。</small></label>
+            <label class="opt"><input type="radio" name="out" value="sjis"><b>取り込みシステム用CSV（Shift_JIS）</b><small>Shift_JISにない文字を置き換え、置き換えた場所の一覧も作ります。</small></label>
+            <label class="opt"><input type="radio" name="out" value="utf8"><b>CSV（UTF-8・BOMなし）</b><small>BOMを付けないUTF-8。Webサービスやプログラムに渡すとき向けです。</small></label>
+          </fieldset>
+          <h3>そのほかの処理</h3>
+          <div class="opts">
+            <label class="opt"><input type="checkbox" id="o-nl"><b>セル内の改行を空白に置き換える <span class="cnt" data-cnt="newline"></span></b><small>取り込み先で行がずれるのを防ぎます。</small></label>
+            <label class="opt"><input type="checkbox" id="o-trim"><b>値の前後の空白を取る <span class="cnt" data-cnt="space"></span></b><small>全角の空白やタブも取ります。</small></label>
+            <label class="opt"><input type="checkbox" id="o-pad"><b>足りない列を空欄で埋める <span class="cnt" data-cnt="colcount"></span></b><small>見出しより列が少ない行の後ろに空欄を足します。多すぎる行はそのままです。</small></label>
+            <label class="opt"><input type="checkbox" id="o-blank"><b>空の行を取り除く <span class="cnt" data-cnt="blank"></span></b><small>値が何もない行を消します。</small></label>
+            <label class="opt"><input type="checkbox" id="o-dedupe"><b>まったく同じ行を1つにする <span class="cnt" data-cnt="dup"></span></b><small>直したあとの値がすべて同じ行の、2回目以降を消します。</small></label>
+            <label class="opt"><input type="checkbox" id="o-kana"><b>半角カナを全角にそろえる <span class="cnt" data-cnt="kana"></span></b><small>元の表記を残したい場合は外します。</small></label>
+            <label class="opt"><input type="checkbox" id="o-digits"><b>全角数字を半角にそろえる <span class="cnt" data-cnt="digitmix"></span></b><small>０〜９ を 0〜9 にします。</small></label>
+            <div class="opt sel"><label for="o-date"><b>日付の書き方 <span class="cnt" data-cnt="datemix"></span></b><small>年月日の形の値だけを変えます。存在しない日付は変えません。</small></label>
+              <select id="o-date"><option value="keep">そのまま</option><option value="iso">2026-01-05 にそろえる</option><option value="slash">2026/01/05 にそろえる</option></select></div>
+            <label class="opt" data-only="xlsx"><input type="checkbox" id="o-numeric"><b>数字だけの列は数値として保存する</b><small>単価や数量など、0で始まらず15桁以内の数字だけの列を計算に使える数値にします。</small></label>
+            <label class="opt" data-only="csv"><input type="checkbox" id="o-formula"><b>数式として読まれる値の先頭に ' を付ける <span class="cnt" data-cnt="formula"></span></b><small>「=」「+」「-」「@」やタブ・改行で始まる値は、表計算ソフトで開くと数式として読まれ、計算されることがあります。先頭に ' を付けると文字列として扱われます。' は値の一部として書き出すので、プログラムや取り込みシステムに渡すときは外してください。負の数（-3 など）には付けません。</small></label>
+            <div class="opt sel" data-only="csv"><label for="o-delim"><b>区切り文字</b><small>読み込んだファイルと同じ区切り文字にするか、選んで変えます。</small></label>
+              <select id="o-delim"><option value="same">読み込んだファイルと同じ</option><option value=",">カンマ</option><option value="tab">タブ（.tsv）</option><option value=";">セミコロン</option><option value="|">縦棒（|）</option></select></div>
+            <div class="opt sel" data-only="csv"><label for="o-eol"><b>改行コード</b><small>行の区切りをそろえます。</small></label>
+              <select id="o-eol"><option value="crlf">CRLF（Windows で一般的）</option><option value="lf">LF</option></select></div>
+          </div>
+        </form>
+        <div>
+          <h2 id="prevTitle">書き出し後の値（先頭20行）</h2>
+          <div class="scroll" tabindex="0" role="region" aria-labelledby="prevTitle"><table id="prev"></table></div>
+          <p class="legend" id="note"></p>
+          <p class="note" data-big hidden></p>
+          <p class="err" id="fixErr" role="alert" hidden></p>
+          <div class="row" style="margin-top:16px"><button class="btn g" type="button" id="export">書き出す</button><a class="btn alt" href="#check">検品結果に戻る</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-done">
+  <div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <div class="nodata" data-nodata><h1>書き出し</h1><p>まだ書き出していません。</p><p><a class="btn g" href="#top">ファイルを選ぶ</a></p></div>
+    <div data-hasdata>
+      <div class="done">
+        <div class="stamp" aria-hidden="true">検品済<small id="stampN"></small></div>
+        <div>
+          <h1>書き出しました</h1>
+          <p class="lead" id="doneMsg"></p>
+          <ul class="ck" id="doneList"></ul>
+          <div class="row">
+            <button class="btn g" type="button" id="again">もう一度ダウンロード</button>
+            <button class="btn alt" type="button" id="replDl" hidden>置き換え一覧をダウンロード</button>
+            <a class="btn alt" href="#fix">形式を変えて書き出す</a>
+            <button class="btn alt" type="button" data-reset>別のファイルを検品する</button>
+          </div>
+        </div>
+      </div>
+      <h2>関連する解説</h2>
+      <ul class="links">
+        <li><a href="guide/excel-mojibake.html">CSVをExcelで開くと文字化けする理由と直し方<span>UTF-8・BOM・Shift_JIS の違い</span></a></li>
+        <li><a href="guide/leading-zero.html">CSVの先頭の0が消える・日付や指数に化けるのを防ぐ<span>15桁の上限と、受け取る側でできること</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/excel-mojibake.html">文字化けの解説</a><a href="guide/leading-zero.html">先頭0の解説</a></div></footer>
+<script src="assets/csvcore.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

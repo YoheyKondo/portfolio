@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>権限ヨミトキ｜AWS の IAM ポリシー（JSON）を日本語で読み下して危ない書き方を示す</title>
+<meta name="description" content="AWS の IAM ポリシー（JSON）を貼り付けると、何を許可・拒否しているかを日本語の文章に読み下し、Action「*」、iam:PassRole の対象が「*」、Allow と NotAction の組み合わせなど危ない書き方を注意書きで示します。2つの版の見比べと、操作ごとの簡易判定つき。ブラウザの中だけで処理し、どこにも送りません。">
+<meta property="og:title" content="権限ヨミトキ｜IAM ポリシーを日本語で読み下す">
+<meta property="og:description" content="IAM ポリシーの JSON を貼るだけで、許可・拒否の中身を日本語で読み下し、危ない書き方を注意書きにします。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/kengen-yomitoki/">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='2' fill='%2300a86b' stroke='%230b0b0b' stroke-width='2.5'/%3E%3Crect x='16' y='6' width='13' height='20' fill='%23ffd6e0' stroke='%230b0b0b' stroke-width='2.5'/%3E%3Cpath d='M7 13h6M7 18h4' stroke='%230b0b0b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="権限ヨミトキ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="2" fill="#00a86b" stroke="currentColor" stroke-width="2.5"/><rect x="16" y="6" width="13" height="20" fill="#ffd6e0" stroke="currentColor" stroke-width="2.5"/><path d="M7 13h6M7 18h4" stroke="#0b0b0b" stroke-width="2.5" stroke-linecap="round"/></svg>権限ヨミトキ</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#check" data-nav="check">読み解く</a>
+    <a href="#try" data-nav="try">操作で試す</a>
+    <a href="#diff" data-nav="diff">見比べる</a>
+    <a href="guide/read-iam-policy.html">読み方</a>
+    <a href="guide/risky-patterns.html">危ない書き方</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top">
+  <div class="band"><div class="w">
+    <div class="box">
+      <div class="g">
+        <h1>その権限、日本語で読むと何が書いてある？</h1>
+        <p class="lead">AWS の IAM ポリシー（JSON）を貼るだけで、「何を・どこに」許可または拒否しているかを文章に読み下し、危ない書き方を注意書きにして示します。読み込んだ内容はこの端末のブラウザの中だけで処理し、どこにも送りません。</p>
+        <div class="row"><a class="btn dark" href="#check">ポリシーを読み解く</a><a class="btn line" href="#diff">2つの版を見比べる</a></div>
+      </div>
+      <div class="p">
+        <div class="lbl" role="group" aria-label="読み下しの例">
+          <div class="t"><span>読み下しの例</span><span>集計ジョブ用のロール</span></div>
+          <div class="r"><b>できること</b><span>レポート用バケットのファイルを読む・一覧する</span></div>
+          <div class="r"><b>できること</b><span>コンテナのタスクを起動する</span></div>
+          <div class="r warn"><b>注意</b><span>どのロールでも他のサービスに渡せる（<code>iam:PassRole</code> の対象が <code>*</code>）</span></div>
+          <div class="r warn"><b>注意</b><span>すべてのバケットのファイルを削除できる</span></div>
+          <div class="r"><b>条件</b><span>なし（リージョンやタグの制限なし）</span></div>
+        </div>
+        <p class="small on-pk">「読み解く」画面に、この例のポリシーが入っています。</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div><b>1 貼る</b>IAM の画面や設定ファイルにあるポリシーの JSON をそのまま貼ります。</div>
+      <div><b>2 読む</b>文（Statement）ごとに、許可・拒否・対象・条件を日本語で並べます。</div>
+      <div><b>3 確かめる</b>注意書きと直し方を見て、操作ごとの判定や前の版との差も確かめられます。</div>
+    </div>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>こんなときに</h2>
+    <div class="list">
+      <a href="#check">レビュー前の読み下し<span>プルリクエストに入った権限の変更を、コンソールを開かずに確認</span></a>
+      <a href="#check">自動化の仕組みに渡す前<span>「厳しめに判定」で、条件のない書き込みや削除まで洗い出し</span></a>
+      <a href="#try">この操作は通る？<span>操作名と ARN を入れて、このポリシーで許可・拒否のどちらになるか</span></a>
+      <a href="#diff">版の見比べ<span>前の版と比べて、増えた権限と増えた注意だけを表示</span></a>
+    </div>
+    <h2>読みもの</h2>
+    <div class="list">
+      <a href="guide/read-iam-policy.html">IAM ポリシーの読み方<span>Effect・Action・Resource・Condition と、明示的な拒否・暗黙の拒否</span></a>
+      <a href="guide/risky-patterns.html">IAM ポリシーの危ない書き方<span>「*」、PassRole、NotAction・NotResource、条件なしの重要な操作</span></a>
+    </div>
+    <p class="small note">このツールの説明は読み解きの手助けです。セキュリティ監査や AWS の公式な判定の代わりにはなりません。</p>
+  </div></div>
+</section>
+
+<section class="view" id="v-check">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>ポリシーを読み解く</h1>
+    <p class="card" id="noRes" role="status" hidden></p>
+    <div class="cols">
+      <div>
+        <label class="fl" for="pol">ポリシーの JSON（例が入っています）</label>
+        <textarea id="pol" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="polHelp err"></textarea>
+        <p class="small" id="polHelp">処理はこの端末のブラウザの中だけで行い、どこにも送りません。アクセスキーなどの秘密の値は貼らないでください。</p>
+        <div class="err" id="err" role="alert" hidden></div>
+      </div>
+      <div>
+        <h2 class="h3">例を読み込む</h2>
+        <div class="chips" id="samples"></div>
+        <h2 class="h3">判定のしかた</h2>
+        <label class="opt"><input type="checkbox" id="strict"><span><b>厳しめに判定する</b><br><span class="small">自動で動く仕組み（AI エージェントやバッチなど）に渡す前提で、条件のない書き込み・実行も「中くらい」に数えます</span></span></label>
+        <label class="opt"><input type="checkbox" id="plain"><span><b>サービス名に説明を添える</b><br><span class="small">s3 を「ファイル保管（S3）」のように言い換えます</span></span></label>
+        <label class="opt"><input type="checkbox" id="keep"><span><b>貼った内容をこの端末に残す</b><br><span class="small">オフのときは、画面を閉じると消えます（設定だけ残ります）</span></span></label>
+        <div class="row gap"><button class="btn pri" type="button" id="go">読み解く</button><button class="btn line" type="button" id="clear">空にする</button></div>
+        <div class="card mt">
+          <h2 class="h3">読める書き方</h2>
+          <p class="small">Statement の配列・1つだけの書き方、Action と NotAction、Resource と NotResource、Principal と NotPrincipal（リソースベースのポリシーや信頼ポリシー）、Condition。操作名の大文字小文字は区別しません。操作の種類（読む・変更する・削除するなど）は操作名の動詞から推し量ります。</p>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1 id="rTitle">読み下し結果</h1>
+    <p class="small" id="rKind"></p>
+    <div class="cnt" aria-label="注意書きの数"><div class="h"><b id="nh">0</b>高い注意</div><div class="m"><b id="nm">0</b>中くらい</div><div class="l"><b id="nl">0</b>参考</div></div>
+    <div class="cols">
+      <div><h2>このポリシーに書いてあること</h2><div id="stmts"></div></div>
+      <div><h2>注意書きと直し方</h2><div id="risks"></div>
+        <div class="row gap"><button class="btn line" type="button" id="copy">結果を文章でコピー</button><a class="btn line" href="#try">操作で試す</a><a class="btn line" href="#diff">前の版と比べる</a></div>
+        <p class="small mt">この結果は、書かれた JSON だけを読んだ参考情報です。実際に許可されるかどうかは、ほかのポリシー（アクセス許可の境界、組織の SCP、リソースベースのポリシーなど）にも左右されます。適用前の確認には、IAM Access Analyzer のポリシー検証など公式の機能も使ってください。</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-try">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>この操作は通る？</h1>
+    <p class="lead">「読み解く」画面のポリシー1つだけで、指定した操作が許可・明示的な拒否・暗黙の拒否のどれになるかを確かめます。</p>
+    <div class="cols">
+      <form class="card" id="tf" novalidate>
+        <label class="fl" for="tAct">操作（サービス名:操作名）</label>
+        <input id="tAct" type="text" class="mono" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="s3:GetObject">
+        <label class="fl" for="tRes">リソースの ARN（空なら「*」）</label>
+        <input id="tRes" type="text" class="mono" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="arn:aws:s3:::example-bucket/report.csv">
+        <label class="fl" for="tCtx">条件のキーと値（1行に「キー = 値」。値が複数なら同じキーを複数行）</label>
+        <textarea id="tCtx" class="short" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="aws:RequestedRegion = ap-northeast-1&#10;aws:SecureTransport = true"></textarea>
+        <label class="opt"><input type="checkbox" id="absent"><span><b>入力していないキーは「リクエストに無い」として判定する</b><br><span class="small">オフのときは、入力していないキーを使う条件を「わからない」として扱います</span></span></label>
+        <p class="row gap"><button class="btn pri" type="submit">判定する</button></p>
+      </form>
+      <div aria-live="polite" id="tOut"></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-diff">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>2つの版を見比べる</h1>
+    <p class="lead">前の版と新しい版を並べ、文（Sid。ないときは順番）ごとに<b class="add-t">増えたもの</b>と<b class="del-t">減ったもの</b>を出し、新しく出た注意書きをまとめます。</p>
+    <div class="cols">
+      <div><label class="fl" for="dOld">前の版</label><textarea id="dOld" class="mid" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+      <div><label class="fl" for="dNew">新しい版（「読み解く」画面の内容が入ります）</label><textarea id="dNew" class="mid" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+    </div>
+    <p class="row gap"><button class="btn pri" type="button" id="dGo">見比べる</button><button class="btn line" type="button" id="dSwap">左右を入れ替える</button></p>
+    <div aria-live="polite" id="dOut"></div>
+  </div></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/read-iam-policy.html">IAM ポリシーの読み方</a><a href="guide/risky-patterns.html">危ない書き方</a><span>AWS とは関係のない個人のツールです</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
