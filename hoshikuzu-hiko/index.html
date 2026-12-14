@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星屑飛行｜ブラウザで遊べる横スクロールシューティング</title>
+<meta name="description" content="ドット絵の宇宙を飛ぶ、横スクロールのシューティングゲーム。弾は自動で出るので、動かすだけ。敵はだんだん強くなり、約70秒後から90秒ごとに巨大母艦が現れます。PC はキーボード、スマホは画面をなぞって操作。登録不要・ブラウザだけで遊べます。">
+<meta property="og:title" content="星屑飛行｜ブラウザで遊べる横スクロールシューティング">
+<meta property="og:description" content="弾は自動、動かすだけ。だんだん強くなる敵と巨大母艦を相手に、どこまでスコアを伸ばせるか。PC でもスマホでも遊べます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/">
+<meta name="theme-color" content="#0b0e1a">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230b0e1a'/%3E%3Cpath d='M3 4h2v1h1v1h4v1h3v2h-3v1H6v1H5v1H3z' fill='%235ef2ff'/%3E%3Cpath d='M1 7h2v2H1z' fill='%23ff9b3d'/%3E%3Cpath d='M6 7h2v2H6z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="masthead"><div class="col">
+  <p class="logo"><span class="logo-mark" aria-hidden="true"></span>星屑飛行</p>
+  <p class="credit">1 PLAYER · 横スクロール・シューティング</p>
+</div></header>
+
+<main>
+<section class="cabinet" aria-labelledby="game-title"><div class="col">
+  <h1 id="game-title" class="marquee"><span class="mq-main">星屑飛行</span><span class="mq-sub">HOSHIKUZU HIKŌ</span></h1>
+
+  <div class="bezel" id="bezel">
+    <div class="stage" id="stage">
+      <div class="screen">
+        <canvas id="screen" width="320" height="180" tabindex="-1" role="img" aria-label="ゲーム画面。自機を動かして、右から来る敵を撃ち落とす"></canvas>
+
+        <div class="hud" aria-hidden="true">
+          <p class="hud-cell"><span class="hud-k">SCORE</span><span class="hud-v" id="hud-score">0000000</span></p>
+          <p class="hud-cell hud-mid"><span class="hud-k">HI</span><span class="hud-v" id="hud-hi">0000000</span></p>
+          <p class="hud-cell hud-right"><img id="hud-life-icon" class="hud-life" alt="" width="16" height="10"><span class="hud-v">×<span id="hud-lives">2</span></span>
+            <span class="hud-power" id="hud-power" role="img" aria-label="パワー 1 / 4"><i class="on"></i><i></i><i></i><i></i></span></p>
+        </div>
+
+        <div class="warn" id="warn" hidden><span class="warn-main">警告</span><span class="warn-sub">巨大母艦 接近中</span></div>
+
+        <div class="ov" id="ov-title">
+          <p class="ov-kicker">PRESS START</p>
+          <p class="ov-logo">星屑飛行</p>
+          <button type="button" class="btn-start" id="btn-start">はじめる</button>
+          <p class="ov-hint"><span class="for-keys">Enter キーでも始められます</span><span class="for-touch">画面をなぞって移動・弾は自動</span></p>
+          <p class="ov-hi">HI <span id="title-hi">0000000</span></p>
+        </div>
+
+        <div class="ov" id="ov-pause" hidden>
+          <p class="ov-logo ov-logo-s">一時停止</p>
+          <div class="ov-row">
+            <button type="button" class="btn-start" id="btn-resume">つづける</button>
+            <button type="button" class="btn-ghost" id="btn-quit">タイトルへ</button>
+          </div>
+        </div>
+
+        <div class="ov" id="ov-over" hidden>
+          <p class="ov-kicker ov-kicker-red">GAME OVER</p>
+          <p class="ov-score"><span class="ov-score-k">SCORE</span><span id="over-score">0000000</span></p>
+          <p class="ov-new" id="over-new" hidden>ハイスコア更新！</p>
+          <button type="button" class="btn-start" id="btn-retry">もういちど</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" aria-label="ゲームの設定">
+      <button type="button" class="pbtn" id="btn-pause" disabled><span class="key" aria-hidden="true">P</span>一時停止</button>
+      <button type="button" class="pbtn" id="btn-sound" aria-pressed="true"><span class="key" aria-hidden="true">M</span>音 <b>オン</b></button>
+      <button type="button" class="pbtn" id="btn-full"><span class="key" aria-hidden="true">F</span>全画面</button>
+    </div>
+  </div>
+  <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+</div></section>
+
+<section class="inst" aria-labelledby="inst-title"><div class="col">
+  <div class="card">
+    <h2 id="inst-title" class="card-title"><span>あそびかた</span><small>HOW TO PLAY</small></h2>
+    <p class="card-lead">右から次々に来る敵を撃ち落として、スコアを伸ばします。<strong>弾は自動で出続ける</strong>ので、動かすことに集中してください。敵や敵の弾に当たると 1 機失い、残りがなくなるとゲームオーバーです。</p>
+
+    <div class="card-grid">
+      <div class="card-block">
+        <h3>操作</h3>
+        <dl class="ctl">
+          <dt>移動</dt><dd><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> または <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
+          <dt>スマホ</dt><dd>画面をなぞる（指を動かした分だけ自機が動くので、指で自機が隠れません）</dd>
+          <dt>開始</dt><dd><kbd>Enter</kbd> / <kbd>Space</kbd></dd>
+          <dt>一時停止</dt><dd><kbd>P</kbd> / <kbd>Esc</kbd>（別のタブに移ると自動で止まります）</dd>
+          <dt>音</dt><dd><kbd>M</kbd>（オン・オフ）</dd>
+          <dt>全画面</dt><dd><kbd>F</kbd></dd>
+        </dl>
+      </div>
+
+      <div class="card-block">
+        <h3>パワーアップ</h3>
+        <p class="item"><canvas class="spr" data-sprite="POWER" aria-hidden="true"></canvas><span>編隊を全部落とす・岩を割ると出ます。取るたびに弾が強くなり、4 段階目で最大（連射も速く）。最大のときは 1000 点。やられると 1 段階下がります。</span></p>
+        <p class="item"><span class="spr-text" aria-hidden="true">1UP</span><span>20,000 点で 1 機増え、その後は 30,000 点ごと（最大 5 機まで）。</span></p>
+      </div>
+
+      <div class="card-block card-wide">
+        <h3>敵</h3>
+        <ul class="foes">
+          <li><canvas class="spr" data-sprite="SAUCER" aria-hidden="true"></canvas><span class="foe-name">円盤</span><span class="foe-pts">100</span><span class="foe-note">波打ちながら編隊で来る</span></li>
+          <li><canvas class="spr" data-sprite="DASHER" aria-hidden="true"></canvas><span class="foe-name">突撃機</span><span class="foe-pts">200</span><span class="foe-note">点滅したら、狙って突っ込んでくる</span></li>
+          <li><canvas class="spr" data-sprite="TURRET" aria-hidden="true"></canvas><span class="foe-name">砲台</span><span class="foe-pts">300</span><span class="foe-note">止まって、自機を狙って撃つ</span></li>
+          <li><canvas class="spr" data-sprite="ROCK" aria-hidden="true"></canvas><span class="foe-name">岩</span><span class="foe-pts">500</span><span class="foe-note">硬い。壊すと 2 つに割れる</span></li>
+          <li class="foe-boss"><canvas class="spr" data-sprite="BOSS" aria-hidden="true"></canvas><span class="foe-name">巨大母艦</span><span class="foe-pts">5000〜</span><span class="foe-note">約 70 秒後から、90 秒ごとに現れる。倒すたびに敵が強くなる</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="card-foot">ハイスコアと音の設定は、この端末のブラウザにだけ保存します。外部には送信しません。</p>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="col"><a href="../">ほかのアプリ</a><span>画像・音は使わず、ドット絵も効果音もプログラムで描いて鳴らしています</span></div></footer>
+
+<script src="assets/sprites.js"></script>
+<script src="assets/game.js"></script>
+</body>
+</html>
