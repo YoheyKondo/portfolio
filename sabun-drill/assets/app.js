@@ -8,8 +8,9 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 解説文の `...` だけをコード表示にする（中身は先にエスケープ済み） */
 const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
-const byId = {};
-PROBLEMS.forEach(p => { byId[p.id] = p; });
+/* "constructor" や "__proto__" などの名前で既定のプロパティを拾わないよう、プロトタイプなしの入れ物と Object.hasOwn で引く */
+const byId = S.problemMap(PROBLEMS);
+const problemById = id => S.has(byId, id) ? byId[id] : null;
 
 /* 保存した状態を読む（壊れた値でも既定値に戻す） */
 let st = S.emptyState();
@@ -128,12 +129,28 @@ function closeSheet(remove) {
   sheetLine = null;
   $('#sheet').hidden = true;
   if (qp) { $('#qDiff').innerHTML = diffHTML(qp, 'q'); renderPicked(); }
-  const back = $(`#qDiff [data-n="${n}"]`); if (back) back.focus();
+  returnFocus(n);
 }
 function cancelSheet() {
   if (sheetLine === null) return;
   const n = sheetLine; sheetLine = null; $('#sheet').hidden = true;
-  const back = $(`#qDiff [data-n="${n}"]`); if (back) back.focus();
+  returnFocus(n);
+}
+/* シートを閉じたら、開いた行のボタンへフォーカスを戻す（描き直していれば同じ行番号のボタンへ） */
+function returnFocus(n) {
+  const from = sheetFrom; sheetFrom = null;
+  const back = from && from.isConnected ? from : $(`#qDiff [data-n="${n}"]`);
+  if (back) back.focus();
+}
+/* 開いている間はフォーカスをシートの中に閉じ込める */
+const sheetFocusables = () => $$('#sheet button, #sheet [href], #sheet [tabindex]:not([tabindex="-1"])').filter(el => !el.disabled && !el.hidden);
+function trapTab(e) {
+  const f = sheetFocusables();
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], cur = document.activeElement;
+  const inside = $('#sheet').contains(cur);
+  if (e.shiftKey && (cur === first || !inside)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (cur === last || !inside)) { e.preventDefault(); first.focus(); }
 }
 
 function submit(approved) {
@@ -248,10 +265,10 @@ function route() {
   let v = VIEWS.includes(v0) ? v0 : 'top';
   let p = null;
   if (v === 'q' || v === 'result') {
-    p = arg ? byId[arg] : todayProblem();
-    if (!p) { v = 'top'; }
+    p = arg ? problemById(arg) : todayProblem();
+    if (!p) { v = 'top'; }  /* 知らない id は今日の画面へ */
   }
-  $('#sheet').hidden = true; sheetLine = null;
+  $('#sheet').hidden = true; sheetLine = null; sheetFrom = null;
   document.title = '差分ドリル｜AIが書いたコードの差分を1日1問で添削する練習';
   if (v === 'top') renderTop();
   else if (v === 'q') renderQ(p);
@@ -287,7 +304,15 @@ $('#resetBtn').addEventListener('click', () => {
   if (!window.confirm('この端末に保存した成績をすべて消します。よろしいですか？')) return;
   st = S.emptyState(); save(); renderStats(); toast('成績を消しました');
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) cancelSheet(); });
+document.addEventListener('keydown', e => {
+  if ($('#sheet').hidden) return;
+  if (e.key === 'Escape') cancelSheet();
+  else if (e.key === 'Tab') trapTab(e);
+});
+document.addEventListener('focusin', e => {
+  if ($('#sheet').hidden || $('#sheet').contains(e.target)) return;
+  const f = sheetFocusables(); if (f.length) f[0].focus();
+});
 window.addEventListener('hashchange', route);
 route();
 })();

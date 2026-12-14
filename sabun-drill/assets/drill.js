@@ -92,26 +92,39 @@ function cleanScore(s) {
   return {found: s.found, total: s.total, wrong: s.wrong, reasonOk: Math.min(s.reasonOk, s.found), hits: s.hits.slice(), approved: !!s.approved, perfect: !!s.perfect, date: isDateStr(s.date) ? s.date : ''};
 }
 function emptyState() { return {v: 1, rec: {}, days: {}}; }
+/* 問題の id → 問題。プロトタイプを持たない入れ物にして、"constructor" や "toString" などの名前に反応しないようにする */
+function problemMap(problems) {
+  const byId = Object.create(null);
+  problems.forEach(p => { byId[p.id] = p; });
+  return byId;
+}
+const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+/* 壊れた項目はひとつずつ捨て、残りの成績は残す */
 function cleanState(raw, problems) {
   const st = emptyState();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return st;
-  const byId = {};
-  problems.forEach(p => { byId[p.id] = p; });
-  if (raw.rec && typeof raw.rec === 'object') {
-    Object.keys(raw.rec).forEach(id => {
-      const p = byId[id], r = raw.rec[id];
-      if (!p || !r || typeof r !== 'object') return;
-      const first = cleanScore(r.first);
-      if (!first || first.total !== p.answers.length) return;
-      const last = r.last && typeof r.last === 'object' ? r.last : {};
-      st.rec[id] = {first: first, last: {picks: cleanPicks(last.picks, p), approved: !!last.approved}};
+  const byId = problemMap(problems);
+  const rec = raw.rec, days = raw.days;
+  if (rec && typeof rec === 'object' && !Array.isArray(rec)) {
+    Object.keys(rec).forEach(id => {
+      try {
+        if (!has(byId, id)) return;
+        const p = byId[id], r = rec[id];
+        if (!r || typeof r !== 'object') return;
+        const first = cleanScore(r.first);
+        if (!first || first.total !== p.answers.length) return;
+        const last = r.last && typeof r.last === 'object' ? r.last : {};
+        st.rec[id] = {first: first, last: {picks: cleanPicks(last.picks, p), approved: !!last.approved}};
+      } catch (e) { /* この項目だけ捨てる */ }
     });
   }
-  if (raw.days && typeof raw.days === 'object') {
-    Object.keys(raw.days).forEach(d => {
-      const x = raw.days[d];
-      if (!isDateStr(d) || !x || typeof x !== 'object' || !byId[x.id]) return;
-      st.days[d] = {id: x.id, perfect: !!x.perfect};
+  if (days && typeof days === 'object' && !Array.isArray(days)) {
+    Object.keys(days).forEach(d => {
+      try {
+        const x = days[d];
+        if (!isDateStr(d) || !x || typeof x !== 'object' || !has(byId, x.id)) return;
+        st.days[d] = {id: x.id, perfect: !!x.perfect};
+      } catch (e) { /* この項目だけ捨てる */ }
     });
   }
   return st;
@@ -149,7 +162,7 @@ function stats(state, problems, cats) {
   return {solved: solved, found: found, total: total, wrong: wrong, perfect: perfect, rate: total ? found / total : null, list: list, weak: weak};
 }
 
-const api = {START, jstDateStr, isDateStr, dayNumber, addDays, indexForDate, schedule, formatJa, grade, cleanPicks, cleanState, emptyState, streak, stats};
+const api = {START, jstDateStr, isDateStr, dayNumber, addDays, indexForDate, schedule, formatJa, grade, cleanPicks, cleanState, emptyState, problemMap, has, streak, stats};
 root.SabunDrill = api;
 if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

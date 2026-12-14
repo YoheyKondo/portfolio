@@ -523,7 +523,7 @@ function fiscalYear(date) {
  }`,
   answers: [{line: 4, cats: ['その他', '型・入力値'], match: 'a.no > b.no'}],
   notes: [
-    {line: 4, title: '比較関数が true / false を返している', body: '`sort` の比較関数は「負の数・0・正の数」を返す約束です。`a.no > b.no` は `true`（1）か `false`（0）しか返さず、「前に来る」を表せないので、並び順が正しくなりません。たとえば番号 10, 9, 100, 2 の配列が、そのままの順で返ります。'}
+    {line: 4, title: '比較関数が true / false を返している', body: '`sort` の比較関数は「負の数・0・正の数」を返す約束です。`a.no > b.no` は `true`（1）か `false`（0）しか返さず、「前に来る」を表せないので、並び順が正しくなりません。どう並ぶかは保証されておらず、ブラウザ（JavaScript エンジン）によって結果が変わることもあります。たとえば番号 10, 9, 100, 2 の配列は、Chrome などでは並べ替えられずにそのままの順で返ることがあります。'}
   ],
   fixed: D`
 function sortByNo(items) {
