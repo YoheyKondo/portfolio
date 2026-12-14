@@ -171,6 +171,7 @@ function compute(input) {
   rows.forEach((r, i) => {
     r.amt = Number(amt[i]);
     r.org = S.mode !== 'even' && i === org;
+    r.isOrg = i === org; // 均等割りでも集金する側（幹事）は催促の対象にしない
     r.adj = S.mode === 'kanji' && i === org ? Math.round(r.amt - r.raw) : 0;
   });
   const sum = rows.reduce((a, r) => a + r.amt, 0);
@@ -221,7 +222,7 @@ function shareText(x) {
 }
 // 集金がまだの人への文章
 function remindText(x, done) {
-  const left = x.rows.filter((r, i) => !done[i] && !r.org);
+  const left = x.rows.filter((r, i) => !done[i] && !r.isOrg);
   if (!left.length) return '';
   return ['【' + (String(x.S.title || '').trim() || '会') + 'の会費・まだの方】',
     ...left.map(r => '・' + r.n + '：' + yen(r.amt)),
