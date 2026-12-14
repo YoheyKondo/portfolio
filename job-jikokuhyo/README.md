@@ -16,6 +16,7 @@
 | `assets/style.css` | 見た目 |
 | `guide/cron-basics.html` | 解説：cron 式の書き方の基本とサービスごとの違い |
 | `guide/timezone-pitfalls.html` | 解説：日本時間と UTC のずれ（曜日・日付）と直し方 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 
 ## 計算のしかた（メモ）
@@ -37,6 +38,7 @@
 - `<div class="ad-slot" data-ad="...">` が広告を置く場所です。空のあいだは表示されません
   - 置く：トップの例の下（`top`）、書き出し結果の下（`result`。コピー欄から離した位置）、解説記事の導入後と末尾（`article-top` / `article-bottom`）
   - 置かない：つくる画面（入力中）、式を読む画面（貼り付けた式を扱うため）
+- 広告タグを入れたら、`about.html` の「外部送信について」に送信先・送信される情報・目的・オプトアウト方法の表を追加する（電気通信事業法の外部送信規律）
 - AdSense の `ads.txt` はドメインのルートに置く必要があるため、`yoheykondo.github.io/portfolio/job-jikokuhyo/` のようなサブパスでは置けません。ユーザーサイト（`YoheyKondo.github.io` リポジトリ）のルートに置くか、独自ドメインに移すときに対応してください
 - アフィリエイトを置く場合は、リンクの近くに「広告」「PR」と表示する
 
