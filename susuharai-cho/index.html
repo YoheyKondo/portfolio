@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ススハライ帖｜大晦日までの大掃除を日割りにする段取り表</title>
+<meta name="description" content="掃除したい場所と、平日・休日に使える時間を選ぶと、大晦日までの大掃除を日割りの段取り表にします。上から下・奥から手前の順に並べ、塩素系と酸性タイプの洗剤は同じ日に入れません。登録不要・入力はブラウザの中だけで計算します。">
+<meta property="og:title" content="ススハライ帖｜大晦日までの大掃除を日割りにする段取り表">
+<meta property="og:description" content="場所と使える時間を選ぶだけで、大晦日までの大掃除の日割り表を作ります。塩素系と酸性タイプの洗剤は別の日に分けます。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6b4f'/%3E%3Crect x='14' y='4' width='4' height='24' rx='1' fill='%23cfe8d8'/%3E%3Cpath d='M18 10q7-4 10 0q-6 3-10 0zM14 16q-7-4-10 0q6 3 10 0z' fill='%23a9d8b9'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="#top" aria-label="ススハライ帖 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="14" y="3" width="4" height="26" rx="1" fill="#cfe8d8"/><rect x="14" y="11" width="4" height="1.5" fill="#2f6b4f"/><rect x="14" y="20" width="4" height="1.5" fill="#2f6b4f"/><path d="M18 9q7-4 11 0q-6 3-11 0zM14 15q-7-4-11 0q6 3 11 0zM18 21q6-3 9 0q-5 3-9 0z" fill="#a9d8b9"/></svg>ススハライ帖</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#plan" data-v="plan">場所と時間</a><a href="#result" data-v="result">段取り表</a><a href="guide/cleaner-safety.html">洗剤の注意</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-top">
+  <div class="hero"><div class="col">
+    <div class="count" id="count"></div>
+    <h1>大掃除を、<br>日割りの段取り表に</h1>
+    <p class="lead">掃除したい場所と、平日・休日に使える時間を選ぶだけ。高い所から低い所へ、奥から玄関へと並べ、塩素系と酸性タイプの洗剤は同じ日に重ならないよう分けます。</p>
+    <svg viewBox="0 0 400 130" role="img" aria-label="笹竹の横に、日ごとの掃除の予定を書いた紙が貼られている絵">
+      <defs><linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#8fc7a4"/><stop offset=".5" stop-color="#d7efe0"/><stop offset="1" stop-color="#6aa685"/></linearGradient></defs>
+      <rect x="0" y="112" width="400" height="18" fill="#ffffff1f"/>
+      <rect x="42" y="14" width="13" height="116" rx="3" fill="url(#st)"/>
+      <rect x="42" y="50" width="13" height="3" fill="#3f7d5d"/><rect x="42" y="88" width="13" height="3" fill="#3f7d5d"/>
+      <g fill="#bfe3cb"><path d="M55 30q20-12 42-3q-20 13-42 3z"/><path d="M55 44q18 4 34 16q-22 2-34-16z"/><path d="M42 26q-18-10-36 0q18 10 36 0z"/><path d="M42 66q-16-2-30 10q20 4 30-10z"/></g>
+      <rect x="118" y="22" width="258" height="108" rx="6" fill="#ffffff"/>
+      <rect x="118" y="22" width="258" height="8" rx="3" fill="#cfe8d8"/>
+      <g fill="#2f6b4f" font-size="13" font-family="system-ui,sans-serif">
+        <text x="132" y="54">土　照明・換気扇</text>
+        <text x="132" y="78">日　窓・浴室のカビ</text>
+        <text x="132" y="102">月　トイレ</text>
+        <text x="132" y="124">火　床・玄関</text>
+      </g>
+      <rect x="292" y="88" width="68" height="20" rx="3" fill="#c63f22"/><text x="326" y="102" font-size="11.5" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif">別の日に</text>
+    </svg>
+  </div></div>
+  <div class="col">
+    <div class="row"><a class="btn pri wide-btn" href="#plan">場所と時間をえらぶ</a></div>
+    <div class="today-box" id="todayBox" hidden></div>
+    <div class="steps"><div><b>1 えらぶ</b>場所と1日に使える時間</div><div><b>2 日割り</b>上から下・奥から手前の順</div><div><b>3 消していく</b>済んだ場所にチェック</div></div>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>読みもの</h2>
+    <div class="links">
+      <a href="guide/cleaner-safety.html"><span>「まぜるな危険」塩素系と酸性タイプを同じ日に使わない理由</span><span>→</span></a>
+      <a href="guide/cleaning-order.html"><span>大掃除の順番は「上から下、奥から手前」 日割りのコツ</span><span>→</span></a>
+    </div>
+    <p class="sub" style="margin-top:14px">選んだ場所や時間、チェックの状態は、この端末のブラウザの中だけで計算・保存します。サーバーには送りません。</p>
+  </div>
+</section>
+
+<section class="view" id="v-plan">
+  <div class="col">
+    <h1>どこを、どれだけの時間で</h1>
+    <h2>掃除する場所</h2>
+    <p class="sub">タップで選ぶ・外す。時間は1か所あたりの目安です。</p>
+    <div class="areas" id="areas"></div>
+    <h2>選んだ場所の時間と洗剤</h2>
+    <p class="sub">使う製品の表示（「塩素系」「酸性タイプ」など）を見て、系統を合わせてください。クエン酸やお酢を使う場所は「酸性タイプ」にしてください。わからないときは「わからない」にすると、塩素系・酸性タイプとは別の日にします。</p>
+    <ul class="sel-list" id="selList"></ul>
+    <h2>使える時間</h2>
+    <div class="field"><label for="wd">平日1日あたり <output id="wdo" for="wd"></output></label><input id="wd" type="range" min="0" max="180" step="10" value="30"></div>
+    <div class="field"><label for="we">休日1日あたり <output id="weo" for="we"></output></label><input id="we" type="range" min="0" max="360" step="15" value="120"></div>
+    <h2>期間</h2>
+    <div class="field"><label for="sd">始める日</label><input id="sd" type="date"></div>
+    <label class="check"><input type="checkbox" id="nye">大晦日（12月31日）は空けておく</label>
+    <label class="check"><input type="checkbox" id="yeo">12月29日からは休日の時間で計算する</label>
+    <p class="period" id="period" aria-live="polite"></p>
+    <div class="sum"><button type="button" class="pri wide-btn" id="make">段取り表を作る</button></div>
+    <p class="sub">設定はこの端末に保存され、次回も同じ状態で開きます。</p>
+    <button type="button" class="ghost" data-back>← 戻る</button>
+  </div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="col">
+    <h1 class="vh">段取り表</h1>
+    <p class="sub" style="margin:18px 0 0">あなたの大掃除の段取り表</p>
+    <div><span class="big" id="nDays">0</span> <b style="font-size:20px" id="nDaysLbl">日で終わる段取りです</b></div>
+    <p class="sub" id="sum"></p>
+    <div id="warn"></div>
+    <ol class="days" id="days"></ol>
+    <div id="kept"></div>
+    <p class="sub">済んだ場所はチェックすると、この端末に保存されます。所要時間は目安です。高い所の作業は安定した足場で、洗剤は製品の表示と注意書きに従い、換気をして手袋を着けて使ってください。</p>
+    <div class="row no-print"><a class="btn sec" href="#plan">場所と時間を直す</a><button type="button" class="sec" id="print">印刷する</button></div>
+    <button type="button" class="ghost no-print" data-back>← 戻る</button>
+  </div>
+</section>
+</main>
+
+<footer><div class="col"><a href="guide/cleaner-safety.html">洗剤の注意</a><a href="guide/cleaning-order.html">掃除の順番</a></div></footer>
+<script src="assets/areas.js"></script>
+<script src="assets/plan.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
