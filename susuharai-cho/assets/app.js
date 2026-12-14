@@ -34,11 +34,12 @@ function load() {
   return st;
 }
 function validItem(t) { return t && typeof t === 'object' && isArea(t.id) && typeof t.m === 'number' && typeof t.c === 'string' && !!CHEM[t.c]; }
+const okFin = v => typeof v === 'number' && isFinite(v) && v >= 0;
 function validPlan(p) {
   try {
     if (!p || typeof p !== 'object' || typeof p.y !== 'number' || !Array.isArray(p.days) || !Array.isArray(p.left)) return false;
     if (!P.parseYmd(p.start) || !P.parseYmd(p.end)) return false;
-    for (const d of p.days) if (!d || !P.parseYmd(d.date) || typeof d.cap !== 'number' || !Array.isArray(d.items) || !d.items.every(validItem)) return false;
+    for (const d of p.days) if (!d || !P.parseYmd(d.date) || !okFin(d.cap) || !okFin(d.used) || typeof d.off !== 'boolean' || !Array.isArray(d.items) || !d.items.every(validItem)) return false;
     if (!p.left.every(validItem)) return false;
     if (p.moved && !Array.isArray(p.moved)) return false;
     return true;
@@ -50,7 +51,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 // ---- 小さな道具 ----
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = m => m >= 60 ? `${Math.floor(m/60)}時間${m%60 ? m%60 + '分' : ''}` : `${m}分`;
+const fmt = m => !(typeof m === 'number' && isFinite(m)) ? '' : m >= 60 ? `${Math.floor(m/60)}時間${m%60 ? m%60 + '分' : ''}` : `${m}分`;
 const md = s => { const d = P.parseYmd(s); return d ? `${d.getMonth()+1}月${d.getDate()}日（${WK[d.getDay()]}）` : ''; };
 const now = () => new Date();
 const areaOf = id => AREAS.find(a => a.id === id);
@@ -61,6 +62,8 @@ const doneIds = y => (st.done.y === y ? st.done.ids : []);
 const chip = c => `<span class="chem ${c}">${esc(CHEM[c].s)}</span>`;
 
 // ---- 段取りを作る ----
+// 場所・時間・洗剤・持ち時間の設定が変わったら、前の段取りを作り直すための目印
+const sig = () => JSON.stringify([st.sel, st.cust, st.wd, st.we, st.yearEndOff]);
 function generate(fromToday) {
   const w = win();
   if (fromToday) st.start = null;
@@ -71,7 +74,7 @@ function generate(fromToday) {
   const days = P.buildDays(s, w.end, {wd: st.wd, we: st.we, yearEndOff: st.yearEndOff});
   const r = P.schedule(tasks, days);
   const strip = t => ({id: t.id, n: t.n, m: t.m, c: t.c});
-  st.plan = {y: w.year, made: w.today, start: s, end: w.end, days: r.days.map(d => ({date: d.date, dow: d.dow, off: d.off, cap: d.cap, used: d.used, items: d.items.map(strip)})), left: r.left.map(strip), moved: r.moved, kept: st.sel.filter(id => done.has(id))};
+  st.plan = {y: w.year, made: w.today, start: s, end: w.end, days: r.days.map(d => ({date: d.date, dow: d.dow, off: d.off, cap: d.cap, used: d.used, items: d.items.map(strip)})), left: r.left.map(strip), moved: r.moved, kept: st.sel.filter(id => done.has(id)), sig: sig()};
   save();
 }
 
@@ -79,7 +82,7 @@ function generate(fromToday) {
 function renderTop() {
   const w = win(), t = P.parseYmd(w.today);
   const left = P.diffDays(t, P.parseYmd(w.nye));
-  $('#count').innerHTML = left === 0
+  $('#count').innerHTML = (left === 0 || w.today.slice(5) === '12-31')
     ? `<span>今日 ${esc(md(w.today))} は</span><b>大晦日</b>`
     : `<span>今日 ${esc(md(w.today))} から</span><b>${left}</b><span>日で大晦日${w.nextYear ? `（${w.year}年）` : ''}</span>`;
   const p = st.plan, box = $('#todayBox');
@@ -89,7 +92,7 @@ function renderTop() {
     const all = p.days.flatMap(d => d.items);
     const rest = all.filter(x => !done.has(x.id)).length;
     let html = '<h2>今日の段取り</h2>';
-    if (day && day.items.length) html += `<ul class="mini">${day.items.map(x => `<li class="${done.has(x.id) ? 'dn' : ''}">${esc(x.n)}${chip(x.c)}<em>${fmt(x.m)}</em></li>`).join('')}</ul>`;
+    if (day && day.items.length) html += `<ul class="mini">${day.items.map(x => `<li class="${done.has(x.id) ? 'dn' : ''}">${esc(x.n)}${chip(x.c)}<em>${esc(fmt(x.m))}</em></li>`).join('')}</ul>`;
     else html += '<p class="sub">今日の予定はありません。</p>';
     html += `<p class="sub">残り ${rest} か所 / 全 ${all.length} か所</p><a class="btn sec" href="#result">段取り表をひらく</a>`;
     box.innerHTML = html; box.hidden = false;
@@ -130,7 +133,7 @@ function renderPlanView() { renderAreas(); renderSettings(); }
 // ---- 段取り表 ----
 function renderResult() {
   const w = win();
-  if (!st.plan || st.plan.y !== w.year || st.plan.end !== w.end) {
+  if (!st.plan || st.plan.y !== w.year || st.plan.end !== w.end || st.plan.sig !== sig()) {
     if (!st.sel.length) { location.hash = 'plan'; return; }
     generate(false);
   }
@@ -148,7 +151,7 @@ function renderResult() {
   const behind = p.days.filter(d => d.date < today && d.items.some(x => !done.has(x.id)));
   if (behind.length) wn += `<div class="note"><b>済んでいない場所が前の日に残っています。</b><br>終わっていない場所だけを、今日からの日程で組み直せます。<br><button type="button" class="sec" id="replan">今日から組み直す</button></div>`;
   if (p.moved && p.moved.length) wn += `<div class="warn"><b>塩素系と酸性タイプなどを別の日に分けました。</b><ul>${p.moved.map(m => `<li>「${esc(m.n)}」（${esc(CHEM[m.c] ? CHEM[m.c].s : '')}）は、${esc(md(m.from))}の「${esc(m.withN)}」（${esc(CHEM[m.withC] ? CHEM[m.withC].s : '')}）と同じ日にならないよう、${esc(md(m.to))}に移しました。</li>`).join('')}</ul></div>`;
-  if (p.left.length) wn += `<div class="warn"><b>期間内に入りきりません。</b><br>${p.left.map(x => esc(x.n) + `（${fmt(x.m)}）`).join('、')} は入れられませんでした。使える時間を増やすか、場所を減らしてください。</div>`;
+  if (p.left.length) wn += `<div class="warn"><b>期間内に入りきりません。</b><br>${p.left.map(x => esc(x.n) + `（${esc(fmt(x.m))}）`).join('、')} は入れられませんでした。使える時間を増やすか、場所を減らしてください。</div>`;
   if (all.some(x => x.c === 'cl') || all.some(x => x.c === 'ac') || all.some(x => x.c === 'unk')) wn += `<div class="warn"><b>まぜるな危険：塩素系と酸性タイプは同じ日に入れていません。</b><br>それでも、使う日には窓を開けるなどして換気し、製品の表示と注意書きに従ってください。前に使った洗剤は水で十分に流し、ちがう洗剤を続けて使わないでください。<a href="guide/cleaner-safety.html">くわしく</a></div>`;
   if (all.length && !rest) wn += '<div class="note ok"><b>すべて済みました。おつかれさまでした。</b></div>';
   $('#warn').innerHTML = wn;
@@ -156,9 +159,9 @@ function renderResult() {
     const dt = P.parseYmd(d.date);
     const cls = ['day', d.off ? 'off' : '', d.date === today ? 'today' : '', d.date < today ? 'past' : ''].join(' ');
     return `<li class="${cls}"><div class="d">${dt.getDate()}<small>${dt.getMonth()+1}月・${WK[dt.getDay()]}${d.off ? '・休' : ''}</small>${d.date === today ? '<span class="tag">今日</span>' : ''}</div><div>
-      <ul class="tasks">${d.items.map(x => `<li class="${done.has(x.id) ? 'dn' : ''}"><label><input type="checkbox" data-done="${x.id}"${done.has(x.id) ? ' checked' : ''}><span class="tx">${esc(x.n)}</span>${chip(x.c)}</label><em>${fmt(x.m)}</em></li>`).join('')}</ul>
-      <div class="meter" role="img" aria-label="持ち時間${fmt(d.cap)}のうち${fmt(d.used)}を使用"><i style="width:${d.cap ? Math.min(100, Math.round(d.used / d.cap * 100)) : 0}%"></i></div>
-      <div class="cap">${fmt(d.used)} ／ 持ち時間 ${fmt(d.cap)}</div></div></li>`;
+      <ul class="tasks">${d.items.map(x => `<li class="${done.has(x.id) ? 'dn' : ''}"><label><input type="checkbox" data-done="${x.id}"${done.has(x.id) ? ' checked' : ''}><span class="tx">${esc(x.n)}</span>${chip(x.c)}</label><em>${esc(fmt(x.m))}</em></li>`).join('')}</ul>
+      <div class="meter" role="img" aria-label="持ち時間${esc(fmt(d.cap))}のうち${esc(fmt(d.used))}を使用"><i style="width:${d.cap ? Math.min(100, Math.round(d.used / d.cap * 100)) : 0}%"></i></div>
+      <div class="cap">${esc(fmt(d.used))} ／ 持ち時間 ${esc(fmt(d.cap))}</div></div></li>`;
   }).join('');
   const kept = (p.kept || []).filter(id => isArea(id));
   $('#kept').innerHTML = kept.length ? `<h2>前に済ませた場所</h2><ul class="tasks">${kept.map(id => { const t = taskOf(id); return `<li class="${done.has(id) ? 'dn' : ''}"><label><input type="checkbox" data-done="${id}"${done.has(id) ? ' checked' : ''}><span class="tx">${esc(t.n)}</span></label></li>`; }).join('')}</ul><p class="sub">チェックを外して「段取り表を作り直す」と、もう一度予定に入ります。</p>` : '';

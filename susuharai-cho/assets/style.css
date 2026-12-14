@@ -42,7 +42,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .mini{list-style:none;padding:0;margin:0 0 8px}
 .mini li{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .mini li em{margin-left:auto;font-style:normal;font-size:13px;color:var(--sub)}
-.mini li.dn{opacity:.5;text-decoration:line-through}
+.mini li.dn{color:var(--sub);text-decoration:line-through}
 .links a{display:flex;justify-content:space-between;gap:10px;padding:13px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
 .links a span:last-child{color:var(--take)}
 .ad-slot{margin:22px 0;min-height:0}
@@ -84,13 +84,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--take-d)}
 .day .d small{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:4px}
 .day .tag{display:inline-block;margin-top:6px;font-size:12px;background:var(--take-d);color:#fff;border-radius:4px;padding:0 6px}
 .day.today{background:var(--sel);border-radius:10px;padding-inline:8px}
-.day.past{opacity:.7}
+.day.past .d{color:var(--sub)}
 .tasks{list-style:none;padding:0;margin:0}
 .tasks li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 0}
 .tasks label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;flex-wrap:wrap}
 .tasks input{width:22px;height:22px;accent-color:var(--take-d);flex:none}
 .tasks em{font-style:normal;font-size:13px;color:var(--sub);white-space:nowrap}
-.tasks li.dn .tx{text-decoration:line-through;opacity:.55}
+.tasks li.dn .tx{text-decoration:line-through;color:var(--sub)}
 .chem{display:inline-block;font-size:12px;border-radius:4px;padding:0 6px;border:1px solid var(--line);color:var(--sub);white-space:nowrap;line-height:1.6}
 .chem.cl,.chem.ac,.chem.unk{border-color:var(--shu);color:var(--shu)}
 .meter{height:8px;background:var(--usu);border-radius:4px;margin-top:6px;overflow:hidden}
