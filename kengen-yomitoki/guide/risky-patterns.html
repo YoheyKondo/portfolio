@@ -65,11 +65,18 @@
 <pre>{
   "Sid": "DenyOutsideTokyo",
   "Effect": "Deny",
-  "Action": "*",
+  "NotAction": [
+    "cloudfront:*",
+    "iam:*",
+    "organizations:*",
+    "route53:*",
+    "support:*"
+  ],
   "Resource": "*",
   "Condition": {"StringNotEquals": {"aws:RequestedRegion": "ap-northeast-1"}}
 }</pre>
-  <p class="small">Action が「*」の Deny は広く効くため、実際に使う前に、止めたくない操作が含まれていないかを確かめてください。</p>
+  <p>Action を「*」にすると、グローバルなサービスまで止まってしまいます。CloudFront・IAM・Route 53・Support などは窓口が1つで us-east-1 リージョンにあり、どこから使ってもリクエストは us-east-1 宛てとして扱われるためです。そこで AWS のドキュメントの例にならい、これらを <code>NotAction</code> で拒否の対象から外しています。</p>
+  <p class="small">この文は何も許可しないので、許可は別の Allow の文で与えます。AWS のドキュメントは、ほかのグローバルなサービス（budgets、globalaccelerator、importexport、waf など）も必要に応じて NotAction に足せると書いています。実際に使う前に、止めたくない操作が含まれていないかを確かめてください。</p>
 
   <h2>9. Version がない・古い</h2>
   <p><code>"Version": "2012-10-17"</code> を書かない、または古い <code>2008-10-17</code> のままだと、ポリシー変数などの新しい機能が使えません。新しく書くポリシーには <code>2012-10-17</code> を使います。</p>
@@ -95,6 +102,7 @@
     <li>AWS「Set operators for multivalued context keys」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html</li>
     <li>AWS「IAM JSON policy elements: Version」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html</li>
     <li>AWS「IAM JSON policy elements: Action」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html</li>
+    <li>AWS「AWS: Denies access to AWS based on the requested Region」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-requested-region.html</li>
   </ul>
   <p class="small">このサイトは AWS とは関係のない個人のツールです。サービス名は説明のためだけに使っています。</p>
 </article>

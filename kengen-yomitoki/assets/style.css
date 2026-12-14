@@ -35,6 +35,7 @@ p{margin:0 0 1em}
 .btn.line{background:transparent}
 .g .btn.line{border-color:var(--emink);color:var(--emink)}
 button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.box .g :focus-visible{outline-color:var(--emink)}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
 .box{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border:3px solid var(--line)}
 .box>div{padding:clamp(18px,3vw,34px)}

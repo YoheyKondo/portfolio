@@ -5,6 +5,7 @@
 
 const MAX_CHARS = 200000;   // これより長い入力は読まない（端末が固まらないように）
 const MAX_DEPTH = 64;       // JSON の入れ子の深さの上限
+const MAX_DUPES = 50;       // 重複キーは最初のこの件数だけ位置つきで知らせる
 
 const hasOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -21,6 +22,7 @@ class JsonError extends Error { constructor(msg, pos) { super(msg); this.pos = p
 function parseJSON(text) {
   let i = 0;
   const dupes = [];
+  let dupeCount = 0;
   const n = text.length;
   const ws = () => { while (i < n && (text[i] === ' ' || text[i] === '\t' || text[i] === '\n' || text[i] === '\r')) i++; };
   const sepFail = close => { if (text[i] === '/') fail('JSON にはコメント（// や /* */）を書けません'); fail(i >= n ? '途中で終わっています（' + close + ' が足りません）' : '要素のあいだにカンマ（,）がありません'); };
@@ -82,7 +84,7 @@ function parseJSON(text) {
       if (text[i] !== ':') fail('キーのあとに : がありません');
       i++;
       const v = value(depth + 1, path.concat(k));
-      if (hasOwn(o, k)) dupes.push({path: path.concat(k).join(' › '), key: k, line: lineCol(text, kpos).line});
+      if (hasOwn(o, k) && dupeCount++ < MAX_DUPES) dupes.push({path: path.concat(k).join(' › '), key: k, pos: kpos});
       o[k] = v; ws();
       if (text[i] === ',') { i++; continue; }
       if (text[i] === '}') { i++; return o; }
@@ -104,7 +106,11 @@ function parseJSON(text) {
   try {
     const v = value(0, []); ws();
     if (i < n) fail('JSON のあとに余分な文字があります');
-    return {ok: true, value: v, dupes};
+    // 行番号は最後に一度だけ、前から順に数える（重複ごとに先頭から数え直さない）
+    dupes.sort((a, b) => a.pos - b.pos);
+    let line = 1, at = 0;
+    for (const d of dupes) { for (; at < d.pos; at++) if (text.charCodeAt(at) === 10) line++; d.line = line; delete d.pos; }
+    return {ok: true, value: v, dupes, dupeCount};
   } catch (e) {
     if (!(e instanceof JsonError)) return {ok: false, error: {msg: '読み取れませんでした', line: 0, col: 0}};
     const lc = lineCol(text, e.pos);
@@ -113,33 +119,43 @@ function parseJSON(text) {
 }
 
 /* ---------- ワイルドカード ---------- */
-const reCache = new Map();
-function rx(src, flags) {
-  const key = flags + '|' + src;
-  let r = reCache.get(key);
-  if (!r) { if (reCache.size > 2000) reCache.clear(); r = new RegExp(src, flags); reCache.set(key, r); }
-  return r;
+/* * は何文字でも、? は1文字。全体一致。
+   正規表現は使わない（* が多いと後戻りで端末が固まるため）。パターンを * で区切った断片を、
+   先頭は前に、最後は後ろに固定し、間の断片は左から順にいちばん近い位置で探す。
+   読む位置は前にしか進まないので、時間は値の長さにほぼ比例する。 */
+function pieceAt(piece, value, at) {
+  for (let k = 0; k < piece.length; k++) { const c = piece[k]; if (c !== '?' && c !== value[at + k]) return false; }
+  return true;
 }
-const escRe = s => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-/* * は何文字でも、? は1文字。全体一致。 */
+/* value の from から end（含まない）までの間で、piece がいちばん左に当たる位置 */
+function findPiece(piece, value, from, end) {
+  if (piece.indexOf('?') < 0) { const at = value.indexOf(piece, from); return at >= 0 && at + piece.length <= end ? at : -1; }
+  for (let at = from; at + piece.length <= end; at++) if (pieceAt(piece, value, at)) return at;
+  return -1;
+}
 function glob(pattern, value, ci) {
-  const src = '^' + escRe(pattern).replace(/\*/g, '[\\s\\S]*').replace(/\?/g, '[\\s\\S]') + '$';
-  return rx(src, ci ? 'i' : '').test(value);
+  pattern = String(pattern); value = String(value);
+  if (ci) { pattern = pattern.toLowerCase(); value = value.toLowerCase(); }
+  const parts = pattern.split('*');
+  if (parts.length === 1) return pattern.length === value.length && pieceAt(pattern, value, 0);
+  const head = parts[0], tail = parts[parts.length - 1];
+  if (head.length + tail.length > value.length) return false;
+  if (!pieceAt(head, value, 0) || !pieceAt(tail, value, value.length - tail.length)) return false;
+  let pos = head.length;
+  const end = value.length - tail.length;
+  for (let k = 1; k < parts.length - 1; k++) {
+    const piece = parts[k];
+    if (!piece) continue;
+    const at = findPiece(piece, value, pos, end);
+    if (at < 0) return false;
+    pos = at + piece.length;
+  }
+  return true;
 }
 /* 操作名：大文字小文字を区別しない */
 const actionMatch = (pattern, action) => pattern === '*' || glob(pattern, action, true);
-/* リソースの ARN：区切り（:）の中で照合し、区切りの最後の * だけは : をまたいで広がる */
-function resourceMatch(pattern, arn) {
-  if (pattern === '*') return true;
-  let src = '^';
-  for (let k = 0; k < pattern.length; k++) {
-    const c = pattern[k];
-    if (c === '*') src += (k === pattern.length - 1 || pattern[k + 1] === ':') ? '[\\s\\S]*' : '[^:]*';
-    else if (c === '?') src += '[^:]';
-    else src += escRe(c);
-  }
-  return rx(src + '$', '').test(arn);
-}
+/* リソースの ARN：ARN 全体を1つのパターンとして照合する（* は : や / もまたぐ。大文字小文字は区別） */
+const resourceMatch = (pattern, arn) => pattern === '*' || glob(pattern, arn, false);
 /* 条件の ArnLike など：6つの区切りをそれぞれ照合 */
 function arnParts(s) { const p = s.split(':'); return p.length <= 6 ? p : p.slice(0, 5).concat(p.slice(5).join(':')); }
 function arnCondMatch(pattern, value) {
@@ -326,6 +342,8 @@ function normStatement(s, idx) {
   if (action && notAction) issues.push('Action と NotAction が両方あります（どちらか一方にします）');
   if (!action && !notAction) issues.push('Action も NotAction もありません');
   if (resource && notResource) issues.push('Resource と NotResource が両方あります（どちらか一方にします）');
+  // 信頼ポリシーなど Principal のある文では Resource を書かないことがあるため、そのときは知らせない
+  if (!resource && !notResource && s.Principal === undefined && s.NotPrincipal === undefined) issues.push('Resource / NotResource がありません（対象のリソースを書きます。すべてなら "Resource": "*"）');
   (action || []).concat(notAction || []).forEach(a => { if (a !== '*' && a.indexOf(':') < 0) issues.push('「' + a + '」は「サービス名:操作名」の形になっていません'); });
   const principal = principalInfo(s.Principal);
   const notPrincipal = principalInfo(s.NotPrincipal);
@@ -464,6 +482,7 @@ function analyze(text, opts) {
   else if (version !== '2012-10-17') notes.push({lv: 'l', rule: 'version', sid: '全体', idx: -1, title: 'Version「' + version + '」は使える値ではありません', detail: '"2012-10-17" か "2008-10-17" のどちらかです。', fix: ''});
   for (const k of Object.keys(doc)) if (!KNOWN_TOP.has(k)) notes.push({lv: 'l', rule: 'shape', sid: '全体', idx: -1, title: '書き方の確認', detail: '知らない要素「' + k + '」があります（読み飛ばしました）', fix: ''});
   pr.dupes.forEach(d => notes.push({lv: 'l', rule: 'dupe', sid: '全体', idx: -1, title: '同じキーが2回あります（' + d.line + '行目「' + d.key + '」）', detail: '1つの要素に同じキーは1回だけ書きます。この画面では後ろの値を使いました。', fix: ''}));
+  if (pr.dupeCount > pr.dupes.length) notes.push({lv: 'l', rule: 'dupe', sid: '全体', idx: -1, title: '同じキーの重複がほかに' + (pr.dupeCount - pr.dupes.length).toLocaleString('ja-JP') + '件あります', detail: '最初の' + pr.dupes.length + '件だけ行番号を示しました。重複はすべて、後ろの値を使っています。', fix: ''});
   const statements = list.map(normStatement);
   const sids = new Map();
   statements.forEach(s => { if (s.hasSid) sids.set(s.sid, (sids.get(s.sid) || 0) + 1); });
@@ -534,7 +553,11 @@ function inCidr(ip, cidr) {
   return ((a & mask) >>> 0) === ((b & mask) >>> 0);
 }
 function toTime(s) {
+  s = s.trim();
   if (/^\d+$/.test(s)) return Number(s) * 1000;
+  // 時差の書かれていない日時は UTC として読む（端末の時刻帯に左右されないように）
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/i.exec(s);
+  if (m) s = m[1] + 'T' + m[2] + 'Z';
   const t = Date.parse(s);
   return Number.isNaN(t) ? null : t;
 }
@@ -606,7 +629,10 @@ function evaluate(analysis, req) {
     t.action = actOk;
     let resOk;
     const resPat = s.resource || s.notResource || null;
-    if (!resPat) resOk = true;
+    const hasP = !!(s.principal || s.notPrincipal);
+    // Resource の無い文：信頼ポリシーなど Principal のある文は、付けた先そのものが対象なので当たるとみなす。
+    // それ以外は書き漏れなので、すべてに当たるとはせず「わからない」にする
+    if (!resPat) resOk = hasP ? true : null;
     else if (resPat.some(p => p.indexOf('${') >= 0) && !resPat.some(p => p.indexOf('${') < 0 && resourceMatch(p, resource))) resOk = null;
     else { const m = resPat.some(p => p.indexOf('${') < 0 && resourceMatch(p, resource)); resOk = s.resource ? m : !m; }
     t.resource = resOk;
@@ -617,7 +643,7 @@ function evaluate(analysis, req) {
     if (isObj(s.condition) === false && s.condition !== null) condOk = null;
     const ok = and3([resOk === null ? null : true, condOk]);
     t.applies = ok === true ? 'yes' : ok === null ? 'maybe' : 'no';
-    t.why = ok === true ? (cr.length ? '操作・リソース・条件がすべて当たる' : '操作とリソースが当たる（条件なし）') : ok === null ? (resOk === null ? 'リソースにポリシー変数があり判定できない' : '条件の結果がわからない') : '条件を満たさない';
+    t.why = ok === true ? (cr.length ? '操作・リソース・条件がすべて当たる' : '操作とリソースが当たる（条件なし）') : ok === null ? (resOk === null ? (resPat ? 'リソースにポリシー変数があり判定できない' : 'Resource / NotResource がないため、リソースが当たるか判定できない') : '条件の結果がわからない') : '条件を満たさない';
     if (s.principal || s.notPrincipal) t.why += '（Principal は判定に含めていません）';
     if (s.effect === 'Deny') { if (ok === true) denyHit = true; else if (ok === null) denyMaybe = true; }
     else { if (ok === true) allowHit = true; else if (ok === null) allowMaybe = true; }

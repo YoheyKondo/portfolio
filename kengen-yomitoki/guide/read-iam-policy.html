@@ -55,10 +55,11 @@
   <h2>Resource：どのリソースか</h2>
   <ul>
     <li>ARN（<code>arn:パーティション:サービス:リージョン:アカウント:リソース</code>）で書きます。複数なら配列で並べます。</li>
-    <li>ARN の <code>:</code> で区切られた各部分の中で、<code>*</code> と <code>?</code> が使えます。<code>*</code> は <code>/</code> もまたいで当たります（<code>example-reports/*</code> はバケットの中のすべてのオブジェクト）。</li>
-    <li>区切りのいちばん最後にある <code>*</code> は、<code>:</code> をまたいで広がることがあります。AWS は、ワイルドカードを区切りの中で使うようすすめています。</li>
+    <li>ARN の中で <code>*</code> と <code>?</code> が使えます。<code>*</code> は <code>/</code> もまたいで当たります（<code>example-reports/*</code> はバケットの中のすべてのオブジェクト）。</li>
+    <li><code>*</code> は <code>:</code> をまたいで広がることがあります。AWS は、ワイルドカードを <code>:</code> で区切られた各部分の中で使うようすすめています。権限ヨミトキの判定では広めに見て、ARN 全体を1つのパターンとして照合し、どこにある <code>*</code> も <code>:</code> をまたいで当たるものとして扱います。</li>
     <li>サービス名の部分にはワイルドカードを使えません。</li>
     <li>リソース単位の指定ができない操作では、<code>"Resource": "*"</code> と書きます。</li>
+    <li>ユーザーやロールに付ける ID ベースのポリシーでは、文ごとに Resource か NotResource のどちらかを書きます。ロールの信頼ポリシーのように Principal を書く文では、Resource を書かないことがあります。権限ヨミトキの判定では、Principal のない文で Resource が無いときは、リソースが当たるかを「わからない」として扱います。</li>
   </ul>
 
   <h2>NotAction と NotResource：「以外のすべて」</h2>
@@ -98,7 +99,7 @@
     <tbody>
       <tr><td>文字列</td><td><code>StringEquals</code> / <code>StringNotEquals</code> / <code>StringEqualsIgnoreCase</code> / <code>StringNotEqualsIgnoreCase</code> / <code>StringLike</code> / <code>StringNotLike</code></td><td>Like は <code>*</code> と <code>?</code> のパターンが使える</td></tr>
       <tr><td>数値</td><td><code>NumericEquals</code> ほか（NotEquals・LessThan・LessThanEquals・GreaterThan・GreaterThanEquals）</td><td>ワイルドカードは使えない</td></tr>
-      <tr><td>日時</td><td><code>DateEquals</code> ほか（同じ6種類）</td><td>ISO 8601 の形かエポック秒で書く</td></tr>
+      <tr><td>日時</td><td><code>DateEquals</code> ほか（同じ6種類）</td><td>ISO 8601 の形かエポック秒で書く（権限ヨミトキの判定では、時差の書かれていない日時を UTC として読みます）</td></tr>
       <tr><td>真偽</td><td><code>Bool</code></td><td><code>aws:SecureTransport</code> など</td></tr>
       <tr><td>IP アドレス</td><td><code>IpAddress</code> / <code>NotIpAddress</code></td><td>CIDR で書く。範囲を書かなければ /32</td></tr>
       <tr><td>ARN</td><td><code>ArnEquals</code> / <code>ArnLike</code> / <code>ArnNotEquals</code> / <code>ArnNotLike</code></td><td>6つの区切りをそれぞれ照合。Equals と Like は同じ動き</td></tr>

@@ -16,7 +16,8 @@ const SAMPLES = [
   {n: '読み取り中心（絞った例）', d: {Version: '2012-10-17', Statement: [
     {Sid: 'ReadBucket', Effect: 'Allow', Action: ['s3:GetObject', 's3:ListBucket'], Resource: ['arn:aws:s3:::example-reports', 'arn:aws:s3:::example-reports/*'], Condition: {Bool: {'aws:SecureTransport': 'true'}}},
     {Sid: 'PassOnlyTaskRole', Effect: 'Allow', Action: 'iam:PassRole', Resource: 'arn:aws:iam::111122223333:role/report-task-role', Condition: {StringEquals: {'iam:PassedToService': 'ecs-tasks.amazonaws.com'}}},
-    {Sid: 'DenyOutsideTokyo', Effect: 'Deny', Action: '*', Resource: '*', Condition: {StringNotEquals: {'aws:RequestedRegion': 'ap-northeast-1'}}}]}},
+    /* グローバルなサービス（窓口が us-east-1 にある）は除く。AWS のドキュメントの例と同じ並び */
+    {Sid: 'DenyOutsideTokyo', Effect: 'Deny', NotAction: ['cloudfront:*', 'iam:*', 'organizations:*', 'route53:*', 'support:*'], Resource: '*', Condition: {StringNotEquals: {'aws:RequestedRegion': 'ap-northeast-1'}}}]}},
   {n: '管理者と同じ強さ', d: {Version: '2012-10-17', Statement: {Effect: 'Allow', Action: '*', Resource: '*'}}},
   {n: 'Allow と NotAction', d: {Version: '2012-10-17', Statement: [
     {Sid: 'AllExceptIam', Effect: 'Allow', NotAction: 'iam:*', Resource: '*'}]}},
@@ -85,7 +86,12 @@ function renderResult(r) {
   ).join('') : '<p class="card">目立つ注意は見つかりませんでした。ただし、見つからないことは安全の保証ではありません。</p>';
 }
 
+function noResult(msg) {
+  const box = $('#noRes');
+  box.hidden = !msg; box.textContent = msg || '';
+}
 function run() {
+  noResult(null);
   st.pol = $('#pol').value; save();
   const r = E.analyze(st.pol, {strict: st.strict, plain: st.plain});
   if (!r.ok) { showError(r.error); last = null; return; }
@@ -170,7 +176,9 @@ const VIEWS = ['top', 'check', 'result', 'try', 'diff'];
 function show() {
   let v = (location.hash || '#top').slice(1);
   if (!VIEWS.includes(v)) v = 'top';
-  if (v === 'result' && !ensureResult()) v = 'check';
+  let fellBack = false;
+  if (v === 'result' && !ensureResult()) { v = 'check'; fellBack = true; }
+  noResult(fellBack ? ($('#pol').value.trim() ? 'まだ表示できる読み下し結果がありません。いま入っている JSON は読み取れないため、直してから「読み解く」を押してください。' : 'まだ表示できる読み下し結果がありません。ポリシーの JSON を貼り付けて「読み解く」を押してください。') : null);
   if (v === 'diff' && !$('#dNew').value.trim()) $('#dNew').value = $('#pol').value;
   if (v === 'try') renderTry();
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
