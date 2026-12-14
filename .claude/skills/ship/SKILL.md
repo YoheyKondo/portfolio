@@ -16,7 +16,7 @@ node --test .github/scripts/*.test.mjs
 git status && git diff
 ```
 
-- 画面に関わる変更は、`python3 -m http.server 8000` で配信し、Playwright で幅 375px と 1280px のスクリーンショットを撮って崩れを確かめる（コンソールのエラーも見る）
+- 画面に関わる変更は、`/design-review` の手順で幅 375px と 1280px のスクリーンショットを撮って確かめる
 - 目的と関係ない変更が混ざっていたら、別のコミットか別の PR に分ける
 
 ## 2. コミットと push

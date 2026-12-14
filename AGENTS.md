@@ -11,6 +11,7 @@
 - サーバーなし・ビルドなし・依存パッケージなし。HTML / CSS / JavaScript だけで作る
 - ルートの `index.html`: プロフィールとアプリ一覧。一覧は GitHub API でルート直下のフォルダを列挙し、各フォルダの `index.html` の `<title>` と `<meta name="description">` を表示する（`.` や `_` で始まるフォルダは出さない）
 - アプリはルート直下にフォルダを分けて置く（例: `koori-dandori/`）。各フォルダの `README.md` が人間向けの資料
+- `fonts/`: 同梱フォント（OFL）。どのアプリからも相対パスで読む（index.html がないのでトップの一覧には出ない）
 - `.github/scripts/`: 検査スクリプト（Node.js 標準モジュールのみ）。`.claude/`: Claude Code のルール・スキル・フック
 
 ## 作業内容ごとに読むもの
@@ -23,6 +24,8 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 | HTML / CSS / JavaScript の変更                      | [.claude/rules/frontend.md](.claude/rules/frontend.md)               |
 | `.github/`・`.claude/`・`CLAUDE.md`・`AGENTS.md` の変更 | [.claude/rules/tooling.md](.claude/rules/tooling.md)                 |
 | アプリ（フォルダ）の追加                            | [.claude/skills/new-app/SKILL.md](.claude/skills/new-app/SKILL.md)   |
+| 画面のデザイン（作る・作り直す）                    | [.claude/skills/design/SKILL.md](.claude/skills/design/SKILL.md)     |
+| 画面の確認（スクリーンショット）                    | [.claude/skills/design-review/SKILL.md](.claude/skills/design-review/SKILL.md) |
 | コミット・PR 作成・セルフレビュー・マージ           | [.claude/skills/ship/SKILL.md](.claude/skills/ship/SKILL.md)         |
 | アプリへの広告・アフィリエイトの追加                | そのアプリの `README.md`（例: `koori-dandori/README.md`「広告を入れるとき」） |
 
