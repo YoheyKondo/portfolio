@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>シズクヨミ｜今夜、窓が結露するかの目安と湿度の上限</title>
+<meta name="description" content="室温・湿度・今夜の最低気温・窓ガラスの種類を入れると、窓ガラスの表面温度と露点を推定し、結露しやすさの目安と「何%までなら結露しにくいか」を出します。登録不要・入力はブラウザの中だけで計算します。">
+<meta property="og:title" content="シズクヨミ｜今夜、窓が結露するかの目安">
+<meta property="og:description" content="温湿度計の数字と最低気温を入れるだけ。窓ガラスの種類ごとに、結露しにくい湿度の上限の目安を出します。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#12414f">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='5' fill='%2312414f'/%3E%3Crect x='4' y='4' width='20' height='20' rx='2' fill='none' stroke='%23e8f4f7' stroke-width='2'/%3E%3Cline x1='14' y1='4' x2='14' y2='24' stroke='%23e8f4f7' stroke-width='2'/%3E%3Cpath d='M8 13c0 2 1 3 2 3s2-1 2-3l-2-4z' fill='%234fd1bd'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#top" aria-label="シズクヨミ トップへ"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="3" fill="none" stroke="#e8f4f7" stroke-width="2"/><line x1="14" y1="3" x2="14" y2="25" stroke="#e8f4f7" stroke-width="2"/><path d="M8 13c0 2 1 3 2 3s2-1 2-3l-2-4z" fill="#4fd1bd"/></svg>シズクヨミ</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">今夜</a><a href="#check" data-v="check">判定する</a><a href="guide/why-windows-fog.html">しくみ</a><a href="guide/reduce-condensation.html">減らし方</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-top">
+  <div class="night"><div class="wrap hero">
+    <div>
+      <h1>今夜、この窓は結露する？</h1>
+      <p class="lead">温湿度計の数字と、天気予報の最低気温を入れるだけ。窓ガラスの表面温度と露点を推定して、窓ガラスの種類ごとに「何%までなら結露しにくいか」の目安を出します。</p>
+      <div class="row"><a class="btn" href="#check">判定する</a><a class="btn alt" href="guide/why-windows-fog.html">しくみを読む</a></div>
+      <svg class="hero-art" viewBox="0 0 420 200" role="img" aria-label="夜の窓ガラスの下半分が白く曇り、水滴が流れている絵">
+        <rect x="10" y="8" width="400" height="184" rx="8" fill="#0b2f3a" stroke="#e8f4f7" stroke-width="6"/>
+        <line x1="210" y1="8" x2="210" y2="192" stroke="#e8f4f7" stroke-width="5"/>
+        <circle cx="330" cy="50" r="16" fill="#e8f4f7" opacity=".85"/>
+        <rect x="24" y="130" width="40" height="56" fill="#08232c"/><rect x="74" y="118" width="46" height="68" fill="#08232c"/><rect x="250" y="126" width="52" height="60" fill="#08232c"/><rect x="314" y="138" width="40" height="48" fill="#08232c"/>
+        <rect x="84" y="128" width="7" height="7" fill="#f2b544"/><rect x="262" y="136" width="7" height="7" fill="#f2b544"/>
+        <rect x="15" y="120" width="190" height="67" fill="#e8f4f7" opacity=".5"/>
+        <rect x="215" y="140" width="190" height="47" fill="#e8f4f7" opacity=".42"/>
+        <g fill="#e8f4f7"><ellipse cx="40" cy="128" rx="3" ry="4"/><ellipse cx="96" cy="140" rx="4" ry="5"/><ellipse cx="150" cy="126" rx="3" ry="4"/><ellipse cx="182" cy="150" rx="4" ry="5"/><ellipse cx="240" cy="150" rx="3" ry="4"/><ellipse cx="300" cy="160" rx="4" ry="5"/><ellipse cx="372" cy="148" rx="3" ry="4"/></g>
+        <g stroke="#e8f4f7" stroke-width="1.6" opacity=".75"><line x1="96" y1="145" x2="96" y2="184"/><line x1="182" y1="155" x2="182" y2="186"/><line x1="300" y1="165" x2="300" y2="186"/></g>
+      </svg>
+    </div>
+    <div>
+      <p class="rooms-head" id="roomsHead"></p>
+      <div class="rooms" id="rooms"></div>
+      <p class="hint" style="color:inherit;opacity:.8">部屋をタップすると結果を表示します。部屋の追加・名前の変更は「判定する」から。</p>
+    </div>
+  </div></div>
+  <div class="wrap">
+    <div class="steps"><div><b>1 はかる</b>温湿度計で室温と湿度</div><div><b>2 しらべる</b>天気予報で今夜の最低気温</div><div><b>3 くらべる</b>窓の表面温度と露点</div></div>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>読みもの</h2>
+    <ul class="links">
+      <li><a href="guide/why-windows-fog.html">窓はなぜ結露する？露点と窓ガラスの表面温度<span>ガラスの種類で、結露しはじめる湿度はどれだけ違うか</span></a></li>
+      <li><a href="guide/reduce-condensation.html">冬の窓の結露を減らす、今夜からできること<span>換気・湿度・暖房・家具の置き方・窓の断熱</span></a></li>
+    </ul>
+    <p class="sub" style="margin-top:16px">入力した数値と部屋の名前は、この端末のブラウザの中だけで計算・保存します。サーバーには送りません。気象データも取得しないので、最低気温は天気予報で確かめて入れてください。</p>
+  </div>
+</section>
+
+<section class="view" id="v-check">
+  <div class="wrap">
+  <button class="back" data-back>← 戻る</button>
+  <h1>判定する</h1>
+  <form class="form" id="form" novalidate>
+    <div class="full roombar">
+      <label class="f" for="room">部屋</label>
+      <select id="room"></select>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1 1 200px"><label class="f" for="rname">部屋の名前</label><input id="rname" maxlength="20" autocomplete="off"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn alt small" type="button" id="addRoom">部屋を追加</button><button class="btn danger small" type="button" id="delRoom">この部屋を削除</button></div>
+      <p class="err" id="eName" role="alert"></p>
+    </div>
+    <div><label class="f" for="ti">室温</label><div class="unit"><input id="ti" inputmode="decimal" autocomplete="off" aria-describedby="eTi"><span class="u">℃</span></div><p class="err" id="eTi" role="alert"></p></div>
+    <div><label class="f" for="rh">湿度</label><div class="unit"><input id="rh" inputmode="decimal" autocomplete="off" aria-describedby="eRh"><span class="u">%</span></div><p class="err" id="eRh" role="alert"></p></div>
+    <div class="full"><label class="f" for="to">今夜の最低気温（外）</label><div class="unit"><input id="to" inputmode="decimal" autocomplete="off" aria-describedby="eTo hTo"><span class="u">℃</span></div><p class="err" id="eTo" role="alert"></p><p class="hint" id="hTo">天気予報で確かめた値を入れてください（すべての部屋で共通）。マイナスは「-3」のように入れます。</p></div>
+    <div class="full"><label class="f" for="win">窓ガラスの種類</label><select id="win"></select><p class="hint">わからないときは「単板ガラス」を選ぶと、結露しやすい側で判定します。ガラスが2枚で間にすき間があれば複層ガラスです。</p></div>
+    <div class="full row"><button class="btn" type="submit">結果を見る</button></div>
+    <p class="full sub">室温と湿度は、窓のそばではなく部屋の中ほどで、寝る前など結露が気になる時間帯の値を入れると実際に近づきます。</p>
+  </form>
+  </div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="wrap">
+  <button class="back" data-back>← 戻る</button>
+  <div class="res">
+    <div>
+      <div class="pane" id="pane" role="img" aria-label="窓ガラスの曇り具合と温度の目盛り"></div>
+    </div>
+    <div>
+      <p class="big" id="verdict"></p>
+      <p id="vsub" class="sub"></p>
+      <p id="vexp"></p>
+      <div class="facts">
+        <div><span>窓ガラスの表面（推定）</span><b id="fTs"></b></div>
+        <div><span>露点</span><b id="fTd"></b></div>
+        <div><span>結露しはじめる湿度</span><b id="fOn"></b></div>
+        <div class="key"><span>余裕を見た湿度の上限</span><b id="fMax"></b></div>
+      </div>
+      <p class="hint">「余裕を見た上限」は、露点が窓ガラスの表面温度より2℃以上低くなる湿度です。推定の誤差を見込んで、この値以下を目安にしてください。</p>
+    </div>
+  </div>
+  <h2>外の気温ごとの「結露しはじめる湿度」</h2>
+  <div class="chartbox" id="chart" role="img" aria-label="外気温と、窓ガラスの種類ごとに結露しはじめる湿度の関係"></div>
+  <p class="hint">室温は入力した値で固定し、ガラスの中央部で計算しています。線より上の湿度だと結露しやすくなります（目安）。黒い点が今夜の条件です。</p>
+  <h2>今夜できること</h2>
+  <ul class="tips" id="tips"></ul>
+  <div class="row" style="margin-top:16px"><a class="btn alt" href="#check">数値を変える</a><a class="btn alt" href="#top">ほかの部屋を見る</a><a class="btn alt" href="guide/why-windows-fog.html">計算のしくみ</a></div>
+  <p class="sub" style="margin-top:16px">判定は一般的な目安の値を使った推定で、結露しないことを保証するものではありません。計算はガラスの中央部の値です。サッシ（窓枠）、特に金属製の枠は熱を通しやすく、判定が「結露しにくい」でも枠に水滴がつくことがあります。</p>
+  <div class="ad-slot" data-ad="result"></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><a href="guide/why-windows-fog.html">結露のしくみ</a><a href="guide/reduce-condensation.html">結露の減らし方</a></div></footer>
+<script src="assets/calc.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
