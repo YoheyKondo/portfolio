@@ -1,86 +1,216 @@
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1018);--ink:light-dark(#1c2230,#eef1f6);--sub:light-dark(#566074,#a3adbf);--sky1:#2b5fa8;--sky2:#8fc0ea;--sun:#ffc83d;--conc:#c9c6bf;--conc2:#a9a59c;--room:#f4efe6;--line:light-dark(#dde2ea,#263043);--panel:light-dark(#f3f6fa,#141a26);--accent:light-dark(#2b5fa8,#8fc0ea);--warn:light-dark(#b3261e,#ff8a80)}
+@import url("../../fonts/zen-kaku-gothic-new/font.css");
+@import url("../../fonts/space-grotesk/font.css");
+
+/* 方向性: 青焼きの建築断面図。青焼きの青を支配色、太陽の黄を唯一の鋭いアクセントにする。
+   見出しは Zen Kaku Gothic New 900、時刻・寸法・角度は Space Grotesk。本文はシステムの日本語ゴシック */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#eef3f9,#0a1b33);
+  --panel:light-dark(#e0e9f4,#10284a);
+  --ink:light-dark(#0c2a52,#e8f0fb);
+  --sub:light-dark(#3a5478,#a8bedb);
+  --line:light-dark(#a9bdd8,#2c4a75);
+  --bp:light-dark(#14427e,#0d2d58);
+  --bp-deep:#0b2a54;
+  --on-bp:#f2f7fd;
+  --on-bp-sub:#bcd1ec;
+  --grid:light-dark(rgba(20,66,126,.06),rgba(160,195,240,.06));
+  --grid2:light-dark(rgba(20,66,126,.12),rgba(160,195,240,.11));
+  --fig-grid:rgba(200,222,250,.10);
+  --fig-grid2:rgba(200,222,250,.2);
+  --fig-line:#dbe8f8;
+  --sun:#ffc83d;
+  --sun-ink:#0b2a54;
+  --accent:light-dark(#14427e,#9cc3f2);
+  --warn:light-dark(#b3261e,#ff8a80);
+  --dim:light-dark(#14427e,#7fa9e0);
+  --field:var(--field);
+  --fig-glow:#1d5296;
+  --fig-night:#061428;
+  --fig-ground:#081f40;
+  --fig-room:#2a5f9f;
+  --fig-glass:#bfe6ff;
+  --fig-mass:rgba(220,235,252,.07);
+  --fig-slab:rgba(220,235,252,.16);
+  --fig-faint:rgba(220,235,252,.55);
+  --fig-text:#fff;
+  --fig-halo:#0b1a33;
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+
+/* 背景: 青焼きの方眼。細かい目と、5 目ごとの太い目を重ねる */
+body{
+  margin:0;color:var(--ink);overflow-x:clip;
+  font:16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(var(--grid2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid2) 1px,transparent 1px),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+  background-position:-1px -1px;
+}
+
+/* 書体: 見出しと数字だけ同梱フォントにする */
+h1,h2,h3,.logo{font-family:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-weight:900}
+.figs b,.tl .v,.time,.ticks,td,#tLabel,.seg button small,input[type=number],input[type=date],svg text{font-family:"Space Grotesk","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .narrow{max-width:760px}
-header{border-bottom:3px solid var(--sun)}
-header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
+main>.wrap{padding-bottom:48px}
+
+/* ヘッダー: 図面の表題欄のような青の帯 */
+header{background:var(--bp);color:var(--on-bp);border-bottom:4px solid var(--sun)}
+header .wrap{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding-block:6px}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:.04em;color:var(--on-bp);text-decoration:none;min-height:44px}
 .logo svg{width:30px;height:30px;flex:none}
 nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
-nav a{color:var(--sub);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:6px}
-nav a[aria-current=page]{background:var(--panel);color:var(--ink);font-weight:700}
-a{color:var(--accent)}
-.view{display:none;padding-block:18px 40px}.view.on{display:block}
-h1{font-size:clamp(26px,4.4vw,40px);line-height:1.15;letter-spacing:-.01em;margin:6px 0 10px;text-wrap:balance}
-h2{font-size:21px;line-height:1.35;margin:28px 0 8px}
-h3{font-size:17px;margin:18px 0 6px}
+nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--on-bp-sub);text-decoration:none;font-size:14px;padding:0 10px;border-bottom:3px solid transparent}
+nav a:hover{color:var(--on-bp)}
+nav a[aria-current=page]{color:var(--on-bp);font-weight:700;border-bottom-color:var(--sun)}
+header a:focus-visible{outline-color:var(--on-bp)}
+a{color:var(--accent);text-underline-offset:3px}
+
+.view{display:none;padding-block:22px 48px}.view.on{display:block}
+
+/* 見出し: 900 の太さと大きな跳びで、本文 400 と対比させる */
+h1,h2,h3{word-break:auto-phrase}
+h1{font-size:clamp(40px,4.2vw + 18px,64px);line-height:1.12;letter-spacing:-.01em;margin:8px 0 18px;text-wrap:balance}
+#v-tool h1,#v-summary h1{font-size:clamp(32px,3vw + 16px,52px)}
+article h1{font-size:clamp(30px,2.6vw + 18px,50px)}
+/* 小見出しの下に寸法線（両端に止め線のある細い線）を引く */
+h2{
+  font-size:clamp(24px,1.2vw + 18px,32px);line-height:1.35;margin:44px 0 14px;padding-bottom:10px;
+  background:
+    linear-gradient(var(--dim),var(--dim)) left bottom 4px/100% 1px no-repeat,
+    linear-gradient(var(--dim),var(--dim)) left bottom/1.5px 9px no-repeat,
+    linear-gradient(var(--dim),var(--dim)) right bottom/1.5px 9px no-repeat;
+}
+h3{font-size:20px;margin:22px 0 6px}
 p{margin:0 0 12px}.sub{color:var(--sub);font-size:14px}
-.lead{font-size:17px;color:var(--sub);max-width:40em}
-.back{background:none;border:0;color:var(--sub);font:inherit;font-size:14px;cursor:pointer;min-height:44px;padding:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-.btn.alt{background:transparent;color:var(--ink)}
-.btn.sm{min-height:40px;padding:0 14px;font-size:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lead{font-size:18px;line-height:1.9;color:var(--sub);max-width:40em}
+.back{background:none;border:0;color:var(--sub);font:inherit;font-size:14px;cursor:pointer;min-height:44px;padding:0 4px 0 0}
+
+/* ボタン: 主ボタンだけ太陽の黄。ほかは青の線で描く */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:2px;border:2px solid var(--bp-deep);background:var(--sun);color:var(--sun-ink);font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:4px 4px 0 var(--bp-deep);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--bp-deep)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--bp-deep)}
+.btn.alt{background:var(--bg);color:var(--ink);border-color:var(--dim);box-shadow:none}
+.btn.alt:hover{background:var(--panel);transform:none}
+.btn.alt:active{transform:none}
+.btn.sm{min-height:44px;padding:0 14px;font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--sun)}
-.fig{position:relative;min-height:340px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2))}
-.fig.night{background:linear-gradient(180deg,#0f1b33,#34507a)}
+
+/* 断面図: 青焼きの紙。白い線で描き、日差しだけ黄色 */
+.fig{
+  position:relative;min-height:340px;border-radius:0;overflow:hidden;
+  background-color:var(--bp-deep);
+  background-image:
+    linear-gradient(var(--fig-grid2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--fig-grid2) 1px,transparent 1px),
+    linear-gradient(var(--fig-grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--fig-grid) 1px,transparent 1px),
+    radial-gradient(120% 90% at 20% 0%,var(--fig-glow),transparent 70%);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px,100% 100%;
+  box-shadow:0 0 0 5px var(--bg),0 0 0 6px var(--dim);
+}
+.fig.night{background-color:var(--fig-night);background-image:linear-gradient(var(--fig-grid) 1px,transparent 1px),linear-gradient(90deg,var(--fig-grid) 1px,transparent 1px);background-size:20px 20px,20px 20px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{font-size:13px;paint-order:stroke;stroke:#0b1a33;stroke-width:3px;fill:#fff}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:12px 0}
-.figs div{background:var(--panel);border-radius:12px;padding:10px 12px}
-.figs b{display:block;font-size:clamp(22px,3.2vw,30px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (max-width:480px){.figs b{font-size:19px;white-space:normal;overflow-wrap:anywhere}}
-.figs span{font-size:13px;color:var(--sub)}
-.figs3{grid-template-columns:repeat(3,minmax(0,1fr))}.figs3 b{font-size:clamp(19px,2.6vw,27px)}
-.hero{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px;align-items:center}
-@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}}
-.tool{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:24px;align-items:start}
+svg text{font-size:13px;font-weight:500;paint-order:stroke;stroke:var(--fig-halo);stroke-width:3px;fill:var(--fig-text)}
+/* 図の色は app.js が fill 属性で付ける。CSS の指定は属性より優先されるので、ここで青焼きの線画に置き換える */
+.fig rect[fill="#5b6b52"]{fill:var(--fig-ground);stroke:var(--fig-line);stroke-width:1.5}
+.fig rect[fill="#c9c6bf"]{fill:var(--fig-mass);stroke:var(--fig-line);stroke-width:1.2}
+.fig rect[fill="#a9a59c"]{fill:var(--fig-slab);stroke:var(--fig-line);stroke-width:1}
+.fig rect[fill="#8d897f"]{fill:none;stroke:var(--fig-faint);stroke-width:1}
+.fig rect[fill="#f4efe6"]{fill:var(--fig-room);stroke:var(--fig-line);stroke-width:1}
+.fig rect[fill="#9fd3ff"]{fill:var(--fig-glass)}
+.fig path[stroke="#7d796f"]{stroke:var(--fig-line)}
+.fig line[stroke="#fff"]{stroke:var(--fig-line)}
+
+/* 数字の読み取り: 寸法の値のように、上に止め線つきの細線を引く */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:14px;margin:18px 0}
+.figs div{position:relative;padding:10px 2px 4px;background:
+    linear-gradient(var(--dim),var(--dim)) left top 4px/100% 1px no-repeat,
+    linear-gradient(var(--dim),var(--dim)) left top/1.5px 9px no-repeat,
+    linear-gradient(var(--dim),var(--dim)) right top/1.5px 9px no-repeat}
+.figs b{display:block;font-size:clamp(26px,3.2vw,38px);font-weight:700;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.figs b::after{content:"";display:block;width:28px;height:4px;margin-top:6px;background:var(--sun)}
+@media (max-width:480px){.figs b{font-size:22px;white-space:normal;overflow-wrap:anywhere}}
+.figs span{font-size:13px;color:var(--sub);line-height:1.5;display:block;margin-top:4px}
+.figs3{grid-template-columns:repeat(3,minmax(0,1fr))}.figs3 b{font-size:clamp(22px,2.6vw,34px)}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:center;padding-top:clamp(8px,3vw,32px)}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr);gap:28px}}
+.tool{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:32px;align-items:start}
 .tool .side{order:1}.tool .main{order:2;position:sticky;top:8px}
 @media(max-width:720px){.tool{grid-template-columns:minmax(0,1fr)}.tool .main{order:1;position:static}.tool .side{order:2}.sticky{position:sticky;top:0;z-index:3;background:var(--bg);padding-block:6px}.fig{min-height:300px}}
-.f{display:grid;gap:4px;margin-bottom:12px}
-.f label,.f .lb{font-size:14px;font-weight:600}
-select,input[type=number],input[type=date]{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;line-height:1.2;padding:4px}
-.seg button small{display:block;font-size:11px;color:var(--sub)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.seg button[aria-pressed=true] small{color:inherit}
-.chk{display:flex;align-items:center;gap:8px;font-size:15px;min-height:40px;cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--accent)}
-details{border:1px solid var(--line);border-radius:10px;padding:4px 12px;margin:4px 0 12px}
-details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600;font-size:15px}
+
+/* 入力 */
+.f{display:grid;gap:4px;margin-bottom:14px}
+.f label,.f .lb{font-size:14px;font-weight:700;color:var(--ink)}
+select,input[type=number],input[type=date]{font:inherit;font-size:16px;min-height:44px;border:1.5px solid var(--line);border-bottom:2px solid var(--dim);border-radius:2px;background:var(--field);color:var(--ink);padding:0 10px;width:100%}
+input[type=number],input[type=date]{font-family:"Space Grotesk","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-weight:500}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1.5px solid var(--dim)}
+.seg button{min-height:52px;border:0;border-left:1.5px solid var(--dim);border-radius:0;background:var(--field);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;line-height:1.2;padding:4px}
+.seg button:first-child{border-left:0}
+.seg button small{display:block;font-size:11px;font-weight:500;color:var(--sub);margin-top:2px}
+.seg button[aria-pressed=true]{background:var(--bp);color:var(--on-bp);box-shadow:inset 0 -4px 0 var(--sun)}
+.seg button[aria-pressed=true] small{color:var(--on-bp-sub)}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--bp);flex:none}
+details{border:1.5px dashed var(--line);border-radius:0;padding:4px 12px;margin:4px 0 14px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px}
 input[type=range]{width:100%;accent-color:var(--sun);min-height:44px}
-.time{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.note{font-size:13px;color:var(--sub);border-left:4px solid var(--sun);padding:2px 0 2px 10px;margin:14px 0}
-.warn{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);padding:8px 12px;border-radius:0 10px 10px 0;font-size:14px;margin:14px 0}
+.time{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+#tLabel{font-size:22px;font-weight:700;color:var(--ink)}
+.note{font-size:13px;color:var(--sub);border-left:4px solid var(--sun);padding:2px 0 2px 12px;margin:16px 0}
+.warn{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--bg));padding:10px 14px;font-size:14px;margin:16px 0}
 .ad-slot{margin:24px 0}.ad-slot:empty{display:none}
-.tl{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.tl .bar{position:relative;height:26px;background:var(--panel);border-radius:6px;overflow:hidden}
+
+/* 結果まとめ: 時間帯の帯 */
+.tl{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tl>b{font-family:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-weight:900;font-size:17px}
+.tl .bar{position:relative;height:28px;background:var(--field);border:1.5px solid var(--dim);overflow:hidden;background-image:linear-gradient(90deg,var(--grid2) 1px,transparent 1px);background-size:6.25% 100%}
 .tl .bar i{position:absolute;top:0;bottom:0;background:var(--sun)}
-.tl .bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);opacity:.7}
-.tl .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.tl .bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--accent)}
+.tl .v{text-align:right;white-space:nowrap;font-weight:700;font-size:18px}
 .tl small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
-.ticks{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:10px;font-size:12px;color:var(--sub)}
-.ticks div{display:flex;justify-content:space-between}
-.memo{background:var(--panel);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}
+/* 列幅を .tl と同じ em で合わせるため、文字の大きさは子要素で小さくする */
+.ticks{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.5em;gap:10px;font-size:16px;color:var(--sub)}
+.ticks div{display:flex;justify-content:space-between;font-size:12px}
+.memo{background:var(--field);border:1.5px solid var(--line);border-left:4px solid var(--dim);padding:14px;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px;background:color-mix(in srgb,var(--bg) 80%,transparent)}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td{font-weight:500}
 th:first-child,td:first-child{text-align:left}
-th{font-size:13px;color:var(--sub);font-weight:600}
+td:first-child{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-weight:700}
+th{font-size:13px;color:var(--sub);font-weight:700;border-bottom:2px solid var(--dim)}
 td.wrapc{white-space:normal;text-align:left}
 article{font-size:16.5px;max-width:760px}
 article ol,article ul{padding-left:1.4em}
 article li{margin-bottom:6px}
 .src{font-size:13px;color:var(--sub)}
-.src li{margin-bottom:4px}
-.crumb{font-size:13px;color:var(--sub);margin-top:14px}
+.src li{margin-bottom:4px;overflow-wrap:anywhere}
+.crumb{font-size:13px;color:var(--sub);margin-top:16px}
 .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:start}
 @media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
-footer{border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
-footer .wrap{padding-block:16px 28px}
-footer a{margin-right:14px;color:var(--sub)}
+footer{font-size:13px;color:var(--sub);background:
+    linear-gradient(var(--dim),var(--dim)) left top 4px/100% 1px no-repeat,
+    var(--bg)}
+footer .wrap{padding-block:14px 32px;display:flex;flex-wrap:wrap;gap:0 18px}
+footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub)}
+
+/* 開いたとき: 見出し → 本文 → 数字 → ボタン → 断面図の順に、下からせり上がる */
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes draft{from{opacity:0;transform:translateX(-28px) scale(.97)}to{opacity:1;transform:none}}
+header .logo{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.view.on h1,article>h1{animation:rise .55s cubic-bezier(.2,.7,.2,1) .06s both}
+.view.on .lead,article>.lead,#v-tool .tool{animation:rise .55s cubic-bezier(.2,.7,.2,1) .16s both}
+#heroFigs{animation:rise .55s cubic-bezier(.2,.7,.2,1) .26s both}
+#v-top .hero .row{animation:rise .55s cubic-bezier(.2,.7,.2,1) .34s both}
+#figTop{animation:draft .7s cubic-bezier(.2,.7,.2,1) .12s both}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
