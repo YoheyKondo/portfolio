@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f3d2e">
+<title>IAM ポリシーの危ない書き方：「*」、PassRole、NotAction、Principal「*」と直し方｜権限ヨミトキ</title>
+<meta name="description" content="AWS の IAM ポリシーでよく見る危ない書き方と直し方。Action と Resource の「*」、サービス名:*、iam:PassRole の対象が「*」、Allow と NotAction・NotResource、Principal「*」、ForAllValues の落とし穴、条件のない重要な操作を、公式ドキュメントをもとに解説します。">
+<meta property="og:title" content="IAM ポリシーの危ない書き方：「*」、PassRole、NotAction、Principal「*」と直し方">
+<meta property="og:description" content="Action「*」、PassRole の「*」、Allow と NotAction、Principal「*」など、IAM ポリシーで権限が広がりすぎる書き方と直し方。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/kengen-yomitoki/guide/risky-patterns.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="権限ヨミトキ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="2" fill="#00a86b" stroke="currentColor" stroke-width="2.5"/><rect x="16" y="6" width="13" height="20" fill="#ffd6e0" stroke="currentColor" stroke-width="2.5"/><path d="M7 13h6M7 18h4" stroke="#0b0b0b" stroke-width="2.5" stroke-linecap="round"/></svg>権限ヨミトキ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">読み解く</a><a href="../index.html#try">操作で試す</a><a href="../index.html#diff">見比べる</a><a href="read-iam-policy.html">読み方</a><a href="risky-patterns.html" aria-current="page">危ない書き方</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 危ない書き方</p>
+<article>
+  <h1>IAM ポリシーの危ない書き方：「*」、PassRole、NotAction、Principal「*」と直し方</h1>
+  <p class="lead">AWS は、作業に必要な権限だけを、決まったリソースに、決まった条件で与える「最小権限」をすすめています。手早く動かすために書いた「*」や否定形の要素は、意図より広い権限を残しがちです。よく見る書き方と直し方をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>1. Action も Resource も「*」</h2>
+<pre>{"Effect": "Allow", "Action": "*", "Resource": "*"}</pre>
+  <p>すべてのサービスのすべての操作を、すべてのリソースに許可します。管理者並みの強さです。最初は広く始めても、使う操作がわかった段階で、必要な操作とリソースだけを並べる形に絞っていきます。</p>
+
+  <h2>2. 「サービス名:*」</h2>
+<pre>{"Effect": "Allow", "Action": "s3:*", "Resource": "*"}</pre>
+  <p>そのサービスのすべての操作が対象になり、削除や公開設定の変更も含まれます。読むだけでよければ <code>s3:GetObject</code> や <code>s3:ListBucket</code> のように操作を並べ、Resource もバケット名で絞ります。<code>iam:*</code> のように権限そのものを扱うサービスでは特に注意が必要です。</p>
+
+  <h2>3. iam:PassRole の対象が「*」</h2>
+<pre>{"Effect": "Allow", "Action": ["ecs:RunTask", "iam:PassRole"], "Resource": "*"}</pre>
+  <p><code>iam:PassRole</code> は、ロール（とその権限）をサービスに渡すための許可です。ロールを渡されたサービスは、そのロールの権限で動きます。AWS のドキュメントは、利用者自身に許したい以上の権限を持つロールを渡せないよう注意するよう書いています。対象が「*」だと、強いロールも渡せてしまいます。</p>
+  <p>直し方：渡してよいロールを Resource で名指しし、<code>iam:PassedToService</code> で渡し先のサービスも絞ります。</p>
+<pre>{
+  "Effect": "Allow",
+  "Action": "iam:PassRole",
+  "Resource": "arn:aws:iam::111122223333:role/report-task-role",
+  "Condition": {"StringEquals": {"iam:PassedToService": "ecs-tasks.amazonaws.com"}}
+}</pre>
+  <p class="small">アカウント ID とロール名は説明用の値です。ロールにタグを付けて <code>iam:PassRole</code> を条件で絞る方法は、結果が安定しないため使わないよう AWS のドキュメントに書かれています。</p>
+
+  <h2>4. Allow と NotAction</h2>
+<pre>{"Effect": "Allow", "NotAction": "iam:*", "Resource": "*"}</pre>
+  <p>「IAM 以外のすべて」を許可します。書いていないサービスや、これから増える操作も含めて許可されるため、AWS も意図より広くなりうると注意しています。許可したい操作を Action に並べる形にするか、どうしても使うなら Resource や Condition で範囲を絞ります。なお Deny と NotAction の組み合わせは「書いた操作以外を拒否」で、何も許可はしません。</p>
+
+  <h2>5. Allow と NotResource</h2>
+<pre>{"Effect": "Allow", "Action": "*", "NotResource": "arn:aws:s3:::example-hr-bucket"}</pre>
+  <p>「このバケット以外のすべてのリソースに、すべての操作」を許可します。AWS のドキュメントは、この組み合わせを使わないよう強く書いています。すべての操作ができると、自分にポリシーを付けて除外したバケットにも届くようにできてしまうためです。</p>
+
+  <h2>6. リソースベースのポリシーで Principal が「*」</h2>
+<pre>{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::example-site/*"}</pre>
+  <p>バケットポリシーなどで <code>Principal</code> を「*」にして Allow すると、匿名を含む全員が対象になります（公開）。AWS は、公開する意図がない限り使わないよう強くすすめ、相手のアカウントやサービスを Principal に書き、Condition でさらに絞るよう案内しています。ロールの信頼ポリシーでは特に注意が必要です。</p>
+
+  <h2>7. ForAllValues の条件だけで許可する</h2>
+<pre>"Condition": {"ForAllValues:StringEquals": {"aws:TagKeys": ["environment", "cost-center"]}}</pre>
+  <p><code>ForAllValues</code> は、リクエストにキーが無いときも条件を満たしたことになります。Allow で使うと、思ったより広く許可されることがあります。同じキーに <code>"Null": {"aws:TagKeys": "false"}</code> を足して、キーがあることも条件にします。また、値が1つしかないキー（<code>aws:RequestedRegion</code> など）に <code>ForAnyValue</code> や <code>ForAllValues</code> を使うのも避けます。</p>
+
+  <h2>8. 重要な操作に条件がない</h2>
+  <p>秘密情報の読み出し、公開設定の変更、記録の停止、ポリシーの付け替えのような操作は、リソースを絞ったうえで、条件（Condition）でさらに範囲を狭めるのが安全です。AWS は、リクエストが TLS で送られていることなどを条件にする例を挙げています。例として、東京リージョン以外での操作を拒否する文は次のように書けます。</p>
+<pre>{
+  "Sid": "DenyOutsideTokyo",
+  "Effect": "Deny",
+  "Action": "*",
+  "Resource": "*",
+  "Condition": {"StringNotEquals": {"aws:RequestedRegion": "ap-northeast-1"}}
+}</pre>
+  <p class="small">Action が「*」の Deny は広く効くため、実際に使う前に、止めたくない操作が含まれていないかを確かめてください。</p>
+
+  <h2>9. Version がない・古い</h2>
+  <p><code>"Version": "2012-10-17"</code> を書かない、または古い <code>2008-10-17</code> のままだと、ポリシー変数などの新しい機能が使えません。新しく書くポリシーには <code>2012-10-17</code> を使います。</p>
+
+  <h2>確かめ方</h2>
+  <ul>
+    <li><a href="../index.html#check">権限ヨミトキ</a>で読み下し、注意書きを確認する（読み解きの手助けで、監査の代わりではありません）</li>
+    <li><a href="../index.html#diff">見比べる画面</a>で、変更によって増える注意を確認する</li>
+    <li>AWS の IAM Access Analyzer のポリシー検証で、文法とベストプラクティスに沿っているかを確かめる</li>
+    <li>公開やアカウントをまたぐアクセスは、IAM Access Analyzer の検出結果でも確かめる</li>
+  </ul>
+  <p>要素の意味や判定のルールは <a href="read-iam-policy.html">IAM ポリシーの読み方</a> にまとめています。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src">
+    <li>AWS「Security best practices in IAM」：https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html</li>
+    <li>AWS「Grant a user permissions to pass a role to an AWS service」：https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html</li>
+    <li>AWS「IAM JSON policy elements: NotAction」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html</li>
+    <li>AWS「IAM JSON policy elements: NotResource」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notresource.html</li>
+    <li>AWS「AWS JSON policy elements: Principal」：https://docs.aws.amazon.com/en_us/IAM/latest/UserGuide/reference_policies_elements_principal.html</li>
+    <li>AWS「Set operators for multivalued context keys」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html</li>
+    <li>AWS「IAM JSON policy elements: Version」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html</li>
+    <li>AWS「IAM JSON policy elements: Action」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html</li>
+  </ul>
+  <p class="small">このサイトは AWS とは関係のない個人のツールです。サービス名は説明のためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="read-iam-policy.html">IAM ポリシーの読み方</a><a href="risky-patterns.html">危ない書き方</a></div></footer>
+</body>
+</html>
