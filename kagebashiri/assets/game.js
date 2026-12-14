@@ -1,0 +1,1241 @@
+// 影走り: ゲーム本体（入力・物理・敵・ボス・画面の切り替え）。
+// 1 秒 60 回の固定の刻みで進める。画面の更新間隔（60Hz / 120Hz）で動きの速さが変わらないように。
+(function () {
+  'use strict';
+  const K = window.Kage;
+  const A = K.Art;
+  const S = K.Audio;
+  const { W, H, T } = A;
+  const ROWS = K.ROWS;
+  const STAGES = K.STAGES;
+
+  const SOLID = new Set(['#', '=', '|', 'B', '?', 'S', 'R', 'U']);
+  const OPENABLE = new Set(['B', '?', 'S', 'R']);
+  const GRAV = 0.32;
+  const MAX_FALL = 5.5;
+  const RUN = 2.0;
+  const JUMP_V = -5.9;
+  const CUT_V = -2.2;
+  const WALL_KICK_X = 1.7;
+  const WALL_KICK_V = -6.1;
+  const WALL_SLIDE = 0.9;
+  const MAX_AMMO = 30;
+  const STORE = 'kagebashiri-v1';
+
+  const $ = (s) => document.querySelector(s);
+  const cv = $('#screen');
+  const g = cv.getContext('2d');
+  cv.width = W;
+  cv.height = H;
+  g.imageSmoothingEnabled = false;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- 保存 ----------
+  function loadSave() {
+    const def = { best: 0, reached: 0, muted: false, cleared: false };
+    try {
+      const v = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (!v || typeof v !== 'object') return def;
+      return {
+        best: Number.isFinite(v.best) && v.best >= 0 ? Math.floor(v.best) : 0,
+        reached: Number.isInteger(v.reached) && v.reached >= 0 && v.reached < STAGES.length ? v.reached : 0,
+        muted: v.muted === true,
+        cleared: v.cleared === true,
+      };
+    } catch (e) {
+      return def;
+    }
+  }
+  const SAVE = loadSave();
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(SAVE)); } catch (e) { /* 保存できなくても遊べる */ } };
+
+  // ---------- 入力 ----------
+  const KEYS = {
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down',
+    ArrowUp: 'jump', KeyW: 'jump', KeyZ: 'jump', Space: 'jump',
+    KeyX: 'attack', KeyJ: 'attack', KeyC: 'throw', KeyK: 'throw',
+    Escape: 'pause', KeyP: 'pause',
+  };
+  const ACTIONS = ['left', 'right', 'down', 'jump', 'attack', 'throw', 'pause'];
+  const held = new Set();
+  const tapped = new Set(); // 1 刻みより短い押下も取りこぼさない
+  const touchHeld = new Map();
+  let prev = {};
+  let btn = {};
+  let pressed = {};
+  let inputMode = 'kb';
+  let forced = null; // 動作確認用の入力の差し替え
+  let frozen = false;
+
+  window.addEventListener('keydown', (e) => {
+    const act = KEYS[e.code];
+    if (!act) return;
+    const onButton = e.target instanceof HTMLElement && e.target.closest('button, a');
+    if (onButton && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (mode === 'title' || mode === 'over' || mode === 'ending') return;
+    e.preventDefault();
+    inputMode = 'kb';
+    if (!e.repeat) tapped.add(act);
+    held.add(act);
+  });
+  window.addEventListener('keyup', (e) => { const act = KEYS[e.code]; if (act) held.delete(act); });
+  window.addEventListener('blur', () => { held.clear(); touchHeld.clear(); });
+
+  function bindPad() {
+    const release = (e) => { touchHeld.delete(e.pointerId); };
+    for (const b of document.querySelectorAll('[data-act]')) {
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        inputMode = 'touch';
+        document.body.classList.add('touch');
+        b.setPointerCapture(e.pointerId);
+        touchHeld.set(e.pointerId, b.dataset.act);
+        tapped.add(b.dataset.act);
+        S.init();
+      });
+      b.addEventListener('pointerup', release);
+      b.addEventListener('pointercancel', release);
+      b.addEventListener('lostpointercapture', release);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    // 十字キーは指を滑らせて左右を切り替えられるようにする
+    const dpad = $('#dpad');
+    const dirAt = (e) => {
+      const r = dpad.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width;
+      return fx < 0.36 ? 'left' : fx > 0.64 ? 'right' : 'down';
+    };
+    dpad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      inputMode = 'touch';
+      document.body.classList.add('touch');
+      dpad.setPointerCapture(e.pointerId);
+      const d = dirAt(e);
+      touchHeld.set(e.pointerId, d);
+      tapped.add(d);
+      S.init();
+    });
+    dpad.addEventListener('pointermove', (e) => { if (touchHeld.has(e.pointerId)) touchHeld.set(e.pointerId, dirAt(e)); });
+    dpad.addEventListener('pointerup', release);
+    dpad.addEventListener('pointercancel', release);
+    dpad.addEventListener('lostpointercapture', release);
+    dpad.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function readInput() {
+    const now = {};
+    for (const a of ACTIONS) now[a] = held.has(a);
+    for (const a of touchHeld.values()) now[a] = true;
+    if (forced) Object.assign(now, forced);
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = pads && pads[0];
+    if (gp) {
+      const b = (i) => gp.buttons[i] && gp.buttons[i].pressed;
+      const ax = gp.axes[0] || 0;
+      if (ax < -0.4 || b(14)) now.left = true;
+      if (ax > 0.4 || b(15)) now.right = true;
+      if ((gp.axes[1] || 0) > 0.6 || b(13)) now.down = true;
+      if (b(0)) now.jump = true;
+      if (b(2)) now.attack = true;
+      if (b(1) || b(3)) now.throw = true;
+      if (b(9)) now.pause = true;
+    }
+    for (const a of ACTIONS) pressed[a] = (now[a] && !prev[a]) || tapped.has(a);
+    tapped.clear();
+    btn = now;
+    prev = now;
+  }
+
+  // ---------- 状態 ----------
+  let mode = 'title';
+  let G = null;
+  let L = null;
+  let tick = 0;
+  let introT = 0;
+  const cache = new Map();
+
+  function themeAssets(theme) {
+    if (!cache.has(theme)) cache.set(theme, { bg: A.makeBackground(theme), img: A.makeTiles(theme) });
+    return cache.get(theme);
+  }
+
+  function makeEnemy(ch, x, y) {
+    const base = { x, y, vx: 0, vy: 0, facing: -1, hp: 1, t: 0, active: false, dead: false, flash: 0, onGround: false };
+    if (ch === 'a') return { ...base, type: 'ashigaru', x: x + 2, y: y + 1, w: 12, h: 15, score: 100 };
+    if (ch === 'c') return { ...base, type: 'crow', y: y + 3, baseY: y + 3, w: 14, h: 10, state: 'fly', cd: 40, score: 200 };
+    if (ch === 'k') return { ...base, type: 'thrower', x: x + 2, y: y + 2, w: 12, h: 14, wind: 0, cd: 50, score: 200 };
+    if (ch === 'f') return { ...base, type: 'onibi', x: x + 2, y: y + 2, baseX: x + 2, baseY: y + 2, w: 12, h: 12, noStomp: true, score: 300 };
+    return null;
+  }
+
+  function makePlayer(x, y) {
+    return {
+      x, y, w: 10, h: 14, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, jumpBuf: 0, wall: 0, cling: false,
+      lockT: 0, inv: 0, slashT: 0, slashCd: 0, throwT: 0, throwCd: 0, anim: 0, cut: false, dropT: 0, hitSet: null,
+    };
+  }
+
+  function loadLevel(i) {
+    const def = STAGES[i];
+    const assets = themeAssets(def.theme);
+    const lv = {
+      def, i, w: def.width, tiles: def.rows.map((r) => r.split('')),
+      enemies: [], items: [], shots: [], foes: [], parts: [], pops: [], decor: [], bumps: [],
+      camX: 0, t: 0, shake: 0, bossOn: false, lockX: null, goalX: null, bossSpawn: null,
+      bg: assets.bg, img: assets.img, start: { x: 32, y: 128 }, hint: null,
+    };
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < lv.w; x++) {
+        const ch = lv.tiles[y][x];
+        const px = x * T;
+        const py = y * T;
+        if (SOLID.has(ch) || ch === '.' || ch === '-' || ch === '^') continue;
+        lv.tiles[y][x] = '.';
+        if (ch === 'P') lv.start = { x: px + 3, y: py + 2 };
+        else if (ch === 'L') lv.decor.push({ type: 'lantern', x: px, y: py, lit: false });
+        else if (ch === 'T') { lv.decor.push({ type: 'torii', x: px, y: py }); lv.goalX = px + 8; }
+        else if (ch === 'H') {
+          const s = def.signs.find((sg) => sg.x === x && sg.y === y);
+          lv.decor.push({ type: 'sign', x: px, y: py, hint: s ? s.hint : null });
+        } else if (ch === 'X') lv.bossSpawn = { x: px, y: py };
+        else if (ch === 'o') lv.items.push({ type: 'koban', x: px + 4, y: py + 2, w: 8, h: 12, bob: false });
+        else if (ch === 's') lv.items.push({ type: 'shuriken', x: px + 3, y: py + 4, w: 10, h: 10, bob: true });
+        else if (ch === 'r') lv.items.push({ type: 'onigiri', x: px + 3, y: py + 5, w: 10, h: 9, bob: true });
+        else {
+          const e = makeEnemy(ch, px, py);
+          if (e) lv.enemies.push(e);
+        }
+      }
+    }
+    return lv;
+  }
+
+  // ---------- 地形との当たり ----------
+  function tileAt(tx, ty) {
+    if (ty < 0 || ty >= ROWS || tx < 0 || tx >= L.w) return '.';
+    return L.tiles[ty][tx];
+  }
+  function solidAt(tx, ty) {
+    if (tx < 0 || tx >= L.w) return true;
+    if (ty < 0 || ty >= ROWS) return false;
+    return SOLID.has(L.tiles[ty][tx]);
+  }
+  function moveX(o, dx) {
+    o.x += dx;
+    const y0 = Math.floor(o.y / T);
+    const y1 = Math.floor((o.y + o.h - 0.001) / T);
+    if (dx > 0) {
+      const tx = Math.floor((o.x + o.w - 0.001) / T);
+      for (let ty = y0; ty <= y1; ty++) if (solidAt(tx, ty)) { o.x = tx * T - o.w; return 1; }
+    } else if (dx < 0) {
+      const tx = Math.floor(o.x / T);
+      for (let ty = y0; ty <= y1; ty++) if (solidAt(tx, ty)) { o.x = (tx + 1) * T; return -1; }
+    }
+    return 0;
+  }
+  // 戻り値: down = 着地した、head = 頭をぶつけたマス（中心にいちばん近いもの）
+  function moveY(o, dy) {
+    const prevBottom = o.y + o.h;
+    o.y += dy;
+    const x0 = Math.floor(o.x / T);
+    const x1 = Math.floor((o.x + o.w - 0.001) / T);
+    if (dy > 0) {
+      const ty = Math.floor((o.y + o.h - 0.001) / T);
+      for (let tx = x0; tx <= x1; tx++) {
+        const oneWay = tileAt(tx, ty) === '-' && prevBottom <= ty * T + 0.5 && !(o.dropT > 0);
+        if (solidAt(tx, ty) || oneWay) { o.y = ty * T - o.h; return { down: true, head: null }; }
+      }
+    } else if (dy < 0) {
+      const ty = Math.floor(o.y / T);
+      let best = null;
+      for (let tx = x0; tx <= x1; tx++) {
+        if (!solidAt(tx, ty) || tx < 0 || tx >= L.w) continue;
+        const d = Math.abs(tx * T + 8 - (o.x + o.w / 2));
+        if (!best || d < best.d) best = { tx, ty, d };
+      }
+      if (best) { o.y = (ty + 1) * T; return { down: false, head: best }; }
+    }
+    return { down: false, head: null };
+  }
+  function overlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  const approach = (v, target, step) => (v < target ? Math.min(v + step, target) : Math.max(v - step, target));
+
+  // ---------- 演出 ----------
+  function burst(x, y, color, n = 8, speed = 2, grav = 0.12) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.4 + Math.random() * 0.8);
+      L.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.8, life: 24 + Math.random() * 16, c: color, s: Math.random() < 0.3 ? 2 : 1, grav });
+    }
+  }
+  function addScore(n, x, y) {
+    G.score += n;
+    if (x !== undefined) L.pops.push({ x, y, text: String(n), life: 40 });
+  }
+  function shake(n) { L.shake = Math.max(L.shake, n); }
+
+  // ---------- 主人公 ----------
+  function stepPlayer(p) {
+    let dir = (btn.right ? 1 : 0) - (btn.left ? 1 : 0);
+    if (p.lockT > 0) { p.lockT--; dir = 0; }
+    const slashingOnGround = p.slashT > 0 && p.onGround;
+    if (dir && !slashingOnGround) {
+      p.vx += dir * (p.onGround ? 0.35 : 0.25);
+      if (Math.abs(p.vx) > RUN) p.vx = approach(p.vx, dir * RUN, 0.4);
+      if (p.slashT <= 0) p.facing = dir;
+    } else if (p.lockT <= 0) {
+      p.vx = approach(p.vx, 0, p.onGround ? 0.3 : 0.06);
+    }
+
+    // 跳ぶ（着地の直前の押下と、崖から落ちた直後の押下も受け付ける）
+    if (pressed.jump) p.jumpBuf = 7; else if (p.jumpBuf > 0) p.jumpBuf--;
+    if (p.onGround) p.coyote = 6; else if (p.coyote > 0) p.coyote--;
+    if (p.dropT > 0) p.dropT--;
+    if (p.jumpBuf > 0 && btn.down && p.onGround && standingOnOneWay(p)) {
+      p.dropT = 10; p.jumpBuf = 0; p.onGround = false; p.coyote = 0; p.y += 1;
+    } else if (p.jumpBuf > 0 && p.coyote > 0) {
+      p.vy = JUMP_V; p.jumpBuf = 0; p.coyote = 0; p.onGround = false; p.cut = true;
+      S.sfx('jump');
+    } else if (p.jumpBuf > 0 && !p.onGround && p.wall) {
+      p.vy = WALL_KICK_V; p.vx = -p.wall * WALL_KICK_X; p.facing = -p.wall; p.lockT = 6; p.jumpBuf = 0; p.cut = true;
+      burst(p.wall > 0 ? p.x + p.w : p.x, p.y + 10, '#dfe7f5', 5, 1.2, 0.05);
+      S.sfx('wall');
+    }
+    if (p.cut && !btn.jump && p.vy < CUT_V) { p.vy = CUT_V; p.cut = false; }
+    if (p.vy >= 0) p.cut = false;
+
+    p.vy = Math.min(p.vy + GRAV, MAX_FALL);
+    p.cling = !!(p.wall && !p.onGround && p.vy > 0 && dir === p.wall);
+    if (p.cling) {
+      p.vy = Math.min(p.vy, WALL_SLIDE);
+      p.facing = p.wall;
+    }
+
+    moveX(p, p.vx);
+    const ry = moveY(p, p.vy);
+    p.onGround = ry.down;
+    if (ry.down) p.vy = 0;
+    if (ry.head) {
+      p.vy = 0.5;
+      p.cut = false;
+      hitTile(ry.head.tx, ry.head.ty, true);
+    }
+    p.wall = wallSide(p);
+    if (p.onGround) p.anim += Math.abs(p.vx) > 0.3 ? 1 : 0;
+
+    // 斬る
+    if (p.slashCd > 0) p.slashCd--;
+    if (pressed.attack && p.slashCd <= 0) {
+      p.slashT = 16; p.slashCd = 20; p.hitSet = new Set();
+      S.sfx('slash');
+    }
+    if (p.slashT > 0) {
+      p.slashT--;
+      if (p.slashT <= 14 && p.slashT >= 5) applySlash(p);
+    }
+    // 手裏剣
+    if (p.throwCd > 0) p.throwCd--;
+    if (p.throwT > 0) p.throwT--;
+    if (pressed.throw && p.throwCd <= 0) {
+      if (G.ammo > 0) {
+        G.ammo--;
+        p.throwCd = 14; p.throwT = 8;
+        L.shots.push({ type: 'shuriken', x: p.facing > 0 ? p.x + p.w - 2 : p.x - 4, y: p.y + 4, w: 6, h: 6, vx: p.facing * 4.6, life: 70 });
+        S.sfx('throw');
+      } else {
+        p.throwCd = 14;
+        S.sfx('empty');
+      }
+    }
+    if (p.inv > 0) p.inv--;
+
+    // 撒菱
+    const x0 = Math.floor(p.x / T);
+    const x1 = Math.floor((p.x + p.w - 0.001) / T);
+    const y0 = Math.floor(p.y / T);
+    const y1 = Math.floor((p.y + p.h - 0.001) / T);
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        if (tileAt(tx, ty) === '^' && overlap(p, { x: tx * T + 1, y: ty * T + 9, w: 14, h: 7 })) {
+          if (hurtPlayer(tx * T + 8)) p.vy = -4.2;
+        }
+      }
+    }
+    if (p.y > H + 24) killPlayer();
+  }
+
+  function standingOnOneWay(p) {
+    const ty = Math.floor((p.y + p.h + 1) / T);
+    const x0 = Math.floor(p.x / T);
+    const x1 = Math.floor((p.x + p.w - 0.001) / T);
+    let one = false;
+    for (let tx = x0; tx <= x1; tx++) {
+      if (solidAt(tx, ty)) return false;
+      if (tileAt(tx, ty) === '-') one = true;
+    }
+    return one;
+  }
+
+  function wallSide(o) {
+    if (o.onGround) return 0;
+    const y0 = Math.floor((o.y + 2) / T);
+    const y1 = Math.floor((o.y + o.h - 3) / T);
+    const lx = Math.floor((o.x - 1) / T);
+    const rx = Math.floor((o.x + o.w) / T);
+    for (let ty = y0; ty <= y1; ty++) {
+      if (ty < 0 || ty >= ROWS) continue;
+      if (lx >= 0 && SOLID.has(L.tiles[ty][lx])) return -1;
+      if (rx < L.w && SOLID.has(L.tiles[ty][rx])) return 1;
+    }
+    return 0;
+  }
+
+  function slashBox(p) {
+    return p.facing > 0 ? { x: p.x + p.w - 2, y: p.y - 5, w: 22, h: 22 } : { x: p.x - 20, y: p.y - 5, w: 22, h: 22 };
+  }
+
+  function applySlash(p) {
+    const box = slashBox(p);
+    for (const e of L.enemies) {
+      if (e.dead || p.hitSet.has(e) || !overlap(box, e)) continue;
+      p.hitSet.add(e);
+      damageEnemy(e, 'slash');
+    }
+    for (const f of L.foes) {
+      if (!f.dead && overlap(box, f)) {
+        f.dead = true;
+        burst(f.x + 3, f.y + 1, '#ffffff', 5, 1.5);
+        addScore(10);
+        S.sfx('clink');
+      }
+    }
+    const x0 = Math.floor(box.x / T);
+    const x1 = Math.floor((box.x + box.w) / T);
+    const y0 = Math.floor(box.y / T);
+    const y1 = Math.floor((box.y + box.h) / T);
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        const key = tx + ',' + ty;
+        if (OPENABLE.has(tileAt(tx, ty)) && !p.hitSet.has(key)) {
+          p.hitSet.add(key);
+          hitTile(tx, ty, false);
+        }
+      }
+    }
+  }
+
+  function hitTile(tx, ty, byHead) {
+    const ch = tileAt(tx, ty);
+    if (ch === 'B') {
+      L.tiles[ty][tx] = '.';
+      burst(tx * T + 8, ty * T + 8, '#9a6b3c', 12, 2.4, 0.2);
+      addScore(50);
+      S.sfx('break');
+    } else if (ch === '?') {
+      L.tiles[ty][tx] = 'U';
+      L.bumps.push({ tx, ty, t: 8 });
+      L.parts.push({ kind: 'koban', x: tx * T + 4, y: ty * T - 12, vx: 0, vy: -3, life: 26, grav: 0.2 });
+      getKoban(tx * T + 8, ty * T - 8);
+    } else if (ch === 'S' || ch === 'R') {
+      L.tiles[ty][tx] = 'U';
+      L.bumps.push({ tx, ty, t: 8 });
+      const type = ch === 'S' ? 'shuriken' : 'onigiri';
+      L.items.push({ type, x: tx * T + 3, y: ty * T - 12, w: 10, h: 10, vy: -2.4, pop: true, bob: false });
+      S.sfx('bump');
+    } else if (byHead) {
+      S.sfx('bump');
+    }
+    // 箱の上に立っている敵は突き上げで倒れる
+    if (byHead && SOLID.has(ch)) {
+      const top = { x: tx * T, y: ty * T - 4, w: T, h: 4 };
+      for (const e of L.enemies) if (!e.dead && e.type !== 'boss' && overlap(top, e)) damageEnemy(e, 'bump');
+    }
+  }
+
+  function getKoban(x, y) {
+    G.koban++;
+    addScore(100, x, y);
+    S.sfx('coin');
+    if (G.koban >= 50) {
+      G.koban -= 50;
+      G.lives++;
+      L.pops.push({ x, y: y - 10, text: '残機+1', life: 60 });
+      S.sfx('oneup');
+    }
+  }
+
+  function hurtPlayer(srcX) {
+    const p = L.player;
+    if (p.inv > 0 || mode !== 'play') return false;
+    G.hp--;
+    shake(6);
+    if (G.hp <= 0) { killPlayer(); return true; }
+    S.sfx('hurt');
+    p.inv = 90;
+    p.vx = (p.x + p.w / 2 < srcX ? -1 : 1) * 2.2;
+    p.vy = -3.2;
+    p.lockT = 12;
+    p.cut = false;
+    p.slashT = 0;
+    return true;
+  }
+
+  function killPlayer() {
+    if (mode !== 'play') return;
+    const p = L.player;
+    G.hp = 0;
+    mode = 'dying';
+    L.deathT = 0;
+    p.vx = 0;
+    p.vy = -5;
+    p.slashT = 0;
+    S.stopMusic();
+    S.sfx('die');
+    hideHint();
+  }
+
+  // ---------- 敵 ----------
+  function damageEnemy(e, how) {
+    if (e.type === 'boss') return damageBoss(e, how);
+    e.hp--;
+    e.flash = 8;
+    if (e.hp <= 0) {
+      e.dead = true;
+      burst(e.x + e.w / 2, e.y + e.h / 2, e.type === 'onibi' ? '#7fd0ff' : '#f4e9c8', 12, 2.2);
+      addScore(e.score, e.x + e.w / 2, e.y - 4);
+      S.sfx(how === 'stomp' ? 'stomp' : 'kill');
+    }
+    return true;
+  }
+
+  function playerCenter() {
+    const p = L.player;
+    return { x: p.x + p.w / 2, y: p.y + p.h / 2 };
+  }
+
+  function updateEnemy(e) {
+    const pc = playerCenter();
+    const ex = e.x + e.w / 2;
+    const dx = pc.x - ex;
+    if (e.type === 'boss') { updateBoss(e); return; }
+    e.t++;
+    if (e.flash > 0) e.flash--;
+    if (e.type === 'ashigaru') {
+      e.vx = e.facing * 0.5;
+      e.vy = Math.min(e.vy + GRAV, MAX_FALL);
+      if (moveX(e, e.vx)) e.facing = -e.facing;
+      const r = moveY(e, e.vy);
+      e.onGround = r.down;
+      if (r.down) e.vy = 0;
+      if (e.onGround) {
+        const fx = Math.floor((e.facing > 0 ? e.x + e.w + 1 : e.x - 1) / T);
+        const fy = Math.floor((e.y + e.h + 1) / T);
+        if (!solidAt(fx, fy) && tileAt(fx, fy) !== '-') e.facing = -e.facing;
+      }
+    } else if (e.type === 'crow') {
+      if (e.state === 'fly') {
+        e.facing = dx > 0 ? 1 : -1;
+        e.vx = approach(e.vx, Math.sign(dx) * 0.7, 0.03);
+        e.x += e.vx;
+        e.y = e.baseY + Math.sin(e.t * 0.07) * 8;
+        if (e.cd > 0) e.cd--;
+        else if (Math.abs(dx) < 84 && pc.y > e.y + 10) {
+          const dy = pc.y - (e.y + e.h / 2);
+          const d = Math.hypot(dx, dy) || 1;
+          e.state = 'swoop'; e.st = 0;
+          e.vx = (dx / d) * 2.3;
+          e.vy = (dy / d) * 2.3;
+        }
+      } else if (e.state === 'swoop') {
+        e.x += e.vx; e.y += e.vy; e.st++;
+        if (e.st > 70 || e.y > pc.y + 4 || e.y > H - 36) e.state = 'rise';
+      } else {
+        e.y -= 1.3;
+        e.x += e.vx * 0.4;
+        if (e.y <= e.baseY) { e.state = 'fly'; e.cd = 100; e.vx = 0; }
+      }
+    } else if (e.type === 'thrower') {
+      e.facing = dx > 0 ? 1 : -1;
+      e.vy = Math.min(e.vy + GRAV, MAX_FALL);
+      const r = moveY(e, e.vy);
+      if (r.down) e.vy = 0;
+      if (e.wind > 0) {
+        e.wind--;
+        if (e.wind === 0) {
+          L.foes.push({ type: 'kunai', x: e.facing > 0 ? e.x + e.w : e.x - 8, y: e.y + 5, w: 8, h: 3, vx: e.facing * 2.4, vy: 0, life: 180, solid: true });
+        }
+      } else if (e.cd > 0) e.cd--;
+      else if (Math.abs(dx) < 200) { e.wind = 26; e.cd = 120; }
+    } else if (e.type === 'onibi') {
+      e.x = e.baseX + Math.sin(e.t * 0.03) * 10;
+      e.y = e.baseY + Math.sin(e.t * 0.06) * 10;
+    }
+    if (e.y > H + 40) e.dead = true;
+  }
+
+  function contactEnemy(e) {
+    const p = L.player;
+    if (e.dead || !overlap(p, e)) return;
+    if (e.type === 'boss' && (e.state === 'dead' || e.state === 'enter')) return;
+    const falling = p.vy > 0 && p.y + p.h - p.vy <= e.y + 6;
+    if (falling && !e.noStomp) {
+      p.y = e.y - p.h;
+      p.vy = btn.jump ? -6 : -4;
+      p.cut = false;
+      damageEnemy(e, 'stomp');
+      return;
+    }
+    hurtPlayer(e.x + e.w / 2);
+  }
+
+  // ---------- 鴉天狗 ----------
+  function arena() {
+    const gate = L.def.boss.gateCol;
+    return { x0: (gate + 1) * T, x1: (L.w - 1) * T, floor: 10 * T };
+  }
+
+  function startBoss() {
+    const gate = L.def.boss.gateCol;
+    for (let y = 0; y < 10; y++) L.tiles[y][gate] = '#';
+    L.lockX = gate * T;
+    L.bossOn = true;
+    const sp = L.bossSpawn || { x: (L.w - 5) * T, y: 48 };
+    const boss = { type: 'boss', x: sp.x, y: -40, w: 24, h: 28, hp: 16, maxHp: 16, state: 'enter', t: 0, inv: 0, flash: 0, facing: -1, vx: 0, vy: 0, active: true, dead: false };
+    L.enemies.push(boss);
+    L.boss = boss;
+    $('#bossBar').hidden = false;
+    S.music('boss');
+    hideHint();
+  }
+
+  function shootFeathers(e, hard) {
+    const pc = playerCenter();
+    const cx = e.x + e.w / 2;
+    const cy = e.y + e.h / 2;
+    const base = Math.atan2(pc.y - cy, pc.x - cx);
+    const spread = hard ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.3, 0, 0.3];
+    for (const s of spread) {
+      L.foes.push({ type: 'feather', x: cx - 3, y: cy, w: 7, h: 3, vx: Math.cos(base + s) * 2.1, vy: Math.sin(base + s) * 2.1, life: 220, solid: false });
+    }
+    S.sfx('throw');
+  }
+
+  function updateBoss(e) {
+    const ar = arena();
+    const hard = e.hp <= e.maxHp / 2;
+    const pc = playerCenter();
+    if (e.inv > 0) e.inv--;
+    if (e.flash > 0) e.flash--;
+    switch (e.state) {
+      case 'enter':
+        e.y += 1.2;
+        if (e.y >= 30) { e.state = 'hover'; e.t = 0; }
+        break;
+      case 'hover':
+        if (e.t === 1 || e.tx === undefined) e.tx = e.x + e.w / 2 > (ar.x0 + ar.x1) / 2 ? ar.x0 + 20 : ar.x1 - 20 - e.w;
+        e.x = approach(e.x, e.tx, hard ? 1.8 : 1.3);
+        e.y = 30 + Math.sin(e.t * 0.08) * 6;
+        e.facing = pc.x > e.x + e.w / 2 ? 1 : -1;
+        if (e.t === 60 || e.t === 115 || (hard && e.t === 88)) shootFeathers(e, hard);
+        if (e.t >= 150) { e.state = 'warn'; e.t = 0; }
+        break;
+      case 'warn':
+        e.facing = pc.x > e.x + e.w / 2 ? 1 : -1;
+        if (e.t >= (hard ? 22 : 34)) {
+          const dx = pc.x - (e.x + e.w / 2);
+          const dy = Math.max(30, pc.y - (e.y + e.h / 2));
+          const d = Math.hypot(dx, dy);
+          const sp = hard ? 5 : 4;
+          e.vx = (dx / d) * sp;
+          e.vy = (dy / d) * sp;
+          e.state = 'dive'; e.t = 0;
+          S.sfx('wall');
+        }
+        break;
+      case 'dive':
+        e.x += e.vx; e.y += e.vy;
+        if (e.x < ar.x0) { e.x = ar.x0; e.vx = 0; }
+        if (e.x + e.w > ar.x1) { e.x = ar.x1 - e.w; e.vx = 0; }
+        if (e.y + e.h >= ar.floor) {
+          e.y = ar.floor - e.h; e.state = 'land'; e.t = 0;
+          shake(10);
+          burst(e.x + e.w / 2, ar.floor - 2, '#8a8fa6', 14, 2.4, 0.15);
+          S.sfx('stomp');
+        }
+        break;
+      case 'land':
+        if (e.t >= (hard ? 55 : 80)) { e.state = 'rise'; e.t = 0; }
+        break;
+      case 'rise':
+        e.y -= 2;
+        if (e.y <= 30) { e.state = 'hover'; e.t = 0; }
+        break;
+      case 'dead':
+        e.y += 0.4;
+        if (e.t % 7 === 0) burst(e.x + Math.random() * e.w, e.y + Math.random() * e.h, Math.random() < 0.5 ? '#ff9a52' : '#f4e9c8', 10, 2.6);
+        if (e.t % 20 === 0) { S.sfx('boom'); shake(6); }
+        if (e.t >= 160) { e.dead = true; finishGame(); }
+        break;
+      default:
+        break;
+    }
+    e.t++;
+  }
+
+  function damageBoss(e, how) {
+    if (e.inv > 0 || e.state === 'dead' || e.state === 'enter') return false;
+    e.hp--;
+    e.inv = 30;
+    e.flash = 30;
+    shake(4);
+    S.sfx('bosshit');
+    burst(e.x + e.w / 2, e.y + e.h / 2, '#ffffff', 8, 2);
+    if (how === 'stomp') L.player.vy = -5;
+    if (e.hp <= 0) {
+      e.state = 'dead';
+      e.t = 0;
+      e.inv = 9999;
+      L.foes = [];
+      addScore(5000, e.x + e.w / 2, e.y - 6);
+      S.stopMusic();
+    }
+    return true;
+  }
+
+  // ---------- 飛び道具・物・粒子 ----------
+  function updateShots() {
+    for (const s of L.shots) {
+      s.x += s.vx;
+      s.life--;
+      if (s.life <= 0) s.dead = true;
+      if (solidAt(Math.floor((s.x + 3) / T), Math.floor((s.y + 3) / T))) {
+        s.dead = true;
+        burst(s.x + 3, s.y + 3, '#dfe7f5', 4, 1.2);
+        const tx = Math.floor((s.x + 3) / T);
+        const ty = Math.floor((s.y + 3) / T);
+        if (OPENABLE.has(tileAt(tx, ty))) hitTile(tx, ty, false);
+        continue;
+      }
+      for (const e of L.enemies) {
+        if (!e.dead && e.active && overlap(s, e)) {
+          s.dead = true;
+          damageEnemy(e, 'shuriken');
+          break;
+        }
+      }
+    }
+    L.shots = L.shots.filter((s) => !s.dead);
+    const p = L.player;
+    for (const f of L.foes) {
+      f.x += f.vx;
+      f.y += f.vy;
+      f.life--;
+      if (f.life <= 0 || f.x < L.camX - 40 || f.x > L.camX + W + 40 || f.y > H + 20 || f.y < -40) f.dead = true;
+      if (f.solid && solidAt(Math.floor((f.x + f.w / 2) / T), Math.floor((f.y + 1) / T))) f.dead = true;
+      if (!f.dead && mode === 'play' && overlap(p, f) && p.inv <= 0) {
+        f.dead = true;
+        hurtPlayer(f.x);
+      }
+    }
+    L.foes = L.foes.filter((f) => !f.dead);
+  }
+
+  function updateItems() {
+    const p = L.player;
+    for (const it of L.items) {
+      if (it.pop) {
+        it.vy = Math.min((it.vy || 0) + GRAV, MAX_FALL);
+        const r = moveY(it, it.vy);
+        if (r.down) { it.vy = 0; it.pop = false; it.bob = true; }
+      }
+      if (!overlap(p, it)) continue;
+      it.dead = true;
+      if (it.type === 'koban') getKoban(it.x + 4, it.y);
+      else if (it.type === 'shuriken') {
+        G.ammo = Math.min(MAX_AMMO, G.ammo + 5);
+        L.pops.push({ x: it.x + 5, y: it.y, text: '手裏剣+5', life: 50 });
+        S.sfx('item');
+      } else if (it.type === 'onigiri') {
+        if (G.hp < 3) { G.hp++; L.pops.push({ x: it.x + 5, y: it.y, text: '体力+1', life: 50 }); S.sfx('heal'); }
+        else { addScore(500, it.x + 5, it.y); S.sfx('item'); }
+      }
+    }
+    L.items = L.items.filter((it) => !it.dead && it.y < H + 20);
+  }
+
+  function updateParts() {
+    for (const q of L.parts) {
+      q.vy += q.grav;
+      q.x += q.vx;
+      q.y += q.vy;
+      q.life--;
+    }
+    L.parts = L.parts.filter((q) => q.life > 0);
+    for (const q of L.pops) { q.y -= 0.5; q.life--; }
+    L.pops = L.pops.filter((q) => q.life > 0);
+    for (const b of L.bumps) b.t--;
+    L.bumps = L.bumps.filter((b) => b.t > 0);
+  }
+
+  function updateCamera(snap) {
+    const p = L.player;
+    const target = p.x + p.w / 2 - W / 2 + p.facing * 20;
+    L.camX = snap ? target : L.camX + (target - L.camX) * 0.1;
+    const max = L.w * T - W;
+    L.camX = Math.max(0, Math.min(max, L.camX));
+    if (L.lockX !== null) L.camX = Math.max(L.camX, L.lockX);
+  }
+
+  function checkTriggers() {
+    const p = L.player;
+    let near = null;
+    for (const d of L.decor) {
+      if (d.type === 'lantern' && !d.lit && p.x > d.x) {
+        d.lit = true;
+        G.cp = { stage: L.i, x: d.x + 3, y: d.y + 2 };
+        L.pops.push({ x: d.x + 8, y: d.y - 20, text: '中間地点', life: 60 });
+        S.sfx('lantern');
+      } else if (d.type === 'sign' && d.hint && Math.abs(p.x + p.w / 2 - (d.x + 8)) < 28) {
+        near = d.hint;
+      }
+    }
+    if (near !== L.hint) {
+      L.hint = near;
+      if (near) showHint(K.HINTS[near][inputMode === 'touch' ? 'touch' : 'kb']);
+      else hideHint();
+    }
+    if (L.goalX !== null && p.x > L.goalX && p.onGround) reachGoal();
+    if (L.def.boss && !L.bossOn && p.x > L.def.boss.triggerCol * T) startBoss();
+  }
+
+  // ---------- 進行 ----------
+  function updatePlay() {
+    const p = L.player;
+    L.t++;
+    stepPlayer(p);
+    if (mode !== 'play') return;
+    for (const e of L.enemies) {
+      if (e.dead) continue;
+      if (!e.active && e.x < L.camX + W + 24 && e.x + e.w > L.camX - 24) e.active = true;
+      if (!e.active) continue;
+      updateEnemy(e);
+      if (mode === 'play') contactEnemy(e);
+    }
+    L.enemies = L.enemies.filter((e) => !e.dead);
+    updateShots();
+    updateItems();
+    updateParts();
+    updateCamera(false);
+    if (mode === 'play') checkTriggers();
+  }
+
+  function updateDying() {
+    const p = L.player;
+    L.deathT++;
+    if (L.deathT > 30) {
+      p.vy += 0.25;
+      p.y += p.vy;
+    }
+    updateParts();
+    if (L.deathT >= 130) {
+      if (G.lives > 0) {
+        G.lives--;
+        startStage(true);
+      } else {
+        gameOver();
+      }
+    }
+  }
+
+  function reachGoal() {
+    mode = 'goal';
+    L.goalT = 0;
+    S.stopMusic();
+    S.sfx('clear');
+    hideHint();
+    const bonus = G.hp * 1000;
+    addScore(bonus);
+    showBanner(L.def.no + ' 突破', '体力ボーナス ' + bonus + ' 点');
+  }
+
+  function updateGoal() {
+    const p = L.player;
+    L.goalT++;
+    p.vx = 1.2;
+    p.facing = 1;
+    p.vy = Math.min(p.vy + GRAV, MAX_FALL);
+    moveX(p, p.vx);
+    const r = moveY(p, p.vy);
+    p.onGround = r.down;
+    if (r.down) p.vy = 0;
+    p.anim++;
+    updateParts();
+    if (L.goalT >= 170) {
+      G.stage++;
+      G.cp = null;
+      SAVE.reached = Math.max(SAVE.reached, Math.min(G.stage, STAGES.length - 1));
+      recordBest();
+      startStage(false);
+    }
+  }
+
+  function startStage(fromCheckpoint) {
+    L = loadLevel(G.stage);
+    G.hp = 3;
+    let start = L.start;
+    if (fromCheckpoint && G.cp && G.cp.stage === G.stage) {
+      start = G.cp;
+      for (const d of L.decor) if (d.type === 'lantern' && d.x + 3 <= G.cp.x) d.lit = true;
+    } else {
+      G.cp = null;
+    }
+    L.player = makePlayer(start.x, start.y);
+    updateCamera(true);
+    mode = 'intro';
+    introT = fromCheckpoint ? 70 : 120;
+    $('#bossBar').hidden = true;
+    hideHint();
+    showBanner(L.def.no, L.def.name);
+    updateHud();
+  }
+
+  function newRun(stage) {
+    G = { stage, score: 0, koban: 0, lives: 3, hp: 3, ammo: 5, cp: null };
+    startStage(false);
+  }
+
+  function recordBest() {
+    if (G && G.score > SAVE.best) SAVE.best = G.score;
+    save();
+  }
+
+  function gameOver() {
+    mode = 'over';
+    recordBest();
+    $('#overScore').textContent = G.score.toLocaleString('ja-JP');
+    $('#overBest').textContent = SAVE.best.toLocaleString('ja-JP');
+    $('#retryLabel').textContent = STAGES[G.stage].no;
+    showOverlay('over');
+  }
+
+  function finishGame() {
+    mode = 'ending';
+    SAVE.cleared = true;
+    recordBest();
+    $('#endScore').textContent = G.score.toLocaleString('ja-JP');
+    $('#endBest').textContent = SAVE.best.toLocaleString('ja-JP');
+    $('#bossBar').hidden = true;
+    S.sfx('clear');
+    showOverlay('ending');
+  }
+
+  // ---------- 画面の部品 ----------
+  const overlays = ['title', 'pause', 'over', 'ending'];
+  function showOverlay(name) {
+    for (const o of overlays) $('#' + o).hidden = o !== name;
+    hideBanner();
+    hideHint();
+    const first = name && $('#' + name + ' button:not([hidden])');
+    if (first) first.focus({ preventScroll: true });
+  }
+  function hideOverlays() { for (const o of overlays) $('#' + o).hidden = true; }
+
+  function showBanner(big, small) {
+    const b = $('#banner');
+    $('#bannerBig').textContent = big;
+    $('#bannerSmall').textContent = small;
+    b.hidden = false;
+    b.classList.remove('show');
+    void b.offsetWidth;
+    b.classList.add('show');
+  }
+  function hideBanner() { $('#banner').hidden = true; }
+
+  function showHint(text) {
+    const h = $('#hint');
+    h.textContent = text;
+    h.classList.add('show');
+  }
+  function hideHint() { $('#hint').classList.remove('show'); }
+
+  const hudCache = {};
+  function setText(id, v) {
+    const s = String(v);
+    if (hudCache[id] === s) return;
+    hudCache[id] = s;
+    $('#' + id).textContent = s;
+  }
+  function updateHud() {
+    if (!G) return;
+    setText('hudStage', STAGES[G.stage].no);
+    setText('hudLives', G.lives);
+    setText('hudKoban', G.koban);
+    setText('hudAmmo', G.ammo);
+    setText('hudScore', G.score.toLocaleString('ja-JP'));
+    const hpKey = 'hp' + G.hp;
+    if (hudCache.hp !== hpKey) {
+      hudCache.hp = hpKey;
+      const hearts = document.querySelectorAll('#hudHp i');
+      hearts.forEach((h, i) => h.classList.toggle('on', i < G.hp));
+      $('#hudHp').setAttribute('aria-label', '体力 ' + G.hp + ' / 3');
+    }
+    if (L && L.boss) {
+      const v = Math.max(0, L.boss.hp / L.boss.maxHp).toFixed(3);
+      if (hudCache.boss !== v) { hudCache.boss = v; $('#bossFill').style.setProperty('--hp', v); }
+    }
+  }
+
+  function togglePause() {
+    if (mode === 'play') {
+      mode = 'pause';
+      S.stopMusic();
+      showOverlay('pause');
+    } else if (mode === 'pause') {
+      resume();
+    }
+  }
+  function resume() {
+    if (mode !== 'pause') return;
+    hideOverlays();
+    mode = 'play';
+    S.music(L.bossOn ? 'boss' : L.def.music);
+    cv.focus({ preventScroll: true });
+  }
+
+  function toTitle() {
+    S.stopMusic();
+    if (G) recordBest();
+    G = null;
+    L = loadLevel(0);
+    L.player = null;
+    mode = 'title';
+    $('#bossBar').hidden = true;
+    $('.hud').hidden = true;
+    refreshTitle();
+    showOverlay('title');
+  }
+
+  function refreshTitle() {
+    const cont = $('#btnCont');
+    cont.hidden = SAVE.reached <= 0;
+    $('#contLabel').textContent = STAGES[SAVE.reached].no;
+    $('#titleBest').textContent = SAVE.best.toLocaleString('ja-JP');
+    $('#titleCleared').hidden = !SAVE.cleared;
+  }
+
+  // 横向きのスマホでは、ゲームの枠をちょうど画面に収める（見出しの分だけずれて操作盤が切れないように）
+  const landscapeTouch = window.matchMedia('(pointer: coarse) and (orientation: landscape)');
+  function fitStage() {
+    if (landscapeTouch.matches && document.body.classList.contains('touch')) $('#stage').scrollIntoView({ block: 'start' });
+  }
+  landscapeTouch.addEventListener('change', () => { if (mode !== 'title') setTimeout(fitStage, 300); });
+
+  function begin(stage) {
+    fitStage();
+    S.init();
+    S.setMuted(SAVE.muted);
+    hideOverlays();
+    $('.hud').hidden = false;
+    newRun(stage);
+    cv.focus({ preventScroll: true });
+  }
+
+  // ---------- 描画 ----------
+  function drawTiles(cam) {
+    const x0 = Math.floor(cam / T);
+    const x1 = Math.min(L.w - 1, x0 + Math.ceil(W / T) + 1);
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const ch = L.tiles[y][x];
+        if (ch === '.') continue;
+        let key = ch;
+        if (ch === '#' || ch === '=') key = y > 0 && L.tiles[y - 1][x] === ch ? ch : ch + 'top';
+        else if (ch === 'S' || ch === 'R') key = '?';
+        const img = L.img[key];
+        if (!img) continue;
+        let oy = 0;
+        for (const b of L.bumps) if (b.tx === x && b.ty === y) oy = -Math.round(Math.sin((b.t / 8) * Math.PI) * 4);
+        g.drawImage(img, x * T - cam, y * T + oy);
+      }
+    }
+  }
+
+  function render() {
+    if (!L) return;
+    const cam = Math.round(L.camX);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    A.drawBackground(g, L.bg, cam, tick);
+    const sh = L.shake > 0 && !reducedMotion.matches ? Math.round(Math.random() * 4 - 2) : 0;
+    g.translate(sh, 0);
+    drawTiles(cam);
+    for (const d of L.decor) {
+      if (d.x < cam - 64 || d.x > cam + W + 64) continue;
+      if (d.type === 'lantern') A.drawLantern(g, d, cam, tick);
+      else if (d.type === 'sign') A.drawSign(g, d, cam);
+      else if (d.type === 'torii') A.drawTorii(g, d, cam);
+    }
+    for (const it of L.items) if (it.x > cam - 16 && it.x < cam + W) A.drawItem(g, it, cam, tick);
+    for (const e of L.enemies) {
+      if (!e.active && !(e.x < cam + W && e.x + e.w > cam)) continue;
+      if (e.type === 'ashigaru') A.drawAshigaru(g, e, cam, e.t);
+      else if (e.type === 'crow') A.drawCrow(g, e, cam, e.t);
+      else if (e.type === 'thrower') A.drawThrower(g, e, cam);
+      else if (e.type === 'onibi') A.drawOnibi(g, e, cam, e.t);
+      else if (e.type === 'boss') A.drawBoss(g, e, cam, tick);
+    }
+    const p = L.player;
+    if (p && !(p.inv > 0 && Math.floor(p.inv / 3) % 2)) {
+      A.drawPlayer(g, p, cam, tick);
+      A.drawSlash(g, p, cam);
+    }
+    for (const s of L.shots) A.drawProjectile(g, s, cam, tick);
+    for (const f of L.foes) A.drawProjectile(g, f, cam, tick);
+    for (const q of L.parts) {
+      if (q.kind === 'koban') { A.drawItem(g, { type: 'koban', x: q.x, y: q.y }, cam, tick); continue; }
+      g.globalAlpha = Math.min(1, q.life / 12);
+      g.fillStyle = q.c;
+      g.fillRect(Math.round(q.x - cam), Math.round(q.y), q.s, q.s);
+    }
+    g.globalAlpha = 1;
+    if (L.pops.length) {
+      g.font = '10px "DotGothic16", monospace';
+      g.textAlign = 'center';
+      g.lineWidth = 3;
+      g.strokeStyle = '#0a0f2e';
+      g.fillStyle = A.C.gold;
+      for (const q of L.pops) {
+        const x = Math.round(q.x - cam);
+        const y = Math.round(q.y);
+        g.strokeText(q.text, x, y);
+        g.fillText(q.text, x, y);
+      }
+    }
+    if (mode === 'dying' && L.deathT > 60) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = 'rgba(10,15,46,' + Math.min(0.8, (L.deathT - 60) / 70) + ')';
+      g.fillRect(0, 0, W, H);
+    }
+    if (L.shake > 0) L.shake--;
+  }
+
+  // ---------- ループ ----------
+  function step() {
+    readInput();
+    if (pressed.pause && (mode === 'play' || mode === 'pause')) togglePause();
+    if (mode === 'title') {
+      L.camX = (L.camX + 0.4) % (L.w * T - W);
+    } else if (mode === 'intro') {
+      introT--;
+      updateParts();
+      if (introT <= 0) {
+        hideBanner();
+        mode = 'play';
+        S.music(L.bossOn ? 'boss' : L.def.music);
+      }
+    } else if (mode === 'play') {
+      updatePlay();
+    } else if (mode === 'dying') {
+      updateDying();
+    } else if (mode === 'goal') {
+      updateGoal();
+    } else if (mode === 'ending' || mode === 'over') {
+      updateParts();
+    }
+    updateHud();
+    tick++;
+  }
+
+  let last = performance.now();
+  let acc = 0;
+  const STEP = 1000 / 60;
+  function frame(now) {
+    acc += Math.min(100, now - last);
+    last = now;
+    if (frozen) acc = 0;
+    while (acc >= STEP) {
+      step();
+      acc -= STEP;
+    }
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 初期化 ----------
+  function setMuteButton() {
+    const b = $('#btnMute');
+    b.setAttribute('aria-pressed', String(SAVE.muted));
+    b.setAttribute('aria-label', SAVE.muted ? '音を出す' : '音を消す');
+    b.querySelector('span').textContent = SAVE.muted ? '消音中' : '音あり';
+  }
+
+  function init() {
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      document.body.classList.add('touch');
+      inputMode = 'touch';
+    }
+    bindPad();
+    $('#btnStart').addEventListener('click', () => begin(0));
+    $('#btnCont').addEventListener('click', () => begin(SAVE.reached));
+    $('#btnResume').addEventListener('click', resume);
+    $('#btnQuit').addEventListener('click', toTitle);
+    $('#btnRetry').addEventListener('click', () => begin(G ? G.stage : 0));
+    $('#btnOverTitle').addEventListener('click', toTitle);
+    $('#btnEndTitle').addEventListener('click', toTitle);
+    $('#btnPause').addEventListener('click', () => {
+      if (mode === 'play' || mode === 'pause') togglePause();
+    });
+    $('#btnMute').addEventListener('click', () => {
+      SAVE.muted = !SAVE.muted;
+      S.init();
+      S.setMuted(SAVE.muted);
+      setMuteButton();
+      save();
+    });
+    const stage = $('#stage');
+    const full = $('#btnFull');
+    if (!stage.requestFullscreen) full.hidden = true;
+    full.addEventListener('click', () => {
+      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+      stage.requestFullscreen().then(() => {
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      }).catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (mode === 'play') togglePause();
+        S.suspend();
+      } else {
+        S.resume();
+      }
+    });
+    setMuteButton();
+    L = loadLevel(0);
+    L.player = null;
+    $('.hud').hidden = true;
+    refreshTitle();
+    showOverlay('title');
+    requestAnimationFrame(frame);
+  }
+
+  // 動作確認用（?debug を付けたときだけ中身を覗ける）
+  if (new URLSearchParams(location.search).has('debug')) {
+    window.kageDebug = {
+      get mode() { return mode; },
+      get L() { return L; },
+      get G() { return G; },
+      begin,
+      run(frames, input) {
+        frozen = true;
+        forced = input || {};
+        for (let i = 0; i < frames; i++) step();
+        forced = null;
+      },
+      thaw() { frozen = false; },
+      warp(col, row = 9) { const p = L.player; p.x = col * T + 3; p.y = row * T + 2; p.vx = 0; p.vy = 0; updateCamera(true); },
+    };
+  }
+
+  init();
+})();
