@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08202b">
+<title>cron の時差の落とし穴：日本時間と UTC で曜日・日付がずれるしくみと直し方｜ジョブ時刻表</title>
+<meta name="description" content="UTC で動く cron に日本時間の予定を書くと、朝9時より前は曜日や日付が前日にずれます。平日・月曜・毎月1日の朝などの直し方、1行で書けない場合の対処、タイムゾーンを指定できるサービスの書き方をまとめました。">
+<meta property="og:title" content="cron の時差の落とし穴：日本時間と UTC で曜日・日付がずれるしくみと直し方">
+<meta property="og:description" content="日本時間の朝9時より前の予定は、UTC では前日。曜日・日付のずれの直し方と、タイムゾーン指定の書き方。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/job-jikokuhyo/guide/timezone-pitfalls.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="../index.html" aria-label="ジョブ時刻表 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#08202b"/><circle cx="16" cy="16" r="9" fill="none" stroke="#e4f2f7" stroke-width="2.4"/><path d="M16 10v6l4 3" fill="none" stroke="#ff6fa3" stroke-width="2.6" stroke-linecap="round"/></svg>ジョブ時刻表</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#make">つくる</a><a href="../index.html#read">式を読む</a><a href="cron-basics.html">cron の基本</a><a href="timezone-pitfalls.html" aria-current="page">時差の落とし穴</a></nav>
+</div></header>
+<main><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 時差の落とし穴</p>
+<article>
+  <h1>cron の時差の落とし穴：日本時間と UTC で曜日・日付がずれるしくみと直し方</h1>
+  <p class="lead">「毎週月曜の朝8時に動かしたはずが、月曜に動いていない」。UTC で動く cron に日本時間の予定を書くときによく起きるつまずきです。原因は、<b>時刻を9時間戻すと、曜日や日付も前日に戻る</b>ことにあります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>日本時間は UTC より9時間進んでいる</h2>
+  <p>日本標準時（JST）は、協定世界時（UTC）を9時間進めた時刻です。日本時間の予定を UTC で書くには、9時間を引きます。</p>
+  <p>ここで、日本時間の <b>0:00〜8:59 は、UTC では前日の 15:00〜23:59</b> にあたります。時刻だけ直して曜日や日付をそのままにすると、1日ずれて動きます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>日本時間でやりたいこと</th><th>UTC での式</th><th>ずれ</th></tr></thead>
+    <tbody>
+      <tr><td>平日 9:00</td><td><code>0 0 * * 1-5</code></td><td>なし（UTC でも同じ日の0時）</td></tr>
+      <tr><td>平日 8:30</td><td><code>30 23 * * 0-4</code></td><td>曜日が1つ前（日〜木曜）</td></tr>
+      <tr><td>毎週月曜 8:00</td><td><code>0 23 * * 0</code></td><td>日曜の23時</td></tr>
+      <tr><td>毎日 7:00</td><td><code>0 22 * * *</code></td><td>毎日なので曜日のずれは気にしなくてよい</td></tr>
+      <tr><td>毎月15日 6:00</td><td><code>0 21 14 * *</code></td><td>日付が1つ前（14日）</td></tr>
+    </tbody>
+  </table></div>
+  <p>ここでの曜日の番号は 0=日曜の crontab 形式です。Cloudflare は 1=日曜なので、<code>SUN-THU</code> のように英3文字で書くと安全です。</p>
+
+  <h2>1行の UTC の式で書けない予定</h2>
+  <h3>毎月1日の朝（9時より前）</h3>
+  <p>日本時間の「毎月1日 7:30」は、UTC では「前月の末日 22:30」です。末日は30日の月も31日の月も、2月の28日・29日もあるため、標準の5欄では1行で書けません。対処は次のどれかです。</p>
+  <ul>
+    <li><b>タイムゾーンを指定できるなら指定する。</b>いちばん確実です（下の「タイムゾーンを指定できるサービス」）。</li>
+    <li><b>末日を表す <code>L</code> を使う。</b>Cloudflare の Cron Triggers や EventBridge Scheduler では、日の欄に <code>L</code>（その月の末日）が書けます。例：<code>30 22 L * *</code>。</li>
+    <li><b>28〜31日に毎回動かし、処理の中で「翌日が1日か」を確かめる。</b>crontab なら <code>30 22 28-31 * * [ "$(date -d tomorrow +\%d)" = "01" ] &amp;&amp; /path/to/job.sh</code> のように書きます（GNU date の場合。crontab の中では <code>%</code> を <code>\%</code> と書きます）。</li>
+  </ul>
+  <h3>29〜31日の朝</h3>
+  <p>日本時間の「毎月31日 8:00」は、UTC では「30日 23:00」ですが、そのまま <code>0 23 30 * *</code> と書くと、30日までしかない月（4月など）にも動いてしまいます。この場合は、31日がある月だけに絞ると正しくなります：<code>0 23 30 1,3,5,7,8,10,12 *</code>。29日の朝は、うるう年の2月29日の分を UTC の5欄で表せません。</p>
+  <h3>時間帯が日付をまたぐ「N分ごと」</h3>
+  <p>「平日の0時から23時台まで15分ごと」は、UTC では「月〜金の0〜14時台」と「日〜木の15〜23時台」に分かれます。GitHub Actions は schedule に複数の cron を並べられ、Cloudflare も複数の式を登録できるので、2行に分けて書きます。一方、「平日の9〜17時台」のように日本時間の9時以降だけなら、UTC でも1行（<code>*/15 0-8 * * 1-5</code>）で書けます。</p>
+
+  <h2>どのサービスが UTC で動く？</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>書式</th><th>何も指定しないとき</th><th>日本時間で書く方法</th></tr></thead>
+    <tbody>
+      <tr><td>crontab</td><td>サーバーのタイムゾーン</td><td>サーバーを日本時間にする。cronie などでは <code>CRON_TZ=Asia/Tokyo</code></td></tr>
+      <tr><td>GitHub Actions</td><td>UTC</td><td><code>timezone: "Asia/Tokyo"</code></td></tr>
+      <tr><td>EventBridge Scheduler</td><td>UTC</td><td>スケジュールのタイムゾーンに <code>Asia/Tokyo</code></td></tr>
+      <tr><td>Kubernetes CronJob</td><td>kube-controller-manager のタイムゾーン</td><td><code>timeZone: "Asia/Tokyo"</code>（v1.27 で安定版）</td></tr>
+      <tr><td>Cloudflare Cron Triggers</td><td>UTC</td><td>指定できないので UTC に直して書く</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>タイムゾーンを指定できるサービスの書き方</h2>
+  <h3>GitHub Actions</h3>
+  <p>GitHub のドキュメントでは、schedule に IANA のタイムゾーン名を <code>timezone</code> として書けると説明されています。書かない場合は UTC で動きます。</p>
+  <pre>on:
+  schedule:
+    - cron: "0 8 * * 1"
+      timezone: "Asia/Tokyo"</pre>
+  <p>GitHub Enterprise Server を使っている場合は、そのバージョンのドキュメントで使えるか確かめてください。また、定期実行は混み合う時間（毎時0分など）に遅れることがあり、公開リポジトリでは60日間動きがないと自動で止まります。</p>
+  <h3>EventBridge Scheduler</h3>
+  <pre>aws scheduler create-schedule \
+  --schedule-expression "cron(0 8 ? * MON *)" \
+  --schedule-expression-timezone "Asia/Tokyo" \
+  ...</pre>
+  <h3>Kubernetes CronJob</h3>
+  <pre>spec:
+  schedule: "0 8 * * 1"
+  timeZone: "Asia/Tokyo"</pre>
+  <p>schedule の中に <code>CRON_TZ=</code> や <code>TZ=</code> を書く方法は、Kubernetes では使えません（作成時にエラーになります）。</p>
+
+  <h2>夏時間のあるタイムゾーンを指定するとき</h2>
+  <p>海外拠点の時刻に合わせて、夏時間のある地域のタイムゾーンを指定する場合は、切り替わる日の動き方がサービスごとに違います。EventBridge Scheduler は、春に時刻が飛ぶ日はその回を飛ばし、秋に同じ時刻が2回ある日は1回だけ動くと説明されています。GitHub Actions は、春に飛ばされた時間帯の予定は次の有効な時刻（例：2:30 なら 3:00）に動くと説明されています。このツールは日本時間を UTC+9 として計算します。</p>
+
+  <h2>書いたら「次に動く日時」で確かめる</h2>
+  <p>式を書いたら、次に動く日時を日本時間と UTC で並べてみるのがいちばん確実です。<a href="../index.html#make">ジョブ時刻表</a>は、日本時間で選んだ予定を各サービスの書式に書き出し、次の10回を両方の時刻で表示します。手元の式は<a href="../index.html#read">式を読む</a>画面に貼ると、日本語で読み解けます。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="row"><a class="btn pri" href="../index.html#make">日本時間でスケジュールをつくる</a><a class="btn sec" href="cron-basics.html">cron の基本を読む</a></div>
+
+  <div class="src">
+    <p><b>出典</b>（2026年12月に確認）</p>
+    <ul>
+      <li>情報通信研究機構（NICT）「日本標準時」：https://www.nict.go.jp/sts/jst.html</li>
+      <li>NICT 日本標準時グループ「その他のQ&amp;A」：https://jjy.nict.go.jp/QandA/FAQ/other_qa.html</li>
+      <li>GitHub Docs「Workflow syntax for GitHub Actions」：https://docs.github.com/actions/using-workflows/workflow-syntax-for-github-actions</li>
+      <li>GitHub Docs「Events that trigger workflows」（schedule）：https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows</li>
+      <li>AWS「Schedule types in EventBridge Scheduler」：https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html</li>
+      <li>AWS「CreateSchedule」（EventBridge Scheduler API Reference）：https://docs.aws.amazon.com/scheduler/latest/APIReference/API_CreateSchedule.html</li>
+      <li>Kubernetes Documentation「CronJob」：https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/</li>
+      <li>Cloudflare Docs「Cron Triggers」：https://developers.cloudflare.com/workers/configuration/cron-triggers/</li>
+      <li>Linux man-pages crontab(5)：https://man7.org/linux/man-pages/man5/crontab.5.html</li>
+    </ul>
+  </div>
+</article>
+</div></main>
+<footer><div class="col"><a href="cron-basics.html">cron の基本</a><a href="timezone-pitfalls.html">時差の落とし穴</a></div></footer>
+</body>
+</html>
