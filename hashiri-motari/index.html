@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ハシリモタリ｜電子ドラムの走り・もたりを楽器ごとにミリ秒で測る</title>
+<meta name="description" content="電子ドラムを USB MIDI でつなぐか、マイクや PC のキーボードで叩くと、キック・スネア・ハイハットなど楽器ごとに、クリックからの平均のズレ（走り・もたり）とばらつきをミリ秒で表示します。音声も記録もブラウザの中だけで扱い、送信しません。">
+<meta property="og:title" content="ハシリモタリ｜電子ドラムの走り・もたりを楽器ごとに測る">
+<meta property="og:description" content="キックだけ遅れる、スネアだけ走る。楽器ごとのタイミングの癖を、クリックからのズレ（ミリ秒）で見せる練習ツール。登録不要・ブラウザの中だけで動きます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hashiri-motari/">
+<meta name="theme-color" content="#0f4d3a">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='13' fill='%230f4d3a'/%3E%3Cline x1='14' y1='5' x2='14' y2='23' stroke='%23f3eedf' stroke-width='2'/%3E%3Ccircle cx='9' cy='11' r='3' fill='%23ff5b2e'/%3E%3Ccircle cx='19' cy='17' r='3' fill='%23ffc53d'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#top" aria-label="ハシリモタリ トップへ"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#f3eedf"/><line x1="14" y1="4" x2="14" y2="24" stroke="#0f4d3a" stroke-width="2"/><circle cx="9" cy="11" r="3" fill="#ff5b2e"/><circle cx="19" cy="17" r="3" fill="#ffc53d"/></svg>ハシリモタリ</a>
+  <nav class="steps" aria-label="画面">
+    <a href="#top" data-v="top">トップ</a><a href="#setup" data-v="setup">準備</a><a href="#calib" data-v="calib">補正</a><a href="#play" data-v="play">計測</a><a href="#result" data-v="result">結果</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<p class="warn" id="noAudio" hidden>このブラウザでは音を鳴らす機能（Web Audio）が使えないため、計測できません。パソコンの Chrome・Edge・Firefox などでお試しください。</p>
+
+<section class="view" id="v-top">
+  <div class="hero">
+    <div>
+      <h1>どの楽器が、何ミリ秒走っているか。</h1>
+      <p class="lead">電子ドラムを USB でつなぐか、マイクや PC のキーボードで叩くだけ。キック・スネア・ハイハットなど楽器ごとに、クリックからの「走り」「もたり」をミリ秒で測って、癖をはっきり見せます。インストールもアカウントも不要です。</p>
+      <div class="row"><a class="btn hot" href="#setup">はじめる</a><a class="btn alt" href="guide/reading-timing.html">結果の読み方</a></div>
+      <div class="key"><span><i class="dot-e"></i>走り（拍より早い）</span><span><i class="dot-l"></i>もたり（拍より遅い）</span></div>
+    </div>
+    <div class="stage">
+      <svg class="herofig" viewBox="0 0 560 300" role="img" aria-label="キック・スネア・ハイハットの3つの段に、拍の線の左右へ打点が散らばる図。左にずれた打点は走り、右にずれた打点はもたり">
+        <g stroke="#f3eedf" stroke-opacity=".18"><line x1="110" y1="70" x2="540" y2="70"/><line x1="110" y1="150" x2="540" y2="150"/><line x1="110" y1="230" x2="540" y2="230"/></g>
+        <g stroke="#f3eedf"><line x1="150" y1="30" x2="150" y2="262" stroke-width="2"/><line x1="257" y1="30" x2="257" y2="262" stroke-opacity=".35"/><line x1="364" y1="30" x2="364" y2="262" stroke-width="2"/><line x1="471" y1="30" x2="471" y2="262" stroke-opacity=".35"/></g>
+        <g fill="#f3eedf" font-size="15" font-weight="700"><text x="16" y="75">ハイハット</text><text x="16" y="155">スネア</text><text x="16" y="235">キック</text></g>
+        <g stroke="#0b3a2c" stroke-width="2">
+          <circle cx="152" cy="70" r="9" fill="#ffc53d"/><circle cx="255" cy="70" r="9" fill="#ff5b2e"/><circle cx="366" cy="70" r="9" fill="#ffc53d"/><circle cx="469" cy="70" r="9" fill="#ff5b2e"/>
+          <circle cx="352" cy="150" r="9" fill="#ff5b2e"/>
+          <circle cx="166" cy="230" r="9" fill="#ffc53d"/><circle cx="381" cy="230" r="9" fill="#ffc53d"/>
+        </g>
+        <text x="540" y="290" text-anchor="end" fill="#f3eedf" font-size="13">太線＝拍　左にずれる＝走り　右にずれる＝もたり</text>
+      </svg>
+    </div>
+  </div>
+  <div class="points">
+    <div><b>楽器ごとに分けて測る</b><span>「全体的に走る」ではなく「キックだけ遅れる」まで分かります。</span></div>
+    <div><b>記録は端末の中だけ</b><span>設定と結果の要約はブラウザ内に保存。演奏データも音声も送信しません。</span></div>
+    <div><b>電子ドラムがなくても</b><span>マイクで練習パッドや手拍子を拾うか、PC のキーボード・画面のボタンで叩けます。</span></div>
+  </div>
+  <div class="ad-slot" data-ad="top"></div>
+  <h2 class="mt">読みもの</h2>
+  <p><a href="guide/reading-timing.html">走り・もたりの読み方：平均のズレとばらつき、遅れの補正の考え方</a></p>
+  <p><a href="guide/midi-usb-setup.html">電子ドラムを USB MIDI でブラウザにつなぐ：対応ブラウザと音番号の割り当て</a></p>
+</section>
+
+<section class="view" id="v-setup" hidden>
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>準備</h1>
+  <div class="setup">
+    <div class="card">
+      <h2>入力</h2>
+      <div role="radiogroup" aria-label="入力のしかた">
+      <label class="opt"><input type="radio" name="src" value="midi" id="srcMidi"><span><b>電子ドラム・MIDI パッド</b><small>USB などで MIDI 接続。Chrome・Edge など Web MIDI に対応したブラウザで動きます</small></span></label>
+      <div class="sub-opt" id="midiBox">
+        <p class="dev" id="midiStatus">まだ MIDI 機器を探していません。</p>
+        <div class="row"><button class="btn small alt" type="button" id="midiBtn">MIDI 機器を探す</button><a class="btn small alt" href="#map">パッドの割り当て</a></div>
+        <ul class="devs" id="devList"></ul>
+        <p class="dev" id="midiMon" aria-live="polite"></p>
+      </div>
+      <label class="opt"><input type="radio" name="src" value="mic" id="srcMic"><span><b>マイク（練習パッド・手拍子）</b><small>すべての音を1種類として計測します。音声は録音・保存・送信しません</small></span></label>
+      <div class="sub-opt" id="micBox">
+        <label class="lbl" for="sens">マイクの感度</label>
+        <select id="sens"><option value="1">低（大きな音だけ拾う）</option><option value="2">中</option><option value="3">高（小さな音も拾う）</option></select>
+        <p class="dev">クリック音をマイクが拾わないよう、<b>ヘッドホンで聞く</b>のがおすすめです。</p>
+        <p class="dev" id="micStatus"></p>
+      </div>
+      <label class="opt"><input type="radio" name="src" value="key" id="srcKey"><span><b>PC のキーボード・画面のボタン</b><small>F＝キック、J＝スネア、K＝ハイハット、D＝タム、L＝シンバル。スマホは画面のボタンをタップ</small></span></label>
+      </div>
+      <p class="latline">遅れの補正：<b id="latNow">0ms</b> <span id="latState" class="sub"></span> <a href="#calib">補正する</a></p>
+    </div>
+    <div class="card">
+      <h2>練習</h2>
+      <div class="drills" id="drills"></div>
+      <div class="fields">
+        <div><label class="lbl" for="sub">グリッド（いちばん近い位置に合わせて測る）</label><select id="sub"></select></div>
+        <div><label class="lbl" for="dur">計測する長さ</label><select id="dur"><option value="30">30秒</option><option value="60">60秒</option><option value="120">2分</option><option value="180">3分</option></select></div>
+      </div>
+      <span class="lbl" id="bpmL">テンポ</span>
+      <div class="bpm"><output id="bpmOut" for="bpm">96</output><button class="step" type="button" data-bpm="-1" aria-label="テンポを1下げる">−</button><input type="range" id="bpm" min="40" max="240" value="96" aria-labelledby="bpmL"><button class="step" type="button" data-bpm="1" aria-label="テンポを1上げる">＋</button></div>
+      <div class="fields">
+        <div><label class="lbl" for="ramp">だんだん速く</label><select id="ramp"><option value="0">しない</option><option value="2">4小節ごとに +2 BPM</option><option value="4">4小節ごとに +4 BPM</option></select></div>
+        <div><label class="lbl" for="vol">クリックの音量</label><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="clickSub"> グリッドの細かい位置（裏拍など）でも小さくクリックを鳴らす</label>
+      <p class="sub">最初の1小節はカウントだけで、計測しません。</p>
+      <a class="btn hot" href="#play" id="startBtn">計測の画面へ</a>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-map" hidden>
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>パッドの割り当て</h1>
+  <p class="lead">電子ドラムは、叩いたパッドごとに決まった番号（ノート番号）を送ります。はじめは General MIDI のドラムの並びで割り当てています。違う楽器として数えられるときは、ここで直してください。</p>
+  <p class="warn" id="mapNoMidi" hidden>MIDI 機器がつながっていません。<a href="#setup">準備</a>で「MIDI 機器を探す」を押してください。</p>
+  <div class="setup">
+    <div class="card">
+      <h2>楽器ごとの番号</h2>
+      <p class="sub">「叩いて追加」を押してからパッドを叩くと、その番号をこの楽器に割り当てます。</p>
+      <div id="mapList"></div>
+      <p class="dev" id="learnMsg" aria-live="polite"></p>
+      <button class="btn small alt" type="button" id="mapReset">最初の割り当てに戻す</button>
+    </div>
+    <div class="card">
+      <h2>最近受け取った番号</h2>
+      <p class="sub">叩いたパッドの番号がここに出ます。楽器を選び直すこともできます。</p>
+      <div class="scroll"><table>
+        <thead><tr><th>番号</th><th>受けた回数</th><th>数える楽器</th></tr></thead>
+        <tbody id="recent"><tr><td colspan="3" class="sub">まだ受け取っていません。</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-calib" hidden>
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>遅れの補正</h1>
+  <p class="lead">機器やブラウザによって、音が耳に届くまで、打点がアプリに届くまでに少し時間がかかります。その分を入力のしかたごとに測って差し引きます。</p>
+  <p class="latline">いまの入力：<b id="calSrc"></b>　補正：<b id="calNow">0ms</b> <span id="calState" class="sub"></span></p>
+  <div class="setup">
+    <div class="card">
+      <h2>クリックに合わせて叩く</h2>
+      <p>90 BPM の4分音符のクリックが1小節のカウントのあと16回鳴ります。どのパッド・キーでもよいので、いちばん自信のある叩き方で、クリックに重ねて叩いてください。最初の4打は慣らしとして捨てます。</p>
+      <p class="sub">この方法は、補正のときのあなた自身の癖も含んで測ります。ゆったりした気持ちで、まっすぐ合わせるのがコツです。</p>
+      <div class="beatdots cal" id="calDots" aria-hidden="true"></div>
+      <div class="row"><button class="btn hot" type="button" id="calStart">補正をはじめる</button><button class="btn alt" type="button" id="calStop" hidden>やめる</button></div>
+      <div class="pads" id="calPads" hidden><button class="pad" type="button" data-inst="snare">ここをタップ</button></div>
+      <p class="dev" id="calMsg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2 id="loopH">マイクで自動で測る</h2>
+      <div id="loopBox">
+        <p>スピーカーから鳴らしたクリックをマイクで拾い、出力と入力の遅れを合わせて測ります。この間は叩かず、静かにしてください。ヘッドホンは外して、スピーカーから音を出します。</p>
+        <button class="btn alt" type="button" id="calMic">自動で測る</button>
+      </div>
+      <p class="dev" id="loopNote">この方法はマイク入力のときだけ使えます。</p>
+      <h2 class="mt">数字で入れる</h2>
+      <label class="lbl" for="latIn">補正（ミリ秒。遅れて届く分をプラスで）</label>
+      <div class="row"><input type="number" id="latIn" min="-200" max="400" step="1" inputmode="decimal" value="0"><button class="btn small alt" type="button" id="latSave">保存</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-play" hidden>
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1 id="playTitle">計測</h1>
+  <p class="sub" id="playSub"></p>
+  <div class="play">
+    <div class="stage live" id="live" role="img" aria-label="直近の打点のズレ。中央の線が拍、左が走り、右がもたり"></div>
+    <div class="hud">
+      <div class="hudbox"><span>拍</span><div class="beatdots" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="phase">待機中</small></div>
+      <div class="hudbox"><span>残り</span><b id="left">–</b></div>
+      <div class="hudbox"><span>平均ズレ（全体）</span><b id="avg">–</b></div>
+      <div class="hudbox"><span>判定した打点</span><b id="cnt">0</b></div>
+      <button class="btn hot" type="button" id="go">開始</button>
+      <button class="btn" type="button" id="stop" disabled>停止して結果へ</button>
+    </div>
+  </div>
+  <div class="pads" id="pads" hidden></div>
+  <p class="dev" id="playMsg" aria-live="polite"></p>
+</section>
+
+<section class="view" id="v-result" hidden>
+  <button class="back" type="button" data-back>← 戻る</button>
+  <div id="resEmpty" hidden>
+    <h1>結果</h1>
+    <p class="lead">まだ計測していません。<a href="#setup">準備</a>から始めてください。</p>
+  </div>
+  <div id="resBody">
+    <h1 id="resTitle"></h1>
+    <p class="lead" id="resLead"></p>
+    <div class="res">
+      <div class="stage"><div class="bars" id="bars"></div></div>
+      <div>
+        <h2>次の練習（目安）</h2>
+        <ul class="tips" id="tips"></ul>
+      </div>
+    </div>
+    <h2 class="mt">打点の流れ</h2>
+    <div class="chips" id="tlInst" role="group" aria-label="表示する楽器"></div>
+    <div class="timeline" id="timeline" role="img" aria-label="時間に沿った打点のズレ"></div>
+    <p class="sub">点は1打ずつのズレ、線は直近8打の平均。上がもたり（＋）、下が走り（−）。</p>
+  </div>
+  <h2 class="mt">この端末の履歴</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>日時</th><th>ドリル</th><th class="n">BPM</th><th class="n">キック</th><th class="n">スネア</th><th class="n">ハイハット</th><th class="n">タム</th><th class="n">シンバル</th><th class="n">マイク</th></tr></thead>
+    <tbody id="hist"></tbody>
+  </table></div>
+  <div class="row mt"><a class="btn hot" href="#play">もう一度</a><a class="btn alt" href="#setup">設定を変える</a><button class="btn alt" type="button" id="clearHist">履歴を消す</button></div>
+</section>
+</main>
+
+<footer><div class="wrap"><a href="guide/reading-timing.html">走り・もたりの読み方</a><a href="guide/midi-usb-setup.html">電子ドラムを USB MIDI でつなぐ</a></div></footer>
+<script src="assets/timing.js"></script>
+<script src="assets/onset.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

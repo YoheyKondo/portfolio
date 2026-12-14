@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f4d3a">
+<title>電子ドラムを USB MIDI でブラウザにつなぐ：Web MIDI の対応ブラウザと音番号の割り当て｜ハシリモタリ</title>
+<meta name="description" content="電子ドラムを USB でパソコンにつなぎ、ブラウザ（Web MIDI API）でパッドの信号を受け取る手順。対応ブラウザ（Chrome・Edge・Firefox・Safari の違い）、HTTPS と許可、General MIDI のドラムの音番号、うまくいかないときの確かめ方。">
+<meta property="og:title" content="電子ドラムを USB MIDI でブラウザにつなぐ：対応ブラウザと音番号の割り当て">
+<meta property="og:description" content="Web MIDI に対応したブラウザ、許可のしかた、General MIDI のドラムの音番号と、合わないときの割り当ての直し方。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hashiri-motari/guide/midi-usb-setup.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html" aria-label="ハシリモタリ トップへ"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#f3eedf"/><line x1="14" y1="4" x2="14" y2="24" stroke="#0f4d3a" stroke-width="2"/><circle cx="9" cy="11" r="3" fill="#ff5b2e"/><circle cx="19" cy="17" r="3" fill="#ffc53d"/></svg>ハシリモタリ</a>
+  <nav class="steps" aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#setup">準備</a><a href="reading-timing.html">結果の読み方</a><a href="midi-usb-setup.html" aria-current="page">MIDI でつなぐ</a></nav>
+</div></header>
+<main class="wrap narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 電子ドラムを USB MIDI でつなぐ</p>
+<article>
+  <h1>電子ドラムを USB MIDI でブラウザにつなぐ：対応ブラウザと音番号の割り当て</h1>
+  <p class="lead">電子ドラムは、パッドを叩くたびに「何番の音を、どれくらいの強さで」という MIDI の信号を送ります。対応したブラウザなら、Web MIDI API という仕組みで、この信号をソフトのインストールなしで受け取れます。ハシリモタリで使うまでの手順と、つまずきやすい点をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>用意するもの</h2>
+  <ul>
+    <li>USB で MIDI を送れる電子ドラム（取扱説明書で「USB MIDI」に対応しているかを確かめてください）</li>
+    <li>電子ドラムとパソコンをつなぐ USB ケーブル</li>
+    <li>Web MIDI に対応したブラウザ（次の表）</li>
+  </ul>
+
+  <h2>Web MIDI に対応しているブラウザ</h2>
+  <p>MDN（ブラウザの技術資料）の互換性データによると、次のとおりです。MDN では Web MIDI API を、広く使われている一部のブラウザで動かないため「Limited availability（限られた環境でのみ利用可能）」としています。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>ブラウザ</th><th>Web MIDI</th></tr></thead>
+    <tbody>
+      <tr><td>Chrome（パソコン）</td><td>バージョン 43 から対応</td></tr>
+      <tr><td>Edge・Opera</td><td>Chrome と同じ扱い（Chromium ベース）</td></tr>
+      <tr><td>Chrome（Android）</td><td>Chrome と同じ扱い</td></tr>
+      <tr><td>Firefox（パソコン）</td><td>バージョン 108 から対応。ただし「サイト権限アドオン」のインストール（確認の表示あり）が必要</td></tr>
+      <tr><td>Firefox（Android）</td><td>未対応</td></tr>
+      <tr><td>Safari（Mac・iPhone・iPad）</td><td>未対応</td></tr>
+    </tbody>
+  </table></div>
+  <p>対応していないブラウザでも、ハシリモタリは<b>マイク</b>（練習パッドや手拍子の音を拾う）か、<b>PC のキーボード・画面のボタン</b>で計測できます。この場合は楽器を自動では分けられないので、マイクはすべての音を1種類として、キーボードはキーごとに楽器を決めて数えます。</p>
+
+  <h3>HTTPS と許可</h3>
+  <ul>
+    <li>Web MIDI は安全な接続（HTTPS）のページでだけ使えます。ハシリモタリは HTTPS で配信しています。</li>
+    <li>使う前に、ブラウザがあなたに許可を求めます（ブラウザごとの方法で表示されます）。前に許可したことがあれば、表示されないこともあります。</li>
+    <li>ページの設定（Permissions-Policy の <code>midi</code>）で禁止されている場合は、あなたが許可しても使えません。</li>
+  </ul>
+
+  <h2>つなぎ方</h2>
+  <ol>
+    <li>電子ドラムの電源を入れ、USB ケーブルでパソコンにつなぎます。</li>
+    <li>ハシリモタリの<a href="../index.html#setup">準備</a>で「電子ドラム・MIDI パッド」を選びます。</li>
+    <li>「MIDI 機器を探す」を押し、ブラウザの確認が出たら許可します。Firefox では、サイト権限アドオンのインストールの確認が出ます。</li>
+    <li>見つかった機器の名前が表示されたら、パッドを1つずつ叩きます。「受信：38（D2）→ スネア」のように、受け取った番号と数える楽器が出れば準備完了です。</li>
+    <li>次に<a href="../index.html#calib">遅れの補正</a>をしてから計測すると、ズレの数字が正確になります（考え方は<a href="reading-timing.html">走り・もたりの読み方</a>）。</li>
+  </ol>
+
+  <h2>音番号（ノート番号）と楽器の割り当て</h2>
+  <p>MIDI の信号の中で、どのパッドかは0〜127の番号（ノート番号）で表されます。General MIDI という取り決めでは、チャンネル10をドラム専用とし、番号ごとの楽器を決めています。ハシリモタリは、はじめはこの並びで5つの楽器に振り分けます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>ハシリモタリでの楽器</th><th>General MIDI の番号（音の名前）</th></tr></thead>
+    <tbody>
+      <tr><td>キック</td><td>35（アコースティック・バスドラム）、36（バスドラム）</td></tr>
+      <tr><td>スネア</td><td>37（サイドスティック）、38（アコースティック・スネア）、40（エレクトリック・スネア）</td></tr>
+      <tr><td>ハイハット</td><td>42（クローズ）、44（ペダル）、46（オープン）</td></tr>
+      <tr><td>タム</td><td>41・43（フロアタム）、45・47・48・50（タム）</td></tr>
+      <tr><td>シンバル</td><td>49・57（クラッシュ）、51・59（ライド）、52（チャイナ）、53（ライドのカップ）、55（スプラッシュ）</td></tr>
+    </tbody>
+  </table></div>
+  <p>ハシリモタリは、どのチャンネルで届いた音も同じように数えます。お使いの機種がこの表と違う番号を送っている場合や、ある音を数えたくない場合は、<a href="../index.html#map">パッドの割り当て</a>で直せます。「叩いて追加」を押してからパッドを叩くと、その番号を選んだ楽器に割り当てます。最近受け取った番号の一覧から、楽器を選び直したり「数えない」にしたりもできます。</p>
+  <p>数えるのは、音が鳴り始める信号（ノートオン）だけです。音が止まる信号（ノートオフ）や、コントロールチェンジのような別の種類の信号は数えません。</p>
+
+  <h2>うまくいかないとき</h2>
+  <ul>
+    <li><b>機器が見つからない</b>：電源とケーブルを確かめ、つないだあとで「MIDI 機器を探す」をもう一度押します。電子ドラムの設定に USB の動作の切り替えがある機種では、取扱説明書で MIDI を送る設定を確かめてください。</li>
+    <li><b>許可しなかった・確認が出ない</b>：ブラウザのアドレスバー付近のサイト設定から MIDI を許可して、ページを読み込み直します。</li>
+    <li><b>番号は届くのに数えられない</b>：準備の画面の「受信：」の表示で「数えない」になっていれば、割り当てを直します。</li>
+    <li><b>Safari を使っている</b>：Web MIDI に対応した別のブラウザを使うか、マイクやキーボードで計測してください。</li>
+  </ul>
+  <p>ハシリモタリが受け取った信号は、ブラウザの中でズレを数えるためだけに使い、どこにも送りません。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <p><a class="btn hot" href="../index.html#setup">準備の画面へ</a></p>
+
+  <h2>出典</h2>
+  <ul class="src">
+    <li>MDN Web Docs「Web MIDI API」：https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API</li>
+    <li>MDN Web Docs「Navigator: requestMIDIAccess() method」：https://developer.mozilla.org/en-US/docs/Web/API/Navigator/requestMIDIAccess</li>
+    <li>MDN browser-compat-data（api/Navigator.json の requestMIDIAccess）：https://raw.githubusercontent.com/mdn/browser-compat-data/main/api/Navigator.json</li>
+    <li>Mozilla サポート「Site permission add-ons」：https://support.mozilla.org/en-US/kb/site-permission-add-ons</li>
+    <li>MDN Web Docs「MIDIInput: midimessage event」：https://developer.mozilla.org/en-US/docs/Web/API/MIDIInput/midimessage_event</li>
+    <li>Wikipedia「General MIDI」（打楽器の割り当て）：https://en.wikipedia.org/wiki/General_MIDI</li>
+  </ul>
+  <p class="sub">対応状況はブラウザの更新で変わります。最終確認：2026年12月</p>
+</article>
+</main>
+<footer><div class="wrap"><a href="reading-timing.html">走り・もたりの読み方</a><a href="midi-usb-setup.html">電子ドラムを USB MIDI でつなぐ</a></div></footer>
+</body>
+</html>
