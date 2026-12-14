@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b5fa8">
+<title>このサイトについて・プライバシーポリシー｜ヒザシ断面</title>
+<meta name="description" content="ヒザシ断面の運営方針、計算方法、入力した内容の扱い、外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ヒザシ断面">
+<meta property="og:description" content="ヒザシ断面の計算方法、入力した内容の扱い、外部送信、免責事項。">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="index.html" aria-label="ヒザシ断面 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="#ffc83d"/><path d="M12 12 L26 24" stroke="#ffc83d" stroke-width="3"/><path d="M2 26 H28 M18 14 V26" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>ヒザシ断面</a>
+  <nav aria-label="メイン"><a href="index.html">トップ</a><a href="index.html#tool">断面で調べる</a><a href="guide/sun-angle-seasons.html">季節と太陽の高さ</a></nav>
+</div></header>
+<main><div class="wrap">
+<article>
+  <h1>このサイトについて</h1>
+  <p>ヒザシ断面は、地域・窓の向き・階数・前の建物・バルコニーの条件から、季節ごとに部屋へ差し込む直射日光の奥行きと時間を断面図で見積もる無料のWebツールです。個人が運営しています。</p>
+
+  <h2>計算について</h2>
+  <ul>
+    <li>太陽の位置は、天文計算の書籍（Jean Meeus『Astronomical Algorithms』）にもとづく公開の近似式で、太陽の赤緯・均時差・時角から求めています。各都市の経度で真太陽時に直したうえで、時刻はすべて日本標準時で表示します。</li>
+    <li>都市の緯度・経度は、国立天文台 暦計算室「各地のこよみ」に示された各地点の値を使っています。この地点での南中時刻・南中高度・日の出・日の入りが、国立天文台の公表値（2026年12月22日など）と1分・0.1°の範囲で合うことを確かめています。</li>
+    <li>部屋は窓に直角な断面で考え、前の建物と上の階のバルコニーは窓と平行に左右へ長く続くものとみなします。斜めから差す光は、この断面に投影した角度で計算します。</li>
+    <li>大気による光の屈折、左右の建物、樹木、地形、窓枠やサッシ、雲や天気は計算に入っていません。窓の面とほぼ平行（5°以内）に差す光は数えません。</li>
+  </ul>
+  <p>この計算は目安です。<b>建築基準法の日影規制（日影による中高層の建築物の高さの制限）に当てはまるかどうかの判定や、物件の日当たりの保証には使えません。</b>実際の日当たりは現地で確かめてください。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した内容の扱い</h3>
+  <p>選んだ地域や窓の向き、階数などの条件は、お使いの端末のブラウザ（localStorage）にだけ保存し、計算もブラウザの中で行います。住所や位置情報は使いません。アカウント登録はなく、運営者のサーバーに送ることはありません。ブラウザの閲覧データを消去すると、保存した条件も消えます。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>このサイトの計算結果や解説の数値は一般的な目安です。実際の日当たりは、周りの建物や樹木、地形、天気などによって変わります。物件選びや契約などの判断は、現地での確認や専門家への相談のうえでご自身で行ってください。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer><div class="wrap"><a href="guide/sun-angle-seasons.html">季節と太陽の高さ</a><a href="guide/viewing-checklist.html">内見のチェックポイント</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+</body>
+</html>

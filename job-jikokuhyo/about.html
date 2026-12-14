@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08202b">
+<title>このサイトについて・プライバシーポリシー｜ジョブ時刻表</title>
+<meta name="description" content="ジョブ時刻表の運営方針、入力した内容の扱い、外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ジョブ時刻表">
+<meta property="og:description" content="入力した内容はブラウザの中だけで扱い、外部へ送信しません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/job-jikokuhyo/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="index.html" aria-label="ジョブ時刻表 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#08202b"/><circle cx="16" cy="16" r="9" fill="none" stroke="#e4f2f7" stroke-width="2.4"/><path d="M16 10v6l4 3" fill="none" stroke="#ff6fa3" stroke-width="2.6" stroke-linecap="round"/></svg>ジョブ時刻表</a>
+  <nav aria-label="メイン"><a href="index.html">トップ</a><a href="index.html#make">つくる</a><a href="index.html#read">式を読む</a><a href="guide/cron-basics.html">cron の基本</a><a href="guide/timezone-pitfalls.html">時差の落とし穴</a></nav>
+</div></header>
+<main><div class="col narrow">
+<article>
+  <h1>このサイトについて</h1>
+  <p>ジョブ時刻表は、定期実行のスケジュールを日本時間で組み立て、crontab・GitHub Actions・EventBridge Scheduler・Kubernetes CronJob・Cloudflare Cron Triggers の書式で書き出す無料の Web ツールです。手元の cron 式を日本語で読み解くこともできます。個人が運営しています。</p>
+  <p>各サービスの名前は、どの書式で書き出すかを説明するために使っています。各サービスの運営会社とは関係ありません。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した内容の扱い</h3>
+  <p>選んだ頻度や時刻、貼り付けた cron 式などは、お使いの端末のブラウザ（localStorage）にだけ保存し、計算もブラウザの中で行います。アカウント登録はなく、運営者のサーバーに送ることはありません。ブラウザの閲覧データを消去すると、保存した内容も消えます。</p>
+  <p>設定ファイルの中身を貼る場合も、コマンドの引数などに秘密の情報（パスワードやトークンなど）が含まれていないか確かめてから貼ることをおすすめします。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>書き出した式や「次に動く日時」は、各サービスの公開ドキュメントをもとにした目安です。サービスの仕様変更、実行環境の設定、混雑による遅れなどにより、実際の動きと異なる場合があります。本番で使う前に、各サービスのドキュメントと実際の動作で確かめてください。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+  <p>日本時間は UTC+9 として計算しています。</p>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer><div class="col"><a href="guide/cron-basics.html">cron の基本</a><a href="guide/timezone-pitfalls.html">時差の落とし穴</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+</body>
+</html>
