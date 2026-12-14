@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ジョブ時刻表｜日本時間で cron を作って crontab・GitHub Actions・EventBridge などに書き出す</title>
+<meta name="description" content="定期実行のスケジュールを日本時間で決めると、crontab・GitHub Actions・EventBridge Scheduler・Kubernetes CronJob・Cloudflare Cron Triggers の書式で書き出し、次に動く10回を日本時間と UTC で並べます。手元の cron 式を日本語で読み解く機能つき。登録不要・ブラウザの中だけで計算します。">
+<link rel="canonical" href="https://yoheykondo.github.io/portfolio/job-jikokuhyo/">
+<meta property="og:title" content="ジョブ時刻表｜日本時間で cron を作って各サービスの書式に書き出す">
+<meta property="og:description" content="日本時間で決めたスケジュールを、crontab・GitHub Actions・EventBridge Scheduler・Kubernetes・Cloudflare の書式に。UTC への直し忘れによる曜日や日付のずれも確かめられます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/job-jikokuhyo/">
+<meta name="theme-color" content="#08202b">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%2308202b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e4f2f7' stroke-width='2.4'/%3E%3Cpath d='M16 10v6l4 3' fill='none' stroke='%23ff6fa3' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="#top" aria-label="ジョブ時刻表 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#08202b"/><circle cx="16" cy="16" r="9" fill="none" stroke="#e4f2f7" stroke-width="2.4"/><path d="M16 10v6l4 3" fill="none" stroke="#ff6fa3" stroke-width="2.6" stroke-linecap="round"/></svg>ジョブ時刻表</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#make" data-v="make">つくる</a><a href="#read" data-v="read">式を読む</a><a href="guide/cron-basics.html">cron の基本</a><a href="guide/timezone-pitfalls.html">時差の落とし穴</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-top">
+  <div class="hero"><div class="col">
+    <h1>日本時間で決めて、<br>cron を各サービスの書式に書き出す</h1>
+    <p class="lead">「平日の朝9時」と選ぶだけで、crontab・GitHub Actions・EventBridge Scheduler・Kubernetes CronJob・Cloudflare Cron Triggers の書き方を並べます。UTC に直すときの曜日や日付のずれも、次に動く10回で確かめられます。</p>
+    <svg viewBox="0 0 640 250" role="img" aria-label="駅の発車時刻表のような板に、日本時間の時刻と UTC の時刻が左右に並び、平日9時が UTC では0時、月曜8時が UTC では日曜23時になる様子">
+      <rect x="20" y="16" width="600" height="220" rx="16" fill="#08202b"/>
+      <rect x="20" y="16" width="600" height="44" rx="16" fill="#0f3442"/>
+      <rect x="20" y="44" width="600" height="16" fill="#0f3442"/>
+      <text x="48" y="45" font-size="17" font-weight="700" fill="#e4f2f7">日本時間</text>
+      <text x="356" y="45" font-size="17" font-weight="700" fill="#6fd0d9">UTC</text>
+      <circle cx="586" cy="38" r="13" fill="none" stroke="#e4f2f7" stroke-width="2.5"/><path d="M586 30v8l5 4" fill="none" stroke="#ff6fa3" stroke-width="3" stroke-linecap="round"/>
+      <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="26" font-weight="700">
+        <text x="48" y="104" fill="#e4f2f7">09:00</text><text x="150" y="104" font-size="17" fill="#a3c2cd" font-family="sans-serif">平日</text>
+        <text x="356" y="104" fill="#6fd0d9">00:00</text><text x="458" y="104" font-size="17" fill="#a3c2cd" font-family="sans-serif">平日</text>
+        <text x="48" y="154" fill="#e4f2f7">08:00</text><text x="150" y="154" font-size="17" fill="#a3c2cd" font-family="sans-serif">月曜</text>
+        <text x="356" y="154" fill="#6fd0d9">23:00</text><text x="458" y="154" font-size="17" fill="#ff6fa3" font-family="sans-serif">日曜</text>
+        <text x="48" y="204" fill="#e4f2f7">07:30</text><text x="150" y="204" font-size="17" fill="#a3c2cd" font-family="sans-serif">毎月1日</text>
+        <text x="356" y="204" fill="#6fd0d9">22:30</text><text x="458" y="204" font-size="17" fill="#ff6fa3" font-family="sans-serif">前月の末日</text>
+      </g>
+      <path d="M268 96h56m-10-8l10 8-10 8M268 146h56m-10-8l10 8-10 8M268 196h56m-10-8l10 8-10 8" fill="none" stroke="#3f6f80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M40 122h560M40 172h560" stroke="#1f4656" stroke-width="1.5"/>
+    </svg>
+    <div class="row"><a class="btn pri" href="#make">スケジュールをつくる</a><a class="btn sec" href="#read">手元の cron 式を読む</a></div>
+  </div></div>
+  <div class="col">
+    <div class="steps"><div><b>1 日本時間で決める</b>頻度と時刻を選ぶだけ。欄の順番は覚えなくて大丈夫です。</div><div><b>2 書式ごとに書き出す</b>UTC で動くものは、曜日や日付のずれまで直した式を出します。</div><div><b>3 次の10回で確かめる</b>次に動く日時を日本時間と UTC で並べます。</div></div>
+    <h2>よく使う例から始める</h2>
+    <div class="presets" id="presets"></div>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>読みもの</h2>
+    <p><a href="guide/cron-basics.html">cron 式の書き方の基本：5つの欄、日と曜日の「どちらか」ルール、サービスごとの違い</a></p>
+    <p><a href="guide/timezone-pitfalls.html">cron の時差の落とし穴：日本時間と UTC で曜日・日付がずれるしくみと直し方</a></p>
+    <p class="sub">入力した内容は、この端末のブラウザの中だけで計算・保存します。サーバーには送りません。</p>
+  </div>
+</section>
+
+<section class="view" id="v-make">
+  <div class="col">
+    <h1>スケジュールをつくる</h1>
+    <div class="grid">
+      <form class="card" id="mf" novalidate>
+        <span class="lbl" id="fqL">いつ動かす？</span>
+        <div class="chips" id="freq" role="group" aria-labelledby="fqL">
+          <button type="button" class="chip" data-f="daily">毎日</button>
+          <button type="button" class="chip" data-f="weekday">平日</button>
+          <button type="button" class="chip" data-f="weekly">曜日を選ぶ</button>
+          <button type="button" class="chip" data-f="monthly">毎月</button>
+          <button type="button" class="chip" data-f="everyMin">N分ごと</button>
+          <button type="button" class="chip" data-f="everyHour">N時間ごと</button>
+        </div>
+        <div id="wdBox" hidden><span class="lbl" id="wdL">曜日（いくつでも）</span><div class="chips" id="wd" role="group" aria-labelledby="wdL"></div></div>
+        <div class="fields">
+          <div id="tmBox"><label class="lbl" for="tm">時刻（日本時間）</label><input id="tm" type="time" value="09:00" step="60" required></div>
+          <div id="domBox" hidden><label class="lbl" for="dom">日</label><select id="dom"></select></div>
+          <div id="evBox" hidden><label class="lbl" for="ev">間隔</label><select id="ev"></select></div>
+          <div id="fromBox" hidden><label class="lbl" for="from">何時台から</label><select id="from"></select></div>
+          <div id="toBox" hidden><label class="lbl" for="to">何時台まで</label><select id="to"></select></div>
+          <div id="ehBox" hidden><label class="lbl" for="eh">間隔</label><select id="eh"></select></div>
+          <div id="ehmBox" hidden><label class="lbl" for="ehm">各回の分</label><select id="ehm"></select></div>
+          <div id="scopeBox" hidden><label class="lbl" for="scope">動かす日</label><select id="scope"><option value="all">毎日</option><option value="weekday">平日（月〜金）</option><option value="weekend">土日</option></select></div>
+        </div>
+        <p class="sub" id="domNote" hidden></p>
+        <span class="lbl" id="tgL">書き出し先</span>
+        <div class="chips" id="tg" role="group" aria-labelledby="tgL">
+          <button type="button" class="chip" data-t="crontab">crontab</button>
+          <button type="button" class="chip" data-t="gha">GitHub Actions</button>
+          <button type="button" class="chip" data-t="ebs">EventBridge Scheduler</button>
+          <button type="button" class="chip" data-t="k8s">Kubernetes CronJob</button>
+          <button type="button" class="chip" data-t="cf">Cloudflare Cron Triggers</button>
+        </div>
+        <p style="margin:18px 0 0"><button class="pri" type="submit">書き出す</button></p>
+      </form>
+      <div class="card" aria-live="polite">
+        <p class="sub" style="margin:0">日本時間</p>
+        <p class="summary" id="pvSum"></p>
+        <p class="kv">cron 式（日本時間）: <code id="pvJst"></code></p>
+        <p class="kv" id="pvUtc"></p>
+        <div class="bars" aria-hidden="true">
+          <span>日本</span><div class="bar24" id="barJ"></div>
+          <span>UTC</span><div class="bar24 u" id="barU"></div>
+          <span class="tick"><span>0時</span><span>6時</span><span>12時</span><span>18時</span><span>23時</span></span>
+        </div>
+        <p class="sub" style="margin:6px 0 0">色のついたマスが、1日のうちで動く時間帯です。点線の枠は、日本時間では翌日にあたる UTC の時間帯（15〜23時）です。</p>
+      </div>
+    </div>
+    <button class="ghost" type="button" data-back>← 戻る</button>
+  </div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="col">
+    <p class="crumb"><a href="#make">つくる</a> › 書き出し結果</p>
+    <h1 id="rTitle">書き出し結果</h1>
+    <div class="grid">
+      <div class="out" id="outs"></div>
+      <div class="card">
+        <h2 style="margin-top:0">次に動く10回</h2>
+        <ul class="runs" id="runs"></ul>
+        <p class="sub" style="margin:8px 0 0" id="runsNote"></p>
+      </div>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="sec" type="button" data-go="make">条件を直す</button><a class="btn sec" href="guide/timezone-pitfalls.html">時差の落とし穴を読む</a></div>
+    <div class="ad-slot" data-ad="result"></div>
+    <button class="ghost" type="button" data-back>← 戻る</button>
+  </div>
+</section>
+
+<section class="view" id="v-read">
+  <div class="col">
+    <h1>手元の cron 式を日本語で読む</h1>
+    <p class="lead">設定ファイルにある式を貼り、どの書式か、どのタイムゾーンで動くかを選ぶと、いつ動くかを日本語で返します。</p>
+    <div class="grid">
+      <form class="card" id="rf" novalidate>
+        <label class="lbl" for="expr">cron 式</label>
+        <input id="expr" type="text" class="mono" value="30 0 * * 1-5" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300">
+        <p class="sub" style="margin:6px 0 0">例：<code>30 0 * * 1-5</code>、<code>cron(0 9 ? * MON-FRI *)</code>、<code>@daily</code>。crontab の行をコマンドごと貼っても読めます。</p>
+        <label class="lbl" for="src">書式</label>
+        <select id="src">
+          <option value="auto">自動で判定（cron(…) なら EventBridge）</option>
+          <option value="std">標準の5欄（crontab・GitHub Actions・Kubernetes）</option>
+          <option value="cf">Cloudflare Cron Triggers（曜日 1=日曜）</option>
+          <option value="eb">EventBridge Scheduler の cron()（6欄）</option>
+        </select>
+        <label class="lbl" for="tz">この式が動くタイムゾーン</label>
+        <select id="tz">
+          <option value="utc">UTC（GitHub Actions で timezone なし、Cloudflare など）</option>
+          <option value="jst">日本時間（Asia/Tokyo を指定、サーバーが日本時間）</option>
+        </select>
+        <p style="margin:18px 0 0"><button class="pri" type="submit">読む</button></p>
+      </form>
+      <div class="card" aria-live="polite" id="rdOut"></div>
+    </div>
+    <button class="ghost" type="button" data-back>← 戻る</button>
+  </div>
+</section>
+</main>
+
+<footer><div class="col"><a href="guide/cron-basics.html">cron の基本</a><a href="guide/timezone-pitfalls.html">時差の落とし穴</a></div></footer>
+<script src="assets/cron.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

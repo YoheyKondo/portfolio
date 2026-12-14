@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08202b">
+<title>cron 式の書き方の基本：5つの欄・記号・サービスごとの違い｜ジョブ時刻表</title>
+<meta name="description" content="cron 式の5つの欄（分・時・日・月・曜日）と * , - / の意味、日と曜日を両方書くと「どちらか」で動くルール、crontab・GitHub Actions・EventBridge Scheduler・Kubernetes・Cloudflare の書き方の違いをまとめました。">
+<link rel="canonical" href="https://yoheykondo.github.io/portfolio/job-jikokuhyo/guide/cron-basics.html">
+<meta property="og:title" content="cron 式の書き方の基本：5つの欄・記号・サービスごとの違い">
+<meta property="og:description" content="分・時・日・月・曜日の5つの欄、日と曜日の OR ルール、サービスごとの曜日の番号やタイムゾーンの違い。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/job-jikokuhyo/guide/cron-basics.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="../index.html" aria-label="ジョブ時刻表 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#08202b"/><circle cx="16" cy="16" r="9" fill="none" stroke="#e4f2f7" stroke-width="2.4"/><path d="M16 10v6l4 3" fill="none" stroke="#ff6fa3" stroke-width="2.6" stroke-linecap="round"/></svg>ジョブ時刻表</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#make">つくる</a><a href="../index.html#read">式を読む</a><a href="cron-basics.html" aria-current="page">cron の基本</a><a href="timezone-pitfalls.html">時差の落とし穴</a></nav>
+</div></header>
+<main><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › cron の基本</p>
+<article>
+  <h1>cron 式の書き方の基本：5つの欄・記号・サービスごとの違い</h1>
+  <p class="lead">cron 式は「いつ動かすか」を空白区切りの短い式で書く方法です。サーバーの crontab から、GitHub Actions、AWS、Kubernetes、Cloudflare まで広く使われていますが、<b>曜日の番号やタイムゾーンはサービスによって違います</b>。基本の読み方と、取り違えやすい点をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>5つの欄</h2>
+  <p>標準の cron 式は、左から「分 時 日 月 曜日」の5つの欄を空白で区切って書きます。</p>
+  <pre>30 9 * * 1-5
+│  │ │ │ └─ 曜日（0=日曜 … 6=土曜）
+│  │ │ └─── 月（1〜12）
+│  │ └───── 日（1〜31）
+│  └─────── 時（0〜23）
+└────────── 分（0〜59）</pre>
+  <p>この例は「月〜金曜の 9:30」です。時は24時間表記で、午前・午後の区別はありません。</p>
+
+  <h2>記号の意味</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>記号</th><th>意味</th><th>例</th></tr></thead>
+    <tbody>
+      <tr><td><code>*</code></td><td>すべて</td><td>時の欄の <code>*</code> は毎時</td></tr>
+      <tr><td><code>,</code></td><td>いくつかを並べる</td><td>分の欄の <code>0,30</code> は0分と30分</td></tr>
+      <tr><td><code>-</code></td><td>範囲</td><td>時の欄の <code>9-17</code> は9時〜17時</td></tr>
+      <tr><td><code>/</code></td><td>間隔</td><td>分の欄の <code>*/15</code> は0・15・30・45分</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>/</code>（間隔）は crontab の基本の仕様（POSIX）には書かれていませんが、Linux でよく使われる cronie などの cron、GitHub Actions、EventBridge Scheduler、Cloudflare の資料には使い方が載っています。</p>
+
+  <h2>日と曜日を両方書くと「どちらか」で動く</h2>
+  <p>取り違えやすいのがここです。日の欄と曜日の欄の両方を <code>*</code> 以外にすると、<b>「両方に当たる日」ではなく「どちらかに当たる日」</b>に動きます。</p>
+  <pre>0 0 1,15 * 1</pre>
+  <p>これは「1日と15日が月曜のとき」ではなく、「毎月1日・15日」と「毎週月曜」の両方に動きます。「第1月曜」のような指定は、標準の5欄では書けません。EventBridge Scheduler や Cloudflare では <code>#</code>（第何週）を使えます。</p>
+  <p>なお、日か曜日の欄を <code>*/2</code> のように <code>*</code> から始めたとき、もう一方の欄との組み合わせをどう読むかは cron の実装によって違うことがあります。迷う書き方は避けるのが無難です。</p>
+
+  <h2>サービスごとの違い</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>書式</th><th>欄の数</th><th>曜日の番号</th><th>タイムゾーン</th></tr></thead>
+    <tbody>
+      <tr><td>crontab（Linux など）</td><td>5</td><td>0〜6（0=日曜）。cronie などでは7も日曜</td><td>サーバーの設定による</td></tr>
+      <tr><td>GitHub Actions の schedule</td><td>5</td><td>0〜6 または SUN〜SAT</td><td>既定は UTC。<code>timezone</code> で IANA 名を指定できる</td></tr>
+      <tr><td>EventBridge Scheduler の cron()</td><td>6（最後が年）</td><td>1〜7（1=日曜）または SUN〜SAT</td><td>既定は UTC。スケジュールのタイムゾーンを指定できる</td></tr>
+      <tr><td>Kubernetes CronJob</td><td>5</td><td>0〜6（0=日曜）または sun〜sat</td><td><code>timeZone</code> を書かないと kube-controller-manager のタイムゾーン</td></tr>
+      <tr><td>Cloudflare Workers の Cron Triggers</td><td>5</td><td><b>1〜7（1=日曜）</b>または MON などの3文字</td><td>UTC</td></tr>
+    </tbody>
+  </table></div>
+  <h3>曜日の番号に注意</h3>
+  <p>Cloudflare と EventBridge Scheduler は、曜日を <b>1=日曜〜7=土曜</b> で数えます。crontab のつもりで <code>1-5</code> と書くと、月〜金曜ではなく<b>日〜木曜</b>になります。どちらも <code>MON-FRI</code> のような英3文字が使えるので、名前で書くと取り違えません。</p>
+  <h3>EventBridge Scheduler は6欄と「?」</h3>
+  <p>EventBridge Scheduler の cron は <code>cron(分 時 日 月 曜日 年)</code> の6欄です。日と曜日の両方を <code>*</code> にはできず、片方を <code>?</code> にします。たとえば平日の9時は <code>cron(0 9 ? * MON-FRI *)</code> です。末日を表す <code>L</code>、近い平日を表す <code>W</code>、第何週かを表す <code>#</code> も使えます。</p>
+  <h3>GitHub Actions は最短5分</h3>
+  <p>GitHub Actions の定期実行は、最短で5分に1回です。また、毎時0分ちょうどのような混みやすい時刻は遅れることがあるとされています。</p>
+
+  <h2>よく使う式（日本時間で動く環境の場合）</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>やりたいこと</th><th>標準の5欄</th></tr></thead>
+    <tbody>
+      <tr><td>毎日 3:00</td><td><code>0 3 * * *</code></td></tr>
+      <tr><td>平日 9:00</td><td><code>0 9 * * 1-5</code></td></tr>
+      <tr><td>毎週月曜 8:00</td><td><code>0 8 * * 1</code></td></tr>
+      <tr><td>毎月1日 0:00</td><td><code>0 0 1 * *</code></td></tr>
+      <tr><td>15分ごと</td><td><code>*/15 * * * *</code></td></tr>
+      <tr><td>平日 9〜18時台の毎時0分</td><td><code>0 9-18 * * 1-5</code></td></tr>
+      <tr><td>6時間ごと（0・6・12・18時）</td><td><code>0 */6 * * *</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>UTC で動くサービスに書くときは、時刻だけでなく曜日や日付もずれることがあります。くわしくは<a href="timezone-pitfalls.html">時差の落とし穴</a>をどうぞ。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="row"><a class="btn pri" href="../index.html#make">日本時間でスケジュールをつくる</a><a class="btn sec" href="../index.html#read">手元の式を読む</a></div>
+
+  <div class="src">
+    <p><b>出典</b>（2026年12月に確認）</p>
+    <ul>
+      <li>The Open Group Base Specifications（POSIX）crontab：https://pubs.opengroup.org/onlinepubs/9799919799/utilities/crontab.html</li>
+      <li>Linux man-pages crontab(5)：https://man7.org/linux/man-pages/man5/crontab.5.html</li>
+      <li>GitHub Docs「Workflow syntax for GitHub Actions」：https://docs.github.com/actions/using-workflows/workflow-syntax-for-github-actions</li>
+      <li>GitHub Docs「Events that trigger workflows」（schedule）：https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows</li>
+      <li>AWS「Schedule types in EventBridge Scheduler」：https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html</li>
+      <li>Kubernetes Documentation「CronJob」：https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/</li>
+      <li>Cloudflare Docs「Cron Triggers」：https://developers.cloudflare.com/workers/configuration/cron-triggers/</li>
+    </ul>
+  </div>
+</article>
+</div></main>
+<footer><div class="col"><a href="cron-basics.html">cron の基本</a><a href="timezone-pitfalls.html">時差の落とし穴</a></div></footer>
+</body>
+</html>
