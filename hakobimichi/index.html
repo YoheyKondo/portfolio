@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ハコビミチ｜家具・家電が搬入経路を通るか、曲がり角まで判定</title>
+<meta name="description" content="ソファや冷蔵庫の外形寸法と、玄関から部屋までのドア・曲がり角の寸法を入れると、区間ごとに通るかどうかを判定します。立てる・脚を外す場合も計算し、いちばん厳しい角を図で表示。登録不要で、入力はブラウザの中だけで計算します。">
+<meta property="og:title" content="ハコビミチ｜家具・家電が搬入経路を通るか、曲がり角まで判定">
+<meta property="og:description" content="家具の寸法と、ドア・廊下の曲がり角の寸法から、区間ごとに通るかを判定。立てる・脚を外す場合も試し、いちばん厳しい角を図で示します。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#d39a5b">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='3' y='8' width='24' height='18' rx='2' fill='%23d39a5b'/%3E%3Crect x='11' y='8' width='8' height='18' fill='%23efe7da'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top" aria-label="ハコビミチ トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="8" width="24" height="18" rx="2" fill="#d39a5b"/><rect x="11" y="8" width="8" height="18" fill="#efe7da"/><path d="M3 8l4-5h16l4 5" fill="none" stroke="#d39a5b" stroke-width="2"/></svg>ハコビミチ</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#route" data-v="route">経路を入力</a><a href="#result" data-v="result">判定</a><a href="guide/measure-route.html">測り方</a></nav>
+</div></header>
+
+<main class="wrap">
+<section class="view" id="v-top">
+  <div class="hero">
+    <div>
+      <h1>その家具、玄関から部屋まで通りますか？</h1>
+      <p class="lead">ドアと廊下の曲がり角の寸法を、玄関から順に入れるだけ。ソファや冷蔵庫が「どこで引っかかるか」「立てれば通るか」を、買う前に確かめられます。</p>
+      <div class="row"><a class="btn" href="#route">経路を入力する</a><a class="btn alt" href="guide/measure-route.html">どこを測る？</a></div>
+    </div>
+    <div class="board"><div class="fig" id="heroFig" role="img" aria-label="廊下の曲がり角を、長い荷物が斜めになって回っている平面図"></div></div>
+  </div>
+  <div class="three">
+    <div><b>曲がり角まで計算</b><span>幅だけでなく、直角の角を斜めに回して通せるかを判定します。</span></div>
+    <div><b>立てる・脚を外すも試す</b><span>向きを変えた場合や、脚を外した場合の結果もまとめて出します。</span></div>
+    <div><b>商品を選ばない</b><span>寸法は商品ページの外形寸法を自分で入力。特定の商品データは持ちません。</span></div>
+  </div>
+  <div class="ad-slot" data-ad="top"></div>
+  <h2>読みもの</h2>
+  <ul class="links">
+    <li><a href="guide/measure-route.html">搬入経路の測り方<span>ドアの有効幅・曲がり角・天井高をどこで測るか</span></a></li>
+    <li><a href="guide/before-buying.html">大型家具・家電を買う前に確かめること<span>寸法の読み方、返品、古い家電の引き取り</span></a></li>
+  </ul>
+  <p class="sub" style="margin-top:16px">入力した寸法は、この端末のブラウザの中だけで計算・保存します。サーバーには送りません。</p>
+</section>
+
+<section class="view" id="v-route">
+  <button class="back" data-back>← 戻る</button>
+  <h1>経路を入力</h1>
+  <div class="edit">
+    <div class="card">
+      <h2>運ぶもの</h2>
+      <label class="f" for="itemType">種類</label>
+      <select id="itemType">
+        <option value="free">家具など（どの向きにしても運べる）</option>
+        <option value="upright">冷蔵庫・洗濯機など（立てたまま運ぶ）</option>
+      </select>
+      <p class="sub" style="margin:10px 0 6px">外形寸法（脚・取っ手・背もたれなど出っ張りを含む最大の寸法）</p>
+      <div class="dims">
+        <div><label class="f" for="dW">幅</label><div class="unit"><input id="dW" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
+        <div><label class="f" for="dD">奥行</label><div class="unit"><input id="dD" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
+        <div><label class="f" for="dH">高さ</label><div class="unit"><input id="dH" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
+      </div>
+      <div class="chk field"><input type="checkbox" id="legs"><label for="legs">脚を外せる　外したときの高さ</label><div class="unit"><input id="legH" type="number" inputmode="decimal" min="0" step="0.5" aria-label="脚を外したときの高さ"></div></div>
+      <div class="field">
+        <label class="f" for="margin">片側の余裕（手を入れる分や養生の厚み）</label>
+        <select id="margin"><option value="0">0cm（ぴったりでも通る扱い）</option><option value="1">1cm</option><option value="2">2cm</option><option value="3">3cm（初期値）</option><option value="5">5cm</option><option value="10">10cm</option></select>
+        <p class="sub" style="margin-top:6px">通路の幅は両側から、高さは上側だけ、この値を引いて判定します。</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>経路（玄関から順に）</h2>
+      <div id="segs"></div>
+      <div class="row"><button class="btn alt sm" id="addOpen">＋ ドア・開口</button><button class="btn alt sm" id="addCorner">＋ 曲がり角</button></div>
+      <p class="sub" style="margin-top:10px">廊下からドアへ直角に入るときは、曲がり角として「曲がった先の幅」にドアの有効幅を入れると、厳しめの目安になります。</p>
+      <div class="row" style="margin-top:14px"><button class="btn" id="judge">判定する</button><button class="btn alt sm" id="reset">見本に戻す</button><button class="btn alt sm" id="clear">入力を消す</button></div>
+      <p class="sub" style="margin-top:10px">入力はこの端末のブラウザ内にだけ保存されます。</p>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-result">
+  <button class="back" data-back>← 戻る</button>
+  <h1 style="font-size:26px">判定</h1>
+  <div class="verdict" id="verdict" role="status"></div>
+  <p class="sub" id="itemSum"></p>
+  <div class="res">
+    <div>
+      <h2 id="figTitle">いちばん厳しい曲がり角</h2>
+      <div class="board"><div class="fig" id="resFig" role="img" aria-label="いちばん厳しい曲がり角の平面図"></div></div>
+      <p class="sub" id="figNote" style="margin-top:8px"></p>
+    </div>
+    <div>
+      <h2>区間ごとの判定</h2>
+      <ul class="list" id="segList"></ul>
+      <h2>試せる対策</h2>
+      <ul class="fix" id="fixes"></ul>
+    </div>
+  </div>
+  <div class="warn">この判定は、荷物を直方体とみなし、床と平行に動かす前提の<b>2次元の簡略計算による目安</b>です（片側の余裕込み）。手すり・ドアノブ・照明などの出っ張り、持ち上げて傾ける運び方、作業する人の立つ場所は考えていません。購入や搬入の前に、販売店や運送業者に必ず確認してください。</div>
+  <div class="row"><a class="btn alt" href="#route">寸法を直す</a><button class="btn alt" id="copy">結果をコピー</button><span class="msg" id="copied" aria-live="polite"></span></div>
+  <p style="margin-top:14px"><a href="guide/measure-route.html">測り方と計算の考え方</a> ・ <a href="guide/before-buying.html">買う前に確かめること</a></p>
+  <div class="ad-slot" data-ad="result"></div>
+</section>
+</main>
+
+<footer><div class="wrap"><a href="guide/measure-route.html">搬入経路の測り方</a><a href="guide/before-buying.html">買う前に確かめること</a></div></footer>
+<script src="assets/judge.js"></script>
+<script src="assets/draw.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
