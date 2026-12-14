@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f4d3a">
+<title>走り・もたりの読み方：平均のズレとばらつき、遅れの補正の考え方｜ハシリモタリ</title>
+<meta name="description" content="ドラムの「走り」「もたり」をミリ秒で読むための基本。クリックからのズレの符号、平均とばらつき（標準偏差）の違い、テンポごとの音符の長さ、グリッドの選び方、機器の遅れを補正する考え方をまとめました。">
+<meta property="og:title" content="走り・もたりの読み方：平均のズレとばらつき、遅れの補正の考え方">
+<meta property="og:description" content="クリックからのズレをミリ秒で読む。平均は「癖」、ばらつきは「安定」。テンポ別の音符の長さと、機器の遅れの補正について。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hashiri-motari/guide/reading-timing.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html" aria-label="ハシリモタリ トップへ"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#f3eedf"/><line x1="14" y1="4" x2="14" y2="24" stroke="#0f4d3a" stroke-width="2"/><circle cx="9" cy="11" r="3" fill="#ff5b2e"/><circle cx="19" cy="17" r="3" fill="#ffc53d"/></svg>ハシリモタリ</a>
+  <nav class="steps" aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#setup">準備</a><a href="reading-timing.html" aria-current="page">結果の読み方</a><a href="midi-usb-setup.html">MIDI でつなぐ</a></nav>
+</div></header>
+<main class="wrap narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 走り・もたりの読み方</p>
+<article>
+  <h1>走り・もたりの読み方：平均のズレとばらつき、遅れの補正の考え方</h1>
+  <p class="lead">「走っている」「もたっている」は、感覚では分かっても、どの楽器がどれくらいかは自分では気づきにくいものです。ハシリモタリは、クリック（メトロノーム）からのズレをミリ秒で数えて、楽器ごとに並べます。その数字の読み方をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>ズレの向き：マイナスは走り、プラスはもたり</h2>
+  <p>叩いた瞬間と、いちばん近いグリッド（拍や、その細かい分け目）との差をズレとしています。</p>
+  <div class="figure"><svg viewBox="0 0 600 150" role="img" aria-label="拍の線より左で叩くとマイナス（走り）、右で叩くとプラス（もたり）">
+    <line x1="40" y1="70" x2="560" y2="70" stroke="#f3eedf" stroke-opacity=".25"/>
+    <line x1="300" y1="22" x2="300" y2="118" stroke="#f3eedf" stroke-width="3"/>
+    <text x="300" y="16" text-anchor="middle" fill="#f3eedf" font-size="14">拍（クリック）</text>
+    <circle cx="230" cy="70" r="12" fill="#ff5b2e" stroke="#0b3a2c" stroke-width="2"/>
+    <circle cx="372" cy="70" r="12" fill="#ffc53d" stroke="#0b3a2c" stroke-width="2"/>
+    <text x="230" y="110" text-anchor="middle" fill="#f3eedf" font-size="14">−12ms 走り</text>
+    <text x="372" y="110" text-anchor="middle" fill="#f3eedf" font-size="14">+12ms もたり</text>
+    <text x="40" y="142" fill="#f3eedf" font-size="13">← 早い</text><text x="560" y="142" text-anchor="end" fill="#f3eedf" font-size="13">遅い →</text>
+  </svg></div>
+  <ul>
+    <li><b>−（マイナス）</b>：拍より早い ＝ 走り</li>
+    <li><b>＋（プラス）</b>：拍より遅い ＝ もたり</li>
+    <li><b>±0</b>：拍ぴったり</li>
+  </ul>
+
+  <h2>ミリ秒の感覚をつかむ：テンポ別の音符の長さ</h2>
+  <p>1拍（4分音符）の長さは「60000 ÷ BPM」ミリ秒です。同じ 10ms のズレでも、テンポが速く音符が細かいほど、音符の長さに対する割合は大きくなります。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>テンポ</th><th class="n">4分音符</th><th class="n">8分音符</th><th class="n">16分音符</th></tr></thead>
+    <tbody>
+      <tr><td>60 BPM</td><td class="n">1000ms</td><td class="n">500ms</td><td class="n">250ms</td></tr>
+      <tr><td>90 BPM</td><td class="n">約667ms</td><td class="n">約333ms</td><td class="n">約167ms</td></tr>
+      <tr><td>120 BPM</td><td class="n">500ms</td><td class="n">250ms</td><td class="n">125ms</td></tr>
+      <tr><td>150 BPM</td><td class="n">400ms</td><td class="n">200ms</td><td class="n">100ms</td></tr>
+      <tr><td>180 BPM</td><td class="n">約333ms</td><td class="n">約167ms</td><td class="n">約83ms</td></tr>
+    </tbody>
+  </table></div>
+  <p>たとえば 120 BPM の16分音符は 125ms なので、10ms のズレはその8％にあたります。</p>
+
+  <h2>平均は「癖」、ばらつきは「安定」</h2>
+  <p>結果の画面では、楽器ごとに2つの数字を出します。</p>
+  <ul>
+    <li><b>平均のズレ</b>：叩いた位置の平均。いつも同じ向きにずれる「癖」が出ます。</li>
+    <li><b>ばらつき（標準偏差）</b>：毎回の位置がどれくらい散らばるか。小さいほど同じ位置で叩けています。</li>
+  </ul>
+  <p>この2つは別のものです。次のような読み方ができます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>平均</th><th>ばらつき</th><th>読み方の例</th></tr></thead>
+    <tbody>
+      <tr><td>+14ms</td><td>±5ms</td><td>いつも同じだけ遅れている。位置は安定しているので、「少し早めに置く」意識で直しやすい</td></tr>
+      <tr><td>±0ms</td><td>±20ms</td><td>平均は合っているが、早い打点と遅い打点が打ち消し合っているだけ。まずはばらつきを小さくしたい</td></tr>
+      <tr><td>−6ms</td><td>±7ms</td><td>わずかに走り気味。フィルの前など、場所によって早くならないか打点の流れの図で確かめる</td></tr>
+    </tbody>
+  </table></div>
+  <p>ハシリモタリでは、平均が ±5ms 以上なら「走り気味」「もたり気味」、ばらつきが 8ms 以下なら「まとまっている」、15ms を超えたら「ばらつきが大きい」と書いています。これはこのツールでの<b>目安</b>で、決まった基準ではありません。ジャンルや曲によっては、わざと後ろ気味・前気味に置く表現もあります。数字は良し悪しを決めるものではなく、狙いどおりに置けているかを確かめる手がかりとして使ってください。</p>
+
+  <h2>グリッドの選び方と「判定外」の打点</h2>
+  <p>打点は、いちばん近いグリッドの打点として数えます。グリッドは、叩くフレーズのいちばん細かい音符に合わせて選びます。</p>
+  <ul>
+    <li>8ビート、4つ打ち：8分音符</li>
+    <li>16分のハイハット：16分音符</li>
+    <li>シャッフル：3連符</li>
+  </ul>
+  <p>グリッドとグリッドのちょうど中ほど（間隔の40％より離れた位置）の打点は、どちらの音符を狙ったのか決められないため「判定外」として数えません。たとえば 120 BPM・16分のグリッドなら、間隔 125ms の40％、つまり 50ms より大きくずれた打点です。判定外が多いときは、グリッドが粗すぎないか（16分で叩いているのに8分にしていないか）を確かめてください。</p>
+  <p>最初の1小節はカウントだけで、計測しません。</p>
+
+  <h2>楽器ごと・場所ごとに見るコツ</h2>
+  <ul>
+    <li><b>楽器を比べる</b>：手（スネア・ハイハット）と足（キック）で向きが違うことがあります。全体の平均だけでは打ち消し合って見えなくなります。</li>
+    <li><b>表拍と裏拍</b>：ハイハットの裏拍だけ早い、などの差があれば「次の練習」に出します。</li>
+    <li><b>前半と後半</b>：後半ほど走る・もたる傾向があれば、打点の流れの図の線（直近8打の平均）が右に行くほど上下にずれていきます。</li>
+    <li><b>テンポを変える</b>：「だんだん速く」を使うと、テンポが上がったところで癖が変わるかを確かめられます。</li>
+  </ul>
+
+  <h2>機器の遅れと補正</h2>
+  <p>ブラウザで音を鳴らすと、音のデータが作られてからスピーカーやヘッドホンから実際に出るまでに少し時間がかかります。Web Audio API には、この出力の遅れの見込み（推定値、単位は秒）を表す <code>outputLatency</code> という値があり、値は機器や環境によって変わるとされています。打点の側にも、パッドの信号やマイクの音がアプリに届くまでの時間があります。</p>
+  <p>この遅れがあると、ぴったり叩いても「もたり」と出ます。そこでハシリモタリは、入力のしかた（電子ドラム・マイク・キーボード）ごとに遅れを測って差し引きます。</p>
+  <ul>
+    <li><b>クリックに合わせて叩く</b>：16回のクリックに重ねて叩き、そのズレの真ん中あたりの値を遅れとみなします。補正のときのあなた自身の癖も含むので、ゆったりしたテンポで、いちばん自信のある叩き方で合わせてください。</li>
+    <li><b>マイクで自動で測る</b>（マイク入力のとき）：スピーカーから鳴らしたクリックをマイクで拾い、出力と入力の遅れを合わせて測ります。人の癖は入りません。</li>
+    <li><b>数字で入れる</b>：ほかの方法で分かっている値を入れられます。</li>
+  </ul>
+  <p>補正していないときは、ブラウザが示す出力の遅れの推定値を仮に使います。ヘッドホンやスピーカー、つなぎ方、ブラウザを変えたときは、測り直すのがおすすめです。</p>
+  <p>補正の値そのものは「どれだけ遅れて届くか」です。結果の数字は、すべてこの値を差し引いたあとのズレです。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <p><a class="btn hot" href="../index.html#setup">計測してみる</a></p>
+
+  <h2>出典</h2>
+  <ul class="src">
+    <li>MDN Web Docs「AudioContext: outputLatency property」：https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency</li>
+  </ul>
+  <p class="sub">テンポ別の音符の長さは「60000 ÷ BPM」からの計算です。走り・もたり・ばらつきの区切り（±5ms、8ms、15ms）はこのツールの目安です。最終確認：2026年12月</p>
+</article>
+</main>
+<footer><div class="wrap"><a href="reading-timing.html">走り・もたりの読み方</a><a href="midi-usb-setup.html">電子ドラムを USB MIDI でつなぐ</a></div></footer>
+</body>
+</html>
