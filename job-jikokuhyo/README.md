@@ -28,7 +28,7 @@
 ## 公開手順（GitHub Pages）
 
 1. `YoheyKondo/portfolio` リポジトリの `job-jikokuhyo/` にこのフォルダの中身を置く
-2. リポジトリの Settings → Pages で、Source を「Deploy from a branch」、Branch を `main` / `(root)` にする（設定済みなら不要）
+2. リポジトリの Settings → Pages で、Source を「Deploy from a branch」、Branch を `master` / `(root)` にする（設定済みなら不要）
 3. 数分後に `https://yoheykondo.github.io/portfolio/job-jikokuhyo/` で表示されることを確認する
 4. Google Search Console にサイトを登録し、`sitemap.xml`（`https://yoheykondo.github.io/portfolio/job-jikokuhyo/sitemap.xml`）を送信する
 
