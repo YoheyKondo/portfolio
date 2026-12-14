@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15161a">
+<title>AI が書いたコードを業務ロジックの目でレビューする：差分で見る8つの場所｜差分ドリル</title>
+<meta name="description" content="AI が書き換えたコードは、構文は正しくても業務のルールを外していることがあります。消えた行、締め日や元号の境目、月末とうるう年、祝日、日本時間と UTC、全角半角と文字数、先頭0のコード、お金の小数計算。差分レビューで見る場所をまとめました。">
+<meta property="og:title" content="AI が書いたコードを業務ロジックの目でレビューする：差分で見る8つの場所">
+<meta property="og:description" content="消えた行・境目の1日・月末・祝日・タイムゾーン・全角半角・先頭0・お金の小数。業務システムの差分レビューで見る場所。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sabun-drill/guide/review-business-logic.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="../index.html" aria-label="差分ドリル トップへ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9h5M6 13h8M6 17h4" stroke="currentColor" stroke-width="2"/><path d="M15 15l2 2 4-5" stroke="#cf1b16" stroke-width="2.5" fill="none"/></svg>差分ドリル</a>
+  <nav aria-label="読みもの"><a href="review-business-logic.html" aria-current="page">レビューの見どころ</a><a href="tax-rounding.html">消費税の端数</a></nav>
+</div></header>
+<main><div class="col">
+<p class="crumb"><a href="../index.html">トップ</a> › レビューの見どころ</p>
+<article>
+  <h1>AI が書いたコードを業務ロジックの目でレビューする：差分で見る8つの場所</h1>
+  <p class="lead">AI にリファクタリングや修正を頼むと、読みやすく、動くコードが返ってきます。ただし「動く」ことと「業務のルールどおり」であることは別です。日本の業務システムでは、税の端数、締め日、元号、祝日、日本時間、全角と半角のように、ルールが細かいところでつまずきがちです。この記事では、差分を見るときに目を止めたい場所を8つにまとめました。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>はじめに：差分より先に「背景のルール」を読む</h2>
+  <p>差分だけを見ていると、コードが自分で説明している内容を信じてしまいます。AI はコードと一緒にコメントも書き換えるので、「20日を過ぎたら翌月分」というコメントの下で <code>&gt;= 20</code> と書いてあっても、両方がそろって見えて気づきにくくなります。</p>
+  <p>先にチケットや仕様書で「何が正しいか」を確かめ、それと差分を照らし合わせます。ルールが書かれていないなら、それ自体をレビューで指摘してかまいません。</p>
+
+  <h2>1. 消えた行は「何のためにあったか」で見る</h2>
+  <p>差分では、足された行に目が行きがちです。けれども業務の決まりごとを支えていたのは、消えた行のほうかもしれません。</p>
+  <ul>
+    <li>全角の入力を半角にそろえていた <code>normalize('NFKC')</code></li>
+    <li>12月の翌月を「翌年1月」に直していた年またぎの処理</li>
+    <li>1年目を「元年」と書くための分岐</li>
+  </ul>
+  <p>「なくても動くか」ではなく「なぜ書いてあったのか」を考えます。理由が分からない行が消えていたら、消してよいかを書いた人や仕様に確かめます。</p>
+
+  <h2>2. 境目の1日（締め日・元号・税率の切り替え日）</h2>
+  <p><code>&gt;</code> と <code>&gt;=</code> の違いは、境目の1日だけに表れます。テストデータが月の途中ばかりだと、まず見つかりません。</p>
+  <ul>
+    <li><b>締め日</b>：20日締めなら、20日の取引はその月分か翌月分か。</li>
+    <li><b>元号</b>：令和は2019年5月1日から、平成は1989年1月8日からです（内閣府「元号について」）。年だけで切り替えると、2019年1〜4月が「令和」になります。</li>
+    <li><b>税率</b>：消費税の標準税率は2019年10月1日に8%から10%に変わりました（国税庁）。日付を文字列のまま比べる場合は、<code>"2019-10-01"</code> と <code>"2019-10-1"</code> のように桁がそろっていないと、正しく比べられません。</li>
+  </ul>
+
+  <h2>3. 月末とうるう年</h2>
+  <p>JavaScript の Date は、存在しない日付を次の月へ繰り越します。1月31日に月を1つ足すと「2月31日」になり、3月3日（うるう年なら3月2日）として扱われます。</p>
+  <ul>
+    <li>「翌月末」を出すなら、<code>new Date(年, 月 + 2, 0)</code> のように「翌々月の0日」を使うか、先に日を1日にしてから月を動かします。</li>
+    <li>2月29日に1年足すと、翌年は3月1日になります。「その日がなければ月末」のようなルールがあるなら、別に処理が要ります。</li>
+    <li><code>getMonth()</code> は0始まりで、4月は <code>3</code> です。4月始まりの年度の判定などでずれやすいところです。</li>
+  </ul>
+
+  <h2>4. 祝日と営業日</h2>
+  <p>支払日や納期を営業日にずらす処理では、土日だけでなく祝日も見ているか、ずらす向き（前の営業日か次の営業日か）がルールどおりかを確かめます。</p>
+  <p>国民の祝日は法律で決まっていて、祝日が日曜日にあたるときは、その後のいちばん近い祝日でない日が休日になります。また、前の日と次の日がどちらも祝日である日も休日です。たとえば2026年は、9月21日（敬老の日）・22日（休日）・23日（秋分の日）が続きます（内閣府「国民の祝日について」）。祝日は年によって日付が動くものもあるので、計算で作るより、会社カレンダーとして毎年更新するデータを持つのが目安です。</p>
+
+  <h2>5. 日本時間と UTC</h2>
+  <p>日本標準時は UTC より9時間進んでいます（情報通信研究機構）。日本時間の0:00〜8:59は、UTC ではまだ前の日です。</p>
+  <ul>
+    <li><code>toISOString()</code> はいつも UTC で表し、末尾に <code>Z</code> が付きます（MDN）。日本時間の日付を出したいところで使うと、朝9時前に作ったデータが前の日付になります。</li>
+    <li>時刻の文字列の <code>Z</code> は UTC、<code>+09:00</code> は日本時間です。締切を <code>T23:59:59Z</code> と書くと、日本時間では翌朝8:59まで受け付けます。</li>
+    <li>サーバーやテスト環境のタイムゾーンが変わると結果が変わるコードは、要注意です。テストを UTC と日本時間の両方で動かすと見つけやすくなります。</li>
+  </ul>
+
+  <h2>6. 文字：全角と半角、文字数</h2>
+  <ul>
+    <li><code>normalize('NFKC')</code> は、全角の英数字や半角カタカナなど「互換」の関係にある文字をそろえます（MDN）。ただし「①」が「1」に、「㈱」が「(株)」になるなど、幅以外も変わります。氏名や住所の保存値をそのまま書き換えてよいかは、使う場面で決めます。</li>
+    <li>正規表現の <code>\d</code> は半角の数字にだけ合います。全角で入力されたものも受け付ける仕様なら、先にそろえる処理が要ります。</li>
+    <li>文字列の <code>length</code> は UTF-16 の単位で数えるので、「𠮷」や絵文字は1文字で2と数えます（MDN）。「〜文字まで」の判定では <code>Array.from(文字列).length</code> などを使います。</li>
+  </ul>
+
+  <h2>7. コードや番号は文字列のまま</h2>
+  <p>得意先コード「001234」を <code>Number()</code> で数にすると、先頭の0が消えて「1234」になります。コードは計算に使わないので、文字列のまま扱います。桁をそろえるときは <code>padStart(桁数, '0')</code> を使います。<code>padStart</code> は、指定した長さより長い文字列をそのまま返します（MDN）。末尾から切り取る書き方（<code>slice(-4)</code> など）と違い、5桁目の番号を切り詰めません。</p>
+  <p>並べ替えの比較関数は「負の数・0・正の数」を返す約束です（MDN）。<code>(a, b) =&gt; a &gt; b</code> のように真偽値を返すと、正しく並びません。</p>
+
+  <h2>8. お金は整数で計算する</h2>
+  <p>コンピューターの小数は、0.1 や 1.1 をぴったりには表せません。<code>100 * 1.1</code> は <code>110.00000000000001</code> になり、切り上げると111です。<code>1.15 * 50</code> は <code>57.49999999999999</code> で、四捨五入すると57になります。金額は円や銭の整数にしてから掛け、最後に1回だけ割って丸めます。消費税の端数については<a href="tax-rounding.html">消費税の端数処理でつまずくところ</a>にまとめました。</p>
+
+  <h2>レビューのチェックリスト</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>見る場所</th><th>確かめること</th></tr></thead>
+    <tbody>
+      <tr><td>消えた行</td><td>何のためにあったか。代わりの処理があるか</td></tr>
+      <tr><td>比較演算子</td><td>境目の日・金額を含むか含まないか（<code>&gt;</code> と <code>&gt;=</code>）</td></tr>
+      <tr><td>月の計算</td><td>31日・月末・2月29日・12月→1月で正しいか。月が0始まりか</td></tr>
+      <tr><td>休日</td><td>祝日まで見ているか。ずらす向きはルールどおりか</td></tr>
+      <tr><td>時刻</td><td>UTC と日本時間のどちらで計算しているか。<code>Z</code> と <code>+09:00</code></td></tr>
+      <tr><td>文字</td><td>全角・半角をそろえているか。文字数の数え方</td></tr>
+      <tr><td>コード・番号</td><td>数にして先頭0が消えていないか。桁数をそろえているか</td></tr>
+      <tr><td>お金</td><td>小数を掛けていないか。丸める回数と単位（税率ごとに1回など）</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>境目の値をテストに残す</h2>
+  <p>見つけたら、レビューのコメントだけで終わらせず、境目の値をテストに足してもらうのがおすすめです。差分ドリルの問題も、1問ずつ「書き換え後のコード」と「直した例」を実際に動かして、指摘した行で結果が変わることを確かめています。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="row2"><a class="btn" href="../index.html#q">今日の1問を解く</a><a class="btn line" href="tax-rounding.html">消費税の端数を読む</a></div>
+
+  <p class="small" style="margin-top:20px">この記事は、開発の参考としての一般的な説明です。祝日や税のように法令で決まることは、出典の最新の情報と、自社のルールで確かめてください。</p>
+  <div class="src">
+    <p><b>出典</b>（2026年12月に確認）</p>
+    <ul>
+      <li>内閣府「元号について」：https://www.cao.go.jp/others/soumu/gengou/index.html</li>
+      <li>内閣府「国民の祝日について」：https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html</li>
+      <li>国税庁「軽減税率制度の概要」：https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/01.htm</li>
+      <li>情報通信研究機構（NICT）「日本標準時」：https://www.nict.go.jp/sts/jst.html</li>
+      <li>MDN「Date.prototype.toISOString()」：https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString</li>
+      <li>MDN「String.prototype.normalize()」：https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/String/normalize</li>
+      <li>MDN「String: length」：https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/String/length</li>
+      <li>MDN「String.prototype.padStart()」：https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/String/padStart</li>
+      <li>MDN「Array.prototype.sort()」：https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Array/sort</li>
+    </ul>
+  </div>
+</article>
+</div></main>
+<footer><div class="col"><a href="review-business-logic.html">レビューの見どころ</a><a href="tax-rounding.html">消費税の端数</a></div></footer>
+</body>
+</html>

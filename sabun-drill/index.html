@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>差分ドリル｜AIが書いたコードの差分を1日1問で添削する練習</title>
+<meta name="description" content="消費税の端数処理、和暦、締め日、祝日、全角半角、日本時間と UTC など、日本の業務システムでつまずきやすいバグを、AI が書いた差分のレビューで練習。毎日1問、怪しい行を選んで答え合わせ。登録不要で、成績はこの端末にだけ残ります。">
+<meta property="og:title" content="差分ドリル｜AIが書いた差分を1日1問で添削">
+<meta property="og:description" content="日本の業務ロジック（消費税・和暦・締め日・祝日・全角半角・タイムゾーン）でつまずきやすいバグを、差分レビューで1日1問。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sabun-drill/">
+<meta name="theme-color" content="#15161a">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='2' width='22' height='20' rx='4' fill='%23ffffff' stroke='%2315161a' stroke-width='2'/%3E%3Cpath d='M5 8h6M5 12h8M5 16h4' stroke='%2315161a' stroke-width='2'/%3E%3Cpath d='M14 15l2 2 4-5' stroke='%23cf1b16' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="#top" aria-label="差分ドリル トップへ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9h5M6 13h8M6 17h4" stroke="currentColor" stroke-width="2"/><path d="M15 15l2 2 4-5" stroke="#cf1b16" stroke-width="2.5" fill="none"/></svg>差分ドリル</a>
+  <nav aria-label="読みもの"><a href="guide/review-business-logic.html">レビューの見どころ</a><a href="guide/tax-rounding.html">消費税の端数</a></nav>
+</div></header>
+
+<main>
+<section class="view" id="v-top">
+  <div class="col">
+    <h1 tabindex="-1">AIが書いた差分を、3分で添削</h1>
+    <p class="lead sub">消費税の端数、和暦、締め日、祝日、全角半角、日本時間と UTC。日本の業務システムでつまずきやすいバグを、1日1問の差分レビューで練習します。登録不要で、成績はこの端末にだけ残ります。</p>
+    <div class="today" id="todayCard"></div>
+    <div class="streakhead"><h2 id="streakNum">連続 0日</h2><span class="small">直近14日</span></div>
+    <div class="streak" id="streak" role="img" aria-label="直近14日の取り組み"></div>
+    <p class="small">緑は見逃しなし、薄い赤は見逃しや誤指摘あり。枠のついたマスが今日です。</p>
+    <div class="steps"><div><b>1 背景を読む</b>社内ルールと、AI が書き換えた差分を見ます。</div><div><b>2 怪しい行を選ぶ</b>行をタップして理由を選びます。問題がなければ承認。</div><div><b>3 赤ペンで答え合わせ</b>見逃し・誤指摘と、直した書き方を確かめます。</div></div>
+    <h2>テーマ別に解く</h2>
+    <div class="chips" id="themeChips"></div>
+    <h2>読みもの</h2>
+    <p><a href="guide/review-business-logic.html">AI が書いたコードを業務ロジックの目でレビューする：差分で見る8つの場所</a></p>
+    <p><a href="guide/tax-rounding.html">消費税の端数処理でつまずくところ：税率ごとに1回・税込からの逆算・小数の誤差</a></p>
+    <div class="ad-slot" data-ad="top"></div>
+  </div>
+</section>
+
+<section class="view" id="v-q">
+  <div class="col">
+    <p class="crumb" id="qCrumb"></p>
+    <h1 tabindex="-1" id="qTitle">問題</h1>
+    <div class="meta" id="qMeta"></div>
+    <div class="box"><b>背景・社内ルール</b><span id="qRule"></span></div>
+    <p class="small">怪しい行（＋や−の行）をタップして、理由を選んでください。消された行も指摘できます。</p>
+    <div class="diff" id="qDiff"></div>
+    <div class="picked" id="picked" aria-live="polite"></div>
+    <div class="row2">
+      <button class="btn line" type="button" id="approveBtn">承認する</button>
+      <button class="btn" type="button" id="requestBtn">修正を依頼</button>
+    </div>
+    <p><button class="ghost" type="button" data-back>← 戻る</button></p>
+  </div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="col">
+    <p class="crumb" id="rCrumb"></p>
+    <h1 tabindex="-1" id="rTitle">答え合わせ</h1>
+    <div id="rBody"></div>
+    <div class="ad-slot" data-ad="result"></div>
+    <p><button class="ghost" type="button" data-back>← 戻る</button></p>
+  </div>
+</section>
+
+<section class="view" id="v-archive">
+  <div class="col">
+    <h1 tabindex="-1">過去の問題</h1>
+    <p class="sub">この20日に出た問題です。どれからでも解き直せます。</p>
+    <div class="chips" id="archChips" role="group" aria-label="テーマで絞り込む"></div>
+    <ul class="plist" id="archList"></ul>
+  </div>
+</section>
+
+<section class="view" id="v-stats">
+  <div class="col">
+    <h1 tabindex="-1" id="sTitle">成績</h1>
+    <div id="sBody"></div>
+    <p class="small">成績はこの端末のブラウザにだけ保存しています。1問ごとに最初の回答で数えます。</p>
+    <p><button class="btn line" type="button" id="resetBtn">成績を消す</button></p>
+  </div>
+</section>
+</main>
+
+<footer><div class="col"><a href="guide/review-business-logic.html">レビューの見どころ</a><a href="guide/tax-rounding.html">消費税の端数</a></div></footer>
+
+<nav class="tabbar" aria-label="メイン"><div>
+  <a href="#top" data-tab="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>今日</a>
+  <a href="#archive" data-tab="archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>過去の問題</a>
+  <a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>成績</a>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <b id="sheetTitle">指摘の理由</b>
+  <p class="small" style="margin:2px 0 0">当てはまる理由を選んでください（いくつでも）。</p>
+  <div class="cats" id="cats"></div>
+  <div class="row2"><button class="btn line" type="button" id="sheetRemove">指摘を外す</button><button class="btn" type="button" id="sheetOk">決定</button></div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="assets/problems.js"></script>
+<script src="assets/drill.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
