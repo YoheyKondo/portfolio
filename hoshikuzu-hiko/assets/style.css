@@ -213,6 +213,14 @@ kbd{
 .foe-boss .spr{height:40px}
 .card-foot{margin:24px 0 0;padding-top:12px;border-top:1px solid var(--paper-line);font-size:.85rem;color:var(--paper-sub)}
 
+/* ---------- このサイトについて（about.html） ---------- */
+.doc{max-width:780px;margin:20px auto 0}
+.doc .card-title span{font-size:clamp(1.7rem,6vw,2.6rem)}
+.doc h2{margin:28px 0 10px;font:400 1.5rem/1.3 var(--f-head);letter-spacing:.08em;padding-bottom:6px;border-bottom:3px solid var(--paper-ink)}
+.doc h3{margin:18px 0 6px;font:400 1.1rem/1.4 var(--f-head);color:var(--paper-red)}
+.doc p{margin:0 0 12px}
+a.logo{color:var(--ink);text-decoration:none}
+
 /* ---------- フッター ---------- */
 .foot{padding:0 0 40px;font-size:.85rem;color:var(--sub)}
 .foot .col{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center}
