@@ -32,7 +32,7 @@
 ## 公開手順（GitHub Pages）
 
 1. このフォルダを `YoheyKondo/portfolio` リポジトリの `hakobimichi/` に置いてコミット・プッシュする
-2. リポジトリの Settings → Pages が `main` / `(root)` から配信されていることを確認する
+2. リポジトリの Settings → Pages が `master` / `(root)` から配信されていることを確認する
 3. 数分後に `https://yoheykondo.github.io/portfolio/hakobimichi/` で表示されることを確認する
 4. Google Search Console で `https://yoheykondo.github.io/portfolio/hakobimichi/sitemap.xml` を送信する
 

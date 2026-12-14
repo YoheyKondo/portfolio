@@ -4,6 +4,7 @@ const HK = window.HK, D = window.HKDraw;
 const KEY = 'hakobimichi-v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const nameOf = (s, i) => (typeof s.name === 'string' && s.name.trim()) || `区間${i + 1}`; // 名前が空でも判定の表示が欠けないように
 const fmt = v => String(Math.round(v * 10) / 10);
 
 let st;
@@ -98,7 +99,7 @@ function fixes(ev) {
 }
 
 function verdictHtml(ev) {
-  const ngNames = ev.base.map((r, i) => (!r.invalid && !r.ok) ? st.segs[i].name : null).filter(Boolean);
+  const ngNames = ev.base.map((r, i) => (!r.invalid && !r.ok) ? nameOf(st.segs[i], i) : null).filter(Boolean);
   switch (ev.verdict) {
     case 'ok': return ['', `<b>計算の上では通る見込みです</b><span>${ev.base.filter(r => !r.invalid).length}区間すべてで余裕があります（片側${st.m}cmの余裕込み）。</span>`];
     case 'tight': return ['tight', `<b>通る見込みですが、ギリギリの区間があります</b><span>余裕が${HK.TIGHT}cm未満の区間があります。出っ張りの内側で測り直してください。</span>`];
@@ -119,7 +120,7 @@ function renderResult() {
   $('#segList').innerHTML = ev.use.map((r, i) => {
     const s = st.segs[i], g = HK.grade(r), b0 = ev.base[i];
     const note = (ev.verdict === 'legs' && !b0.ok && r.ok) ? '脚を外した場合 · ' : '';
-    return `<li><span class="pill ${g}">${GRADE[g]}</span><span><b>${esc(s.name)}</b><small>${note}${esc(howText(r, dims))}</small></span><span class="num">${esc(slackText(r))}</span></li>`;
+    return `<li><span class="pill ${g}">${GRADE[g]}</span><span><b>${esc(nameOf(s, i))}</b><small>${note}${esc(howText(r, dims))}</small></span><span class="num">${esc(slackText(r))}</span></li>`;
   }).join('') || '<li><span></span><span>区間がありません</span><span></span></li>';
   $('#fixes').innerHTML = ev.verdict === 'noseg' ? '' : fixes(ev);
   const corners = ev.use.map((r, i) => ({r, s: st.segs[i]})).filter(x => x.r.kind === 'corner' && !x.r.invalid && !x.r.ceiling);
@@ -138,8 +139,10 @@ function drawResultFig(c) {
   const r = c.r;
   const label = (r.ok ? '' : '通らない · ') + HK.ORI_LABEL[r.v];
   el.innerHTML = D.cornerSVG(r, {rawA: c.s.a, rawB: c.s.b, label});
-  $('#figTitle').textContent = 'いちばん厳しい角：' + c.s.name;
-  $('#figNote').textContent = r.mode === 'turn'
+  $('#figTitle').textContent = 'いちばん厳しい角：' + (c.s.name.trim() || '名前なしの角');
+  $('#figNote').textContent = r.mode === 'thick'
+    ? `真上から見た図。荷物の厚みが通路の幅より大きく、この向きでは角に入れません。通路の幅は片側${st.m}cmの余裕を引いた幅で計算しています。`
+    : r.mode === 'turn'
     ? `真上から見た図。角の内側に触れながら斜めに回す、いちばん苦しい角度の位置で描いています。通路の幅は片側${st.m}cmの余裕を引いた幅で計算しています。`
     : `真上から見た図。この向きなら、荷物を回さずに角の中でずらして曲がれます。通路の幅は片側${st.m}cmの余裕を引いた幅で計算しています。`;
 }
@@ -150,7 +153,7 @@ function resultText() {
   const lines = ['【ハコビミチの判定（2次元の簡略計算による目安）】', tmp.querySelector('b').textContent, $('#itemSum').textContent, ''];
   ev.use.forEach((r, i) => {
     const s = st.segs[i], f = fieldsOf(s).map(([k, lb]) => `${lb}${fmt(s[k])}`).join('・');
-    lines.push(`${i + 1}. ${s.name}（${f}cm）：${GRADE[HK.grade(r)]} ${slackText(r)}`);
+    lines.push(`${i + 1}. ${nameOf(s, i)}（${f}cm）：${GRADE[HK.grade(r)]} ${slackText(r)}`);
   });
   return lines.join('\n');
 }
@@ -183,7 +186,7 @@ document.addEventListener('click', e => {
     if (j < 0 || j >= st.segs.length) return;
     [st.segs[i], st.segs[j]] = [st.segs[j], st.segs[i]]; save(); renderSegs(); return;
   }
-  if (t.id === 'reset') { st = HK.sanitize(HK.DEFAULT); save(); bindItem(); renderSegs(); return; }
+  if (t.id === 'reset') { if (!window.confirm('入力を見本の寸法に戻しますか？')) return; st = HK.sanitize(HK.DEFAULT); save(); bindItem(); renderSegs(); return; }
   if (t.id === 'clear') {
     if (!window.confirm('入力した寸法をすべて消しますか？')) return;
     st = HK.sanitize({type: st.type, W: 0, D: 0, H: 0, legs: false, legH: 0, m: 3, segs: []}); save(); bindItem(); renderSegs(); return;
