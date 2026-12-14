@@ -1,7 +1,7 @@
 // 検査スクリプトとフックのテスト。node --test .github/scripts/*.test.mjs で実行する
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkHtmlHead, localRefs, cssRefs, resolveRef, sitemapFile, checkText, inlineScripts } from './check.mjs'
+import { checkHtmlHead, localRefs, cssRefs, inlineStyleRefs, resolveRef, sitemapFile, checkText, inlineScripts } from './check.mjs'
 import { classify, parseGitDiff, ciState } from './merge-policy.mjs'
 import { checkPush, parseMerge, segments } from '../../.claude/hooks/guard-git.mjs'
 
@@ -45,6 +45,14 @@ test('check: CSS の url() と @import の相対パスを拾い、外部・data:
 .x { background: url(data:image/png;base64,AA) , url('img/bg.svg'); }
 .y { background: url(https://example.com/a.png); }`
   assert.deepEqual(cssRefs(css).map((r) => r.value), ['../../fonts/a/font.css', 'b.css', 'img/bg.svg'])
+})
+
+test('check: インライン <style> の参照は HTML ファイルの中の行番号で報告する', () => {
+  const html = '<!DOCTYPE html>\n<html>\n<head>\n<style>\n  @import url("fonts/x/font.css");\n</style>\n<style>.a { background: url(a.png) }</style>\n</head>'
+  assert.deepEqual(inlineStyleRefs(html), [
+    { value: 'fonts/x/font.css', line: 5 },
+    { value: 'a.png', line: 7 },
+  ])
 })
 
 test('check: sitemap の URL をファイルパスに直す', () => {

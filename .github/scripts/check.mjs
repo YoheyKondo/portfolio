@@ -97,6 +97,16 @@ export function cssRefs(css) {
   return refs
 }
 
+// HTML のインライン <style> の参照。行番号は HTML ファイルの中の行にそろえる
+export function inlineStyleRefs(html) {
+  const refs = []
+  for (const m of html.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/gi)) {
+    const offset = lineOf(html, m.index + m[1].length) - 1
+    for (const ref of cssRefs(m[2])) refs.push({ value: ref.value, line: ref.line + offset })
+  }
+  return refs
+}
+
 // decodeURI は不正な % で例外を投げ、検査全体が止まるので null にする
 function safeDecode(s) {
   try {
@@ -196,8 +206,7 @@ export function run(root) {
         const err = checkInlineScript(s)
         if (err) add(file, s.line, `<script> の構文エラー: ${err}`)
       }
-      const styles = [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
-      for (const ref of [...localRefs(text), ...cssRefs(styles)]) {
+      for (const ref of [...localRefs(text), ...inlineStyleRefs(text)]) {
         const r = resolveRef(file, ref.value, exists)
         if (!r.ok) add(file, ref.line, `${ref.value}: ${r.reason}`)
       }
