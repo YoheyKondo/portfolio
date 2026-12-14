@@ -164,6 +164,7 @@
   };
 
   window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+F（検索）などブラウザの操作と重ねない
     var onButton = e.target && e.target.tagName === 'BUTTON';
     var dir = KEYMAP[e.code];
     if (dir) {
@@ -212,6 +213,13 @@
   function endDrag(e) { if (e.pointerId === drag.id) drag.id = null; }
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
+  // 指を離した通知が届かなかったときに、次のタッチを受け付けなくならないよう、場面が変わるたびに捨てる
+  function resetInput() {
+    keys = {};
+    drag.id = null;
+    drag.dx = drag.dy = 0;
+  }
 
   // ---------- 状態 ----------
 
@@ -442,6 +450,7 @@
   function updatePlayer(dt) {
     var p = g.p;
     if (!p.alive) {
+      drag.dx = drag.dy = 0; // やられている間になぞった分で、復活した瞬間に飛ばないように
       if (g.overT > 0) return;
       p.respawn -= dt;
       if (p.respawn <= 0) {
@@ -511,7 +520,9 @@
       case 'rock':
       case 'rockSmall':
         e.x += e.vx * dt; e.y += e.vy * dt;
-        if (e.y < 8 || e.y > H - 8) e.vy = -e.vy;
+        // 符号を反転するだけだと、端の外で生まれた破片が毎コマ反転して端に張り付く
+        if (e.y < 8) e.vy = Math.abs(e.vy);
+        else if (e.y > H - 8) e.vy = -Math.abs(e.vy);
         break;
       case 'boss':
         updateBoss(e, dt);
@@ -674,7 +685,9 @@
       var pt = g.parts[i];
       pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
     }
+    for (var j = 0; j < g.pops.length; j++) { g.pops[j].y -= 14 * dt; g.pops[j].life -= dt; }
     g.parts = g.parts.filter(function (x) { return x.life > 0; });
+    g.pops = g.pops.filter(function (x) { return x.life > 0; });
     g.shake = Math.max(0, g.shake - dt * 12);
     g.flash = Math.max(0, g.flash - dt * 2);
   }
@@ -805,8 +818,7 @@
   function startGame() {
     ensureAudio();
     g = newGame();
-    keys = {};
-    drag.dx = drag.dy = 0;
+    resetInput();
     hudCache = {};
     state = 'play';
     showOnly(null);
@@ -825,7 +837,7 @@
   function pause() {
     if (state !== 'play') return;
     state = 'pause';
-    keys = {};
+    resetInput();
     showOnly(ui.ovPause);
     ui.resume.focus({ preventScroll: true });
     announce('一時停止中');
@@ -834,6 +846,7 @@
   function resume() {
     if (state !== 'pause') return;
     ensureAudio();
+    resetInput();
     state = 'play';
     showOnly(null);
     canvas.focus({ preventScroll: true });
@@ -888,8 +901,9 @@
   ui.pause.addEventListener('click', function () { if (state === 'play') pause(); else if (state === 'pause') resume(); });
   ui.sound.addEventListener('click', toggleSound);
 
-  // 全画面（iPhone の Safari のように要素の全画面に対応しないブラウザではボタンを出さない）
-  var fsTarget = stage;
+  // 全画面（iPhone の Safari のように要素の全画面に対応しないブラウザではボタンを出さない）。
+  // 画面だけでなく操作パネルごと全画面にする。キーボードのないスマホで一時停止できなくならないように
+  var fsTarget = $('bezel');
   var canFull = !!(fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen);
   ui.full.hidden = !canFull;
   ui.full.addEventListener('click', toggleFull);
