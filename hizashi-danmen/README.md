@@ -30,7 +30,7 @@
 ## 公開手順（GitHub Pages）
 
 1. `YoheyKondo/portfolio` リポジトリの直下に `hizashi-danmen/` フォルダごと置く
-2. リポジトリの Settings → Pages で、Source を「Deploy from a branch」、Branch を `main` / `(root)` にする（設定済みなら不要）
+2. リポジトリの Settings → Pages で、Source を「Deploy from a branch」、Branch を `master` / `(root)` にする（設定済みなら不要）
 3. 数分後に `https://yoheykondo.github.io/portfolio/hizashi-danmen/` で表示されることを確認する
 4. Google Search Console にサイトを登録し、`sitemap.xml` を送信する
 

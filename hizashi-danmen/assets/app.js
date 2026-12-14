@@ -17,13 +17,13 @@ function sanitize(v) {
   const s = {...DEF};
   if (!v || typeof v !== 'object') return s;
   if (CITIES.some(c => c.id === v.city)) s.city = v.city;
-  if (String(v.dir) in DIRS) s.dir = +v.dir;
+  if (Object.hasOwn(DIRS, String(v.dir))) s.dir = +v.dir;
   for (const k of Object.keys(NUM)) {
     const n = Number(v[k]);
     if (Number.isFinite(n)) s[k] = Math.min(NUM[k][1], Math.max(NUM[k][0], n));
   }
   s.floor = Math.round(s.floor);
-  if (v.season in SEASONS || v.season === 'custom') s.season = v.season;
+  if ((typeof v.season === 'string' && Object.hasOwn(SEASONS, v.season)) || v.season === 'custom') s.season = v.season;
   if (typeof v.custom === 'string' && parseDate(v.custom)) s.custom = v.custom;
   if (s.season === 'custom' && !s.custom) s.season = 'winter';
   if (v.win === 'haki' || v.win === 'koshi') s.win = v.win;

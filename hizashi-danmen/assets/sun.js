@@ -46,7 +46,7 @@ function sunPos(date, h, lat, lon) {
   return { alt, az, decl, eot, H, tst };
 }
 
-// 南中時刻（JST・時）。均時差の変化を考えて2回反復する
+// 南中時刻（JST・時）。均時差の変化を考えて3回反復する
 function transit(date, lon) {
   let h = 12;
   for (let i = 0; i < 3; i++) { const { eot } = solarParams(julianDayJST0(date.y, date.m, date.d) + h / 24); h = (720 - eot - 4 * (lon - 135)) / 60; }
