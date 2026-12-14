@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00653b">
+<title>このサイトについて・プライバシーポリシー｜CSV検品台</title>
+<meta name="description" content="CSV検品台の運営方針、読み込んだファイルの扱い、外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜CSV検品台">
+<meta property="og:description" content="読み込んだCSVファイルはブラウザの中だけで扱い、外部へ送信しません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/csv-kenpindai/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="index.html" aria-label="CSV検品台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="22" height="20" rx="3" fill="#fff"/><path d="M7 12h14M7 17h14M7 22h9M12 7v19" stroke="#00653b" stroke-width="2"/><path d="M22 3l7 3-2 7-7-3z" fill="#e5484d"/><circle cx="24.5" cy="6.5" r="1.2" fill="#fff"/></svg>CSV検品台</a>
+  <nav aria-label="メイン"><a href="index.html">トップ</a><a href="index.html#check">検品</a><a href="index.html#fix">書き出し</a><a href="guide/excel-mojibake.html">文字化けの解説</a><a href="guide/leading-zero.html">先頭0の解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<article style="margin-top:24px">
+  <h1>このサイトについて</h1>
+  <p>CSV検品台は、CSVファイルを表計算ソフトや取り込みシステムに渡す前に、文字コード・区切り文字・列の数・引用符などのファイルの問題と、先頭の0が消える・日付に化けるといった値の問題を見つけ、直したファイルを書き出す無料の Web ツールです。個人が運営しています。</p>
+  <p>Excel などの製品名は、どの形式で書き出すか、どんな問題が起きるかを説明するために使っています。各製品の運営会社とは関係ありません。Excel は Microsoft Corporation の商標です。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>読み込んだファイルの扱い</h3>
+  <p>選んだりドロップしたりしたCSVファイルは、お使いのブラウザの中だけで読み込み、検品と変換もブラウザの中で行います。ファイルの中身を運営者のサーバーや外部のサービスに送ることはありません。アカウント登録もありません。</p>
+  <p>ファイルの中身は保存しません。ページを閉じたり再読み込みしたりすると消えます。書き出したファイルは、お使いのブラウザのダウンロード先に保存されます。</p>
+  <h3>端末に保存するもの</h3>
+  <p>書き出しの設定（選んだ形式、チェックの有無、日付の書き方、改行コード）だけを、お使いの端末のブラウザ（localStorage）に保存します。次に開いたときに同じ設定で始めるためです。ブラウザの閲覧データを消去すると、この設定も消えます。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。その場合も、読み込んだファイルを表示する画面には広告を置きません。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>検品の結果は、ファイルの中身から機械的に判定した目安です。「表計算ソフトでそのまま開くと変わる」といった判定は、一般的な既定の設定を前提にしており、お使いのソフトの種類・バージョン・設定によって実際の動きと異なる場合があります。文字コードの判定は推定で、短いファイルなどでは外れることがあります。</p>
+  <p>書き出したファイルは、大切なデータに使う前に、元のファイルを残したうえで中身を確かめてください。Shift_JIS で書き出すときに置き換えた文字は、置き換え一覧で確かめられます。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="guide/excel-mojibake.html">文字化けの解説</a><a href="guide/leading-zero.html">先頭0の解説</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+</body>
+</html>
