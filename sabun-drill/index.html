@@ -22,7 +22,7 @@
 <main>
 <section class="view" id="v-top">
   <div class="col">
-    <h1 tabindex="-1">AIが書いた差分を、3分で添削</h1>
+    <h1 tabindex="-1">AIが書いた差分を、<span class="hl">3分で添削</span></h1>
     <p class="lead sub">消費税の端数、和暦、締め日、祝日、全角半角、日本時間と UTC。日本の業務システムでつまずきやすいバグを、1日1問の差分レビューで練習します。登録不要で、成績はこの端末にだけ残ります。</p>
     <div class="today" id="todayCard"></div>
     <div class="streakhead"><h2 id="streakNum">連続 0日</h2><span class="small">直近14日</span></div>
@@ -94,7 +94,7 @@
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <b id="sheetTitle">指摘の理由</b>
-  <p class="small" style="margin:2px 0 0">当てはまる理由を選んでください（いくつでも）。</p>
+  <p class="small sheet-note">当てはまる理由を選んでください（いくつでも）。</p>
   <div class="cats" id="cats"></div>
   <div class="row2"><button class="btn line" type="button" id="sheetRemove">指摘を外す</button><button class="btn" type="button" id="sheetOk">決定</button></div>
 </div>

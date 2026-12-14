@@ -22,25 +22,27 @@
 <main>
 <section class="view" id="v-top">
   <div class="hero"><div class="col">
-    <h1>日本時間で決めて、<br>cron を各サービスの書式に書き出す</h1>
+    <h1><span class="ph">日本時間で</span><span class="ph">決めて、</span><br><span class="ph">cron を</span><span class="ph">各サービスの</span><span class="ph">書式に</span><span class="ph">書き出す</span></h1>
     <p class="lead">「平日の朝9時」と選ぶだけで、crontab・GitHub Actions・EventBridge Scheduler・Kubernetes CronJob・Cloudflare Cron Triggers の書き方を並べます。UTC に直すときの曜日や日付のずれも、次に動く10回で確かめられます。</p>
     <svg viewBox="0 0 640 250" role="img" aria-label="駅の発車時刻表のような板に、日本時間の時刻と UTC の時刻が左右に並び、平日9時が UTC では0時、月曜8時が UTC では日曜23時になる様子">
-      <rect x="20" y="16" width="600" height="220" rx="16" fill="#08202b"/>
-      <rect x="20" y="16" width="600" height="44" rx="16" fill="#0f3442"/>
-      <rect x="20" y="44" width="600" height="16" fill="#0f3442"/>
-      <text x="48" y="45" font-size="17" font-weight="700" fill="#e4f2f7">日本時間</text>
-      <text x="356" y="45" font-size="17" font-weight="700" fill="#6fd0d9">UTC</text>
-      <circle cx="586" cy="38" r="13" fill="none" stroke="#e4f2f7" stroke-width="2.5"/><path d="M586 30v8l5 4" fill="none" stroke="#ff6fa3" stroke-width="3" stroke-linecap="round"/>
-      <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="26" font-weight="700">
-        <text x="48" y="104" fill="#e4f2f7">09:00</text><text x="150" y="104" font-size="17" fill="#a3c2cd" font-family="sans-serif">平日</text>
-        <text x="356" y="104" fill="#6fd0d9">00:00</text><text x="458" y="104" font-size="17" fill="#a3c2cd" font-family="sans-serif">平日</text>
-        <text x="48" y="154" fill="#e4f2f7">08:00</text><text x="150" y="154" font-size="17" fill="#a3c2cd" font-family="sans-serif">月曜</text>
-        <text x="356" y="154" fill="#6fd0d9">23:00</text><text x="458" y="154" font-size="17" fill="#ff6fa3" font-family="sans-serif">日曜</text>
-        <text x="48" y="204" fill="#e4f2f7">07:30</text><text x="150" y="204" font-size="17" fill="#a3c2cd" font-family="sans-serif">毎月1日</text>
-        <text x="356" y="204" fill="#6fd0d9">22:30</text><text x="458" y="204" font-size="17" fill="#ff6fa3" font-family="sans-serif">前月の末日</text>
+      <defs><pattern id="ledDots" width="6" height="6" patternUnits="userSpaceOnUse"><circle class="b-dot" cx="3" cy="3" r="1.3"/></pattern></defs>
+      <rect class="b-bd" x="20" y="16" width="600" height="220" rx="6"/>
+      <rect class="b-led" x="20" y="60" width="600" height="176" rx="6"/>
+      <rect class="b-hd" x="21" y="17" width="598" height="43" rx="5"/>
+      <rect class="b-hd" x="21" y="44" width="598" height="16"/>
+      <text class="b-lj" x="48" y="45" font-size="17" font-weight="700">日本時間</text>
+      <text class="b-lu" x="356" y="45" font-size="17" font-weight="700">UTC</text>
+      <circle class="b-ck" cx="586" cy="38" r="13" fill="none" stroke-width="2.5"/><path class="b-hand" d="M586 30v8l5 4" fill="none" stroke-width="3" stroke-linecap="round"/>
+      <g class="b-t" font-size="26" font-weight="700">
+        <text class="t-j" x="48" y="104">09:00</text><text class="t-l" x="150" y="104" font-size="17">平日</text>
+        <text class="t-u" x="356" y="104">00:00</text><text class="t-l" x="458" y="104" font-size="17">平日</text>
+        <text class="t-j" x="48" y="154">08:00</text><text class="t-l" x="150" y="154" font-size="17">月曜</text>
+        <text class="t-u" x="356" y="154">23:00</text><text class="t-w" x="458" y="154" font-size="17">日曜</text>
+        <text class="t-j" x="48" y="204">07:30</text><text class="t-l" x="150" y="204" font-size="17">毎月1日</text>
+        <text class="t-u" x="356" y="204">22:30</text><text class="t-w" x="458" y="204" font-size="17">前月の末日</text>
       </g>
-      <path d="M268 96h56m-10-8l10 8-10 8M268 146h56m-10-8l10 8-10 8M268 196h56m-10-8l10 8-10 8" fill="none" stroke="#3f6f80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 122h560M40 172h560" stroke="#1f4656" stroke-width="1.5"/>
+      <path class="b-ar" d="M268 96h56m-10-8l10 8-10 8M268 146h56m-10-8l10 8-10 8M268 196h56m-10-8l10 8-10 8" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="b-rule" d="M40 122h560M40 172h560" stroke-width="1.5"/>
     </svg>
     <div class="row"><a class="btn pri" href="#make">スケジュールをつくる</a><a class="btn sec" href="#read">手元の cron 式を読む</a></div>
   </div></div>
@@ -157,7 +159,7 @@
 </section>
 </main>
 
-<footer><div class="col"><a href="guide/cron-basics.html">cron の基本</a><a href="guide/timezone-pitfalls.html">時差の落とし穴</a></div></footer>
+<footer><div class="col"><a href="guide/cron-basics.html">cron の基本</a><a href="guide/timezone-pitfalls.html">時差の落とし穴</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
 <script src="assets/cron.js"></script>
 <script src="assets/app.js"></script>
 </body>

@@ -83,6 +83,30 @@ export function localRefs(html) {
   return refs
 }
 
+// CSS の url(...) と @import "..." のうち、相対パスのもの (同梱フォントなど)
+export function cssRefs(css) {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const refs = []
+  const re = /url\(\s*(["']?)([^"')]+)\1\s*\)|@import\s+(["'])([^"']+)\3/gi
+  let m
+  while ((m = re.exec(body))) {
+    const value = (m[2] || m[4]).trim()
+    if (!value || EXTERNAL.test(value)) continue
+    refs.push({ value, line: lineOf(body, m.index) })
+  }
+  return refs
+}
+
+// HTML のインライン <style> の参照。行番号は HTML ファイルの中の行にそろえる
+export function inlineStyleRefs(html) {
+  const refs = []
+  for (const m of html.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/gi)) {
+    const offset = lineOf(html, m.index + m[1].length) - 1
+    for (const ref of cssRefs(m[2])) refs.push({ value: ref.value, line: ref.line + offset })
+  }
+  return refs
+}
+
 // decodeURI は不正な % で例外を投げ、検査全体が止まるので null にする
 function safeDecode(s) {
   try {
@@ -182,7 +206,14 @@ export function run(root) {
         const err = checkInlineScript(s)
         if (err) add(file, s.line, `<script> の構文エラー: ${err}`)
       }
-      for (const ref of localRefs(text)) {
+      for (const ref of [...localRefs(text), ...inlineStyleRefs(text)]) {
+        const r = resolveRef(file, ref.value, exists)
+        if (!r.ok) add(file, ref.line, `${ref.value}: ${r.reason}`)
+      }
+    }
+
+    if (ext === '.css') {
+      for (const ref of cssRefs(text)) {
         const r = resolveRef(file, ref.value, exists)
         if (!r.ok) add(file, ref.line, `${ref.value}: ${r.reason}`)
       }
