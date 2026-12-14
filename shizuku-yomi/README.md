@@ -29,7 +29,7 @@
 ## 公開手順（GitHub Pages）
 
 1. このフォルダを `YoheyKondo/portfolio` リポジトリの `shizuku-yomi/` に置いてコミット・プッシュする
-2. リポジトリの Settings → Pages で、Source を「Deploy from a branch」、Branch を `main` / `(root)` にする（設定済みなら不要）
+2. リポジトリの Settings → Pages で、Source を「Deploy from a branch」、Branch を `master` / `(root)` にする（設定済みなら不要）
 3. 数分後に `https://yoheykondo.github.io/portfolio/shizuku-yomi/` で表示されることを確認する
 4. Google Search Console に登録し、`sitemap.xml` を送信する
 
