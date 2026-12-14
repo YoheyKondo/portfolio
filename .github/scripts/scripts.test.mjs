@@ -1,7 +1,7 @@
 // 検査スクリプトとフックのテスト。node --test .github/scripts/*.test.mjs で実行する
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkHtmlHead, localRefs, resolveRef, sitemapFile, checkText, inlineScripts } from './check.mjs'
+import { checkHtmlHead, localRefs, cssRefs, resolveRef, sitemapFile, checkText, inlineScripts } from './check.mjs'
 import { classify, parseGitDiff, ciState } from './merge-policy.mjs'
 import { checkPush, parseMerge, segments } from '../../.claude/hooks/guard-git.mjs'
 
@@ -36,6 +36,15 @@ test('check: 相対パスの参照先を解決し、/ 始まりの絶対パス�
   // 不正な % でも例外にせず、そのリンクの問題として報告する
   assert.match(resolveRef('app/index.html', '100%.html', exists).reason, /パーセントエンコード/)
   assert.equal(sitemapFile('https://yoheykondo.github.io/portfolio/a%zz.html'), 'a%zz.html')
+})
+
+test('check: CSS の url() と @import の相対パスを拾い、外部・data:・コメントは除く', () => {
+  const css = `@import url("../../fonts/a/font.css");
+@import "b.css";
+/* url(old.woff2) */
+.x { background: url(data:image/png;base64,AA) , url('img/bg.svg'); }
+.y { background: url(https://example.com/a.png); }`
+  assert.deepEqual(cssRefs(css).map((r) => r.value), ['../../fonts/a/font.css', 'b.css', 'img/bg.svg'])
 })
 
 test('check: sitemap の URL をファイルパスに直す', () => {

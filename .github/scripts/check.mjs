@@ -83,6 +83,20 @@ export function localRefs(html) {
   return refs
 }
 
+// CSS の url(...) と @import "..." のうち、相対パスのもの (同梱フォントなど)
+export function cssRefs(css) {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const refs = []
+  const re = /url\(\s*(["']?)([^"')]+)\1\s*\)|@import\s+(["'])([^"']+)\3/gi
+  let m
+  while ((m = re.exec(body))) {
+    const value = (m[2] || m[4]).trim()
+    if (!value || EXTERNAL.test(value)) continue
+    refs.push({ value, line: lineOf(body, m.index) })
+  }
+  return refs
+}
+
 // decodeURI は不正な % で例外を投げ、検査全体が止まるので null にする
 function safeDecode(s) {
   try {
@@ -182,7 +196,15 @@ export function run(root) {
         const err = checkInlineScript(s)
         if (err) add(file, s.line, `<script> の構文エラー: ${err}`)
       }
-      for (const ref of localRefs(text)) {
+      const styles = [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
+      for (const ref of [...localRefs(text), ...cssRefs(styles)]) {
+        const r = resolveRef(file, ref.value, exists)
+        if (!r.ok) add(file, ref.line, `${ref.value}: ${r.reason}`)
+      }
+    }
+
+    if (ext === '.css') {
+      for (const ref of cssRefs(text)) {
         const r = resolveRef(file, ref.value, exists)
         if (!r.ok) add(file, ref.line, `${ref.value}: ${r.reason}`)
       }
