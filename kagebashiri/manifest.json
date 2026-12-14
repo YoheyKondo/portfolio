@@ -1,0 +1,14 @@
+{
+  "name": "影走り｜忍者の横スクロールアクション",
+  "short_name": "影走り",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0b1030",
+  "theme_color": "#0b1030",
+  "lang": "ja"
+}

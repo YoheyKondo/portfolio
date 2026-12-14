@@ -11,6 +11,12 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/">
 <meta name="theme-color" content="#0b0e1a">
 <link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる（iPhone の Safari はページから全画面にできないため） -->
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="星屑飛行">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230b0e1a'/%3E%3Cpath d='M3 4h2v1h1v1h4v1h3v2h-3v1H6v1H5v1H3z' fill='%235ef2ff'/%3E%3Cpath d='M1 7h2v2H1z' fill='%23ff9b3d'/%3E%3Cpath d='M6 7h2v2H6z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -65,7 +71,7 @@
     <div class="panel" aria-label="ゲームの設定">
       <button type="button" class="pbtn" id="btn-pause" disabled><span class="key" aria-hidden="true">P</span>一時停止</button>
       <button type="button" class="pbtn" id="btn-sound" aria-pressed="true"><span class="key" aria-hidden="true">M</span>音 <b>オン</b></button>
-      <button type="button" class="pbtn" id="btn-full"><span class="key" aria-hidden="true">F</span>全画面</button>
+      <button type="button" class="pbtn" id="btn-full"><span class="key" aria-hidden="true">F</span><span class="full-label">全画面</span></button>
     </div>
   </div>
   <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>

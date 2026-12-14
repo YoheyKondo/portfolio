@@ -185,7 +185,7 @@
       return;
     }
     if (e.code === 'KeyM') toggleSound();
-    if (e.code === 'KeyF' && canFull) toggleFull();
+    if (e.code === 'KeyF') toggleFull();
   });
   window.addEventListener('keyup', function (e) {
     var dir = KEYMAP[e.code];
@@ -901,20 +901,36 @@
   ui.pause.addEventListener('click', function () { if (state === 'play') pause(); else if (state === 'pause') resume(); });
   ui.sound.addEventListener('click', toggleSound);
 
-  // 全画面（iPhone の Safari のように要素の全画面に対応しないブラウザではボタンを出さない）。
-  // 画面だけでなく操作パネルごと全画面にする。キーボードのないスマホで一時停止できなくならないように
+  // 全画面。画面だけでなく操作パネルごと全画面にする。キーボードのないスマホで一時停止できなくならないように。
+  // iPhone の Safari は要素の全画面（Fullscreen API）に対応しないので、そのときは筐体を画面いっぱいに固定する（.is-full）。
+  // アドレスバーまでは消せないため、ホーム画面に追加して開いたとき（manifest.json）に、ブラウザの枠のない全画面になる
   var fsTarget = $('bezel');
-  var canFull = !!(fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen);
-  ui.full.hidden = !canFull;
+  var fullLabel = ui.full.querySelector('.full-label');
+  function nativeFull() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function syncFull() {
+    var on = !!nativeFull() || fsTarget.classList.contains('is-full');
+    fullLabel.textContent = on ? '全画面を終える' : '全画面';
+  }
+  function setPseudoFull(on) {
+    fsTarget.classList.toggle('is-full', on);
+    document.documentElement.classList.toggle('is-full', on);
+    syncFull();
+  }
   ui.full.addEventListener('click', toggleFull);
+  document.addEventListener('fullscreenchange', syncFull);
+  document.addEventListener('webkitfullscreenchange', syncFull);
   function toggleFull() {
-    var cur = document.fullscreenElement || document.webkitFullscreenElement;
-    if (cur) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else {
-      var req = fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen;
-      var r = req.call(fsTarget);
-      if (r && r.catch) r.catch(function () { /* 拒否されたらそのまま */ });
+    if (fsTarget.classList.contains('is-full')) { setPseudoFull(false); return; }
+    if (nativeFull()) {
+      var r0 = (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      if (r0 && r0.catch) r0.catch(function () { /* 失敗したらそのまま */ });
+      return;
     }
+    var req = fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen;
+    if (!req) { setPseudoFull(true); return; }
+    var r;
+    try { r = req.call(fsTarget); } catch (err) { setPseudoFull(true); return; }
+    if (r && r.catch) r.catch(function () { setPseudoFull(true); }); // 断られたら画面いっぱいの表示で代える
   }
 
   // 別のタブやアプリに移ったら止める（戻ったときに知らない間にやられていないように）
