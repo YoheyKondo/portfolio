@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ヒザシ断面｜冬至・夏至に部屋のどこまで日が入るかを断面図で見る</title>
+<meta name="description" content="地域・窓の向き・階数・前の建物の高さと距離・バルコニーの奥行きから、冬至・春分・夏至に直射日光が部屋の床のどこまで届くかを断面図で描き、直射の時間を日本時間で見積もります。登録不要、計算はブラウザの中だけ。">
+<meta property="og:title" content="ヒザシ断面｜冬至・夏至の日差しを断面図で見る">
+<meta property="og:description" content="窓の向き・階数・前の建物・バルコニーから、季節ごとに部屋へ差し込む日差しの奥行きと直射の時間を目安で計算します。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2b5fa8">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='9' cy='9' r='6' fill='%23ffc83d'/%3E%3Cpath d='M12 12 L26 24' stroke='%23ffc83d' stroke-width='3'/%3E%3Cpath d='M2 26 H28 M18 14 V26' stroke='%232b5fa8' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top" aria-label="ヒザシ断面 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="#ffc83d"/><path d="M12 12 L26 24" stroke="#ffc83d" stroke-width="3"/><path d="M2 26 H28 M18 14 V26" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>ヒザシ断面</a>
+  <nav id="nav" aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#tool" data-v="tool">断面で調べる</a><a href="#summary" data-v="summary">結果まとめ</a><a href="guide/sun-angle-seasons.html">季節と太陽の高さ</a></nav>
+</div></header>
+
+<main>
+<!-- トップ -->
+<section class="view" id="v-top"><div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>冬の昼、その部屋の床まで日は届く？</h1>
+      <p class="lead">地域・窓の向き・階数・前の建物の高さと距離・バルコニーの奥行きを入れると、冬至・春分・夏至の日差しが部屋のどこまで入るかを断面図で描き、窓に直射が当たる時間を日本時間で見積もります。住所も位置情報も使いません。</p>
+      <div class="figs figs3" id="heroFigs"></div>
+      <div class="row"><a class="btn" href="#tool">断面で調べる</a><a class="btn alt" href="guide/viewing-checklist.html">内見でのチェックポイント</a></div>
+    </div>
+    <div class="fig" id="figTop"><svg id="svgTop" role="img" aria-label="前の建物と部屋の断面図。冬至の南中時の光線が窓を抜けて床に日だまりをつくる"></svg></div>
+  </div>
+  <p class="sub" style="margin-top:12px" id="topCond"></p>
+  <div class="ad-slot" data-ad="top"></div>
+  <h2>使いかた</h2>
+  <ol>
+    <li>地域と窓の向きを選び、部屋の階・前の建物の高さと距離・バルコニーの奥行きを入れます。</li>
+    <li>季節を冬至・春分（秋分）・夏至から選ぶか、日付を指定し、時刻のつまみを動かすと断面図が変わります。</li>
+    <li>「結果まとめ」で3つの季節の直射の時間帯を並べて見られます。内見メモとしてコピーできます。</li>
+  </ol>
+  <p class="warn">計算は簡単なモデルによる<b>目安</b>です。左右の建物・樹木・地形・天気は入っていません。日影規制（建築基準法の日影による高さの制限）に当てはまるかどうかの判定にも使えません。実際の日当たりは現地で確かめてください。</p>
+  <h2>読みもの</h2>
+  <p><a href="guide/sun-angle-seasons.html">季節で太陽の高さはどう変わる？ 冬至・夏至の南中高度と、部屋に日が入る奥行きの目安</a></p>
+  <p><a href="guide/viewing-checklist.html">内見で日当たりを確かめるときのチェックポイント</a></p>
+  <p class="sub">入力した条件は、この端末のブラウザの中だけで計算・保存します。サーバーには送りません。</p>
+</div></section>
+
+<!-- ツール -->
+<section class="view" id="v-tool"><div class="wrap">
+  <button class="back" data-back>← 戻る</button>
+  <h1>断面で調べる</h1>
+  <div class="tool">
+    <div class="main">
+      <div class="sticky"><div class="figs" id="liveFigs" style="margin-top:0"></div></div>
+      <div class="fig" id="figTool"><svg id="svgTool" role="img" aria-label="入力に合わせて変わる断面図"></svg></div>
+      <label for="t" class="sub" style="display:block;margin-top:10px">時刻（日本時間）: <b id="tLabel">12:00</b> <span id="tSun"></span></label>
+      <input type="range" id="t" min="4" max="20" step="0.0833333" value="12">
+      <div class="time" aria-hidden="true"><span>4:00</span><span>8:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+      <div class="row" style="margin-top:8px"><button class="btn alt sm" id="toTransit">南中の時刻にする</button><span class="sub" id="dayNote"></span></div>
+      <p class="sub" style="margin-top:10px">図は窓に直角な断面です。斜めから差す光は、この断面に投影した角度（見かけの高度）で描いています。</p>
+    </div>
+    <div class="side">
+      <div class="f"><span class="lb" id="seasonLb">季節</span><div class="seg" id="season" role="group" aria-labelledby="seasonLb"><button data-s="winter" aria-pressed="true">冬至<small>12月22日ごろ</small></button><button data-s="equinox" aria-pressed="false">春分<small>3月21日ごろ</small></button><button data-s="summer" aria-pressed="false">夏至<small>6月21日ごろ</small></button></div></div>
+      <div class="f"><label for="date">日付を指定（内見の日など）</label><input type="date" id="date"></div>
+      <div class="pair">
+        <div class="f"><label for="city">地域</label><select id="city"></select></div>
+        <div class="f"><label for="dir">窓の向き</label><select id="dir"><option value="180">南</option><option value="135">南東</option><option value="225">南西</option><option value="90">東</option><option value="270">西</option><option value="45">北東</option><option value="315">北西</option><option value="0">北</option></select></div>
+      </div>
+      <div class="pair">
+        <div class="f"><label for="floor">部屋の階</label><input type="number" id="floor" min="1" max="60" step="1" inputmode="numeric"></div>
+        <div class="f"><label for="balc">バルコニー奥行き（m）</label><input type="number" id="balc" min="0" max="3" step="0.1" inputmode="decimal"></div>
+      </div>
+      <div class="pair">
+        <div class="f"><label for="bh">前の建物の高さ（m）</label><input type="number" id="bh" min="0" max="200" step="0.5" inputmode="decimal"></div>
+        <div class="f"><label for="bd">前の建物までの距離（m）</label><input type="number" id="bd" min="0.5" max="200" step="0.5" inputmode="decimal"></div>
+      </div>
+      <p class="sub">前の建物がないときは高さを0にします。距離は自分の建物の外壁から、前の建物の壁までです。建物の高さは1階あたり約3mが目安です。</p>
+      <details id="more">
+        <summary>くわしい設定（窓・階高・手すり）</summary>
+        <div class="pair">
+          <div class="f"><label for="win">窓の種類</label><select id="win"><option value="haki">掃き出し窓（床から）</option><option value="koshi">腰窓（床から0.9m）</option></select></div>
+          <div class="f"><label for="head">窓の上端（床から m）</label><input type="number" id="head" min="1.2" max="3.5" step="0.1" inputmode="decimal"></div>
+        </div>
+        <div class="pair">
+          <div class="f"><label for="fh">階高（m）</label><input type="number" id="fh" min="2.5" max="4.5" step="0.1" inputmode="decimal"></div>
+          <div class="f"><label for="room">部屋の奥行き（m）</label><input type="number" id="room" min="2" max="15" step="0.5" inputmode="decimal"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="over">上の階にも同じ奥行きのバルコニーがある</label>
+        <label class="chk"><input type="checkbox" id="wall">バルコニーの手すりがコンクリートなどの壁（高さ1.1m）</label>
+        <p class="sub">最上階でひさしがないときは、上の段のチェックを外します。手すりが格子やガラスのときは下の段を外します（格子の影は計算しません）。</p>
+      </details>
+      <div class="row"><a class="btn" href="#summary">3つの季節をまとめて見る</a><button class="btn alt" id="resetBtn">初めの条件に戻す</button></div>
+      <p class="note">窓に直射が当たっている時間を数えます。前の建物と上の階のバルコニーは、窓と平行に左右へ長く続くものとみなします。窓の面とほぼ平行（5°以内）に横から差す光と、左右の建物・樹木・地形・雲は計算に入りません。</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- 結果まとめ -->
+<section class="view" id="v-summary"><div class="wrap">
+  <button class="back" data-back>← 戻る</button>
+  <h1 id="sumTitle">冬至の直射は1日 -- 時間</h1>
+  <p class="lead" id="sumCond"></p>
+  <div class="ticks" aria-hidden="true"><span></span><div><span>4時</span><span>8時</span><span>12時</span><span>16時</span><span>20時</span></div><span></span></div>
+  <div id="tlRows"></div>
+  <p class="sub" style="margin-top:6px">黄色：窓に直射が当たる時間帯（日本時間）。青い線：南中の時刻。</p>
+  <h2>季節ごとの数字</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>季節</th><th>直射の時間帯</th><th>合計</th><th>南中</th><th>南中高度</th><th>南中時の床の奥行き</th></tr></thead>
+    <tbody id="sumRows"></tbody>
+  </table></div>
+  <p class="sub" id="sumNote" style="margin-top:10px"></p>
+  <h2>内見メモ</h2>
+  <div class="memo" id="memo"></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="copyMemo">メモをコピー</button><span class="sub" id="copied" aria-live="polite"></span></div>
+  <p class="warn">簡単なモデルによる目安です。左右の建物、樹木、地形、窓枠やサッシの影、雲は計算に入っていません。日影規制など法令上の判定には使えません。実際の日当たりは、できれば日差しの低い季節・時間に現地で確かめてください。</p>
+  <div class="ad-slot" data-ad="summary"></div>
+  <div class="row"><a class="btn alt" href="#tool">条件を変える</a><a class="btn alt" href="guide/viewing-checklist.html">内見のチェックポイント</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><a href="guide/sun-angle-seasons.html">季節と太陽の高さ</a><a href="guide/viewing-checklist.html">内見のチェックポイント</a></div></footer>
+<script src="assets/sun.js"></script>
+<script src="assets/cities.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
