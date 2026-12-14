@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00653b">
+<title>CSVの先頭の0が消える・日付や指数に化けるのを防ぐ方法｜CSV検品台</title>
+<meta name="description" content="CSVをExcelでそのまま開くと、郵便番号や品番の先頭の0が消え、16桁以上の番号は15桁を超える部分が0になり、JAN1 のような値は日付になることがあります。原因と、取り込み方・自動データ変換の設定・.xlsx で渡す方法をまとめました。">
+<meta property="og:title" content="CSVの先頭の0が消える・日付や指数に化けるのを防ぐ方法">
+<meta property="og:description" content="先頭の0・15桁の上限・日付化・指数化の原因と、受け取る側・渡す側でできる対策。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/csv-kenpindai/guide/leading-zero.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="CSV検品台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="22" height="20" rx="3" fill="#fff"/><path d="M7 12h14M7 17h14M7 22h9M12 7v19" stroke="#00653b" stroke-width="2"/><path d="M22 3l7 3-2 7-7-3z" fill="#e5484d"/><circle cx="24.5" cy="6.5" r="1.2" fill="#fff"/></svg>CSV検品台</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">検品</a><a href="../index.html#fix">書き出し</a><a href="excel-mojibake.html">文字化けの解説</a><a href="leading-zero.html" aria-current="page">先頭0の解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb" style="margin-top:20px"><a href="../index.html">トップ</a> › 先頭0の解説</p>
+<article>
+  <h1>CSVの先頭の0が消える・日付や指数に化けるのを防ぐ方法</h1>
+  <p class="lead">品番「00123」が「123」に、18桁のロット番号の最後が「000」に。CSVを表計算ソフトでダブルクリックして開くと、数字や日付に見える値が自動で変換されます。<b>そのまま上書き保存すると、変わった値がCSVに書き戻されます</b>。原因と防ぎ方をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>何が、どう変わるか</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>元の値の例</th><th>起きること</th></tr></thead>
+    <tbody>
+      <tr><td><code>00123</code>（品番・郵便番号・電話番号など）</td><td>数値として読まれ、先頭の0が消える</td></tr>
+      <tr><td><code>202612090000001234</code>（16桁以上の番号）</td><td>Excel の数値は有効桁数が15桁まで。15桁を超える部分は0になる。表示も指数（1.23E+15 のような形）になる</td></tr>
+      <tr><td><code>123E5</code></td><td>「E」をはさんだ数字が、指数表記の数値として読まれる</td></tr>
+      <tr><td><code>JAN1</code></td><td>英字と数字の続きが日付として読まれる</td></tr>
+    </tbody>
+  </table></div>
+  <p>Microsoft のサポート情報によると、Excel は数式や計算に使えるように、先頭の0を取り除き、長い数値を指数表記にします。もとの形のまま残すには、その値を<b>文字列（テキスト）として扱う</b>必要があります。</p>
+  <p>CSV検品台では、このほか <code>1-2</code> や <code>3/4</code> のように「月/日」と読める値、<code>1-2-3</code> のような3つの数字の組も日付として、<code>12:30</code> のような値は時刻として読まれるおそれがあるものとして印を付けます（どう読まれるかは、お使いの環境の設定によって変わるため目安です）。</p>
+
+  <h2>「=」などで始まる値（数式として読まれる値）</h2>
+  <p>OWASP の「CSV Injection」の解説によると、「=」「+」「-」「@」、タブ、改行（CR・LF）で始まるセルは、表計算ソフトで数式として解釈されることがあります。地域の設定によっては、全角の「＝」「＋」「－」「＠」も同じように扱われることがあるとされています。CSVの中にこうした値を入れて、開いた人の表計算ソフトで数式を実行させる手口は「CSVインジェクション」と呼ばれます。</p>
+  <p>同じ解説では、対策の一つとしてセルの先頭に <code>'</code>（シングルクォート）を付ける方法が挙げられています。ただし、Excel でCSVを保存して開き直すと、この対策が働かない場合があるとも書かれています。</p>
+  <p>CSV検品台では、こうした値に「数式として読まれる」の印を付けます（<code>-3</code> のような負の数は除きます）。.xlsx で書き出すと文字列のセルとして保存し、CSVで書き出すときは、先頭に <code>'</code> を付けるかどうかを選べます（最初は付ける設定です）。<code>'</code> は値の一部として書き出すので、プログラムや取り込みシステムに渡すCSVでは外してください。</p>
+
+  <h2>なぜダブルクリックで開くと変わるのか</h2>
+  <p>CSVファイルを Excel で開くと、Excel は<b>その時点の既定のデータ形式の設定</b>で各列を読み取ります。列ごとに「これは文字列」と指定したいときは、開くのではなく<b>取り込み</b>の機能を使います（Microsoft のサポート情報による）。</p>
+
+  <h2>受け取る側でできること</h2>
+  <h3>方法1：［データ］タブの「テキスト/CSV から」で取り込み、列を「テキスト」にする</h3>
+  <ol>
+    <li>［データ］タブで「テキスト/CSV から」を選び、CSVファイルを選ぶ</li>
+    <li>読み込みの画面から Power Query のエディターを開き、先頭の0を残したい列を選ぶ</li>
+    <li>［ホーム］→［変換］→［データ型］で「テキスト」を選ぶ</li>
+    <li>［閉じて読み込む］で表に読み込む</li>
+  </ol>
+  <p class="note">メニューの名前は、Excel のバージョンや更新の時期によって少しずつ違います。</p>
+  <p>この取り込みは、あとでデータを更新しても同じ変換がかかります。</p>
+
+  <h3>方法2：自動データ変換の設定を変える（新しい Excel のみ）</h3>
+  <p>Microsoft 365 の Excel と Excel 2024（Windows・Mac）では、自動で行われる変換を種類ごとにオフにできます。</p>
+  <ul>
+    <li>Windows：［ファイル］→［オプション］→［データ］→「自動データ変換」</li>
+    <li>Mac：［Excel］→［環境設定］→［編集］→「自動データ変換」</li>
+  </ul>
+  <p>選べる項目は、先頭のゼロを削除して数値に変換する、長い数値の最初の15桁を残して必要なら指数で表示する、「E」をはさむ数字を指数に変換する、英字と数字の続きを日付に変換する、の4つです。この設定は .csv や .txt を開いたときの変換にもかかります。一方、Power Query での取り込みには直接は影響しないとされています。</p>
+  <p class="note">この設定は、その Excel を使う人ごとのものです。CSVを渡す相手の Excel の設定までは変えられません。また、「JAN 1」「JAN-1」のように空白や記号が入った値は、設定を変えても日付として扱われることがあるとされています。</p>
+
+  <h3>上書き保存に気をつける</h3>
+  <p>変わってしまった状態でCSVとして保存すると、変わった値のまま保存されます。また、CSV形式で保存されるのは<b>表示しているシート1枚だけ</b>です。取り込み先に戻すCSVは、元のファイルを残したうえで作り直すのが安全です。</p>
+
+  <h2>渡す側でできること：.xlsx にして渡す</h2>
+  <p>受け取った人がダブルクリックで開いても値が変わらないようにするには、<b>危ない列を文字列のセルにした .xlsx</b> で渡す方法があります。CSV検品台の「Excelで見る・編集する（.xlsx）」で書き出すと、先頭の0・15桁を超える番号・指数や日付・時刻に化ける値・数式として読まれる値がある列を、文字列のセル（書式も「文字列」）として保存します。0で始まらない15桁以内の数字だけの列は、計算に使えるように数値のまま保存することもできます。</p>
+  <p>なお、Excel の1枚のシートは 1,048,576 行 × 16,384 列まで、1つのセルに入る文字は 32,767 文字までです。これを超えるデータは .xlsx にできません。</p>
+
+  <h2>CSV検品台で確かめる</h2>
+  <p>ファイルを置くと、先頭の0・15桁超・指数化・日付化のおそれがあるセルを列ごとに数え、表の中で強調します。直したファイルは .xlsx・BOM付きUTF-8・Shift_JIS などで書き出せます。文字化けについては<a href="excel-mojibake.html">CSVの文字化けの解説</a>をどうぞ。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="row"><a class="btn g" href="../index.html">CSVを検品する</a><a class="btn alt" href="excel-mojibake.html">文字化けの解説を読む</a></div>
+
+  <div class="src">
+    <p><b>出典</b>（2026年12月に確認）</p>
+    <ul>
+      <li>Microsoft サポート「Keeping leading zeros and large numbers」：https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers</li>
+      <li>Microsoft サポート「Set automatic data conversions」：https://support.microsoft.com/en-us/excel/set-automatic-data-conversions</li>
+      <li>Microsoft サポート「Import or export text (.txt or .csv) files」：https://support.microsoft.com/en-us/office/import-or-export-text-txt-or-csv-files-5250ac4c-663c-47ce-937b-339e391393ba</li>
+      <li>Microsoft サポート「Save a workbook to text format (.txt or .csv)」：https://support.microsoft.com/en-us/excel/save-a-workbook-to-text-format-txt-or-csv</li>
+      <li>Microsoft サポート「Excel specifications and limits」：https://support.microsoft.com/en-us/excel/excel-specifications-and-limits</li>
+      <li>OWASP「CSV Injection」：https://community.owasp.org/attacks/CSV_Injection</li>
+    </ul>
+    <p>Excel は Microsoft Corporation の商標です。このサイトは Microsoft とは関係ありません。</p>
+  </div>
+</article>
+</div></main>
+<footer><div class="w"><a href="excel-mojibake.html">文字化けの解説</a><a href="leading-zero.html">先頭0の解説</a></div></footer>
+</body>
+</html>

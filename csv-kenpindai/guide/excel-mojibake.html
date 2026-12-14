@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00653b">
+<title>CSVをExcelで開くと文字化けする理由と直し方：UTF-8・BOM・Shift_JIS｜CSV検品台</title>
+<meta name="description" content="CSVをExcelで開くと日本語が文字化けするのは、ファイルの文字コード（UTF-8 か Shift_JIS か、BOM があるか）と読み方が合っていないためです。BOMの役割、化けずに開く手順、Shift_JISで表せない文字への対処をまとめました。">
+<meta property="og:title" content="CSVをExcelで開くと文字化けする理由と直し方：UTF-8・BOM・Shift_JIS">
+<meta property="og:description" content="文字コードとBOMのしくみ、化けずに開く手順、Shift_JISにない文字の扱い。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/csv-kenpindai/guide/excel-mojibake.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="CSV検品台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="22" height="20" rx="3" fill="#fff"/><path d="M7 12h14M7 17h14M7 22h9M12 7v19" stroke="#00653b" stroke-width="2"/><path d="M22 3l7 3-2 7-7-3z" fill="#e5484d"/><circle cx="24.5" cy="6.5" r="1.2" fill="#fff"/></svg>CSV検品台</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">検品</a><a href="../index.html#fix">書き出し</a><a href="excel-mojibake.html" aria-current="page">文字化けの解説</a><a href="leading-zero.html">先頭0の解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb" style="margin-top:20px"><a href="../index.html">トップ</a> › 文字化けの解説</p>
+<article>
+  <h1>CSVをExcelで開くと文字化けする理由と直し方：UTF-8・BOM・Shift_JIS</h1>
+  <p class="lead">受け取ったCSVをダブルクリックで開いたら、日本語が読めない記号の列になっていた。多くの場合、ファイルが壊れているのではなく、<b>ファイルの文字コードと、開く側の読み方が合っていない</b>だけです。しくみと、化けずに開く手順をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>文字化けが起きるしくみ</h2>
+  <p>CSVは、文字をバイト（0と1の並び）に置き換えて保存したただのテキストファイルです。どの文字をどのバイトにするかの決まりを「文字コード」といい、日本語のCSVでよく使われるのが <b>UTF-8</b> と <b>Shift_JIS</b> です。</p>
+  <p>同じ「あ」でも、UTF-8 と Shift_JIS では違うバイトになります。ところがCSVファイルの中には、ふつう「どの文字コードで書いたか」は書かれていません。開く側が別の文字コードだと思って読むと、バイトの区切り方を取り違えて、まったく違う文字が並びます。これが文字化けです。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>文字コード</th><th>特徴</th><th>よく出てくる場面</th></tr></thead>
+    <tbody>
+      <tr><td>UTF-8（BOMなし）</td><td>世界中の文字を表せる。ファイルの先頭に目印がない</td><td>Webサービスの書き出し、プログラムが作るCSV</td></tr>
+      <tr><td>UTF-8（BOM付き）</td><td>中身はUTF-8と同じ。先頭に「UTF-8です」という3バイトの目印（BOM）がある</td><td>表計算ソフトで開く前提のCSV</td></tr>
+      <tr><td>Shift_JIS</td><td>日本語の文字を2バイトで表す昔からの方式。表せない文字がある</td><td>古くからある業務システムや、その取り込み用のCSV</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>BOM があると Excel でそのまま開ける</h2>
+  <p>Microsoft のサポート情報では、<b>UTF-8 のCSVは、BOM 付きで保存されていれば通常どおり開ける</b>とされています。BOM（バイト オーダー マーク）は、ファイルの先頭に置く <code>EF BB BF</code> の3バイトで、「このファイルは UTF-8 です」という目印の役目をします。</p>
+  <p>逆に言えば、BOM のない UTF-8 のCSVをダブルクリックで開くと、正しく読まれないことがあります。その場合の開き方として、同じサポート情報では次の2つが案内されています。</p>
+  <ol>
+    <li><b>Power Query で取り込む</b>：［データ］タブの「テキスト/CSV から」系の機能で、ファイルを選んで読み込みます。読み込む前のプレビューで、区切り文字を選び直すこともできます（「テキストまたは CSV」の取り込みについての Microsoft の説明による）。</li>
+    <li><b>テキスト インポート ウィザードを使う</b>：ウィザードの最初の画面で、ファイルの文字コード（文字セット）を選べます。新しい Excel では、［ファイル］→［オプション］→［データ］で、従来のデータ インポート ウィザードを表示する設定をオンにすると使えるようになります。</li>
+  </ol>
+  <p class="note">メニューの名前は、Excel のバージョンや更新の時期によって少しずつ違います。見つからないときは、お使いの Excel のヘルプで「テキストまたは CSV」「インポート」を検索してください。</p>
+
+  <h2>Shift_JIS で表せない文字に注意</h2>
+  <p>取り込み先のシステムが Shift_JIS のCSVしか受け付けない場合、UTF-8 から Shift_JIS に変えるときに<b>表せない文字</b>が問題になります。たとえば次のような文字です。</p>
+  <ul>
+    <li>「𠮷」（つちよし）のような、Shift_JIS の文字の表にない漢字</li>
+    <li>絵文字（😀 など）</li>
+    <li>アクセント記号付きのアルファベット（é など）</li>
+    <li>見た目は同じでも、文字の番号が違う記号（波ダッシュ「〜」や、マイナス記号「−」など）</li>
+  </ul>
+  <p>これらは変換するときに「?」などに置き換わったり、取り込み時にエラーになったりします。どの文字が表せないかは、取り込み先が使っている Shift_JIS の範囲（機種依存文字を含むかどうか）でも変わります。</p>
+  <p>CSV検品台では、ブラウザに組み込まれている Shift_JIS の文字の表（Web の標準仕様で、Windows の拡張文字を含むもの）を基準に、表せない文字があるセルに印を付けます。Shift_JIS で書き出すときは、見た目の近い文字（「𠮷」→「吉」、「〜」→「～」など）か「〓」に置き換え、<b>置き換えた場所の一覧</b>を一緒に作ります。</p>
+
+  <h2>どの形式で渡すのがよいか</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>相手・使い道</th><th>おすすめの形式</th></tr></thead>
+    <tbody>
+      <tr><td>Excel で見る・編集してもらう</td><td>.xlsx（先頭の0なども守れる）か、BOM付きの UTF-8 CSV</td></tr>
+      <tr><td>業務システムに取り込む</td><td>取り込み先の仕様に書かれた文字コード。指定が Shift_JIS なら、表せない文字を先に直す</td></tr>
+      <tr><td>Webサービスやプログラムに渡す</td><td>多くは UTF-8。BOM の有無は渡し先の説明に合わせる</td></tr>
+    </tbody>
+  </table></div>
+  <p>文字化けを直しても、<b>先頭の0が消える・長い番号が丸められる</b>といった別の問題が残ることがあります。くわしくは<a href="leading-zero.html">先頭の0が消える・日付や指数に化けるのを防ぐ方法</a>をどうぞ。</p>
+
+  <h2>CSV検品台で確かめる</h2>
+  <p>CSV検品台にファイルを置くと、BOM の有無を含めて文字コードを判定し、読めないバイトがあればその場所を示します。判定が違うときは、文字コードを選び直して読み直せます。ファイルはブラウザの中だけで読み、送信しません。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="row"><a class="btn g" href="../index.html">CSVを検品する</a><a class="btn alt" href="leading-zero.html">先頭0の解説を読む</a></div>
+
+  <div class="src">
+    <p><b>出典</b>（2026年12月に確認）</p>
+    <ul>
+      <li>Microsoft サポート「Opening CSV UTF-8 files correctly in Excel」：https://support.microsoft.com/en-us/excel/opening-csv-utf-8-files-correctly-in-excel</li>
+      <li>Microsoft サポート「Text Import Wizard」：https://support.microsoft.com/en-us/excel/text-import-wizard</li>
+      <li>Microsoft サポート「Data import and analysis options in Excel」：https://support.microsoft.com/en-us/excel/data-import-and-analysis-options-in-excel</li>
+      <li>Microsoft サポート「Import or export text (.txt or .csv) files」：https://support.microsoft.com/en-us/office/import-or-export-text-txt-or-csv-files-5250ac4c-663c-47ce-937b-339e391393ba</li>
+      <li>WHATWG「Encoding Standard」（Shift_JIS のラベルと文字の表）：https://encoding.spec.whatwg.org/</li>
+    </ul>
+    <p>Excel は Microsoft Corporation の商標です。このサイトは Microsoft とは関係ありません。</p>
+  </div>
+</article>
+</div></main>
+<footer><div class="w"><a href="excel-mojibake.html">文字化けの解説</a><a href="leading-zero.html">先頭0の解説</a></div></footer>
+</body>
+</html>
