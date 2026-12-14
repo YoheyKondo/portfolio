@@ -196,12 +196,13 @@
     };
   }
 
-  /* 目安の帯：想定の速さの ±10% */
+  /* 目安の帯：想定の速さの ±10%（表示用に丸めた値） */
   const band = cpm => ({lo: Math.round(cpm * 0.9), hi: Math.round(cpm * 1.1)});
+  /* 想定より「1割以上」速い・ゆっくりを判定する（ちょうど1割も含む）。
+     300 * 1.1 は 330.00000000000006 になるので、10倍して整数どうしで比べる */
   function classify(rate, cpm) {
     if (rate == null || !isFinite(rate)) return 'none';
-    const b = band(cpm);
-    return rate > b.hi ? 'fast' : rate < b.lo ? 'slow' : 'ok';
+    return rate * 10 >= cpm * 11 ? 'fast' : rate * 10 <= cpm * 9 ? 'slow' : 'ok';
   }
 
   /* 見出しと、次の練習のヒント（数値だけを使う。原稿の本文は使わない） */

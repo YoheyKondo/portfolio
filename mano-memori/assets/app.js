@@ -52,7 +52,7 @@ function drawGrid() {
   let h = '';
   for (const c of g.cells) {
     const m = c.n && c.n % cpm === 0;
-    h += `<i class="${c.n ? 'f' : ''}${m ? ' m' : ''}"${m ? ` title="${c.n / cpm}分"` : ''}>${esc(c.ch)}</i>`;
+    h += `<i class="${c.n ? 'f' : ''}${m ? ' m' : ''}"${m ? ` title="${esc(c.n / cpm)}分"` : ''}>${esc(c.ch)}</i>`;
   }
   $('#sg').innerHTML = h;
   $('#sgCap').textContent = g.cut ? `原稿をマスに流し込んだ図（最初の${g.counted.toLocaleString()}字まで表示）` : '原稿をマスに流し込んだ図（段落ごとに行を改めます）';
@@ -202,25 +202,25 @@ function drawResult() {
   lead += r.avg != null ? `。間を除いた平均は${Math.round(r.avg)}字/分でした。` : '。';
   if (!r.complete) lead += `全${r.paraCount}段落のうち、読み終えた${r.rows.length}段落ぶんの結果です。`;
   $('#resLead').textContent = lead;
-  const k3 = r.mode === 'two' ? `<div class="kpi"><small>間の数</small><b>${r.gaps.length}<span>回</span></b></div>` : `<div class="kpi"><small>段落</small><b>${r.rows.length}<span>段落</span></b></div>`;
+  const k3 = r.mode === 'two' ? `<div class="kpi"><small>間の数</small><b>${esc(r.gaps.length)}<span>回</span></b></div>` : `<div class="kpi"><small>段落</small><b>${esc(r.rows.length)}<span>段落</span></b></div>`;
   $('#kpis').innerHTML = `<div class="kpi"><small>合計時間</small><b>${esc(C.fmtTime(r.total))}</b></div>`
-    + `<div class="kpi"><small>平均（間を除く）</small><b>${r.avg != null ? Math.round(r.avg) : '－'}<span>字/分</span></b></div>` + k3;
+    + `<div class="kpi"><small>平均（間を除く）</small><b>${r.avg != null ? esc(Math.round(r.avg)) : '－'}<span>字/分</span></b></div>` + k3;
   const b = C.band(r.cpm), lo = Math.round(r.cpm * 0.6), hi = Math.round(r.cpm * 1.4);
   const pct = v => (Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100))).toFixed(1);
   $('#bars').innerHTML = r.rows.map(x => {
     const c = C.classify(x.cpm, r.cpm);
     const word = c === 'fast' ? '速い' : c === 'slow' ? 'ゆっくり' : c === 'ok' ? '目安内' : '測れず';
-    return `<div class="br" style="--lo:${pct(b.lo)}%;--hi:${pct(b.hi)}%"><span>第${x.index + 1}段落<br><small>${x.chars}字・${C.fmtSec1(x.sec)}秒</small></span>`
-      + `<div class="tr" role="img" aria-label="第${x.index + 1}段落 ${x.cpm != null ? Math.round(x.cpm) + '字/分' : '測れず'}（${word}）"><i class="${c}" style="width:${x.cpm != null ? pct(x.cpm) : 0}%"></i></div>`
-      + `<b>${x.cpm != null ? Math.round(x.cpm) : '－'}</b></div>`;
+    return `<div class="br" style="--lo:${esc(pct(b.lo))}%;--hi:${esc(pct(b.hi))}%"><span>第${esc(x.index + 1)}段落<br><small>${esc(x.chars)}字・${esc(C.fmtSec1(x.sec))}秒</small></span>`
+      + `<div class="tr" role="img" aria-label="第${esc(x.index + 1)}段落 ${x.cpm != null ? esc(Math.round(x.cpm)) + '字/分' : '測れず'}（${esc(word)}）"><i class="${esc(c)}" style="width:${x.cpm != null ? esc(pct(x.cpm)) : 0}%"></i></div>`
+      + `<b>${x.cpm != null ? esc(Math.round(x.cpm)) : '－'}</b></div>`;
   }).join('');
-  $('#axis').innerHTML = `<span>${lo}</span><span>${r.cpm}</span><span>${hi}</span>`;
-  $('#barNote').textContent = `単位は字/分。緑の帯＝想定（${r.cpm}字/分）の前後1割（${b.lo}〜${b.hi}字/分）。朱＝速い、藍＝ゆっくり。0.3秒未満の段落は押し間違いとみなして速さを出しません。`;
+  $('#axis').innerHTML = `<span>${esc(lo)}</span><span>${esc(r.cpm)}</span><span>${esc(hi)}</span>`;
+  $('#barNote').textContent = `単位は字/分。緑の帯＝想定（${r.cpm}字/分）の前後1割（${b.lo}〜${b.hi}字/分）。1割以上速い段落は朱、1割以上ゆっくりな段落は藍。0.3秒未満の段落は押し間違いとみなして速さを出しません。`;
   $('#gapBox').hidden = r.mode !== 'two';
-  $('#gaps').innerHTML = r.gaps.length ? r.gaps.map(g => `<li class="${g.sec < C.SHORT_GAP ? 'short' : ''}"><span>第${g.after + 1}段落 → 第${g.after + 2}段落</span><b>${C.fmtSec1(g.sec)}秒</b>${g.sec < C.SHORT_GAP ? '<small>短め</small>' : ''}</li>`).join('')
+  $('#gaps').innerHTML = r.gaps.length ? r.gaps.map(g => `<li class="${g.sec < C.SHORT_GAP ? 'short' : ''}"><span>第${esc(g.after + 1)}段落 → 第${esc(g.after + 2)}段落</span><b>${esc(C.fmtSec1(g.sec))}秒</b>${g.sec < C.SHORT_GAP ? '<small>短め</small>' : ''}</li>`).join('')
     : '<li><span>段落が1つだけのため、間はありません</span></li>';
   $('#tips').innerHTML = adv.tips.map(t => `<li class="${t.k === 'gap' || t.k === 'slow' ? 'a' : ''}">${esc(t.t)}</li>`).join('');
-  $('#hist').innerHTML = hist.map(h => `<tr><td>${esc(fmtAt(h.at))}</td><td class="n">${esc(C.fmtTime(h.total))}</td><td class="n">${h.avg != null ? Math.round(h.avg) + '字/分' : '－'}</td><td class="n">${h.rows.length}/${h.paraCount}</td></tr>`).join('')
+  $('#hist').innerHTML = hist.map(h => `<tr><td>${esc(fmtAt(h.at))}</td><td class="n">${esc(C.fmtTime(h.total))}</td><td class="n">${h.avg != null ? esc(Math.round(h.avg)) + '字/分' : '－'}</td><td class="n">${esc(h.rows.length)}/${esc(h.paraCount)}</td></tr>`).join('')
     || '<tr><td colspan="4">記録はありません</td></tr>';
 }
 
