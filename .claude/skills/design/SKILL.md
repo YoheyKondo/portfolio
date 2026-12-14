@@ -59,15 +59,15 @@ AI が作る UI は、統計的に無難な選択（Inter、白背景に紫の�
 
 | slug | フォント | 太さ | 向いているトーン | 使っている場所 |
 | --- | --- | --- | --- | --- |
-| `shippori-mincho-b1` | Shippori Mincho B1 | 800 | 端正・編集物 | トップ |
-| `zen-maru-gothic` | Zen Maru Gothic | 900 | やわらかい・生活 | koori-dandori |
-| `dela-gothic-one` | Dela Gothic One | 400 | 太く威勢がいい・品書き | itajikan |
-| `zen-kaku-gothic-new` | Zen Kaku Gothic New | 900 | 硬質・図面 | hizashi-danmen |
-| `kaisei-opti` | Kaisei Opti | 700 | 静か・夜 | shizuku-yomi |
+| `shippori-mincho-b1` | Shippori Mincho B1 | 800 | 端正・編集物 | トップ・kengen-yomitoki |
+| `zen-maru-gothic` | Zen Maru Gothic | 900 | やわらかい・生活 | koori-dandori・sabun-drill |
+| `dela-gothic-one` | Dela Gothic One | 400 | 太く威勢がいい・品書き | itajikan・hashiri-motari |
+| `zen-kaku-gothic-new` | Zen Kaku Gothic New | 900 | 硬質・図面 | hizashi-danmen・csv-kenpindai |
+| `kaisei-opti` | Kaisei Opti | 700 | 静か・夜・原稿 | shizuku-yomi・mano-memori |
 | `murecho` | Murecho | 800 | 幾何学的・寸法 | hakobimichi |
 | `yuji-syuku` | Yuji Syuku | 400 | 筆・年中行事 | susuharai-cho |
 | `dotgothic16` | DotGothic16 | 400 | ドット・発車標 | job-jikokuhyo |
-| `jetbrains-mono` | JetBrains Mono | 400 / 700 | 等幅の数字・コード | トップ・job-jikokuhyo |
+| `jetbrains-mono` | JetBrains Mono | 400 / 700 | 等幅の数字・コード | トップ・job-jikokuhyo・kengen-yomitoki・csv-kenpindai・sabun-drill |
 | `space-grotesk` | Space Grotesk | 500 / 700 | 数字・寸法 | hizashi-danmen・hakobimichi など |
 
 - 追加するときは `bash .claude/skills/design/fetch-font.sh "<名前>" "<太さ>" <slug>`（Google Fonts の OFL フォントだけ。`OFL.txt` も一緒に置かれる）。上の表にも足す
