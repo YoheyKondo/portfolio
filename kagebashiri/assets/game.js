@@ -81,6 +81,21 @@
   window.addEventListener('keyup', (e) => { const act = KEYS[e.code]; if (act) held.delete(act); });
   window.addEventListener('blur', () => { held.clear(); touchHeld.clear(); });
 
+  // iPhone の Safari では、操作盤を素早く連打すると二度押しが文字の選択や拡大と受け取られ、
+  // 選択の取っ手が指を奪って操作盤が効かなくなる。CSS の user-select だけでは止まらない端末があるので、
+  // 操作盤の上の touchstart の既定動作も止める（pointer イベントはそのまま届くので入力は取れる）
+  function guardTouch() {
+    const stage = $('#stage');
+    const clearSelection = () => {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && sel.rangeCount) sel.removeAllRanges();
+    };
+    $('.pad').addEventListener('touchstart', (e) => { e.preventDefault(); clearSelection(); }, { passive: false });
+    stage.addEventListener('selectstart', (e) => e.preventDefault());
+    stage.addEventListener('dblclick', (e) => e.preventDefault());
+    stage.addEventListener('pointerdown', clearSelection);
+  }
+
   function bindPad() {
     const release = (e) => { touchHeld.delete(e.pointerId); };
     for (const b of document.querySelectorAll('[data-act]')) {
@@ -91,11 +106,14 @@
         b.setPointerCapture(e.pointerId);
         touchHeld.set(e.pointerId, b.dataset.act);
         tapped.add(b.dataset.act);
+        b.classList.add('on');
         S.init();
       });
-      b.addEventListener('pointerup', release);
-      b.addEventListener('pointercancel', release);
-      b.addEventListener('lostpointercapture', release);
+      // touchstart の既定動作を止めると iPhone で :active が付かないので、押している間の見た目は class で出す
+      const up = (e) => { release(e); b.classList.remove('on'); };
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('lostpointercapture', up);
       b.addEventListener('contextmenu', (e) => e.preventDefault());
     }
     // 十字キーは指を滑らせて左右を切り替えられるようにする
@@ -1170,12 +1188,50 @@
     b.querySelector('span').textContent = SAVE.muted ? '消音中' : '音あり';
   }
 
+  // 全画面。iPhone の Safari は要素の全画面（Fullscreen API）に対応しないので、
+  // そのときは枠を画面いっぱいに固定する（.is-full）。アドレスバーまでは消せないため、
+  // ホーム画面に追加して開いたとき（manifest.json）に、ブラウザの枠のない全画面になる
+  function bindFull() {
+    const stage = $('#stage');
+    const full = $('#btnFull');
+    const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    const nativeEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const sync = () => {
+      const on = !!nativeEl() || stage.classList.contains('is-full');
+      full.setAttribute('aria-label', on ? '全画面を終える' : '全画面で遊ぶ');
+      full.querySelector('.t-label').textContent = on ? '戻す' : '全画面';
+    };
+    const setPseudo = (on) => {
+      stage.classList.toggle('is-full', on);
+      document.documentElement.classList.toggle('is-full', on);
+      sync();
+    };
+    full.addEventListener('click', () => {
+      if (stage.classList.contains('is-full')) { setPseudo(false); return; }
+      if (nativeEl()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        const r = exit.call(document);
+        if (r && r.catch) r.catch(() => {});
+        return;
+      }
+      if (!req) { setPseudo(true); return; }
+      let r;
+      try { r = req.call(stage); } catch (err) { setPseudo(true); return; }
+      Promise.resolve(r).then(() => {
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      }).catch(() => setPseudo(true)); // 断られたら枠いっぱいの表示で代える
+    });
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+  }
+
   function init() {
     if (window.matchMedia('(pointer: coarse)').matches) {
       document.body.classList.add('touch');
       inputMode = 'touch';
     }
     bindPad();
+    guardTouch();
     $('#btnStart').addEventListener('click', () => begin(0));
     $('#btnCont').addEventListener('click', () => begin(SAVE.reached));
     $('#btnResume').addEventListener('click', resume);
@@ -1193,15 +1249,7 @@
       setMuteButton();
       save();
     });
-    const stage = $('#stage');
-    const full = $('#btnFull');
-    if (!stage.requestFullscreen) full.hidden = true;
-    full.addEventListener('click', () => {
-      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-      stage.requestFullscreen().then(() => {
-        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
-      }).catch(() => {});
-    });
+    bindFull();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (mode === 'play') togglePause();
