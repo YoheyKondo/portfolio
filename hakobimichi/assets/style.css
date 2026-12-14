@@ -1,98 +1,206 @@
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16130f);--ink:light-dark(#1d1b18,#f2ece3);--sub:light-dark(#5e574d,#b8ad9e);--kraft:#d39a5b;--kraft2:light-dark(#f6e6d2,#2c2219);--floor:light-dark(#fbf3e8,#221b14);--wallbg:light-dark(#e9e2d8,#2a241d);--tape:light-dark(#efe7da,#3a3127);--ok:light-dark(#1d7a4c,#5fd39a);--ng:light-dark(#c8371b,#ff7a5c);--mid:light-dark(#9a6510,#f0b75a);--line:light-dark(#e2d9cc,#3a3127);--wall:light-dark(#3b352d,#d8cfc2);--panel:light-dark(#faf6f0,#1e1914)}
+@import url("../../fonts/murecho/font.css");
+@import url("../../fonts/space-grotesk/font.css");
+
+/* 方向性: 方眼紙に大工の鉛筆で描いた搬入経路の図。段ボールのクラフト色と墨の黒を支配色、
+   安全標識の橙を唯一の鋭いアクセントにする。見出しは Murecho 800、寸法は Space Grotesk。本文はシステムの日本語ゴシック。
+   draw.js の SVG が --wallbg・--floor・--wall・--sub・--kraft・--ng・--ink・--tape を参照するので、名前を変えない */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f3e9d8,#17140f);
+  --ink:light-dark(#1c1915,#f2ece3);
+  --sub:light-dark(#574b3b,#bcae9b);
+  --kraft:#c99a5e;
+  --kraft-deep:light-dark(#8f6531,#d7ab70);
+  --kraft2:light-dark(#e3cba5,#2b2219);
+  --floor:light-dark(#fbf6ec,#221b14);
+  --wallbg:light-dark(#cdb48d,#3a3024);
+  --tape:light-dark(#efe7da,#4a3f31);
+  --tape-strip:light-dark(rgba(250,244,230,.75),rgba(240,225,200,.18));
+  --orange:#f26a1b;
+  --on-orange:#1c1915;
+  --ok:light-dark(#1d7046,#5fd39a);
+  --ng:light-dark(#b42318,#ff7a5c);
+  --mid:light-dark(#8a5a00,#f0b75a);
+  --line:light-dark(#c9b28c,#41362a);
+  --wall:light-dark(#2b2824,#d8cfc2);
+  --panel:light-dark(#faf4ea,#1e1914);
+  --field:light-dark(#fffaf2,#120f0b);
+  --on-pill:light-dark(#fff,#16130f);
+  --link:light-dark(#8a4513,#f0b75a);
+  --head:light-dark(#1c1915,#0c0a08);
+  --on-head:#f3e9d8;
+  --on-head-sub:#d1bc98;
+  --grid:light-dark(rgba(70,50,25,.075),rgba(230,200,160,.05));
+  --grid2:light-dark(rgba(70,50,25,.13),rgba(230,200,160,.09));
+  --corrugate:light-dark(rgba(60,40,15,.07),rgba(0,0,0,.25));
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+
+/* 背景: 5mm 方眼（細い目と、5 目ごとの太い目） */
+body{
+  margin:0;color:var(--ink);overflow-x:clip;
+  font:16px/1.8 "Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(var(--grid2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid2) 1px,transparent 1px),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px;
+  background-position:-1px -1px;
+}
+
+/* 書体: 見出しと寸法だけ同梱フォントにする */
+h1,h2,h3,.logo,.verdict b,.three b{font-family:"Murecho","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-weight:800}
+.num,.unit input,.seg .hd b,td.n,.pill,.fig text{font-family:"Space Grotesk","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .narrow{max-width:760px}
-header{border-bottom:3px solid var(--kraft)}
-header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
+
+/* ヘッダー: 墨の帯。現在地に橙の印 */
+header{background:var(--head);color:var(--on-head);border-bottom:4px solid var(--kraft)}
+header .wrap{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding-block:6px}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:.06em;color:var(--on-head);text-decoration:none;min-height:44px}
 .logo svg{width:30px;height:30px;flex:none}
 nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
-nav a{color:var(--sub);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:6px}
-nav a[aria-current=page]{background:var(--kraft2);color:var(--ink);font-weight:700}
-section.view{display:none;padding-block:clamp(18px,4vw,40px)}
+nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--on-head-sub);text-decoration:none;font-size:14px;padding:0 10px;border-bottom:3px solid transparent}
+nav a:hover{color:var(--on-head)}
+nav a[aria-current=page]{color:var(--on-head);font-weight:700;border-bottom-color:var(--orange)}
+section.view{display:none;padding-block:clamp(22px,4vw,48px)}
 section.view.on{display:block}
-h1{font-size:clamp(28px,4.6vw,44px);line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:800}
-h2{font-size:21px;line-height:1.35;margin:26px 0 10px}
-h3{font-size:17px;margin:18px 0 6px}
+
+/* 見出し: 800 と本文 400 の対比、大きな跳び */
+h1,h2,h3{word-break:auto-phrase}
+h1{font-size:clamp(40px,4.2vw + 18px,64px);line-height:1.15;letter-spacing:-.005em;margin:0 0 18px;text-wrap:balance}
+h1.compact{font-size:clamp(32px,2.4vw + 18px,44px)}
+#v-route h1{font-size:clamp(32px,2.4vw + 18px,48px)}
+article h1{font-size:clamp(32px,2.6vw + 18px,52px)}
+/* 小見出しは鉛筆の太い線で下を引き、測点のような橙の菱形を添える */
+h2{font-size:clamp(24px,1.2vw + 18px,30px);line-height:1.4;margin:44px 0 14px;padding-bottom:6px;border-bottom:3px solid var(--wall)}
+h2::before{content:"";display:inline-block;width:.42em;height:.42em;margin:0 .45em .12em .1em;background:var(--orange);transform:rotate(45deg)}
+h3{font-size:20px;margin:22px 0 6px}
 p{margin:0 0 12px}
-a{color:light-dark(#8a4f12,#f0b75a)}
-.lead{font-size:17px;color:var(--sub);max-width:36em}
+a{color:var(--link);text-underline-offset:3px}
+.lead{font-size:18px;line-height:1.9;color:var(--sub);max-width:36em}
 .sub{color:var(--sub);font-size:14px}
+
+/* ボタン: 主ボタンだけ安全の橙。鉛筆でなぞったような、ずれた二重線 */
 .btn,button{font:inherit;font-weight:700;cursor:pointer}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none}
-.btn.alt{background:transparent;color:var(--ink)}
-.btn.sm{min-height:42px;padding:0 14px;font-size:14px}
-button:disabled{opacity:.5;cursor:not-allowed}
-.back{background:none;border:0;color:var(--sub);font-size:14px;min-height:44px;padding:0;font-weight:400}
-.x{background:none;border:0;color:var(--sub);font-size:14px;min-height:40px;padding:0 6px;font-weight:400}
-:focus-visible{outline:3px solid var(--kraft);outline-offset:2px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
-.board{background:var(--kraft);border-radius:14px;padding:12px}
-.fig{background:var(--bg);border-radius:8px;overflow:hidden}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:3px;border:2px solid var(--ink);background:var(--orange);color:var(--on-orange);text-decoration:none;box-shadow:3px 4px 0 -1px var(--bg),3px 4px 0 1px var(--ink);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px)}
+.btn:active{transform:translate(2px,3px);box-shadow:0 0 0 0 var(--bg),0 0 0 0 var(--ink)}
+.btn.alt{background:var(--field);color:var(--ink);box-shadow:none}
+.btn.alt:hover{background:var(--panel);transform:none}
+.btn.sm{min-height:44px;padding:0 14px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.back{background:none;border:0;color:var(--sub);font-size:14px;min-height:44px;padding:0 4px 0 0;font-weight:400}
+.x{background:none;border:0;color:var(--sub);font-size:14px;min-width:44px;min-height:44px;padding:0 6px;font-weight:400}
+.x:not(:disabled):hover{color:var(--ink);background:var(--panel)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.btn:focus-visible{outline-color:var(--ink);outline-offset:4px}
+header a:focus-visible{outline-color:var(--orange)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:clamp(0px,2vw,20px)}
+/* 図の台紙: 段ボールの断面の筋 */
+.board{position:relative;background-color:var(--kraft);background-image:repeating-linear-gradient(90deg,var(--corrugate) 0 2px,transparent 2px 7px);border:2px solid var(--wall);border-radius:3px;padding:12px}
+.fig{border-radius:2px;overflow:hidden;border:1.5px solid var(--wall);background-color:color-mix(in srgb,var(--wallbg) 55%,var(--floor));background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);background-size:16px 16px}
 .fig svg{display:block;width:100%;height:auto;max-height:440px}
-.fig text{paint-order:stroke;stroke:var(--floor);stroke-width:.35em;stroke-linejoin:round}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
-.three b{display:block}.three span{color:var(--sub);font-size:15px}
+/* draw.js が全面に敷く壁の地は透明にして台紙の方眼を見せ、床は少し透かす。
+   壁の地を半透明で重ねると、SVG の縦横比で余る左右の帯と色がずれるため、地の色は .fig 側に持たせる */
+.fig svg>rect:first-child{fill-opacity:0}
+.fig svg>path:first-of-type{fill-opacity:.82}
+.fig text{paint-order:stroke;stroke:var(--floor);stroke-width:.35em;stroke-linejoin:round;font-weight:700}
+
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:40px}
+.three>div{border-top:3px solid var(--wall);padding-top:12px}
+.three b{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.three b::before{content:"";display:block;width:26px;height:6px;background:var(--orange);margin-bottom:10px}
+.three span{color:var(--sub);font-size:15px}
 .ad-slot{margin:26px 0}
 .ad-slot:empty{display:none}
-.links{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.links a{display:block;padding:14px;border:2px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}
+.links{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.links a{display:block;padding:14px 16px;border:2px solid var(--wall);border-radius:3px;background:var(--field);color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}
+.links a:hover{background:var(--panel);box-shadow:inset 6px 0 0 var(--orange)}
 .links a span{display:block;font-weight:400;color:var(--sub);font-size:14px}
-.edit{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
-.card{background:var(--kraft2);border-radius:12px;padding:16px}
+
+/* 入力画面: 段ボールのカードに、方眼のメモ用紙を貼る */
+.edit{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+.card{position:relative;background-color:var(--kraft2);background-image:repeating-linear-gradient(90deg,var(--corrugate) 0 1px,transparent 1px 6px);border:2px solid var(--wall);border-radius:3px;padding:20px 16px 16px}
+.card::before{content:"";position:absolute;top:-11px;left:22px;width:86px;height:22px;background:var(--tape-strip);transform:rotate(-3deg);box-shadow:0 1px 0 var(--corrugate)}
 .card h2{margin-top:0}
-label.f{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
-input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
-.dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label.f{display:block;font-size:14px;color:var(--ink);font-weight:700;margin-bottom:4px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:2px solid var(--line);border-bottom-color:var(--wall);border-radius:2px;min-height:44px;padding:6px 10px;width:100%}
+input:disabled{opacity:.55}
+.dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
 .unit{position:relative}
-.unit input{padding-right:34px;font-variant-numeric:tabular-nums}
-.unit::after{content:"cm";position:absolute;right:10px;bottom:11px;font-size:13px;color:var(--sub);pointer-events:none}
+.unit input{padding-right:34px;font-weight:700;font-size:18px}
+.unit::after{content:"cm";position:absolute;right:10px;bottom:12px;font-size:13px;color:var(--sub);pointer-events:none}
 .chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;flex-wrap:wrap}
 .chk input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink);flex:none}
 .chk .unit{width:6.5em}
 .field{margin-top:12px}
-.seg{background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.seg{background-color:var(--field);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;border:2px solid var(--wall);border-radius:2px;padding:12px;margin-bottom:12px}
 .seg .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.seg .hd b{font-variant-numeric:tabular-nums}
-.seg .hd input{flex:1;min-height:40px;padding:4px 8px}
-.seg .kind{font-size:12px;background:var(--kraft2);padding:2px 8px;border-radius:4px;white-space:nowrap}
-.seg .ft{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.seg .hd b{font-size:22px;font-weight:700;line-height:1}
+.seg .hd input{flex:1;min-height:44px;padding:4px 8px;font-weight:700}
+.seg .kind{font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);padding:3px 8px;border-radius:2px;white-space:nowrap}
+.seg .ft{display:flex;align-items:center;gap:2px;margin-top:6px;flex-wrap:wrap}
 .seg .ft .pill{margin-right:auto}
-.empty{color:var(--sub);font-size:15px;padding:12px;border:2px dashed var(--line);border-radius:10px;margin-bottom:10px}
-.note{font-size:14px;color:var(--sub);border-left:4px solid var(--kraft);padding:6px 10px;margin:12px 0;background:var(--panel);border-radius:0 8px 8px 0}
-.warn{font-size:14px;border-left:4px solid var(--ng);padding:8px 12px;margin:14px 0;background:color-mix(in srgb,var(--ng) 8%,transparent);border-radius:0 8px 8px 0}
-.verdict{border-radius:12px;padding:16px 18px;margin-bottom:16px;border:3px solid var(--ok)}
-.verdict.tight{border-color:var(--mid)}
-.verdict.bad{border-color:var(--ng)}
-.verdict b{font-size:22px;display:block;line-height:1.35}
+.empty{color:var(--sub);font-size:15px;padding:12px;border:2px dashed var(--wall);background:var(--field);margin-bottom:12px}
+.note{font-size:14px;color:var(--sub);border-left:4px solid var(--kraft-deep);padding:6px 10px;margin:12px 0;background:var(--panel)}
+.warn{font-size:14px;border:2px solid var(--ng);border-left-width:8px;padding:10px 14px;margin:18px 0;background:color-mix(in srgb,var(--ng) 6%,var(--bg))}
+
+/* 判定画面: 結論を太い枠と大きな見出しで示す */
+.verdict{position:relative;border:3px solid var(--ok);border-left-width:12px;padding:16px 18px;margin-bottom:16px;background:color-mix(in srgb,var(--ok) 7%,var(--field))}
+.verdict.tight{border-color:var(--mid);background:color-mix(in srgb,var(--mid) 8%,var(--field))}
+.verdict.bad{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 7%,var(--field))}
+.verdict b{font-size:clamp(22px,1.6vw + 16px,30px);display:block;line-height:1.35;margin-bottom:4px}
 .verdict span{color:var(--sub);font-size:15px}
-.res{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+.res{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start}
 .res h2:first-child{margin-top:0}
 .list{list-style:none;margin:0;padding:0}
-.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1.5px dashed var(--line)}
 .list small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
-.pill{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;color:light-dark(#fff,#16130f);white-space:nowrap;display:inline-block}
-.pill.ok{background:var(--ok)}.pill.ng{background:var(--ng)}.pill.tight{background:var(--mid)}.pill.na{background:var(--line);color:var(--sub)}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
-.fix{list-style:none;padding:0;margin:0}
-.fix li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:2px;color:var(--on-pill);white-space:nowrap;display:inline-block}
+.pill.ok{background:var(--ok)}.pill.ng{background:var(--ng)}.pill.tight{background:var(--mid)}.pill.na{background:var(--line);color:var(--ink)}
+.num{white-space:nowrap;font-weight:700;font-size:17px}
+.fix{list-style:none;padding:0;margin:0;counter-reset:fix}
+.fix li{padding:12px 0 12px 16px;border-bottom:1.5px dashed var(--line);font-size:15px;position:relative}
+.fix li::before{content:"";position:absolute;left:0;top:21px;width:7px;height:7px;background:var(--orange);transform:rotate(45deg)}
 .fix b{display:block}
 .msg{font-size:13px;color:var(--ok)}
-.crumb{font-size:13px;color:var(--sub);margin:14px 0 0}
-article{max-width:44em}
+.crumb{font-size:13px;color:var(--sub);margin:16px 0 0}
+article{max-width:44em;padding-bottom:28px}
 article p,article li{font-size:16.5px}
 article ol,article ul{padding-left:1.4em}
 article li{margin-bottom:6px}
+article li::marker{color:var(--kraft-deep);font-weight:700}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 12px}
-th,td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;text-align:left;vertical-align:top}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 12px;background:color-mix(in srgb,var(--field) 80%,transparent)}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px 8px 6px;text-align:left;vertical-align:top}
+th{border-bottom:3px solid var(--wall);font-size:14px}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.n{font-weight:500}
 .src{font-size:13px;color:var(--sub)}
-footer{border-top:1px solid var(--line);padding-block:18px 28px;color:var(--sub);font-size:13px;margin-top:20px}
-footer a{color:var(--sub);margin-right:12px}
-@media(max-width:860px){.hero,.edit,.res{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){nav{margin-left:0;width:100%}nav a{font-size:13px;padding:6px 7px}.links{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.dims{gap:6px}}
+.src li{overflow-wrap:anywhere}
+footer{border-top:3px solid var(--wall);padding-block:10px 28px;color:var(--sub);font-size:13px;margin-top:28px;background:var(--bg)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:0 18px}
+footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub)}
+
+/* 開いたとき: 見出し → 本文 → 主ボタン → 図 → 特長の順に、鉛筆で描き足すように現れる */
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-18px) rotate(-2deg)}to{opacity:1;transform:none}}
+header .logo{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.view.on h1,article>h1{animation:rise .55s cubic-bezier(.2,.7,.2,1) .06s both}
+.view.on .lead,article>.lead,#v-route .edit,#v-result .verdict{animation:rise .55s cubic-bezier(.2,.7,.2,1) .16s both}
+#v-top .hero .row{animation:rise .55s cubic-bezier(.2,.7,.2,1) .26s both}
+#v-top .board{animation:drop .65s cubic-bezier(.2,.7,.2,1) .2s both}
+#v-top .three>div{animation:rise .5s cubic-bezier(.2,.7,.2,1) .34s both}
+#v-top .three>div:nth-child(2){animation-delay:.4s}
+#v-top .three>div:nth-child(3){animation-delay:.46s}
+
+@media(max-width:860px){.hero,.edit,.res{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:600px){nav{margin-left:0;width:100%}nav a{font-size:13px;padding:0 8px}.links{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.dims{gap:6px}.unit input{font-size:16px;padding-left:8px;padding-right:28px}.unit::after{right:7px}.card{padding:18px 12px 12px}.seg{padding:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
