@@ -24,14 +24,14 @@
 
 <section class="view" id="v-top">
   <div class="hero"><div class="c">
-    <h1>遅れて来た人の会費、<br>居た時間で決めよう</h1>
+    <h1><span class="ph">遅れて来た人の</span><span class="ph">会費、</span><br><span class="ph hl">居た時間で</span><span class="ph">決めよう</span></h1>
     <p>途中参加・早退・飲まない人・傾斜をまとめて、1円まで合計が合う割り勘に。理由つきの文章と集金チェックまで作ります。登録不要、入力はこの端末の中だけ。</p>
     <div class="slip" aria-label="計算結果の見本">
       <div class="hd"><span id="heroHd"></span><span id="heroSum"></span></div>
       <div class="tl" id="heroTl"></div>
       <p class="small">見本の計算です。棒は居た時間、斜線は「飲まない」人。</p>
     </div>
-    <div style="margin-top:16px"><a class="btn pri wide" href="#input">会費を計算する</a></div>
+    <div class="cta"><a class="btn pri wide" href="#input">会費を計算する</a></div>
   </div></div>
   <div class="c pad">
     <div class="ad-slot" data-ad="top"></div>
@@ -59,7 +59,7 @@
 <section class="view" id="v-input">
   <div class="c pad">
     <button class="back" data-back>← 戻る</button>
-    <h1 style="font-size:30px;margin-top:6px">会費を計算</h1>
+    <h1 class="pg">会費を計算</h1>
     <div class="card">
       <h2>会の情報</h2>
       <div class="f">
@@ -89,7 +89,7 @@
     </div>
     <div class="err" id="err" role="alert"></div>
     <button class="btn pri wide" id="calc">計算する</button>
-    <p class="small" style="margin-top:14px">入力はこの端末のブラウザにだけ保存されます。<button class="back" id="reset" style="font-size:13px;min-height:32px">入力をすべて消す</button></p>
+    <p class="small" style="margin-top:14px">入力はこの端末のブラウザにだけ保存されます。<button class="back" id="reset">入力をすべて消す</button></p>
   </div>
 </section>
 
@@ -100,7 +100,7 @@
     <div class="warns" id="warns"></div>
     <ul class="res" id="res"></ul>
     <p class="small" id="note" style="margin-top:10px"></p>
-    <h2 style="font-size:19px">グループに貼る文章</h2>
+    <h2 class="share-h">グループに貼る文章</h2>
     <pre id="share"></pre>
     <div style="display:grid;gap:10px"><button class="btn pri wide" id="copy">文章をコピー</button><a class="btn wide" href="#collect">集金チェックへ</a></div>
     <p class="msg" id="copied" aria-live="polite"></p>
@@ -112,7 +112,7 @@
 <section class="view" id="v-collect">
   <div class="c pad">
     <button class="back" data-back>← 結果に戻る</button>
-    <h1 style="font-size:30px;margin-top:6px">集金チェック</h1>
+    <h1 class="pg">集金チェック</h1>
     <div class="sum"><span>集まった金額</span><b id="got">0円</b><span class="small" id="left"></span></div>
     <ul class="res chk" id="chk"></ul>
     <div class="row" style="margin-top:14px"><button class="btn sm" id="copyLeft">まだの人の一覧をコピー</button><button class="btn sm" id="clearChk">チェックを外す</button></div>
