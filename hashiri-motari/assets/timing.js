@@ -395,13 +395,22 @@ function normalizeHistory(v) {
         if (p && Number.isFinite(p.mean) && Number.isFinite(p.sd) && Number.isInteger(p.n) && p.n > 0) per[id] = {n: p.n, mean: p.mean, sd: p.sd};
       }
     }
-    const bpmEnd = Number.isFinite(Number(e.bpmEnd)) ? Number(e.bpmEnd) : bpm;
+    /* bpmEnd は古い保存値に無いことがあるので、無ければ bpm。あるなら bpm と同じ範囲の数値だけを受け取る */
+    let bpmEnd = bpm;
+    if (e.bpmEnd !== undefined && e.bpmEnd !== null) {
+      bpmEnd = Number(e.bpmEnd);
+      if (!Number.isFinite(bpmEnd) || bpmEnd < BPM_MIN || bpmEnd > BPM_MAX) continue;
+    }
     out.push({d: e.d, drill: e.drill, src: e.src, bpm, bpmEnd, sub: SUBS.some(x => x.v === e.sub) ? e.sub : 2, n, per});
     if (out.length >= HIST_MAX) break;
   }
   return out;
 }
 const LAST_MAX_HITS = 4000;
+/* 前回の計測が取りうる最長の拍数。いちばん長い計測（DURS の最大秒数）を最速の BPM_MAX で叩き、
+   小節の切り上げ（＋1小節）を足した値の 2 倍を上限にする。180秒 × 240BPM なら 724 拍 → 1448 拍。
+   グリッドの細かさ（16分＝1拍4つ）は拍数を増やさないが、目盛りの数は最大でこの 4 倍に収まる */
+const LAST_MAX_SPAN = (Math.ceil(Math.max(...DURS) * BPM_MAX / 60) + 4) * 2;
 /* 前回の計測：打点は [楽器番号, 拍位置, ズレms] の配列で軽く持つ */
 function normalizeLast(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -409,8 +418,10 @@ function normalizeLast(v) {
   if (!meta || !Array.isArray(v.hits)) return null;
   const startBeat = Number(v.startBeat), endBeat = Number(v.endBeat);
   if (!Number.isFinite(startBeat) || !Number.isFinite(endBeat) || endBeat < startBeat) return null;
+  if (endBeat - startBeat > LAST_MAX_SPAN) return null;
   const hits = [];
-  for (const h of v.hits) {
+  /* 保存される打点は LAST_MAX_HITS 個までなので、それより長い配列は先頭だけを見る */
+  for (const h of v.hits.slice(0, LAST_MAX_HITS)) {
     if (!Array.isArray(h) || h.length < 3) continue;
     const i = h[0], b = h[1], off = h[2];
     if (!Number.isInteger(i) || i < 0 || i >= INST_IDS.length || typeof b !== 'number' || typeof off !== 'number' || !Number.isFinite(b) || !Number.isFinite(off)) continue;
@@ -431,7 +442,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 
 const api = {
   INSTRUMENTS, INST_IDS, DRUM_IDS, instName, GM_DRUMS, GM_NAMES, noteLabel, DRILLS, SUBS, DURS, RAMPS, SRCS,
-  BPM_MIN, BPM_MAX, LAT_MIN, LAT_MAX, LEAN_MS, DEFAULTS, HIST_MAX,
+  BPM_MIN, BPM_MAX, LAT_MIN, LAT_MAX, LEAN_MS, DEFAULTS, HIST_MAX, LAST_MAX_HITS, LAST_MAX_SPAN,
   parseMidi, noteToInst, normalizeMap, notesFor,
   makeTempoMap, timeToBeat, beatToTime, bpmAt, rampMap, computeEndBeat,
   nearestGrid, classifyHit, stats, summarize, lean, leanJa, spreadJa, fmtMs, headline, leadLine, tips,

@@ -27,6 +27,8 @@ function save() {
 const AC = window.AudioContext || window.webkitAudioContext;
 const hasMidi = typeof navigator.requestMIDIAccess === 'function';
 const hasMic = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+/* AudioWorklet がないと、マイクは精度の低い予備の方法（ScriptProcessor）で調べる */
+const hasWorklet = typeof window.AudioWorkletNode === 'function';
 if ((S.src === 'midi' && !hasMidi) || (S.src === 'mic' && !hasMic)) S.src = 'key';
 const perfNow = () => (window.performance && performance.now) ? performance.now() : Date.now();
 /* イベントの時刻（performance.now と同じ基準のはず。違えば今の時刻を使う） */
@@ -162,7 +164,7 @@ async function startMic() {
   const srcNode = c.createMediaStreamSource(stream);
   const mute = c.createGain(); mute.gain.value = 0;
   let node;
-  if (c.audioWorklet && typeof window.AudioWorkletNode === 'function') {
+  if (c.audioWorklet && hasWorklet) {
     if (!workletReady) { await c.audioWorklet.addModule('assets/onset.js'); workletReady = true; }
     node = new window.AudioWorkletNode(c, 'hashiri-onset', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1]});
     node.port.postMessage({sens: S.sens});
@@ -276,6 +278,7 @@ function renderSetup() {
   if (!hasMidi && !midiAccess) $('#midiStatus').textContent = 'このブラウザは Web MIDI に対応していません（Safari など）。マイクか、キーボード・画面のボタンで計測できます。';
   $('#midiBtn').disabled = !hasMidi;
   if (!hasMic) $('#micStatus').textContent = 'このブラウザではマイクを使えません。';
+  $('#micFallback').hidden = !(AC && hasMic && !hasWorklet);
   $('#midiBox').hidden = S.src !== 'midi';
   $('#micBox').hidden = S.src !== 'mic';
   $('#sens').value = String(S.sens);
@@ -547,8 +550,10 @@ function renderTimeline() {
   const x = b => ml + (b - L.startBeat) / span * (W - ml - mr);
   const y = v => mt + (1 - (Math.max(-R, Math.min(R, v)) + R) / (2 * R)) * (Hh - mt - mb);
   let g = '';
-  const bars = span / 4, stepBars = bars <= 16 ? 4 : bars <= 48 ? 8 : 16;
-  for (let k = 0; k <= bars; k += stepBars) {
+  const bars = span / 4;
+  /* 読み込み時に長さは確かめているが、念のため目盛りは最大 40 本程度に間引く */
+  const stepBars = Math.max(bars <= 16 ? 4 : bars <= 48 ? 8 : 16, Math.ceil(bars / 40));
+  for (let k = 0; k <= bars && k <= stepBars * 40; k += stepBars) {
     const xx = x(L.startBeat + k * 4).toFixed(1);
     g += `<line class="ln" x1="${xx}" x2="${xx}" y1="${mt}" y2="${Hh - mb}"/><text x="${xx}" y="${Hh - 8}" text-anchor="middle">${k + 1}小節</text>`;
   }
@@ -579,7 +584,7 @@ function fmtDate(iso) {
 }
 function renderHist() {
   const cell = p => p ? `<td class="n ${T.lean(p.mean) === 'early' ? 'e' : T.lean(p.mean) === 'late' ? 'l' : ''}">${esc(T.fmtMs(p.mean))}</td>` : '<td class="n">–</td>';
-  $('#hist').innerHTML = H.length ? H.map(r => `<tr><td>${esc(fmtDate(r.d))}</td><td>${esc(drillName(r.drill))}</td><td class="n">${r.bpmEnd !== r.bpm ? `${r.bpm}→${r.bpmEnd}` : r.bpm}</td>${T.INST_IDS.map(id => cell(r.per[id])).join('')}</tr>`).join('')
+  $('#hist').innerHTML = H.length ? H.map(r => `<tr><td>${esc(fmtDate(r.d))}</td><td>${esc(drillName(r.drill))}</td><td class="n">${r.bpmEnd !== r.bpm ? `${esc(r.bpm)}→${esc(r.bpmEnd)}` : esc(r.bpm)}</td>${T.INST_IDS.map(id => cell(r.per[id])).join('')}</tr>`).join('')
     : '<tr><td colspan="9" class="sub">まだ履歴はありません。</td></tr>';
   $('#clearHist').hidden = !H.length && !L;
 }
