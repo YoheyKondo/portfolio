@@ -13,7 +13,7 @@
 | `index.html` | ツール本体（今夜＝保存した部屋の一覧・判定する＝入力と部屋の管理・結果） |
 | `assets/calc.js` | 計算ロジック（露点・表面温度・湿度の上限・判定・入力値の読み取り）。Node からも `require` できる |
 | `assets/app.js` | 画面の切り替え、保存、窓の図とグラフの描画 |
-| `assets/style.css` | 見た目（ライト／ダーク対応） |
+| `assets/style.css` | 見た目（夜の窓をモチーフにした暗い配色のみ） |
 | `guide/why-windows-fog.html` | 解説：窓はなぜ結露する？露点と窓ガラスの表面温度 |
 | `guide/reduce-condensation.html` | 解説：冬の窓の結露を減らす、今夜からできること |
 | `sitemap.xml` | 検索エンジン向け |
