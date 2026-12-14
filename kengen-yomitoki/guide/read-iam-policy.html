@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f3d2e">
+<title>IAM ポリシーの読み方：Effect・Action・Resource・Condition と「明示的な拒否」｜権限ヨミトキ</title>
+<meta name="description" content="AWS の IAM ポリシー（JSON）の読み方をまとめました。Statement・Effect・Action・Resource・Condition の意味、ワイルドカード（* と ?）、NotAction と NotResource、条件の AND と OR、キーが無いときの扱い、明示的な拒否と暗黙の拒否まで、AWS の公式ドキュメントで確かめた内容です。">
+<meta property="og:title" content="IAM ポリシーの読み方：Effect・Action・Resource・Condition と「明示的な拒否」">
+<meta property="og:description" content="IAM ポリシーの各要素の意味、ワイルドカード、条件の組み合わせ、明示的な拒否と暗黙の拒否を、公式ドキュメントをもとに日本語で整理。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/kengen-yomitoki/guide/read-iam-policy.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="権限ヨミトキ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="2" fill="#00a86b" stroke="currentColor" stroke-width="2.5"/><rect x="16" y="6" width="13" height="20" fill="#ffd6e0" stroke="currentColor" stroke-width="2.5"/><path d="M7 13h6M7 18h4" stroke="#0b0b0b" stroke-width="2.5" stroke-linecap="round"/></svg>権限ヨミトキ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">読み解く</a><a href="../index.html#try">操作で試す</a><a href="../index.html#diff">見比べる</a><a href="read-iam-policy.html" aria-current="page">読み方</a><a href="risky-patterns.html">危ない書き方</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › IAM ポリシーの読み方</p>
+<article>
+  <h1>IAM ポリシーの読み方：Effect・Action・Resource・Condition と「明示的な拒否」</h1>
+  <p class="lead">AWS の IAM ポリシーは、「何を・どのリソースに・どんな条件で」許可または拒否するかを JSON で書いたものです。要素の意味と、AWS がどう判定するかの基本を押さえると、長いポリシーも読み下せます。ここでは AWS の公式ドキュメントで確かめた内容を、日本語で整理します。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>全体の形</h2>
+<pre>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadReports",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": ["arn:aws:s3:::example-reports", "arn:aws:s3:::example-reports/*"]
+    }
+  ]
+}</pre>
+  <ul>
+    <li><b>Version</b>：ポリシーの書き方の版です。いまの版は <code>2012-10-17</code> で、AWS は常にこれを書くようすすめています。古い <code>2008-10-17</code> では、<code>${aws:username}</code> のようなポリシー変数が変数として扱われません。</li>
+    <li><b>Statement</b>：ひとつひとつの「文」です。配列で複数並べられます。値が1つだけなら配列のかっこ <code>[ ]</code> は省けるため、文を1つだけ <code>{ }</code> で書いたポリシーもあります。</li>
+    <li><b>Sid</b>：文の名前（任意）。IAM のポリシーでは英数字だけが使えます。</li>
+  </ul>
+
+  <h2>Effect：許可か拒否か</h2>
+  <p><code>Effect</code> は <code>Allow</code>（許可）か <code>Deny</code>（拒否）のどちらかです。同じ要素の中に同じキーを2回書くことはできません。</p>
+
+  <h2>Action：どの操作か</h2>
+  <ul>
+    <li>「サービス名:操作名」の形で書きます（例：<code>s3:GetObject</code>）。<b>サービス名も操作名も大文字小文字を区別しません</b>。<code>iam:ListAccessKeys</code> と <code>IAM:listaccesskeys</code> は同じ意味です。</li>
+    <li>ワイルドカードが使えます。<code>*</code> は何文字でも、<code>?</code> は1文字に当たります。<code>s3:*</code> は S3 のすべての操作、<code>iam:*AccessKey*</code> は名前に AccessKey を含む IAM の操作すべてです。</li>
+    <li>複数の操作は配列で並べます。</li>
+  </ul>
+
+  <h2>Resource：どのリソースか</h2>
+  <ul>
+    <li>ARN（<code>arn:パーティション:サービス:リージョン:アカウント:リソース</code>）で書きます。複数なら配列で並べます。</li>
+    <li>ARN の中で <code>*</code> と <code>?</code> が使えます。<code>*</code> は <code>/</code> もまたいで当たります（<code>example-reports/*</code> はバケットの中のすべてのオブジェクト）。</li>
+    <li><code>*</code> は <code>:</code> をまたいで広がることがあります。AWS は、ワイルドカードを <code>:</code> で区切られた各部分の中で使うようすすめています。権限ヨミトキの判定では広めに見て、ARN 全体を1つのパターンとして照合し、どこにある <code>*</code> も <code>:</code> をまたいで当たるものとして扱います。</li>
+    <li>サービス名の部分にはワイルドカードを使えません。</li>
+    <li>リソース単位の指定ができない操作では、<code>"Resource": "*"</code> と書きます。</li>
+    <li>ユーザーやロールに付ける ID ベースのポリシーでは、文ごとに Resource か NotResource のどちらかを書きます。ロールの信頼ポリシーのように Principal を書く文では、Resource を書かないことがあります。権限ヨミトキの判定では、Principal のない文で Resource が無いときは、リソースが当たるかを「わからない」として扱います。</li>
+  </ul>
+
+  <h2>NotAction と NotResource：「以外のすべて」</h2>
+  <p><code>NotAction</code> は「書いた操作以外のすべて」、<code>NotResource</code> は「書いたリソース以外のすべて」に当たります。否定形なので読み違えやすい要素です。</p>
+  <ul>
+    <li><b>Allow と NotAction</b>：書いた操作以外のすべてを許可します。書いていないサービスや操作まで許可に入るため、AWS は意図より広い権限になりうると注意しています。</li>
+    <li><b>Deny と NotAction</b>：書いた操作以外のすべてを拒否します。この文自体は何も許可しないので、許可したい操作は別の Allow の文で許可する必要があります。</li>
+    <li><b>Allow と NotResource</b>：書いたリソース以外のすべてが対象になります。こちらも意図より広くなりやすい書き方です。</li>
+  </ul>
+
+  <h2>Condition：どんな条件で</h2>
+<pre>"Condition": {
+  "StringEquals": {"aws:RequestedRegion": ["ap-northeast-1", "us-east-1"]},
+  "Bool": {"aws:SecureTransport": "true"}
+}</pre>
+  <p>条件は「演算子 → キー → 値」の形で書きます。組み合わせのルールは次のとおりです。</p>
+  <ul>
+    <li>演算子が複数あれば、<b>すべて満たす（AND）</b>必要があります。</li>
+    <li>1つの演算子にキーが複数あれば、これも <b>AND</b> です。</li>
+    <li>1つのキーに値が複数あれば、<b>どれか1つに当たればよい（OR）</b>です。上の例は「東京リージョンかバージニア北部リージョンで、かつ TLS で通信している」です。</li>
+    <li>ただし <code>StringNotEquals</code> のような否定の演算子に値が複数あると、<b>どれにも当たらないときだけ</b>満たします（NOR）。</li>
+    <li>キーの名前は大文字小文字を区別しません。値を区別するかは演算子によります（<code>StringEquals</code> は区別し、<code>StringEqualsIgnoreCase</code> は区別しない）。</li>
+  </ul>
+
+  <h3>キーがリクエストに無いとき</h3>
+  <ul>
+    <li>ふつうの演算子では、キーが無いと条件は満たされません。</li>
+    <li><code>StringNotLike</code> や <code>ArnNotLike</code> のような否定の演算子では、キーが無いと条件は満たされます。</li>
+    <li>演算子の名前の末尾に <code>IfExists</code> を付けると（例：<code>StringLikeIfExists</code>）、キーが無いときは条件を満たしたものとみなします。<code>Null</code> には付けられません。</li>
+    <li><code>Null</code> はキーがあるかどうかを調べます。<code>"true"</code> はキーが無いこと、<code>"false"</code> はキーがあることを表します。</li>
+    <li>複数の値を持つキーには <code>ForAnyValue:</code>（リクエストの値のどれか1つが当たればよい。キーが無ければ満たさない）と <code>ForAllValues:</code>（リクエストの値がすべて当たる必要がある。<b>キーが無いときも満たしたことになる</b>）を付けます。値が1つのキーにこれらを使うと、意図より広くなることがあります。</li>
+  </ul>
+
+  <h3>主な演算子</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>種類</th><th>演算子</th><th>ひとこと</th></tr></thead>
+    <tbody>
+      <tr><td>文字列</td><td><code>StringEquals</code> / <code>StringNotEquals</code> / <code>StringEqualsIgnoreCase</code> / <code>StringNotEqualsIgnoreCase</code> / <code>StringLike</code> / <code>StringNotLike</code></td><td>Like は <code>*</code> と <code>?</code> のパターンが使える</td></tr>
+      <tr><td>数値</td><td><code>NumericEquals</code> ほか（NotEquals・LessThan・LessThanEquals・GreaterThan・GreaterThanEquals）</td><td>ワイルドカードは使えない</td></tr>
+      <tr><td>日時</td><td><code>DateEquals</code> ほか（同じ6種類）</td><td>ISO 8601 の形かエポック秒で書く（権限ヨミトキの判定では、時差の書かれていない日時を UTC として読みます）</td></tr>
+      <tr><td>真偽</td><td><code>Bool</code></td><td><code>aws:SecureTransport</code> など</td></tr>
+      <tr><td>IP アドレス</td><td><code>IpAddress</code> / <code>NotIpAddress</code></td><td>CIDR で書く。範囲を書かなければ /32</td></tr>
+      <tr><td>ARN</td><td><code>ArnEquals</code> / <code>ArnLike</code> / <code>ArnNotEquals</code> / <code>ArnNotLike</code></td><td>6つの区切りをそれぞれ照合。Equals と Like は同じ動き</td></tr>
+      <tr><td>そのほか</td><td><code>BinaryEquals</code> / <code>Null</code></td><td>Null はキーの有無を調べる</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Principal：誰に（リソースベースのポリシー）</h2>
+  <p>S3 のバケットポリシーやロールの信頼ポリシーのように、リソースの側に付けるポリシーでは <code>Principal</code> で相手を書きます。ユーザーやロールに付ける ID ベースのポリシーには <code>Principal</code> を書けません（付けた相手が主体になるため）。<code>"Principal": "*"</code> と <code>{"AWS": "*"}</code> はどちらも匿名を含む全員を表します。</p>
+
+  <h2>AWS はどう判定するか：明示的な拒否と暗黙の拒否</h2>
+  <ul>
+    <li><b>既定は拒否</b>：ルートユーザーを除き、すべてのリクエストは何かで許可されない限り拒否されます。当たる Allow も Deny もない状態を「暗黙の拒否」と呼びます。</li>
+    <li><b>明示的な拒否がいちばん強い</b>：当たる Deny の文が1つでもあれば、ほかのポリシーに Allow があっても拒否されます。</li>
+    <li><b>ポリシーは1枚だけではない</b>：同じアカウントの中では、ID ベースのポリシーとリソースベースのポリシーの許可は合わせて考えられます（どちらかが許可すれば許可）。アクセス許可の境界や、組織の SCP・RCP があると、それらでも許可されている必要があります。</li>
+  </ul>
+<pre>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "AllowRead", "Effect": "Allow", "Action": ["iam:Get*", "iam:List*"], "Resource": "*"},
+    {"Sid": "DenyReports", "Effect": "Deny", "Action": "iam:*Report", "Resource": "*"}
+  ]
+}</pre>
+  <p>このポリシーでは、<code>iam:GetAccountAuthorizationDetails</code> は AllowRead に当たるので許可、<code>iam:GetCredentialReport</code> は AllowRead にも DenyReports にも当たるので<b>明示的に拒否</b>、<code>iam:CreatePolicy</code> はどの文にも当たらないので<b>暗黙的に拒否</b>されます。<a href="../index.html#try">「操作で試す」画面</a>で同じことを確かめられます。</p>
+
+  <h2>このツールの判定について</h2>
+  <p>権限ヨミトキの「操作で試す」は、<b>貼り付けたポリシー1枚だけ</b>を、上のルール（明示的な拒否が優先・何にも当たらなければ暗黙の拒否・操作名は大文字小文字を区別しない・ワイルドカード・NotAction と NotResource・条件の AND / OR / NOR・キーが無いときの扱い・IfExists・Null・ForAnyValue と ForAllValues）に沿って判定します。ほかのポリシー、Principal、ポリシー変数、IPv6 アドレスの条件は判定に含めません。リソースの ARN は大文字小文字を区別して照合します。結果は読み解きの手助けであり、セキュリティ監査の代わりにはなりません。本番の確認には IAM Access Analyzer のポリシー検証など、AWS の機能も使ってください。</p>
+  <p><a class="btn pri" href="../index.html#check">自分のポリシーを読み下す</a></p>
+  <p>危ない書き方の具体例は <a href="risky-patterns.html">IAM ポリシーの危ない書き方</a> にまとめています。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src">
+    <li>AWS「IAM JSON policy elements: Version」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html</li>
+    <li>AWS「Grammar of the IAM JSON policy language」：https://docs.aws.amazon.com/en_en/IAM/latest/UserGuide/reference_policies_grammar.html</li>
+    <li>AWS「IAM JSON policy elements: Action」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html</li>
+    <li>AWS「IAM JSON policy elements: Resource」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html</li>
+    <li>AWS「IAM JSON policy elements: NotAction」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html</li>
+    <li>AWS「IAM JSON policy elements: NotResource」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notresource.html</li>
+    <li>AWS「IAM JSON policy elements: Condition」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition.html</li>
+    <li>AWS「IAM JSON policy elements: Condition operators」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html</li>
+    <li>AWS「Conditions with multiple context keys or values」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-logic-multiple-context-keys-or-values.html</li>
+    <li>AWS「Set operators for multivalued context keys」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html</li>
+    <li>AWS「AWS JSON policy elements: Principal」：https://docs.aws.amazon.com/en_us/IAM/latest/UserGuide/reference_policies_elements_principal.html</li>
+    <li>AWS「The difference between explicit and implicit denies」：https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_AccessPolicyLanguage_Interplay.html</li>
+    <li>AWS「Policy evaluation logic」：https://docs.aws.amazon.com/IAM/latest/UserGuide/AccessPolicyLanguage_EvaluationLogic.html</li>
+    <li>AWS「AWS エンフォースメントコードロジックがリクエストを評価してアクセスを許可または拒否する方法」：https://docs.aws.amazon.com/ja_jp/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html</li>
+  </ul>
+  <p class="small">このサイトは AWS とは関係のない個人のツールです。サービス名は説明のためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="read-iam-policy.html">IAM ポリシーの読み方</a><a href="risky-patterns.html">危ない書き方</a></div></footer>
+</body>
+</html>
