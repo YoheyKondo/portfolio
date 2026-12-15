@@ -196,13 +196,14 @@
     };
   }
 
-  function loadLevel(i) {
-    const def = STAGES[i];
+  // inRoom: 幕の本編ではなく、その幕の部屋（三の幕の屋上）を読み込む
+  function loadLevel(i, inRoom) {
+    const def = inRoom ? STAGES[i].room : STAGES[i];
     const assets = themeAssets(def.theme);
     const lv = {
-      def, i, w: def.width, tiles: def.rows.map((r) => r.split('')),
+      def, i, room: !!inRoom, w: def.width, tiles: def.rows.map((r) => r.split('')),
       enemies: [], items: [], shots: [], foes: [], parts: [], pops: [], decor: [], bumps: [],
-      camX: 0, t: 0, shake: 0, bossOn: false, lockX: null, goalX: null, bossSpawn: null,
+      camX: 0, t: 0, shake: 0, bossOn: false, goalX: null, bossSpawn: null, stairs: null, fade: 0, fadeIn: 0,
       bg: assets.bg, img: assets.img, start: { x: 32, y: 128 }, hint: null,
     };
     for (let y = 0; y < ROWS; y++) {
@@ -219,6 +220,8 @@
           const s = def.signs.find((sg) => sg.x === x && sg.y === y);
           lv.decor.push({ type: 'sign', x: px, y: py, hint: s ? s.hint : null });
         } else if (ch === 'X') lv.bossSpawn = { x: px, y: py };
+        else if (ch === 'D') { lv.stairs = { type: 'stairs', x: px, y: py }; lv.decor.push(lv.stairs); }
+        else if (ch === 'Y') lv.decor.push({ type: 'shachi', x: px, y: py, flip: x > lv.w / 2 });
         else if (ch === 'o') lv.items.push({ type: 'koban', x: px + 4, y: py + 2, w: 8, h: 12, bob: false });
         else if (ch === 's') lv.items.push({ type: 'shuriken', x: px + 3, y: py + 4, w: 10, h: 10, bob: true });
         else if (ch === 'r') lv.items.push({ type: 'onigiri', x: px + 3, y: py + 5, w: 10, h: 9, bob: true });
@@ -612,22 +615,21 @@
   }
 
   // ---------- 鴉天狗 ----------
+  // 屋上の部屋の両端 1 マスを残した範囲を飛び回る
   function arena() {
-    const gate = L.def.boss.gateCol;
-    return { x0: (gate + 1) * T, x1: (L.w - 1) * T, floor: 10 * T };
+    return { x0: T, x1: (L.w - 1) * T, floor: 10 * T };
   }
 
+  // 屋上の部屋を読み込んだときに呼ぶ。登場の演出（幕の名前の表示）の間は上空で待たせ、
+  // 曲は演出が終わって動き出すときに流す
   function startBoss() {
-    const gate = L.def.boss.gateCol;
-    for (let y = 0; y < 10; y++) L.tiles[y][gate] = '#';
-    L.lockX = gate * T;
     L.bossOn = true;
     const sp = L.bossSpawn || { x: (L.w - 5) * T, y: 48 };
     const boss = { type: 'boss', x: sp.x, y: -40, w: 24, h: 28, hp: 16, maxHp: 16, state: 'enter', t: 0, inv: 0, flash: 0, facing: -1, vx: 0, vy: 0, active: true, dead: false };
     L.enemies.push(boss);
     L.boss = boss;
     $('#bossBar').hidden = false;
-    S.music('boss');
+    if (mode === 'play') S.music('boss');
     hideHint();
   }
 
@@ -806,7 +808,6 @@
     L.camX = snap ? target : L.camX + (target - L.camX) * 0.1;
     const max = L.w * T - W;
     L.camX = Math.max(0, Math.min(max, L.camX));
-    if (L.lockX !== null) L.camX = Math.max(L.camX, L.lockX);
   }
 
   function checkTriggers() {
@@ -828,7 +829,45 @@
       else hideHint();
     }
     if (L.goalX !== null && p.x > L.goalX && p.onGround) reachGoal();
-    if (L.def.boss && !L.bossOn && p.x > L.def.boss.triggerCol * T) startBoss();
+    if (L.stairs && p.onGround && p.x + p.w / 2 > L.stairs.x + 12) climbStairs();
+  }
+
+  // ---------- 天守の階段 → 屋上 ----------
+  const STAIRS_RISE = 20; // 階段の一番上の高さ（px）。絵の段と合わせる
+  function climbStairs() {
+    mode = 'stairs';
+    L.stairsT = 0;
+    S.stopMusic();
+    S.sfx('lantern');
+    hideHint();
+  }
+
+  // 自動で階段を上がりながら暗転し、暗くなりきったら屋上の部屋に切り替える
+  function updateStairs() {
+    const p = L.player;
+    const d = L.stairs;
+    L.stairsT++;
+    p.facing = 1;
+    p.vx = 1;
+    p.vy = 0;
+    p.onGround = true;
+    p.slashT = 0;
+    p.x = Math.min(p.x + 1, d.x + 34);
+    const climb = Math.max(0, Math.min(1, (p.x + p.w / 2 - (d.x + 4)) / 28));
+    p.y = d.y + T - p.h - Math.round(climb * STAIRS_RISE);
+    p.anim++;
+    L.fade = Math.min(1, L.stairsT / 40);
+    updateParts();
+    if (L.stairsT >= 56) enterRoof();
+  }
+
+  // 屋上は中間地点を兼ねる（やられたら屋上の入口からやり直す）。体力は上がる前のまま
+  function enterRoof() {
+    const hp = G.hp;
+    G.cp = { stage: G.stage, room: true };
+    startStage(true);
+    G.hp = hp;
+    L.fadeIn = 30;
   }
 
   // ---------- 進行 ----------
@@ -903,14 +942,14 @@
   }
 
   function startStage(fromCheckpoint) {
-    L = loadLevel(G.stage);
+    const cp = fromCheckpoint && G.cp && G.cp.stage === G.stage ? G.cp : null;
+    if (!cp) G.cp = null;
+    L = loadLevel(G.stage, !!(cp && cp.room));
     G.hp = 3;
     let start = L.start;
-    if (fromCheckpoint && G.cp && G.cp.stage === G.stage) {
-      start = G.cp;
-      for (const d of L.decor) if (d.type === 'lantern' && d.x + 3 <= G.cp.x) d.lit = true;
-    } else {
-      G.cp = null;
+    if (cp && !cp.room) {
+      start = cp;
+      for (const d of L.decor) if (d.type === 'lantern' && d.x + 3 <= cp.x) d.lit = true;
     }
     L.player = makePlayer(start.x, start.y);
     updateCamera(true);
@@ -918,6 +957,7 @@
     introT = fromCheckpoint ? 70 : 120;
     $('#bossBar').hidden = true;
     hideHint();
+    if (L.room && L.def.boss) startBoss();
     showBanner(L.def.no, L.def.name);
     updateHud();
   }
@@ -1102,6 +1142,8 @@
       if (d.type === 'lantern') A.drawLantern(g, d, cam, tick);
       else if (d.type === 'sign') A.drawSign(g, d, cam);
       else if (d.type === 'torii') A.drawTorii(g, d, cam);
+      else if (d.type === 'stairs') A.drawStairs(g, d, cam);
+      else if (d.type === 'shachi') A.drawShachi(g, d, cam);
     }
     for (const it of L.items) if (it.x > cam - 16 && it.x < cam + W) A.drawItem(g, it, cam, tick);
     for (const e of L.enemies) {
@@ -1144,6 +1186,13 @@
       g.fillStyle = 'rgba(10,15,46,' + Math.min(0.8, (L.deathT - 60) / 70) + ')';
       g.fillRect(0, 0, W, H);
     }
+    // 階段を上がるときの暗転と、屋上に出たときの明転
+    const dark = Math.max(L.fade, L.fadeIn / 30);
+    if (dark > 0) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = 'rgba(5,6,15,' + dark + ')';
+      g.fillRect(0, 0, W, H);
+    }
     if (L.shake > 0) L.shake--;
   }
 
@@ -1167,9 +1216,12 @@
       updateDying();
     } else if (mode === 'goal') {
       updateGoal();
+    } else if (mode === 'stairs') {
+      updateStairs();
     } else if (mode === 'ending' || mode === 'over') {
       updateParts();
     }
+    if (L && L.fadeIn > 0) L.fadeIn--;
     updateHud();
     tick++;
   }

@@ -25,6 +25,11 @@
       skyTop: '#180a1f', skyBot: '#6d2b3b', moon: '#f6b47c', far: '#2c1332', mid: '#1d0c22', window: '#ff9a52',
       top: '#8a8fa6', edge: '#666b82', body: '#4b4f63', dot: '#383b4c',
     },
+    // 天守の屋上: 城下を見下ろす高さ。月を大きく出し、鴉天狗が月を背に降りてくるように見せる
+    roof: {
+      skyTop: '#05081f', skyBot: '#2e2552', moon: '#f6ecd0', moonR: 26, far: '#141a42', mid: '#0c1030', window: '#f2c14e',
+      top: '#8a8fa6', edge: '#666b82', body: '#4b4f63', dot: '#383b4c',
+    },
   };
 
   // 決まった並びの乱数（背景を毎回同じ形にする）
@@ -110,6 +115,23 @@
         m.fillRect(x, y, 6, 2);
         m.fillRect(x + 2, y + 1, 6, 1);
       }
+    } else if (themeName === 'roof') {
+      // はるか下の城下町: 低い屋根の連なりと、ぽつぽつ灯る窓
+      let x = 0;
+      while (x < LAYER_W) {
+        const w = 10 + Math.floor(r() * 18);
+        const top = 138 + Math.floor(r() * 10);
+        m.fillStyle = th.mid;
+        m.fillRect(x, top, w, H - top);
+        m.fillRect(x - 1, top - 1, w + 2, 1);
+        if (r() < 0.5) {
+          m.fillStyle = th.window;
+          m.globalAlpha = 0.6;
+          m.fillRect(x + 2 + Math.floor(r() * Math.max(1, w - 4)), top + 4, 1, 1);
+          m.globalAlpha = 1;
+        }
+        x += w + 1 + Math.floor(r() * 4);
+      }
     } else {
       // 石垣と櫓
       m.fillStyle = th.mid;
@@ -159,11 +181,12 @@
     g.globalAlpha = 1;
     // 月と暈
     const mx = Math.round(W - 76 - camX * 0.01);
+    const mr = th.moonR || 18;
     g.fillStyle = th.moon;
     g.globalAlpha = 0.12;
-    g.beginPath(); g.arc(mx, 40, 30, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(mx, 40, mr + 12, 0, Math.PI * 2); g.fill();
     g.globalAlpha = 1;
-    g.beginPath(); g.arc(mx, 40, 18, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(mx, 40, mr, 0, Math.PI * 2); g.fill();
     g.fillStyle = th.skyBot;
     g.globalAlpha = 0.25;
     g.fillRect(mx - 8, 34, 6, 3); g.fillRect(mx + 3, 44, 5, 3);
@@ -486,11 +509,49 @@
     r(22, -58, 4, 10, red); r(6, -2, 9, 2, '#1b1b22'); r(33, -2, 9, 2, '#1b1b22');
   }
 
+  // 天守の入口と、そこへ上がる石段。d は石段の始まりのマス（地面の 1 マス上）。
+  // 入口は右隣の石垣（2 マス先）に重ねて描く
+  function drawStairs(g, d, camX) {
+    const x = Math.round(d.x - camX);
+    const gy = Math.round(d.y) + T;
+    const r = (dx, dy, w, h, col) => { g.fillStyle = col; g.fillRect(x + dx, gy + dy, w, h); };
+    // 入口（奥に灯り）
+    r(30, -52, 16, 32, '#07040c');
+    g.globalAlpha = 0.35;
+    r(32, -50, 12, 6, '#ff9a52');
+    g.globalAlpha = 1;
+    r(27, -54, 3, 34, '#5e3a1f'); r(46, -54, 3, 34, '#5e3a1f'); r(26, -56, 24, 3, '#5e3a1f');
+    // 入口の上の小さな瓦屋根
+    r(20, -62, 36, 5, '#2b3352'); r(20, -63, 36, 1, '#5a6390'); r(18, -58, 40, 2, '#1b2038');
+    // 石段（4 段で 20px 上がる）
+    for (let i = 0; i < 4; i++) {
+      const left = 2 + i * 7;
+      const top = -5 * (i + 1);
+      r(left, top, 30 - left, -top, '#4b4f63');
+      r(left, top, 30 - left, 1, '#8a8fa6');
+      r(left, top + 1, 1, 4, '#666b82');
+    }
+  }
+
+  // 屋根の両端の金の鯱。flip で左右を反転する
+  function drawShachi(g, d, camX) {
+    const x = Math.round(d.x - camX);
+    const y = Math.round(d.y);
+    const r = (dx, dy, w, h, col) => {
+      g.fillStyle = col;
+      g.fillRect(d.flip ? x + 16 - dx - w : x + dx, y + dy, w, h);
+    };
+    r(3, 12, 10, 4, C.goldDark);
+    r(5, 5, 5, 8, C.gold); r(4, 9, 2, 4, C.gold);
+    r(8, 1, 4, 5, C.gold); r(10, 0, 4, 2, C.gold); r(12, 2, 2, 2, C.goldDark);
+    r(6, 7, 1, 1, C.ink); r(9, 8, 1, 4, C.goldDark);
+  }
+
   window.Kage = window.Kage || {};
   window.Kage.Art = {
     W, H, T, C, THEMES,
     makeBackground, drawBackground, makeTiles,
     drawPlayer, drawSlash, drawAshigaru, drawCrow, drawThrower, drawOnibi, drawBoss,
-    drawItem, drawProjectile, drawLantern, drawSign, drawTorii,
+    drawItem, drawProjectile, drawLantern, drawSign, drawTorii, drawStairs, drawShachi,
   };
 })();
