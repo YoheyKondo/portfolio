@@ -599,6 +599,7 @@
       path.textContent = "/" + app.name + "/";
       a.appendChild(path);
       var cat = Object.prototype.hasOwnProperty.call(CATEGORY, app.name) ? CATEGORY[app.name] : "other";
+      if (CATS.indexOf(cat) === -1) cat = "other";
       counts[cat] += 1;
       gridOf(cat).appendChild(a);
     });
