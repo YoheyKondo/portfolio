@@ -65,3 +65,28 @@ test('打点検出: 小さな背景の雑音があってもクリックだけを
   for (let i = 0; i < SR; i++) sig[i] += bg[i]
   assert.deepEqual(new OnsetDetector(SR, 3).process(sig, 0), [12000, 36000])
 })
+
+test('打点検出: 大きな音のすぐあとでも、70ms を過ぎた次の打点を拾う (速い16分音符)', () => {
+  // 1.0 の音のあと 75ms・87.5ms・100ms 後に続く音を、どの大きさでも別の打点として返す
+  for (const gapMs of [75, 87.5, 100]) {
+    const gap = Math.round(SR * gapMs / 1000)
+    for (const amp2 of [1, 0.5, 0.3]) {
+      const x = clicks([4800], 1)
+      const y = clicks([4800 + gap], amp2)
+      for (let i = 0; i < x.length; i++) x[i] += y[i]
+      assert.deepEqual(new OnsetDetector(SR, 2).process(x, 0), [4800, 4800 + gap], `${gapMs}ms・音量 ${amp2}`)
+    }
+  }
+})
+
+test('打点検出: ゆっくり減衰する低い音 (30〜100Hz) の揺れは、ひとつの打点のまま', () => {
+  // バスドラムのような余韻の長い音で、揺れの山ごとに打点を返さない
+  for (const hz of [30, 40, 60, 100]) {
+    const x = new Float32Array(SR)
+    for (let i = 0; i < SR / 2; i++) x[4800 + i] = Math.exp(-i / (SR * 0.3)) * Math.sin(2 * Math.PI * hz * i / SR)
+    const found = new OnsetDetector(SR, 2).process(x, 0)
+    // sin は 0 から始まるので、しきい値を超えるのは鳴り始めの少しあと (1ms 以内)
+    assert.equal(found.length, 1, `${hz}Hz: ${found}`)
+    assert.ok(found[0] >= 4800 && found[0] < 4800 + SR / 1000, `${hz}Hz: ${found}`)
+  }
+})
