@@ -24,6 +24,7 @@
 | `icons/` | ホーム画面のアイコン（192px・512px、Android の丸や角丸に切り抜かれる用の余白付き 512px、iPhone 用の 180px） |
 | `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
+| `tests/levels.test.mjs` | 地形のテスト（宙に浮いた壁や階段・鳥居の下に底なしの穴がないか）。`node --test 'kagebashiri/tests/*.test.mjs'` |
 
 ## しくみ（メモ）
 
