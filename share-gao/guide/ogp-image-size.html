@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16235c">
+<title>シェア画像（OGP画像）のサイズと、正方形で切れない作り方｜シェアガオ</title>
+<meta name="description" content="OGP画像は1200×630・1.91:1が基本ですが、2:1の枠では上下が、正方形に切り取られると左右が欠けます。各サービスの案内にある大きさと比率、文字を置く範囲、og:image などのmetaタグの書き方をまとめました。">
+<meta property="og:title" content="シェア画像（OGP画像）のサイズと、正方形で切れない作り方">
+<meta property="og:description" content="1200×630・1.91:1と2:1の違い、正方形で残る範囲、文字を置く場所、metaタグの書き方。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/share-gao/guide/ogp-image-size.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="シェアガオ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="14" rx="2" fill="#fff"/><rect x="10" y="9" width="12" height="14" fill="none" stroke="#ff6a4d" stroke-width="2" stroke-dasharray="3 2"/><path d="M3 4v3M1 6h3M29 4v3M31 6h-3M3 28v-3M1 26h3M29 28v-3M31 26h-3" stroke="#fff" stroke-width="1.4"/></svg>シェアガオ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#make">作る</a><a href="../index.html#sizes">サイズ早見表</a><a href="ogp-image-size.html" aria-current="page">サイズの解説</a><a href="title-linebreak.html">改行の解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › サイズの解説</p>
+<article>
+  <h1>シェア画像（OGP画像）のサイズと、正方形で切れない作り方</h1>
+  <p class="lead">記事のURLを共有すると出る画像は、いつも横長のまま表示されるとは限りません。枠の比率が違えば上下や左右が欠け、小さなサムネイルでは縮められます。<b>文字は画像の中央、幅630ピクセルの内側に置く</b>と、多くの表示で読める形になります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>まず作る大きさは 1200×630</h2>
+  <p>Meta（Facebook）の開発者向けの案内では、リンクを共有したときの画像について、次のように書かれています。</p>
+  <ul class="ck">
+    <li>高解像度の画面できれいに出すには、<b>1200×630ピクセル以上</b>にする</li>
+    <li>比率は <b>1.91:1</b> に近づけると、切り取られずに全体が出る</li>
+    <li>大きな画像のリンクとして出すには <b>600×315ピクセル</b> 以上が要る。それより小さいと、小さく表示される</li>
+    <li>画像は <b>200×200ピクセル</b> 以上、ファイルは <b>8MB</b> まで</li>
+  </ul>
+  <p>X（旧Twitter）の開発者向けの案内では、大きな画像のカード（<code>summary_large_image</code>）の画像は <b>2:1</b> の比率で、<b>300×157〜4096×4096ピクセル</b>、<b>5MB未満</b>、形式は JPG・PNG・WEBP・GIF で、<b>SVGは使えない</b>とされています。</p>
+
+  <h2>同じ画像でも、枠の形で欠ける場所が変わる</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 1200 630" role="img" aria-labelledby="figT">
+      <title id="figT">1200×630の画像で、2:1の枠と正方形の枠に収めたときに残る範囲の図</title>
+      <rect width="1200" height="630" fill="#16235c"/>
+      <rect x="0" y="0" width="1200" height="15" fill="#c8361f"/>
+      <rect x="0" y="615" width="1200" height="15" fill="#c8361f"/>
+      <rect x="0" y="15" width="285" height="600" fill="rgba(255,255,255,.12)"/>
+      <rect x="915" y="15" width="285" height="600" fill="rgba(255,255,255,.12)"/>
+      <rect x="286.5" y="1.5" width="627" height="627" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/>
+      <text x="600" y="300" fill="#fff" font-size="44" font-weight="700" text-anchor="middle">正方形で残る範囲</text>
+      <text x="600" y="360" fill="#c9d0ee" font-size="30" text-anchor="middle">中央の 630×630</text>
+      <text x="142" y="330" fill="#c9d0ee" font-size="26" text-anchor="middle">左 285px</text>
+      <text x="1058" y="330" fill="#c9d0ee" font-size="26" text-anchor="middle">右 285px</text>
+      <text x="600" y="58" fill="#ffb4a3" font-size="24" text-anchor="middle">2:1 の枠では上下 15px ずつ欠ける</text>
+    </svg>
+    <figcaption>1200×630 の画像に、2:1 の枠と正方形の枠を重ねた図。赤い帯が 2:1 で欠ける部分、薄い部分が正方形で欠ける部分です。</figcaption>
+  </figure>
+  <ul class="ck">
+    <li><b>2:1 の枠</b>：1200×630（1.91:1）の画像を幅いっぱいに 2:1 の枠へ入れると、高さは 600 で済むので、上下が <b>15ピクセルずつ</b>欠けます。端に寄せた文字やロゴが削れることがあります。</li>
+    <li><b>正方形の枠</b>：中央を正方形に切り取る表示では、残るのは中央の <b>630×630</b>。左右が <b>285ピクセルずつ</b>欠けます。横長いっぱいに書いたタイトルは、両端が読めなくなります。</li>
+    <li><b>小さいサムネイル</b>：さらに縮めて表示されると、文字が細かくなります。何ピクセルまで縮むかは表示する側で違います。</li>
+  </ul>
+  <p class="note">正方形に切り取るか、どこを切り取るかは、表示するサービスや画面の幅で変わり、公式に決まった範囲があるわけではありません。上の範囲は、よくある「中央を正方形に切る」場合の目安です。</p>
+
+  <h2>切れない作り方</h2>
+  <ol>
+    <li><b>文字は中央の正方形の中に置く。</b>左右に 30〜40ピクセルほど余白をとると、端に近すぎて窮屈になるのも防げます。</li>
+    <li><b>上下の端 15ピクセルには、大事なものを置かない。</b>帯や模様など、欠けても困らない飾りに使います。</li>
+    <li><b>タイトルは画像の中では短くする。</b>ページのタイトルをそのまま全部入れず、要点だけにして、細かいことは説明文（description）に回します。</li>
+    <li><b>縮めても読める太さと大きさにする。</b>細い書体や小さな文字は、サムネイルでつぶれます。目安は<a href="title-linebreak.html">改行と文字の大きさの解説</a>にまとめました。</li>
+  </ol>
+
+  <h2>metaタグの書き方</h2>
+  <p>Open Graph protocol（ogp.me）では、すべてのページに必要な基本の項目として <code>og:title</code>・<code>og:type</code>・<code>og:image</code>・<code>og:url</code> の4つを挙げています。画像には大きさや代わりのテキストも付けられ、<code>og:image</code> を書くなら <code>og:image:alt</code> も書くべき、とされています。</p>
+  <pre class="code" tabindex="0">&lt;meta property="og:type" content="article"&gt;
+&lt;meta property="og:title" content="記事のタイトル"&gt;
+&lt;meta property="og:description" content="記事の説明文"&gt;
+&lt;meta property="og:url" content="https://example.com/page/"&gt;
+&lt;meta property="og:image" content="https://example.com/share.png"&gt;
+&lt;meta property="og:image:width" content="1200"&gt;
+&lt;meta property="og:image:height" content="630"&gt;
+&lt;meta property="og:image:alt" content="画像に書いてある内容"&gt;
+&lt;meta name="twitter:card" content="summary_large_image"&gt;</pre>
+  <ul class="ck">
+    <li><b>大きさを書く</b>：Meta の案内では、<code>og:image:width</code> と <code>og:image:height</code> を書いておくと、最初に共有されたときから画像を出せるとされています。</li>
+    <li><b>画像を差し替えたら、URL も変える</b>：同じ案内では、画像はURLごとに保存（キャッシュ）されるため、差し替えるときは新しいURLにするよう勧めています。</li>
+    <li><b>大きな画像のカードにする</b>：X で横長の大きな画像を出すには、<code>twitter:card</code> に <code>summary_large_image</code> を指定します。</li>
+  </ul>
+  <div class="row"><a class="btn" href="../index.html#make">シェアガオで作って確かめる</a></div>
+
+  <h2 id="sources">出典（2026年12月に確認）</h2>
+  <ul class="src">
+    <li>Meta for Developers「Images in Link Shares」：https://developers.facebook.com/docs/sharing/webmasters/images</li>
+    <li>X Developer「Summary Card with Large Image」：https://dev.twitter.com/cards/types/summary-large-image</li>
+    <li>The Open Graph protocol：https://ogp.me/</li>
+  </ul>
+  <p class="sub">各サービスの案内は変わることがあります。公開前に、最新の案内も確かめてください。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">シェアガオ トップ</a><a href="title-linebreak.html">改行の解説</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>
