@@ -83,12 +83,12 @@
   }
   .brand::before { content: ""; width: 12px; height: 12px; background: var(--accent); }
   .brand:hover { color: var(--ink); }
-  nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-  nav a {
+  header.nav nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  header.nav nav a {
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
     color: var(--ink); font-family: var(--mono); font-size: 13px; text-decoration: none;
   }
-  nav a:hover { color: var(--accent); }
+  header.nav nav a:hover { color: var(--accent); }
 
   /* hero: 方眼の紙の上に、極太の明朝 */
   .hero-band {
@@ -162,10 +162,10 @@
     font-variant-numeric: tabular-nums;
   }
   a.card:hover { color: var(--body); background: var(--paper-deep); }
-  a.card:hover h3 { color: var(--accent-ink); }
+  a.card:hover h4 { color: var(--accent-ink); }
   a.card:focus-visible { background: var(--paper-deep); outline-offset: -3px; }
   /* <title> の「名前｜ひとこと」を分け、名前を大きく、ひとことを見出しの下に置く */
-  .card h3 { margin: 0; font-family: var(--display); font-size: 25px; font-weight: 800; color: var(--ink); line-height: 1.35; }
+  .card h4 { margin: 0; font-family: var(--display); font-size: 25px; font-weight: 800; color: var(--ink); line-height: 1.35; }
   .card .tagline { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.65; color: var(--ink); }
   /* 説明は 300〜400 字あるので、一覧では 3 行で切る（全文は DOM に残し、読み上げでは全部読める） */
   .card .desc {
@@ -179,9 +179,29 @@
   .card .path::after { content: "→"; color: var(--accent); transition: transform .15s ease; }
   a.card:hover .path, a.card:focus-visible .path { color: var(--accent-ink); }
   a.card:hover .path::after, a.card:focus-visible .path::after { transform: translateX(4px); }
-  .grid > .status { grid-column: 1 / -1; padding: 24px 28px; margin: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .count { font-family: var(--mono); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
   .status { color: var(--muted); font-size: 14px; }
+  #app-status { margin: 24px 0 0; }
+  #app-status:empty { display: none; }
+
+  /* 分類: 先頭の目次から各分類へ飛び、分類ごとに見出しと格子を置く */
+  .cat-nav ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .cat-nav a {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px;
+    background: var(--card); border: 1px solid var(--ink); color: var(--ink);
+    font-size: 14px; font-weight: 700; text-decoration: none;
+    transition: box-shadow .15s ease;
+  }
+  .cat-nav a:hover { color: var(--ink); background: var(--paper-deep); box-shadow: 3px 3px 0 var(--accent); }
+  .cat-n { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .cat-n:empty { display: none; }
+  .cat { margin-top: 56px; }
+  .cat-title {
+    display: flex; align-items: center; gap: 12px; margin: 0 0 6px;
+    font-family: var(--display); font-size: clamp(24px, 3.2vw, 32px); font-weight: 800; line-height: 1.3; color: var(--ink);
+  }
+  .cat-title::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--accent); }
+  .cat-lead { margin: 0 0 20px; max-width: 640px; font-size: 14.5px; color: var(--muted); }
 
   /* skills */
   .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
@@ -234,16 +254,18 @@
   @media (max-width: 640px) {
     .brand { font-size: 13px; gap: 8px; }
     .brand::before { width: 10px; height: 10px; }
-    nav ul { gap: 0; }
-    nav a { padding: 0 6px; font-size: 12px; }
+    header.nav nav ul { gap: 0; }
+    header.nav nav a { padding: 0 6px; font-size: 12px; }
     .hero { padding: 72px 24px 56px; }
     .hero::after { width: 40px; height: 40px; top: 24px; }
     section { padding: 64px 0; }
     .lead { font-size: 16px; padding-left: 16px; }
     .grid, .skills { grid-template-columns: 1fr; }
+    .cat { margin-top: 44px; }
+    .cat-nav a { padding: 0 12px; }
     .card { padding: 44px 20px 22px; }
     .card::before { left: 20px; top: 16px; }
-    .card h3 { font-size: 22px; }
+    .card h4 { font-size: 22px; }
     dl.stack { grid-template-columns: 1fr; }
     dl.stack dt { border-bottom: 0; padding-bottom: 4px; }
     dl.stack dd { padding-top: 0; }
@@ -253,7 +275,7 @@
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .hero > * { animation: none; }
-    .btn, .card, .card .path::after { transition: none; }
+    .btn, .card, .card .path::after, .cat-nav a { transition: none; }
   }
 </style>
 </head>
@@ -291,9 +313,34 @@
     <div class="wrap">
       <p class="eyebrow">Apps</p>
       <h2>公開中のアプリ</h2>
-      <p class="section-lead">ブラウザだけで動く静的なWebアプリです。新しいアプリはフォルダを追加すると、ここに自動で並びます。<span id="app-count" hidden></span></p>
-      <div class="grid" id="app-list" aria-live="polite">
-        <p class="status" id="app-status">読み込み中…</p>
+      <p class="section-lead">ブラウザだけで動く静的なWebアプリです。どれも登録不要で、入力した内容をサーバーへ送りません。<span id="app-count" hidden></span></p>
+      <nav class="cat-nav" aria-label="アプリの分類">
+        <ul>
+          <li><a href="#cat-work">仕事・開発<span class="cat-n" data-cat="work"></span></a></li>
+          <li><a href="#cat-life">暮らし<span class="cat-n" data-cat="life"></span></a></li>
+          <li><a href="#cat-play">趣味・ゲーム<span class="cat-n" data-cat="play"></span></a></li>
+        </ul>
+      </nav>
+      <p class="status" id="app-status" aria-live="polite">読み込み中…</p>
+      <div class="cat" id="cat-work">
+        <h3 class="cat-title">仕事・開発</h3>
+        <p class="cat-lead">CSV の検品、cron の作成、IAM ポリシーの読み下し、シェア画像の確認など、開発と事務の手間を減らす道具です。</p>
+        <div class="grid" data-cat="work"></div>
+      </div>
+      <div class="cat" id="cat-life">
+        <h3 class="cat-title">暮らし</h3>
+        <p class="cat-lead">家具の搬入、日当たり、結露、割り勘、作り置き、大掃除など、家のことを決めるための道具です。</p>
+        <div class="grid" data-cat="life"></div>
+      </div>
+      <div class="cat" id="cat-play">
+        <h3 class="cat-title">趣味・ゲーム</h3>
+        <p class="cat-lead">電子ドラムの練習の道具と、ブラウザで遊べるゲームです。ゲームはホーム画面に追加するとオフラインでも遊べます。</p>
+        <div class="grid" data-cat="play"></div>
+      </div>
+      <!-- 下のスクリプトの CATEGORY に載っていないフォルダは、分類を決めるまでここに並ぶ -->
+      <div class="cat" id="cat-other" hidden>
+        <h3 class="cat-title">そのほか</h3>
+        <div class="grid" data-cat="other"></div>
       </div>
       <noscript>
         <p class="status">アプリの一覧は JavaScript で表示しています。<a href="https://github.com/YoheyKondo/portfolio">リポジトリ</a>から各フォルダを開けます。</p>
@@ -409,7 +456,28 @@
   var CACHE_KEY = "portfolio-apps-v1";
   var CACHE_MS = 10 * 60 * 1000;
 
-  var list = document.getElementById("app-list");
+  // Folder name -> category. The categories match the tables in README.md.
+  // A folder not listed here still shows, under "そのほか", until it is added.
+  var CATEGORY = {
+    "csv-kenpindai": "work",
+    "job-jikokuhyo": "work",
+    "kengen-yomitoki": "work",
+    "sabun-drill": "work",
+    "mano-memori": "work",
+    "share-gao": "work",
+    "hakobimichi": "life",
+    "hizashi-danmen": "life",
+    "shizuku-yomi": "life",
+    "itajikan": "life",
+    "koori-dandori": "life",
+    "susuharai-cho": "life",
+    "hashiri-motari": "play",
+    "kagebashiri": "play",
+    "hoshikuzu-hiko": "play"
+  };
+  var CATS = ["work", "life", "play", "other"];
+
+  function gridOf(cat) { return document.querySelector('.grid[data-cat="' + cat + '"]'); }
   var status = document.getElementById("app-status");
   var count = document.getElementById("app-count");
   document.getElementById("year").textContent = new Date().getFullYear();
@@ -484,13 +552,22 @@
   }
 
   function render(apps) {
-    list.innerHTML = "";
+    var counts = {};
+    CATS.forEach(function (cat) { gridOf(cat).innerHTML = ""; counts[cat] = 0; });
     if (!apps.length) {
       count.hidden = true;
-      list.appendChild(status);
       setStatus("アプリは準備中です。");
       return;
     }
+    status.textContent = "";
+    // Within a category, keep the order written in CATEGORY (same as README.md).
+    var order = Object.keys(CATEGORY);
+    apps = apps.slice().sort(function (x, y) {
+      var i = order.indexOf(x.name), j = order.indexOf(y.name);
+      if (i === -1) i = order.length;
+      if (j === -1) j = order.length;
+      return i - j || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0);
+    });
     count.hidden = false;
     count.textContent = "いまは ";
     var n = document.createElement("span");
@@ -503,9 +580,9 @@
       a.className = "card";
       a.href = "./" + encodeURIComponent(app.name) + "/";
       var parts = splitTitle(app.title);
-      var h3 = document.createElement("h3");
-      h3.textContent = parts.name;
-      a.appendChild(h3);
+      var h4 = document.createElement("h4");
+      h4.textContent = parts.name;
+      a.appendChild(h4);
       if (parts.tagline) {
         var tag = document.createElement("p");
         tag.className = "tagline";
@@ -522,7 +599,14 @@
       path.className = "path";
       path.textContent = "/" + app.name + "/";
       a.appendChild(path);
-      list.appendChild(a);
+      var cat = Object.prototype.hasOwnProperty.call(CATEGORY, app.name) ? CATEGORY[app.name] : "other";
+      if (CATS.indexOf(cat) === -1) cat = "other";
+      counts[cat] += 1;
+      gridOf(cat).appendChild(a);
+    });
+    document.getElementById("cat-other").hidden = counts.other === 0;
+    Array.prototype.forEach.call(document.querySelectorAll(".cat-n"), function (el) {
+      el.textContent = String(counts[el.getAttribute("data-cat")] || 0);
     });
   }
 

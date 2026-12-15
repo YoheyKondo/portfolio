@@ -52,7 +52,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 ## 作品一覧
 
 個人で作っている小さな Web アプリです。どれもブラウザだけで動き、登録不要で、入力した内容をサーバーへ送りません。
-公開ページのトップにも同じ作品が自動で並びます。
+公開ページのトップにも、同じ 3 つの分類で作品が並びます。
 
 ### 仕事・開発
 
@@ -63,6 +63,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [権限ヨミトキ](https://yoheykondo.github.io/portfolio/kengen-yomitoki/) | AWS の IAM ポリシー（JSON）を日本語で読み下し、危ない書き方を示す | [kengen-yomitoki/](kengen-yomitoki/) |
 | [差分ドリル](https://yoheykondo.github.io/portfolio/sabun-drill/) | AI が書いたコードの差分を 1 日 1 問レビューして、業務システムのバグを見つける練習 | [sabun-drill/](sabun-drill/) |
 | [マノメモリ](https://yoheykondo.github.io/portfolio/mano-memori/) | スピーチ原稿の時間を見積もり、段落ごとの話す速さと間を測る | [mano-memori/](mano-memori/) |
+| [シェアガオ](https://yoheykondo.github.io/portfolio/share-gao/) | ブログやサービスのシェア画像を作り、横長・正方形・小さいサムネイルで文字が切れないかを確かめる | [share-gao/](share-gao/) |
 
 ### 暮らし
 
@@ -97,7 +98,7 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 
 ```text
 .
-├── index.html          公開ページのトップ（プロフィールと作品一覧。一覧は作品フォルダから自動で作る）
+├── index.html          公開ページのトップ（プロフィールと分類別の作品一覧。一覧は作品フォルダから自動で作る）
 ├── <作品>/             作品ごとのフォルダ。URL は https://yoheykondo.github.io/portfolio/<作品>/
 │   ├── index.html      本体
 │   ├── about.html      サイトについて・プライバシーポリシー
@@ -116,7 +117,7 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 
 - フォルダ名は小文字の英数字とハイフンにする（例: `koori-dandori`）。下書きのあいだは `_` で始まる名前にすると、トップの一覧に出ない
 - 置くファイルと手順は [.claude/skills/new-app/SKILL.md](.claude/skills/new-app/SKILL.md)、全体の規約は [AGENTS.md](AGENTS.md) にまとめている
-- 公開したら、この README の[作品一覧](#作品一覧)に 1 行足す
+- 公開したら、この README の[作品一覧](#作品一覧)の合う分類の表に 1 行足し、公開ページのトップ（`index.html`）の `CATEGORY` にもフォルダ名と分類を 1 行足す（足すまではトップの「そのほか」に並ぶ）
 
 ### 記事を足すとき
 

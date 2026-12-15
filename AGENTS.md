@@ -10,7 +10,7 @@
 - GitHub Pages（`master` の root）で公開している: `https://yoheykondo.github.io/portfolio/`。master に入った変更はそのまま公開される
 - サーバーなし・ビルドなし。HTML / CSS / JavaScript だけで作り、公開するページは外部のパッケージを読み込まない
 - `package.json` の devDependencies は lint と単体テストのためだけに使う（2026-12-15 ユーザー決定）。`node_modules/` はコミットしない
-- ルートの `index.html`: プロフィールとアプリ一覧。一覧は GitHub API でルート直下のフォルダを列挙し、各フォルダの `index.html` の `<title>` と `<meta name="description">` を表示する（`.` や `_` で始まるフォルダは出さない）
+- ルートの `index.html`: プロフィールとアプリ一覧。一覧は GitHub API でルート直下のフォルダを列挙し、各フォルダの `index.html` の `<title>` と `<meta name="description">` を表示する（`.` や `_` で始まるフォルダは出さない）。分類（仕事・開発／暮らし／趣味・ゲーム）はファイル内の `CATEGORY` で決め、載っていないフォルダは「そのほか」に出す
 - アプリはルート直下にフォルダを分けて置く（例: `koori-dandori/`）。各フォルダの `README.md` が人間向けの資料
 - ルートの `README.md`: GitHub で読むプロフィール。作品一覧（手で書く表）とリポジトリの構成も載せている。作品を公開したときの更新は `/new-app` スキル
 - `fonts/`: 同梱フォント（OFL）。どのアプリからも相対パスで読む（index.html がないのでトップの一覧には出ない）
