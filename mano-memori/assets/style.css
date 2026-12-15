@@ -143,7 +143,7 @@ select{min-height:48px}
 .prog{height:16px;background:repeating-linear-gradient(90deg,transparent 0 15px,var(--rule) 15px 16px),var(--paper);border:1px solid var(--rule);overflow:hidden;margin:16px 0 6px}
 .prog i{display:block;height:100%;width:0;background:var(--ink);box-shadow:3px 0 0 var(--shu)}
 .reader{--lh:calc(clamp(18px,4.6vw,22px) * 1.9);background:linear-gradient(transparent calc(var(--lh) - 1px),var(--rule-line) 0) 0 14px/100% var(--lh) repeat-y local,var(--paper);border:1px solid var(--line);border-left:6px solid var(--shu);padding:14px 16px;font-size:clamp(18px,4.6vw,22px);line-height:var(--lh);max-height:50vh;overflow:auto}
-.reader p{margin:0;white-space:pre-wrap;word-break:break-word}
+.reader p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .reader small{display:block;font-size:13px;line-height:var(--lh);color:var(--ai);font-weight:700}
 .reader.upcoming{border-left-color:var(--ai)}
 .reader .mk{color:var(--ai);font-weight:800;margin:0 .15em}

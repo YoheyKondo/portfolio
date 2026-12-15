@@ -12,7 +12,6 @@ try { st = HK.sanitize(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const GRADE = {ok: '通る', tight: 'ギリギリ', ng: '通らない', na: '未入力'};
-const DIMNAME = {W: '幅', D: '奥行', H: '高さ'};
 
 function slackText(r) {
   if (r.invalid) return '';
@@ -20,7 +19,7 @@ function slackText(r) {
   if (r.kind === 'corner' && !r.ceiling && r.mode === 'turn') return '長さが ' + Math.ceil(-r.slack) + 'cm 超過';
   return '不足 ' + Math.ceil(-r.slack) + 'cm';
 }
-function howText(r, dims) {
+function howText(r) {
   if (r.invalid) return '寸法を入れてください';
   const ori = HK.ORI_LABEL[r.v] || '';
   if (r.kind === 'open') {
@@ -115,12 +114,11 @@ function renderResult() {
   const [cls, html] = verdictHtml(ev);
   const v = $('#verdict'); v.className = 'verdict' + (cls ? ' ' + cls : ''); v.innerHTML = html;
   $('#itemSum').textContent = `運ぶもの：幅${fmt(st.W)}×奥行${fmt(st.D)}×高さ${fmt(st.H)}cm${st.legs && st.legH > 0 && st.legH < st.H ? `（脚を外すと高さ${fmt(st.legH)}cm）` : ''}・${st.type === 'upright' ? '立てたまま運ぶ' : '向きは自由'}・片側の余裕${st.m}cm`;
-  const dims = HK.itemDims(st, ev.verdict === 'legs');
   if (ev.verdict === 'noitem') { $('#segList').innerHTML = ''; $('#fixes').innerHTML = ''; drawResultFig(null); return; }
   $('#segList').innerHTML = ev.use.map((r, i) => {
     const s = st.segs[i], g = HK.grade(r), b0 = ev.base[i];
     const note = (ev.verdict === 'legs' && !b0.ok && r.ok) ? '脚を外した場合 · ' : '';
-    return `<li><span class="pill ${g}">${GRADE[g]}</span><span><b>${esc(nameOf(s, i))}</b><small>${note}${esc(howText(r, dims))}</small></span><span class="num">${esc(slackText(r))}</span></li>`;
+    return `<li><span class="pill ${g}">${GRADE[g]}</span><span><b>${esc(nameOf(s, i))}</b><small>${note}${esc(howText(r))}</small></span><span class="num">${esc(slackText(r))}</span></li>`;
   }).join('') || '<li><span></span><span>区間がありません</span><span></span></li>';
   $('#fixes').innerHTML = ev.verdict === 'noseg' ? '' : fixes(ev);
   const corners = ev.use.map((r, i) => ({r, s: st.segs[i]})).filter(x => x.r.kind === 'corner' && !x.r.invalid && !x.r.ceiling);
