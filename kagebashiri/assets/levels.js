@@ -492,6 +492,11 @@
     if (a.room) act.room = { ...a.room, men, no: a.no, label: act.label, music: 'boss' };
     return act;
   });
+  // タイトルで選べる面: ボスを一度倒した面だけを、その面の一の幕から始められる。beaten は倒したボスの数
+  window.Kage.selectableMen = (beaten) => {
+    const n = Number.isInteger(beaten) ? Math.max(0, Math.min(beaten, MEN.length)) : 0;
+    return MEN.slice(0, n).map((men) => ({ men, stage: window.Kage.STAGES.findIndex((s) => s.men === men) }));
+  };
   // 操作の説明はキーボードとタッチで出し分ける
   window.Kage.HINTS = {
     move: { kb: '←→ で走る・Z で跳ぶ。長く押すほど高く跳ぶ', touch: '◀▶ で走る・「跳」で跳ぶ。長く押すほど高く跳ぶ' },

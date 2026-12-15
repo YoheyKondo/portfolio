@@ -108,3 +108,20 @@ test('階段のある幕は、階段の先まで床が続く', () => {
     for (let c = x; c < rows[0].length; c++) assert.ok(!isPit(rows, c), `${s.label}: ${c} 列目が穴`)
   }
 })
+
+test('面の選択: ボスを倒した面だけを、その面の一の幕から選べる', () => {
+  const sel = ctx.window.Kage.selectableMen
+  assert.deepEqual(JSON.parse(JSON.stringify(sel(0))), [])
+  assert.deepEqual(JSON.parse(JSON.stringify(sel(1))), [{ men: '一の面', stage: 0 }])
+  assert.deepEqual(JSON.parse(JSON.stringify(sel(2))).map((m) => m.stage), [0, 3])
+  assert.deepEqual(JSON.parse(JSON.stringify(sel(3))).map((m) => m.stage), [0, 3, 6])
+  for (const m of sel(3)) assert.equal(STAGES[m.stage].no, '一の幕', m.men)
+})
+
+test('面の選択: 壊れた保存の値（範囲外・数でない）では選べる面が増えない', () => {
+  const sel = ctx.window.Kage.selectableMen
+  assert.equal(sel(99).length, MEN.length)
+  assert.equal(sel(-1).length, 0)
+  assert.equal(sel('3').length, 0)
+  assert.equal(sel(undefined).length, 0)
+})

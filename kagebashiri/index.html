@@ -54,6 +54,12 @@
         <button type="button" class="b b-hot" id="btnStart">はじめから</button>
         <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">一の面 二の幕</span>）</button>
       </div>
+      <div class="ov-pick" id="menPick" role="group" aria-labelledby="menPickLabel" hidden>
+        <span id="menPickLabel">面を選ぶ</span>
+        <button type="button" class="b b-sm" data-men="0" hidden>一の面</button>
+        <button type="button" class="b b-sm" data-men="1" hidden>二の面</button>
+        <button type="button" class="b b-sm" data-men="2" hidden>三の面</button>
+      </div>
       <p class="ov-note">最高得点 <b id="titleBest">0</b><span id="titleCleared" hidden>・一の面まで制覇</span></p>
     </div>
 
@@ -104,7 +110,7 @@
 <section class="howto" id="howto" aria-labelledby="howtoTitle">
   <div class="wrap">
     <h2 id="howtoTitle">遊び方</h2>
-    <p class="lead">城下町・山寺・港の三つの面を、それぞれ三つの幕で抜けていきます。各面の三の幕の終わりの石段を上がるとボスの部屋に出て、鴉天狗・大蛇・海坊主の三体をすべて退ければ勝ち。ボスの部屋でやられても、部屋の入口からやり直せます。敵は踏みつけても、斬っても倒せます。体力は三つ。穴に落ちると残機がひとつ減ります。</p>
+    <p class="lead">城下町・山寺・港の三つの面を、それぞれ三つの幕で抜けていきます。各面の三の幕の終わりの石段を上がるとボスの部屋に出て、鴉天狗・大蛇・海坊主の三体をすべて退ければ勝ち。ボスの部屋でやられても、部屋の入口からやり直せます。一度ボスを倒した面は、タイトルの「面を選ぶ」から、その面の一の幕を選んで始められます。敵は踏みつけても、斬っても倒せます。体力は三つ。穴に落ちると残機がひとつ減ります。</p>
 
     <div class="cols">
       <div class="card">
