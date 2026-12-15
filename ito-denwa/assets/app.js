@@ -28,6 +28,12 @@ function show(viewId) {
 function fail(text) {
   stopAll();
   $('errText').textContent = text;
+  // 受ける側は、最初の画面（./）へ戻ると招待リンクが消えるので、同じリンクを読み込み直す
+  if (state.invite) {
+    const back = $('errBack');
+    back.textContent = '招待リンクを開き直す';
+    back.addEventListener('click', (e) => { e.preventDefault(); location.reload(); });
+  }
   show('v-error');
 }
 
@@ -183,11 +189,14 @@ function endCall(text) {
 async function startHost() {
   const wantCam = $('camHost').checked;
   $('btnHost').disabled = true;
+  $('errHost').textContent = '';
   try {
     state.local = await getMedia(wantCam);
   } catch (e) {
+    // 招待リンクを開いた画面のまま案内する（別の画面へ移ると、受ける側は招待リンクを開き直す手間がかかるため）
     $('btnHost').disabled = false;
-    return fail(mediaErrorText(e, wantCam));
+    $('errHost').textContent = mediaErrorText(e, wantCam);
+    return;
   }
   state.role = 'host';
   state.ended = false;
@@ -271,11 +280,14 @@ async function makeReply() {
 async function startGuest() {
   const wantCam = $('camGuest').checked;
   $('btnGuest').disabled = true;
+  $('errGuest').textContent = '';
   try {
     state.local = await getMedia(wantCam);
   } catch (e) {
+    // 招待リンクを開いた画面のまま案内する（別の画面へ移ると、受ける側は招待リンクを開き直す手間がかかるため）
     $('btnGuest').disabled = false;
-    return fail(mediaErrorText(e, wantCam));
+    $('errGuest').textContent = mediaErrorText(e, wantCam);
+    return;
   }
   state.role = 'guest';
   state.ended = false;
