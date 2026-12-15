@@ -10,6 +10,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 - [得意分野](#得意分野)
 - [技術スタック](#技術スタック)
 - [取り組んできたこと](#取り組んできたこと)
+- [技術記事](#技術記事)
 - [作品一覧](#作品一覧)
 - [About (English)](#about-english)
 - [リポジトリの構成](#リポジトリの構成)
@@ -39,6 +40,14 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 - 高負荷時の ECS タスクの CPU 不足とヘルスチェック失敗を調査し、処理の分割による改善策を提示
 - Lambda@Edge の画像リサイズ処理を AWS SDK v3 と新しい Node.js ランタイムへ移行
 - WebRTC SFU サーバーの依存ライブラリ更新と脆弱性（CVE）対応
+
+## 技術記事
+
+実務で扱ってきた設計や不具合の調べ方を、特定のサービスに依存しない形でまとめています。
+
+| 記事 | 内容 |
+|---|---|
+| [締め切り直前の同時入札で「最高額が 2 件」になる問題と、その防ぎ方](articles/realtime-bid-race-condition.md) | 同時入札の競合状態の原因と、判定と更新を 1 文の UPDATE にまとめる実装、WebSocket での配り方と検証方法（MySQL / PHP / WebSocket） |
 
 ## 作品一覧
 
@@ -96,6 +105,7 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 │   ├── assets/         JavaScript・CSS
 │   ├── sitemap.xml
 │   └── README.md       作品の資料
+├── articles/           技術記事（Markdown）
 ├── fonts/              同梱フォント（SIL Open Font License）
 ├── .github/            CI（GitHub Actions）と検査スクリプト
 └── .claude/            作業のルールと手順
@@ -106,6 +116,11 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 - フォルダ名は小文字の英数字とハイフンにする（例: `koori-dandori`）。下書きのあいだは `_` で始まる名前にすると、トップの一覧に出ない
 - 置くファイルと手順は [.claude/skills/new-app/SKILL.md](.claude/skills/new-app/SKILL.md)、全体の規約は [AGENTS.md](AGENTS.md) にまとめている
 - 公開したら、この README の[作品一覧](#作品一覧)に 1 行足す
+
+### 記事を足すとき
+
+- `articles/` に Markdown で 1 本 1 ファイルで置く（`index.html` を置かないので、トップの作品一覧には出ない）
+- 公開したら、この README の[技術記事](#技術記事)と公開ページのトップの記事一覧に 1 行ずつ足す
 
 ### 自動チェック（CI）
 

@@ -205,6 +205,17 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* articles: 1 本 1 行。増えたら <li> を足す */
+  .articles { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .articles li { border-bottom: 1px solid var(--rule); }
+  a.article { display: block; padding: 26px 0 28px; color: var(--body); text-decoration: none; }
+  .article h3 { margin: 0 0 10px; font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1.45; color: var(--ink); }
+  .article p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.85; max-width: 760px; }
+  .article .more { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink); }
+  .article .more::after { content: " →"; color: var(--accent); }
+  a.article:hover h3, a.article:focus-visible h3, a.article:hover .more, a.article:focus-visible .more { color: var(--accent-ink); }
+  a.article:focus-visible { outline-offset: 4px; }
+
   /* english + footer */
   .dark {
     background:
@@ -237,6 +248,7 @@
     dl.stack dt { border-bottom: 0; padding-bottom: 4px; }
     dl.stack dd { padding-top: 0; }
     ol.work li { padding-left: 44px; }
+    .article h3 { font-size: 21px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -257,6 +269,7 @@
         <li><a href="#apps">Apps</a></li>
         <li><a href="#skills">Skills</a></li>
         <li><a href="#work">Work</a></li>
+        <li><a href="#articles">Articles</a></li>
         <li><a href="#about">About</a></li>
       </ul>
     </nav>
@@ -348,6 +361,23 @@
         <li>Lambda@Edge の画像リサイズ処理を AWS SDK v3 と新しい Node.js ランタイムへ移行</li>
         <li>WebRTC SFU サーバーの依存ライブラリ更新と脆弱性（CVE）対応</li>
       </ol>
+    </div>
+  </section>
+
+  <section id="articles">
+    <div class="wrap">
+      <p class="eyebrow">Articles</p>
+      <h2>技術記事</h2>
+      <p class="section-lead">実務で扱ってきた設計や不具合の調べ方を、特定のサービスに依存しない形でまとめています。</p>
+      <ul class="articles">
+        <li>
+          <a class="article" href="https://github.com/YoheyKondo/portfolio/blob/master/articles/realtime-bid-race-condition.md">
+            <h3>締め切り直前の同時入札で「最高額が 2 件」になる問題と、その防ぎ方</h3>
+            <p>同時入札の競合状態がなぜ起きるのかを図で整理し、判定と更新を 1 文の UPDATE にまとめる実装、WebSocket での結果の配り方、直ったことを確かめる方法まで書きました。</p>
+            <div class="tags"><span class="tag">MySQL</span><span class="tag">PHP</span><span class="tag">WebSocket</span><span class="tag">並行処理</span></div>
+          </a>
+        </li>
+      </ul>
     </div>
   </section>
 
