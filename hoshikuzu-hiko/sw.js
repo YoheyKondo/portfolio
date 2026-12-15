@@ -26,6 +26,7 @@ const PRECACHE = [
   'assets/style.css',
   'assets/sprites.js',
   'assets/game.js',
+  'assets/update.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',

@@ -152,6 +152,25 @@ html.is-full,html.is-full body{overflow:hidden;overscroll-behavior:none}
 .btn-ghost{color:var(--ink);background:transparent;border:2px solid var(--sub)}
 .btn-ghost:hover{border-color:var(--ink)}
 
+/* ---------- 新しい版のお知らせ（assets/update.js） ---------- */
+/* 筐体と同じ紺の板にシアンの縁。画面の上端に留め、遊んでいる間（重ねる画面が出ていないとき）は隠して、画面を覆わない */
+.upd{position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;width:max-content;max-width:calc(100vw - 16px);margin:0 auto;
+  display:flex;align-items:center;gap:10px;padding:6px 4px 6px 14px;
+  color:var(--ink);background:var(--cab);border:1px solid var(--cyan);border-radius:10px;box-shadow:0 0 0 3px var(--deep),0 0 24px var(--cyan-glow)}
+.bezel:not(:has(.ov:not([hidden]))) .upd{display:none}
+.upd-text{margin:0;display:flex;flex-direction:column;line-height:1.35}
+.upd-msg{font:400 15px/1.35 var(--f-head);letter-spacing:.06em;color:var(--cyan)}
+.upd-note{font-size:12px;color:var(--sub)}
+.upd-go{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:6px;cursor:pointer;
+  font:400 14px/1 var(--f-head);letter-spacing:.08em;color:var(--cyan-ink);background:var(--cyan);box-shadow:0 3px 0 var(--cyan-shade)}
+.upd-go:active{transform:translateY(2px);box-shadow:0 1px 0 var(--cyan-shade)}
+.upd-go:disabled{cursor:progress}
+.upd-close{flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;font:400 22px/1 var(--f-body);color:var(--sub)}
+.upd-close:hover{color:var(--ink)}
+@media (prefers-reduced-motion: no-preference){
+  .upd{animation:rise .4s cubic-bezier(.2,.7,.2,1) both}
+}
+
 /* ---------- 筐体の操作パネル ---------- */
 .panel{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(10px,2vw,18px)}
 .pbtn{
