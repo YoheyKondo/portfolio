@@ -8,15 +8,15 @@ import vm from 'node:vm'
 const ctx = { window: {} }
 vm.createContext(ctx)
 vm.runInContext(readFileSync(new URL('../assets/levels.js', import.meta.url), 'utf8'), ctx)
-const { STAGES, ROWS } = ctx.window.Kage
+const { STAGES, ROWS, MEN } = ctx.window.Kage
 
 // game.js の SOLID と同じ。乗れる・張り付ける地形
 const SOLID = new Set(['#', '=', '|', 'B', '?', 'S', 'R', 'U'])
 const GROUND_ROW = 10 // 地面の上面の行。これより下に固い地形がない列は底なしの穴
 
 const maps = STAGES.flatMap((s) => [
-  { name: s.no + ' ' + s.name, rows: s.rows },
-  ...(s.room ? [{ name: s.room.no + ' ' + s.room.name, rows: s.room.rows }] : []),
+  { name: s.label + ' ' + s.name, rows: s.rows },
+  ...(s.room ? [{ name: s.room.label + ' ' + s.room.name, rows: s.room.rows }] : []),
 ])
 const isPit = (rows, x) => x >= 0 && x < rows[0].length && rows.every((r, y) => y < GROUND_ROW || !SOLID.has(r[x]))
 
@@ -49,11 +49,62 @@ test('天守の階段・鳥居・灯籠・ボスの下が底なしの穴では�
   }
 })
 
-test('三の幕は天守の階段の先まで床が続き、階段を上がりきる位置の下にも床がある', () => {
-  const rows = STAGES[2].rows
-  const y = rows.findIndex((r) => r.includes('D'))
-  assert.ok(y >= 0, '三の幕に D がない')
-  const x = rows[y].indexOf('D')
-  // 階段の絵は D から 2 マスにかかり、入口はその右の壁にある (art.js の drawStairs)
-  for (let c = x; c < rows[0].length; c++) assert.ok(!isPit(rows, c), `${c} 列目が穴`)
+test('三面で、各面は三つの幕からなり、三の幕だけがボスの部屋を持つ', () => {
+  assert.equal(MEN.length, 3)
+  assert.equal(STAGES.length, MEN.length * 3)
+  STAGES.forEach((s, i) => {
+    assert.equal(s.men, MEN[Math.floor(i / 3)], s.label)
+    const last = i % 3 === 2
+    assert.equal(!!s.room, last, `${s.label}: ボスの部屋の有無`)
+    if (last) {
+      assert.ok(s.room.boss && s.room.bossName, `${s.label}: ボスの種類と名前`)
+      assert.ok(s.room.rows.some((r) => r.includes('X')), `${s.label}: ボスの出る位置 X`)
+    }
+  })
+  assert.equal(new Set(STAGES.filter((s) => s.room).map((s) => s.room.boss)).size, MEN.length, 'ボスは面ごとに違う')
+})
+
+test('どの幕にも始まりの位置があり、出口（鳥居か階段）がある', () => {
+  for (const s of STAGES) {
+    assert.equal(s.rows.join('').split('P').length - 1, 1, `${s.label}: P は一つ`)
+    const goal = s.rows.some((r) => r.includes('T'))
+    const stairs = s.rows.some((r) => r.includes('D'))
+    assert.ok(goal !== stairs, `${s.label}: 鳥居 T か階段 D のどちらか一つ`)
+    assert.equal(stairs, !!s.room, `${s.label}: 階段はボスの部屋へ続く幕だけ`)
+    if (s.room) assert.equal(s.room.rows.join('').split('P').length - 1, 1, `${s.room.label}: P は一つ`)
+  }
+})
+
+// 主人公の幅跳びは 5 マス弱（体の幅の分だけ、5 マスの穴までは渡れる）。それより広い穴は、途中に足場がないと渡れない
+test('6 マス以上の底なしの穴には、途中に足場がある', () => {
+  for (const { name, rows } of maps) {
+    const w = rows[0].length
+    for (let x = 0; x < w;) {
+      if (!isPit(rows, x)) { x++; continue }
+      let e = x
+      while (e < w && isPit(rows, e)) e++
+      // 端の穴（ボスの部屋の海など）は渡る必要がない
+      if (x > 0 && e < w && e - x > 5) {
+        const step = rows.some((r, y) => y < GROUND_ROW && [...r.slice(x, e)].some((c) => c === '-' || SOLID.has(c)))
+        assert.ok(step, `${name}: ${x}〜${e - 1} 列目の穴に足場がない`)
+      }
+      x = e
+    }
+  }
+})
+
+test('大蛇の部屋には井戸が二つ以上ある（同じ井戸から続けて出ないため）', () => {
+  const room = STAGES.find((s) => s.room && s.room.boss === 'orochi').room
+  assert.ok(room.rows.join('').split('O').length - 1 >= 2)
+})
+
+test('階段のある幕は、階段の先まで床が続く', () => {
+  for (const s of STAGES.filter((st) => st.room)) {
+    const rows = s.rows
+    const y = rows.findIndex((r) => r.includes('D'))
+    assert.ok(y >= 0, `${s.label}に D がない`)
+    const x = rows[y].indexOf('D')
+    // 階段の絵は D から 2 マスにかかり、入口はその右の壁にある (art.js の drawStairs)
+    for (let c = x; c < rows[0].length; c++) assert.ok(!isPit(rows, c), `${s.label}: ${c} 列目が穴`)
+  }
 })

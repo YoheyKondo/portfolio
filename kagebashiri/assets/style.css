@@ -201,7 +201,7 @@ body.touch .stage.is-full .pad > *{pointer-events:auto;opacity:.62}
 .list dd{margin:0;color:var(--sub)}
 .sub{font-size:13px;color:var(--sub);margin:14px 0 0}
 .acts-list{display:flex;flex-wrap:wrap;gap:0;margin:32px 0 0;padding:0;list-style:none;counter-reset:none}
-.acts-list li{flex:1 1 200px;padding:14px 18px;border-left:2px solid var(--shu);font:400 22px/1.4 var(--f-brush)}
+.acts-list li{flex:1 1 30%;min-width:200px;padding:14px 18px;border-left:2px solid var(--shu);font:400 22px/1.4 var(--f-brush)}
 .acts-list b{display:block;font:13px/1.6 var(--f-dot);color:var(--gold);font-weight:400}
 
 footer{margin-top:40px;border-top:1px solid var(--wave2);background:var(--night)}
