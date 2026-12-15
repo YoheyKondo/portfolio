@@ -1430,6 +1430,9 @@
     const tc = $('#titleCleared');
     tc.hidden = SAVE.beaten <= 0;
     if (SAVE.beaten > 0) tc.textContent = SAVE.beaten >= MEN.length ? '・三面すべて制覇' : '・' + MEN[SAVE.beaten - 1] + 'まで制覇';
+    const open = K.selectableMen(SAVE.beaten);
+    $('#menPick').hidden = open.length === 0;
+    for (const b of document.querySelectorAll('#menPick [data-men]')) b.hidden = Number(b.dataset.men) >= open.length;
   }
 
   // 横向きのスマホでは、ゲームの枠をちょうど画面に収める（見出しの分だけずれて操作盤が切れないように）
@@ -1641,6 +1644,12 @@
     guardTouch();
     $('#btnStart').addEventListener('click', () => begin(0));
     $('#btnCont').addEventListener('click', () => begin(SAVE.reached));
+    for (const b of document.querySelectorAll('#menPick [data-men]')) {
+      b.addEventListener('click', () => {
+        const pick = K.selectableMen(SAVE.beaten)[Number(b.dataset.men)];
+        if (pick) begin(pick.stage);
+      });
+    }
     $('#btnResume').addEventListener('click', resume);
     $('#btnQuit').addEventListener('click', toTitle);
     $('#btnRetry').addEventListener('click', () => begin(G ? G.stage : 0));
