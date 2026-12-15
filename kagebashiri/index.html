@@ -37,7 +37,7 @@
       <span class="hud-hp" id="hudHp" role="img" aria-label="体力 3 / 3"><i class="on"></i><i class="on"></i><i class="on"></i></span>
       <span class="hud-item"><small>残機</small><b id="hudLives">3</b></span>
       <span class="hud-item"><small>小判</small><b id="hudKoban">0</b></span>
-      <span class="hud-item"><small>手裏剣</small><b id="hudAmmo">5</b></span>
+      <span class="hud-item hud-ammo"><small>手裏剣</small><b id="hudAmmo">5</b></span>
       <span class="hud-item hud-score"><small>得点</small><b id="hudScore">0</b></span>
     </div>
     <div class="boss-bar" id="bossBar" hidden><span>鴉天狗</span><i id="bossFill"></i></div>
@@ -93,7 +93,7 @@
     <div class="dpad" id="dpad"><span class="d-l">◀</span><span class="d-r">▶</span><span class="d-d" id="dpadDown">▼</span></div>
     <div class="acts">
       <button type="button" tabindex="-1" data-act="attack">斬</button>
-      <button type="button" tabindex="-1" data-act="throw">投</button>
+      <button type="button" tabindex="-1" data-act="throw"><span>投</span><small class="pad-ammo" id="padAmmo">5</small></button>
       <button type="button" tabindex="-1" data-act="jump">跳</button>
     </div>
   </div>
