@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>シェアガオ｜OGP画像（シェア画像）を作って、正方形やサムネイルで切れないか確かめる</title>
+<meta name="description" content="タイトルと配色から1200×630のシェア画像（OGP画像）をブラウザの中だけで作り、横長・正方形・小さいサムネイルの3つの形でタイトルが切れないかを判定します。日本語の禁則つき改行、PNGの保存、metaタグのコピーつき。画像も文章も送信しません。">
+<meta property="og:title" content="シェアガオ｜シェア画像を作って、切れないか確かめる">
+<meta property="og:description" content="1200×630のシェア画像をブラウザの中だけで作り、横長・正方形・小さいサムネイルでタイトルが切れないかを判定します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/share-gao/">
+<meta name="theme-color" content="#16235c">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316235c'/%3E%3Crect x='4' y='9' width='24' height='14' rx='2' fill='%23fff'/%3E%3Crect x='10' y='9' width='12' height='14' fill='none' stroke='%23e5432d' stroke-width='2' stroke-dasharray='3 2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="#top" aria-label="シェアガオ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="14" rx="2" fill="#fff"/><rect x="10" y="9" width="12" height="14" fill="none" stroke="#ff6a4d" stroke-width="2" stroke-dasharray="3 2"/><path d="M3 4v3M1 6h3M29 4v3M31 6h-3M3 28v-3M1 26h3M29 28v-3M31 26h-3" stroke="#fff" stroke-width="1.4"/></svg>シェアガオ</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#make" data-v="make">作る</a><a href="#check" data-v="check">確認・書き出し</a><a href="#sizes" data-v="sizes">サイズ早見表</a><a href="guide/ogp-image-size.html">サイズの解説</a><a href="guide/title-linebreak.html">改行の解説</a></nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top" aria-labelledby="h-top">
+  <div class="hero"><div class="w hgrid">
+    <div class="hcopy">
+      <p class="kicker">シェア画像（OGP画像）の作成と確認</p>
+      <h1 id="h-top">その画像、<br>正方形で<em>切れて</em>いませんか</h1>
+      <p class="lead">記事やWebアプリを共有したときに出る画像を、ブラウザの中だけで作れます。横長・正方形・小さいサムネイルの3つの形で、タイトルのどこが切れるかを一度に確かめられます。</p>
+      <div class="row"><a class="btn" href="#make">シェア画像を作る</a><a class="btn ghost" href="guide/ogp-image-size.html">切れない作り方を読む</a></div>
+    </div>
+    <figure class="proof hero-proof">
+      <div class="stage"><canvas id="heroCv" width="1200" height="630" role="img" aria-label="見本のシェア画像。中央の正方形に切り取られる範囲が点線で示されている"></canvas><svg class="ov" id="heroOv" viewBox="0 0 1200 630" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      <figcaption>点線の内側が、正方形で表示されたときに残る範囲です。</figcaption>
+    </figure>
+  </div></div>
+  <div class="w">
+    <div class="three">
+      <div><b class="num">3形</b><span>横長（1.91:1と2:1）、正方形、小さいサムネイル。それぞれで文字が残るか、読めるかを判定します。</span></div>
+      <div><b class="num">0件</b><span>外部への送信。描画も書き出しも端末の中だけで行い、背景に選んだ画像も送りません。</span></div>
+      <div><b class="num">禁則</b><span>句読点や小さい「っ」、閉じ括弧が行頭に来ないように折り返し、3行に収まる大きさを自動で選びます。</span></div>
+    </div>
+    <h2>使い方</h2>
+    <ol class="steps">
+      <li><b>タイトルと配色を入れる</b><span>右の画像がすぐ変わります。点線の外は、形によっては見えなくなる部分です。</span></li>
+      <li><b>3つの形で確かめる</b><span>切れる・小さすぎる形は赤で示し、直し方を添えます。</span></li>
+      <li><b>PNGとmetaタグを持ち帰る</b><span>1200×630のPNGを保存し、ページに貼るmetaタグをコピーします。</span></li>
+    </ol>
+    <h2>解説</h2>
+    <ul class="links">
+      <li><a href="guide/ogp-image-size.html">シェア画像のサイズと、正方形で切れない作り方<span>1200×630・1.91:1と2:1の違い、文字を置く範囲、metaタグの書き方</span></a></li>
+      <li><a href="guide/title-linebreak.html">シェア画像のタイトルの改行と文字の大きさ<span>行頭禁則、何行まで・何pxなら縮めても読めるかの目安</span></a></li>
+    </ul>
+    <div class="ad-slot" data-ad="top-bottom"></div>
+  </div>
+</section>
+
+<section class="view" id="v-make" aria-labelledby="h-make">
+  <div class="w">
+    <h2 class="vh-title" id="h-make">シェア画像を作る</h2>
+    <p class="noad">入力と画像の処理をする画面なので、広告は置いていません。入力した内容は、このブラウザにだけ保存します。</p>
+    <div class="work">
+      <form id="f" class="form" novalidate>
+        <fieldset><legend>画像に入れる文字</legend>
+          <label for="ti">タイトル</label>
+          <textarea id="ti" rows="3" maxlength="200"></textarea>
+          <p class="count" id="tiC" aria-live="polite"></p>
+          <label for="la">ラベル（任意）<small>カテゴリや連載名など</small></label>
+          <input type="text" id="la" maxlength="40">
+          <label for="si">サイト名（任意）</label>
+          <input type="text" id="si" maxlength="60">
+        </fieldset>
+        <fieldset><legend>見た目</legend>
+          <span class="lbl" id="alL">文字の位置</span>
+          <div class="seg" role="radiogroup" aria-labelledby="alL">
+            <label><input type="radio" name="al" value="center"><span>中央寄せ<small>正方形でも残る</small></span></label>
+            <label><input type="radio" name="al" value="left"><span>左寄せ<small>横長向け</small></span></label>
+          </div>
+          <label for="fo">書体</label>
+          <select id="fo"></select>
+          <div class="rh"><label for="ms">タイトルの大きさの上限</label><output id="msO" for="ms"></output></div>
+          <input type="range" id="ms" min="48" max="120" step="2">
+          <p class="hint">長いタイトルは、3行に収まるまで自動で小さくします。</p>
+          <span class="lbl" id="paL">配色</span>
+          <div class="pals" id="pals" role="group" aria-labelledby="paL"></div>
+          <div class="colors">
+            <label>背景<input type="color" id="cBg"></label>
+            <label>文字<input type="color" id="cFg"></label>
+            <label>差し色<input type="color" id="cAc"></label>
+          </div>
+          <p class="count" id="contrast" aria-live="polite"></p>
+          <label for="fi">背景画像（任意・この端末の中で読み込みます）</label>
+          <input type="file" id="fi" accept="image/png,image/jpeg,image/webp,image/gif">
+          <div id="bgOpts" hidden>
+            <div class="rh"><label for="dm">背景画像の上に重ねる色の濃さ</label><output id="dmO" for="dm"></output></div>
+            <input type="range" id="dm" min="0" max="90" step="5">
+            <button type="button" class="btn small ghost" id="bgClear">背景画像を外す</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>ページの情報（metaタグ用）</legend>
+          <label for="de">説明文（description）</label>
+          <textarea id="de" rows="3" maxlength="400"></textarea>
+          <p class="count" id="deC" aria-live="polite"></p>
+          <label for="pu">ページのURL（任意）</label>
+          <input type="url" id="pu" maxlength="500" placeholder="https://example.com/page/" inputmode="url">
+          <label for="iu">画像を置くURL（任意）</label>
+          <input type="url" id="iu" maxlength="500" placeholder="https://example.com/share.png" inputmode="url">
+        </fieldset>
+      </form>
+      <div class="side">
+        <figure class="proof">
+          <div class="stage"><canvas id="cv" width="1200" height="630" role="img" aria-label="作成中のシェア画像"></canvas><svg class="ov" id="ov" viewBox="0 0 1200 630" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+          <figcaption>1200×630ピクセル。赤い枠は、選んだ形で欠ける文字です。</figcaption>
+        </figure>
+        <div class="tog" role="group" aria-label="切り取り線の表示">
+          <button type="button" data-ov="square" aria-pressed="true">正方形の範囲</button>
+          <button type="button" data-ov="wide21" aria-pressed="false">2:1の範囲</button>
+          <button type="button" data-ov="none" aria-pressed="false">線を消す</button>
+        </div>
+        <ul class="chips" id="chips" aria-live="polite"></ul>
+        <div class="row"><a class="btn" href="#check">3つの形で確認する</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-check" aria-labelledby="h-check">
+  <div class="w">
+    <h2 id="h-check">3つの形での見え方</h2>
+    <p class="sum" id="sum" aria-live="polite"></p>
+    <div class="pv">
+      <article class="shape" id="sh-wide">
+        <h3>横長<small>1.91:1 と 2:1</small></h3>
+        <div class="img wide"><canvas id="p1" width="1200" height="630" role="img" aria-label="横長で表示した見え方"></canvas><span class="band t" aria-hidden="true"></span><span class="band b" aria-hidden="true"></span></div>
+        <p class="verdict" id="vWide"></p>
+      </article>
+      <article class="shape" id="sh-square">
+        <h3>正方形<small>中央の630×630</small></h3>
+        <div class="img sq"><canvas id="p2" width="630" height="630" role="img" aria-label="正方形に切り取られた見え方"></canvas></div>
+        <p class="verdict" id="vSquare"></p>
+      </article>
+      <article class="shape" id="sh-thumb">
+        <h3>小さいサムネイル<small>約120pxに縮小</small></h3>
+        <div class="thumbrow"><div class="img th"><canvas id="p3" width="240" height="240" role="img" aria-label="小さいサムネイルに縮めた見え方"></canvas></div><div class="meta-pv"><b id="p3t"></b><span id="p3s"></span></div></div>
+        <p class="verdict" id="vThumb"></p>
+      </article>
+    </div>
+    <p class="hint">特定のSNSやチャットの画面を再現したものではなく、よくある切り取り方と縮め方の目安です。上下の薄い帯は、2:1の枠で欠ける15pxずつです。</p>
+    <h2>書き出し</h2>
+    <div class="out">
+      <div>
+        <h3>画像</h3>
+        <p class="sub">1200×630のPNGを、この端末に保存します。</p>
+        <div class="row"><button type="button" class="btn" id="dl">PNGを保存</button><a class="btn ghost" href="#make">作る画面に戻る</a></div>
+        <p class="count" id="pngInfo" aria-live="polite"></p>
+      </div>
+      <div>
+        <h3>metaタグ</h3>
+        <p class="sub">ページの &lt;head&gt; に貼ります。URLを入れていないところは example.com になっているので、書き換えてください。</p>
+        <pre class="code" id="meta" tabindex="0"></pre>
+        <div class="row"><button type="button" class="btn ghost" id="cpMeta">metaタグをコピー</button></div>
+      </div>
+    </div>
+    <h2>次に読む</h2>
+    <ul class="links">
+      <li><a href="guide/ogp-image-size.html">シェア画像のサイズと、正方形で切れない作り方<span>文字を置く範囲と、metaタグの書き方</span></a></li>
+      <li><a href="#sizes">サイズ早見表<span>大きさ・比率・ファイルの上限の目安</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="view" id="v-sizes" aria-labelledby="h-sizes">
+  <div class="w narrow">
+    <h2 id="h-sizes">シェア画像サイズ早見表</h2>
+    <p class="sub">各サービスの開発者向けの案内から、2026年12月に確かめた値です。案内は変わることがあるので、公開前に最新の情報も確認してください。</p>
+    <div class="tbl"><table>
+      <thead><tr><th scope="col">項目</th><th scope="col">目安</th><th scope="col">出典</th></tr></thead>
+      <tbody>
+        <tr><td>作る大きさ</td><td class="mono">1200 × 630 px 以上</td><td>Meta（Facebook）の案内</td></tr>
+        <tr><td>縦横の比率</td><td class="mono">1.91 : 1 に近づける</td><td>Meta（Facebook）の案内</td></tr>
+        <tr><td>大きな画像で出す最小</td><td class="mono">600 × 315 px</td><td>Meta（Facebook）の案内</td></tr>
+        <tr><td>表示される最小</td><td class="mono">200 × 200 px</td><td>Meta（Facebook）の案内</td></tr>
+        <tr><td>ファイルの大きさ</td><td class="mono">8 MB まで</td><td>Meta（Facebook）の案内</td></tr>
+        <tr><td>大きい画像のカードの比率</td><td class="mono">2 : 1</td><td>X（旧Twitter）の案内</td></tr>
+        <tr><td>同じカードの大きさ</td><td class="mono">300 × 157 〜 4096 × 4096 px</td><td>X（旧Twitter）の案内</td></tr>
+        <tr><td>同じカードのファイル</td><td class="mono">5 MB 未満。SVGは不可</td><td>X（旧Twitter）の案内</td></tr>
+      </tbody>
+    </table></div>
+    <h3>このツールの判定に使う範囲</h3>
+    <ul class="ck">
+      <li><b>横長</b>：1200×630の全体と、2:1の枠に収めたとき（上下15pxずつ欠ける）</li>
+      <li><b>正方形</b>：中央の630×630（左右が285pxずつ欠ける）</li>
+      <li><b>小さいサムネイル</b>：正方形の範囲を約120pxに縮めたとき、タイトルが約11px以上あるか</li>
+    </ul>
+    <p class="hint">正方形と小さいサムネイルの範囲は、よくある切り取り方をもとにした目安で、特定のサービスの仕様ではありません。出典の一覧は<a href="guide/ogp-image-size.html#sources">サイズの解説</a>の末尾にあります。</p>
+    <div class="ad-slot" data-ad="sizes-bottom"></div>
+    <div class="row"><a class="btn" href="#make">このサイズで作る</a><a class="btn ghost" href="#top">トップへ戻る</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="w"><a href="guide/ogp-image-size.html">サイズの解説</a><a href="guide/title-linebreak.html">改行の解説</a><a href="../">ほかのアプリ</a><span>画像も文章も、このブラウザの外へ送信しません</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
