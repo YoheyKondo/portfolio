@@ -116,12 +116,15 @@
       b.addEventListener('lostpointercapture', up);
       b.addEventListener('contextmenu', (e) => e.preventDefault());
     }
-    // 十字キーは指を滑らせて左右を切り替えられるようにする
+    // 十字キーは 1 つの要素にして、指を滑らせて ◀ ▶ ▼ を切り替えられるようにする
+    // （ボタンを 3 つに分けると、押したまま指を滑らせても隣のボタンに移らない）。
+    // 上段は左右に二分、▼ の段より下はすべて ▼。押したまま枠の外へ出ても、近い側の向きのまま
     const dpad = $('#dpad');
+    const dpadDown = $('#dpadDown');
     const dirAt = (e) => {
+      if (e.clientY >= dpadDown.getBoundingClientRect().top) return 'down';
       const r = dpad.getBoundingClientRect();
-      const fx = (e.clientX - r.left) / r.width;
-      return fx < 0.36 ? 'left' : fx > 0.64 ? 'right' : 'down';
+      return e.clientX < r.left + r.width / 2 ? 'left' : 'right';
     };
     dpad.addEventListener('pointerdown', (e) => {
       e.preventDefault();

@@ -134,15 +134,25 @@ kbd{display:inline-block;min-width:1.8em;padding:0 .4em;margin:0 .15em;text-alig
 .pad{display:none}
 body.touch .pad{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 4px 8px;touch-action:none}
 body.touch .keys{display:none}
-.dpad{display:grid;grid-template-columns:repeat(3,1fr);width:180px;height:68px;background:var(--night2);border:2px solid var(--wave2);touch-action:none}
-.dpad span{display:grid;place-items:center;font-size:22px;color:var(--sub);border-left:1px solid var(--wave2)}
-.dpad span:first-child{border-left:0}
-.acts{display:flex;gap:10px;align-items:flex-end}
-.acts button{width:64px;height:64px;border-radius:50%;border:2px solid var(--wave2);background:var(--night2);color:var(--ink);font:400 26px/1 var(--f-brush);touch-action:none;-webkit-tap-highlight-color:transparent}
-.acts button[data-act=jump]{width:76px;height:76px;background:var(--shu-deep);border-color:var(--shu);color:var(--white)}
-.acts button[data-act=attack]{transform:translateY(-14px)}
+/* 左: 上段に ◀ ▶、その下に ▼。右: 斬・投を縦に並べた列の右に、大きめの跳を上下の真ん中に置く。
+   跳と斬を隣り合わせ、跳を押したまま親指を転がして斬を押せるようにする（2026-12-15 ユーザー決定） */
+.pad{--d-w:176px;--d-row:62px;--d-down:46px;--a-s:58px;--a-j:84px;--a-gap:8px}
+.dpad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:var(--d-row) var(--d-down);grid-template-areas:"l r" "d d";width:var(--d-w);background:var(--night2);border:2px solid var(--wave2);touch-action:none}
+.dpad span{display:grid;place-items:center;font-size:22px;color:var(--sub)}
+.dpad .d-l{grid-area:l}
+.dpad .d-r{grid-area:r;border-left:1px solid var(--wave2)}
+.dpad .d-d{grid-area:d;border-top:1px solid var(--wave2);font-size:18px}
+.acts{display:grid;grid-template-columns:var(--a-s) var(--a-j);grid-template-rows:var(--a-s) var(--a-s);gap:var(--a-gap) 6px;align-items:center}
+.acts button{width:var(--a-s);height:var(--a-s);border-radius:50%;border:2px solid var(--wave2);background:var(--night2);color:var(--ink);font:400 26px/1 var(--f-brush);touch-action:none;-webkit-tap-highlight-color:transparent}
+.acts button[data-act=attack]{grid-area:1/1}
+.acts button[data-act=throw]{grid-area:2/1}
+.acts button[data-act=jump]{grid-area:1/2/3/3;width:var(--a-j);height:var(--a-j);background:var(--shu-deep);border-color:var(--shu);color:var(--white);font-size:30px}
 .acts button:active,.acts button.on{filter:brightness(1.4)}
 
+/* 背の低い画面（横向きのスマホ）では操作盤がゲーム画面に重なるので、少し小さくして覆う範囲を減らす */
+@media (pointer:coarse) and (max-height:500px){
+  .pad{--d-w:160px;--d-row:54px;--d-down:40px;--a-s:52px;--a-j:76px;--a-gap:6px}
+}
 /* 横向きのスマホ・全画面: 画面いっぱいに広げ、操作盤を画面の上に重ねる */
 @media (pointer:coarse) and (orientation:landscape){
   body.touch .stage{height:100svh;padding:0;display:flex;align-items:center;justify-content:center}
