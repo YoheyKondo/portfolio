@@ -105,6 +105,22 @@
       bass: [-24, -24, -12, -24, -24, -24, -12, -24, -23, -23, -11, -23, -23, -23, -11, -23,
         -24, -24, -12, -24, -24, -24, -12, -24, -19, -19, -7, -19, -17, -17, -5, -17],
     },
+    // 二の面（山寺）: ゆっくりした都節の旋律
+    temple: {
+      bpm: 112,
+      lead: [0, null, null, 1, 5, null, 1, null, 0, null, -4, null, -5, null, null, null,
+        7, null, 8, null, 7, 5, 1, null, 0, null, 1, null, 0, null, null, null],
+      bass: [-24, null, null, null, -17, null, null, null, -19, null, null, null, -24, null, -17, null,
+        -20, null, null, null, -19, null, null, null, -24, null, -23, null, -24, null, null, null],
+    },
+    // 三の面（港）: 波に揺られるような速い刻み
+    port: {
+      bpm: 144,
+      lead: [12, null, 13, 12, 8, null, 7, 8, 12, null, 17, null, 13, 12, 8, null,
+        7, 8, 7, 5, 1, null, 5, 7, 8, null, 7, null, 5, null, null, null],
+      bass: [-24, -12, -24, -12, -19, -7, -19, -7, -20, -8, -20, -8, -19, -7, -17, -5,
+        -24, -12, -24, -12, -19, -7, -19, -7, -23, -11, -23, -11, -24, -12, -24, null],
+    },
   };
 
   function schedule() {

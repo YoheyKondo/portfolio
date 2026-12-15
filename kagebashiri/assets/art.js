@@ -23,12 +23,47 @@
     },
     castle: {
       skyTop: '#180a1f', skyBot: '#6d2b3b', moon: '#f6b47c', far: '#2c1332', mid: '#1d0c22', window: '#ff9a52',
-      top: '#8a8fa6', edge: '#666b82', body: '#4b4f63', dot: '#383b4c',
+      top: '#8a8fa6', edge: '#666b82', body: '#4b4f63', dot: '#383b4c', style: 'stone',
     },
     // 天守の屋上: 城下を見下ろす高さ。月を大きく出し、鴉天狗が月を背に降りてくるように見せる
     roof: {
       skyTop: '#05081f', skyBot: '#2e2552', moon: '#f6ecd0', moonR: 26, far: '#141a42', mid: '#0c1030', window: '#f2c14e',
       top: '#8a8fa6', edge: '#666b82', body: '#4b4f63', dot: '#383b4c',
+    },
+    // 二の面（山寺）: 霧の青から、奥へ進むほど赤い夜空へ
+    mountain: {
+      skyTop: '#071018', skyBot: '#3a4a5a', moon: '#e8eef0', far: '#1c2a36', mid: '#131d27', window: '#e8c070',
+      top: '#6b7a5a', edge: '#4a5840', body: '#2e2a26', dot: '#22201c', fog: '#c8d2dc',
+    },
+    temple: {
+      skyTop: '#0c0a18', skyBot: '#4a3048', moon: '#f2e4c8', far: '#241a30', mid: '#170f20', window: '#ffb060',
+      top: '#8c8478', edge: '#6a6258', body: '#4a443e', dot: '#36302c', style: 'stone',
+    },
+    pagoda: {
+      skyTop: '#120818', skyBot: '#5a2440', moon: '#f6c890', far: '#2a1028', mid: '#1a0a1a', window: '#ff8a4a',
+      top: '#8c8478', edge: '#6a6258', body: '#4a443e', dot: '#36302c', style: 'stone',
+    },
+    // 奥の院: 杉木立に囲まれた苔むした石畳
+    well: {
+      skyTop: '#050a10', skyBot: '#283040', moon: '#eef0f8', moonR: 26, far: '#141c28', mid: '#0c121c', window: '#9fe0b0',
+      top: '#5f6e58', edge: '#465240', body: '#3a3c40', dot: '#2a2c30', style: 'stone', fog: '#b8d0c8',
+    },
+    // 三の面（港）: 足場は板張り。穴の下には海が見える
+    port: {
+      skyTop: '#081428', skyBot: '#2c4a6a', moon: '#eaf2f8', far: '#142840', mid: '#0c1a2c', window: '#f2c14e',
+      top: '#8a6a48', edge: '#5e4630', body: '#3a2c20', dot: '#2a2018', style: 'plank', sea: '#0e2a44', foam: '#9fd4ff', fog: '#c8d8e8',
+    },
+    harbor: {
+      skyTop: '#060f20', skyBot: '#24405e', moon: '#eaf2f8', far: '#122438', mid: '#0a1626', window: '#f2c14e',
+      top: '#8a6a48', edge: '#5e4630', body: '#3a2c20', dot: '#2a2018', style: 'plank', sea: '#0c2640', foam: '#9fd4ff',
+    },
+    storm: {
+      skyTop: '#05070c', skyBot: '#26303c', moon: '#9aa4b0', moonHide: true, far: '#141c26', mid: '#0c121a', window: '#f2c14e',
+      top: '#7a5e40', edge: '#54402c', body: '#34281e', dot: '#261c14', style: 'plank', sea: '#0a1e30', foam: '#c8e4ff', rain: true,
+    },
+    ship: {
+      skyTop: '#04060e', skyBot: '#1e2a40', moon: '#e8eef8', moonR: 26, far: '#101a2c', mid: '#0a111e', window: '#f2c14e',
+      top: '#8a6a48', edge: '#5e4630', body: '#3a2c20', dot: '#2a2018', style: 'plank', sea: '#0b2238', foam: '#9fd4ff', rain: true,
     },
   };
 
@@ -132,6 +167,80 @@
         }
         x += w + 1 + Math.floor(r() * 4);
       }
+    } else if (themeName === 'mountain' || themeName === 'well') {
+      // 杉木立の影（三角を重ねた木）
+      const n = themeName === 'well' ? 26 : 34;
+      for (let i = 0; i < n; i++) {
+        const cx = Math.floor(r() * LAYER_W);
+        const base = themeName === 'well' ? 150 : 128 + Math.floor(r() * 24);
+        const h = themeName === 'well' ? 90 + Math.floor(r() * 50) : 40 + Math.floor(r() * 40);
+        m.fillStyle = r() < 0.5 ? th.mid : th.far;
+        for (let y = 0; y < h; y++) {
+          const hw = Math.floor((y / h) * 12) + 1 - ((y % 10) < 3 ? 2 : 0);
+          for (const ox of [0, -LAYER_W, LAYER_W]) m.fillRect(cx - hw + ox, base - h + y, hw * 2, 1);
+        }
+        m.fillStyle = th.mid;
+        m.fillRect(cx - 1, base, 2, H - base);
+      }
+      m.fillStyle = th.mid;
+      m.fillRect(0, 150, LAYER_W, H - 150);
+    } else if (themeName === 'temple' || themeName === 'pagoda') {
+      // 寺の屋根の連なり、五重塔の影
+      m.fillStyle = th.mid;
+      for (let x = 0; x < LAYER_W; x += 150) {
+        const top = 112 + Math.floor(r() * 14);
+        m.fillRect(x + 20, top, 90, H - top);
+        for (let i = 0; i < 8; i++) m.fillRect(x + 8 + i, top - 8 + i, 114 - i * 2, 1);
+        m.fillRect(x + 50, top - 14, 30, 6);
+        m.fillStyle = th.window;
+        m.globalAlpha = 0.45;
+        m.fillRect(x + 40, top + 14, 4, 6);
+        m.fillRect(x + 84, top + 14, 4, 6);
+        m.globalAlpha = 1;
+        m.fillStyle = th.mid;
+      }
+      const px = themeName === 'pagoda' ? 260 : 520;
+      for (let i = 0; i < 5; i++) {
+        const y = 52 + i * 18;
+        const hw = 14 + i * 2;
+        m.fillRect(px - hw + 6, y + 4, (hw - 6) * 2, 14);
+        m.fillRect(px - hw - 4, y, (hw + 4) * 2, 4);
+        m.fillRect(px - hw - 6, y - 2, 4, 2);
+        m.fillRect(px + hw + 2, y - 2, 4, 2);
+      }
+      m.fillRect(px - 1, 30, 2, 22);
+      for (let y = 34; y < 50; y += 4) m.fillRect(px - 3, y, 6, 1);
+      m.fillRect(px - 20, 142, 40, H - 142);
+    } else if (themeName === 'port' || themeName === 'harbor' || themeName === 'storm' || themeName === 'ship') {
+      m.fillStyle = th.mid;
+      if (themeName === 'port') {
+        // 岸に並ぶ土蔵
+        let x = 0;
+        while (x < LAYER_W) {
+          const w = 30 + Math.floor(r() * 24);
+          const top = 118 + Math.floor(r() * 16);
+          m.fillRect(x, top, w, 168 - top);
+          for (let i = 0; i < 5; i++) m.fillRect(x - 2 + i, top - 5 + i, w + 4 - i * 2, 1);
+          m.fillStyle = th.window;
+          m.globalAlpha = 0.4;
+          m.fillRect(x + Math.floor(w / 2) - 2, top + 8, 4, 4);
+          m.globalAlpha = 1;
+          m.fillStyle = th.mid;
+          x += w + 8 + Math.floor(r() * 14);
+        }
+      } else {
+        // 沖に泊まる船の帆柱と船体
+        for (let i = 0; i < (themeName === 'harbor' ? 5 : 3); i++) {
+          const cx = 40 + i * Math.floor(LAYER_W / (themeName === 'harbor' ? 5 : 3)) + Math.floor(r() * 40);
+          const top = 60 + Math.floor(r() * 30);
+          m.fillRect(cx - 1, top, 3, 150 - top);
+          m.fillRect(cx - 14, top + 12, 30, 2);
+          if (themeName !== 'storm') m.fillRect(cx - 12, top + 14, 26, 30);
+          m.fillRect(cx - 34, 146, 70, 10);
+          m.fillRect(cx - 30, 156, 62, 6);
+          for (let k = 0; k < 4; k++) m.fillRect(cx + 34 + k, 142 - k, 2, 4 + k);
+        }
+      }
     } else {
       // 石垣と櫓
       m.fillStyle = th.mid;
@@ -179,7 +288,43 @@
       g.fillRect(sx, y, s, s);
     }
     g.globalAlpha = 1;
-    // 月と暈
+    // 月と暈（嵐の夜は雲に隠す）
+    if (!th.moonHide) drawMoon(g, th, camX);
+    const fo = Math.floor(camX * 0.15) % LAYER_W;
+    g.drawImage(bg.far, -fo, 0);
+    g.drawImage(bg.far, LAYER_W - fo, 0);
+    const mo = Math.floor(camX * 0.4) % LAYER_W;
+    g.drawImage(bg.mid, -mo, 0);
+    g.drawImage(bg.mid, LAYER_W - mo, 0);
+    if (th.fog) {
+      // 霧: ゆっくり流れる薄い帯を二枚
+      g.fillStyle = th.fog;
+      for (let i = 0; i < 2; i++) {
+        const y = 110 + i * 26;
+        const off = ((t * (0.2 + i * 0.15) + camX * 0.5) % 240);
+        g.globalAlpha = 0.07;
+        for (let x = -240; x < W + 240; x += 240) {
+          g.beginPath(); g.ellipse(x - off + 120, y, 130, 14, 0, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.globalAlpha = 1;
+    }
+    if (th.sea) {
+      // 海: 足場の穴の下に見える水面と、寄せる白波
+      g.fillStyle = th.sea;
+      g.fillRect(0, 170, W, H - 170);
+      g.fillStyle = th.foam;
+      g.globalAlpha = 0.5;
+      const so2 = Math.floor(camX * 0.8 + t * 0.4);
+      for (let x = -((so2) % 24); x < W; x += 24) {
+        g.fillRect(x, 170 + (Math.floor(t / 20) % 2), 10, 1);
+        g.fillRect(x + 12, 178, 6, 1);
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
+  function drawMoon(g, th, camX) {
     const mx = Math.round(W - 76 - camX * 0.01);
     const mr = th.moonR || 18;
     g.fillStyle = th.moon;
@@ -191,12 +336,18 @@
     g.globalAlpha = 0.25;
     g.fillRect(mx - 8, 34, 6, 3); g.fillRect(mx + 3, 44, 5, 3);
     g.globalAlpha = 1;
-    const fo = Math.floor(camX * 0.15) % LAYER_W;
-    g.drawImage(bg.far, -fo, 0);
-    g.drawImage(bg.far, LAYER_W - fo, 0);
-    const mo = Math.floor(camX * 0.4) % LAYER_W;
-    g.drawImage(bg.mid, -mo, 0);
-    g.drawImage(bg.mid, LAYER_W - mo, 0);
+  }
+
+  // 雨: 人物の手前に重ねて描く（背景だけだと足場の前で雨が止んで見えるので）
+  function drawWeather(g, bg, camX, t) {
+    if (!bg.th.rain) return;
+    g.fillStyle = 'rgba(200,220,255,0.35)';
+    for (let i = 0; i < 70; i++) {
+      const x = ((i * 53 + t * 3 - camX * 0.6) % (W + 40) + W + 40) % (W + 40) - 20;
+      const y = ((i * 97 + t * 7) % (H + 20)) - 10;
+      g.fillRect(Math.round(x), Math.round(y), 1, 5);
+      g.fillRect(Math.round(x) - 1, Math.round(y) + 5, 1, 2);
+    }
   }
 
   // ---------- 地形 ----------
@@ -212,12 +363,18 @@
     };
     const ground = (top) => (r) => {
       r(0, 0, 16, 16, th.body);
-      if (themeName === 'castle') {
+      if (th.style === 'stone') {
         // 石垣: 互い違いの切石
         r(0, 7, 16, 1, th.dot); r(0, 15, 16, 1, th.dot);
         r(5, 0, 1, 7, th.dot); r(12, 8, 1, 7, th.dot);
         r(1, 1, 3, 1, th.edge); r(7, 9, 4, 1, th.edge);
         if (top) { r(0, 0, 16, 3, th.top); r(0, 3, 16, 1, th.edge); }
+      } else if (th.style === 'plank') {
+        // 板張り: 横に渡した板と釘
+        for (const y of [4, 9, 14]) r(0, y, 16, 1, th.dot);
+        r(7, 5, 1, 4, th.dot); r(2, 10, 1, 4, th.dot); r(12, 0, 1, 4, th.dot);
+        r(1, 6, 1, 1, th.edge); r(10, 11, 1, 1, th.edge);
+        if (top) { r(0, 0, 16, 3, th.top); r(0, 3, 16, 1, th.edge); r(3, 1, 1, 1, '#2a2018'); r(12, 1, 1, 1, '#2a2018'); }
       } else {
         const d = [[3, 6], [10, 4], [6, 11], [13, 13], [1, 14], [8, 8]];
         for (const [x, y] of d) r(x, y, 2, 1, th.dot);
@@ -414,7 +571,125 @@
     g.fillRect(cx - 3, cy - 2, 1, 2); g.fillRect(cx + 2, cy - 2, 1, 2);
   }
 
+  // 鎌鼬: 低く長い白い体と鎌の腕。wind は身を縮める予告、dash は鎌を前へ突き出して走る
+  function drawWeasel(g, e, camX, t) {
+    const r = painter(g, Math.round(e.x - camX) - 2, Math.round(e.y) - 4, 16, e.facing < 0, e.flash > 0);
+    const fur = '#c8d0dc'; const furD = '#8a94a8'; const blade = '#eef4ff';
+    const dash = e.state === 'dash';
+    const wind = e.state === 'wind';
+    const dy = wind ? 2 : 0;
+    r(0, 6 + dy, 3, 2, furD); r(-2, 4 + dy - (dash ? 0 : Math.floor(t / 10) % 2), 3, 2, fur);
+    r(3, 7 + dy, 9, 5 - dy, fur); r(3, 11, 9, 1, furD);
+    r(10, 5 + dy, 5, 4, fur); r(14, 7 + dy, 2, 1, furD); r(11, 4 + dy, 1, 1, furD);
+    r(13, 6 + dy, 1, 1, wind ? '#ffffff' : '#d0302a');
+    if (dash) {
+      r(4, 12, 3, 2, furD); r(9, 12, 3, 2, furD);
+      r(12, 9, 4, 1, blade); r(15, 8, 2, 1, blade);
+      r(-4, 7, 3, 1, 'rgba(223,231,245,0.6)'); r(-6, 10, 4, 1, 'rgba(223,231,245,0.4)');
+    } else {
+      r(4, 12, 2, 2, furD); r(10, 12, 2, 2, furD);
+      r(8, 2 + dy, 1, 5, blade); r(9, 1 + dy, 3, 1, blade); r(12, 2 + dy, 1, 1, blade);
+    }
+  }
+
+  // 河童: 頭の皿、背の甲羅、黄色い嘴
+  function drawKappa(g, e, camX, t) {
+    const r = painter(g, Math.round(e.x - camX) - 2, Math.round(e.y) - 2, 16, e.facing < 0, e.flash > 0);
+    const sk = '#4fa06a'; const skD = '#2f6a44'; const shell = '#6a5a2a'; const shellD = '#4a3e1c';
+    const air = !e.onGround;
+    r(4, 3, 8, 5, sk); r(4, 1, 8, 2, '#cfe6ee'); r(5, 0, 6, 1, '#cfe6ee');
+    r(3, 3, 1, 3, '#1c2a20'); r(12, 3, 1, 2, '#1c2a20');
+    r(10, 4, 1, 1, C.ink); r(12, 5, 3, 2, '#e8b53a'); r(12, 7, 2, 1, '#b5841f');
+    r(5, 8, 7, 5, sk); r(7, 9, 5, 3, '#8fd0a0');
+    r(2, 7, 4, 6, shell); r(2, 9, 4, 1, shellD); r(2, 11, 4, 1, shellD); r(1, 8, 1, 4, shellD);
+    if (air) { r(11, 6, 3, 2, sk); r(5, 13, 2, 2, skD); r(9, 13, 3, 2, skD); }
+    else { r(11, 9, 2, 3, sk); r(5, 13, 3, 3, skD); r(9, 13, 3, 3, skD); }
+    if (!air && Math.floor(t / 30) % 4 === 0) r(4, 0, 2, 1, '#ffffff');
+  }
+
   function drawBoss(g, e, camX, t) {
+    if (e.hidden) return;
+    if (e.kind === 'orochi') drawOrochi(g, e, camX, t);
+    else if (e.kind === 'umibouzu') drawUmibouzu(g, e, camX, t);
+    else drawTengu(g, e, camX, t);
+  }
+
+  // 大蛇: 井戸の口から伸びる首（丸を連ねる）と頭。warn・aim のときは目が白く光る
+  function drawOrochi(g, e, camX, t) {
+    const flash = e.flash > 0 && Math.floor(t / 2) % 2 === 0;
+    const scale = flash ? '#ffffff' : '#3f7a4a';
+    const scaleD = flash ? '#ffffff' : '#2a5434';
+    for (let i = 0; i < e.neck.length; i++) {
+      const n = e.neck[i];
+      g.fillStyle = scaleD;
+      g.beginPath(); g.arc(Math.round(n.x - camX), Math.round(n.y), 7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = scale;
+      g.beginPath(); g.arc(Math.round(n.x - camX), Math.round(n.y) - 1, 5, 0, Math.PI * 2); g.fill();
+      if (!flash && i % 2) { g.fillStyle = '#c8c08a'; g.fillRect(Math.round(n.x - camX) - 2, Math.round(n.y) + 3, 4, 2); }
+    }
+    const r = painter(g, Math.round(e.x - camX) - 2, Math.round(e.y) - 3, 24, e.facing < 0, flash);
+    const open = e.state === 'strike' || e.state === 'stuck';
+    r(0, 4, 16, 11, '#3f7a4a'); r(1, 3, 12, 1, '#3f7a4a'); r(14, 6, 8, 7, '#3f7a4a');
+    r(2, 12, 18, 3, '#c8c08a');
+    for (const x of [3, 7, 11]) r(x, 6, 2, 1, '#2a5434');
+    const glow = e.state === 'warn' || e.state === 'aim';
+    r(13, 4, 3, 2, glow ? '#ffffff' : '#ffd23a'); r(14, 4, 1, 2, C.ink);
+    if (open) {
+      r(15, 10, 8, 6, '#3a0a14'); r(16, 10, 1, 2, '#ffffff'); r(21, 10, 1, 2, '#ffffff');
+      r(16, 15, 1, 1, '#ffffff'); r(21, 15, 1, 1, '#ffffff');
+    } else {
+      r(16, 11, 6, 1, '#1f3a26');
+      if (Math.floor(t / 12) % 3 === 0) { r(22, 11, 2, 1, '#e2462f'); r(24, 10, 1, 1, '#e2462f'); r(24, 12, 1, 1, '#e2462f'); }
+    }
+  }
+
+  // 海坊主: 海から立ち上がる黒い大入道。体は海面より下を描かない
+  function drawUmibouzu(g, e, camX, t) {
+    const flash = e.flash > 0 && Math.floor(t / 2) % 2 === 0;
+    const body = flash ? '#ffffff' : '#141c2c';
+    const rim = flash ? '#ffffff' : '#2c3a54';
+    const cx = Math.round(e.x + e.w / 2 - camX);
+    const cy = Math.round(e.y + 16);
+    const bx = Math.round(e.homeX + e.w / 2 - camX);
+    const by = H + 30;
+    g.save();
+    g.beginPath(); g.rect(0, 0, W, 172); g.clip();
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      const x = bx + (cx - bx) * u;
+      const y = by + (cy - by) * u;
+      const rad = 22 - u * 4;
+      g.fillStyle = rim;
+      g.beginPath(); g.arc(x - 1, y - 1, rad, 0, Math.PI * 2); g.fill();
+      g.fillStyle = body;
+      g.beginPath(); g.arc(x + 1, y + 1, rad, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    g.fillStyle = rim;
+    g.beginPath(); g.arc(cx, cy, 19, 0, Math.PI * 2); g.fill();
+    g.fillStyle = body;
+    g.beginPath(); g.arc(cx + 1, cy + 1, 18, 0, Math.PI * 2); g.fill();
+    if (flash) return;
+    const glow = e.state === 'warn' || e.state === 'lean';
+    const eye = glow ? '#ffffff' : '#ffe27a';
+    const f = e.facing;
+    g.fillStyle = eye;
+    g.globalAlpha = 0.25;
+    g.beginPath(); g.arc(cx - 6 + f * 3, cy - 3, 6, 0, Math.PI * 2); g.arc(cx + 6 + f * 3, cy - 3, 6, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+    g.fillRect(cx - 8 + f * 3, cy - 5, 4, 4);
+    g.fillRect(cx + 4 + f * 3, cy - 5, 4, 4);
+    g.fillStyle = '#05070c';
+    g.fillRect(cx - 6 + f * 3, cy + 6, 12, e.state === 'stuck' ? 4 : 2);
+    // 頭から垂れる水
+    g.fillStyle = '#9fd4ff';
+    g.globalAlpha = 0.6;
+    g.fillRect(cx - 14, cy + 4 + (t % 12), 1, 3);
+    g.fillRect(cx + 15, cy + 2 + ((t + 6) % 12), 1, 3);
+    g.globalAlpha = 1;
+  }
+
+  function drawTengu(g, e, camX, t) {
     const flash = e.flash > 0 && Math.floor(t / 2) % 2 === 0;
     const r = painter(g, Math.round(e.x - camX) - 8, Math.round(e.y) - 6, 40, e.facing < 0, flash);
     const blk = '#0b0b16'; const blk2 = '#2a2d48'; const robe = '#e8e2d0'; const robeD = '#b9ae92'; const pom = '#e2762f';
@@ -470,6 +745,18 @@
       r(f ? 7 : 0, 1, 1, 1, '#ffffff');
     } else if (pr.type === 'feather') {
       r(0, 1, 7, 2, '#0b0b16'); r(1, 0, 4, 1, '#2a2d48'); r(6, 1, 1, 1, '#e8e2d0');
+    } else if (pr.type === 'venom' || pr.type === 'water') {
+      const c1 = pr.type === 'venom' ? '#9b4fd0' : '#3a8ad8';
+      const c2 = pr.type === 'venom' ? '#d6a8ff' : '#bfe4ff';
+      r(2, 0, 4, 8, c1); r(0, 2, 8, 4, c1); r(1, 1, 6, 6, c1); r(2, 2, 2, 2, c2);
+      if (Math.floor(t / 4) % 2) r(3, -2, 2, 2, c1);
+    } else if (pr.type === 'wave') {
+      // 寄せる波: 進む向きへ巻き込む形
+      const f = pr.vx > 0;
+      const rr = (dx, dy, w, h, col) => r(f ? dx : pr.w - dx - w, dy, w, h, col);
+      rr(0, 8, 14, 10, '#2f6aa8'); rr(4, 3, 9, 6, '#2f6aa8'); rr(9, 1, 5, 4, '#2f6aa8');
+      rr(10, 0, 4, 2, '#e8f4ff'); rr(12, 2, 2, 3, '#e8f4ff'); rr(1, 8, 4, 1, '#9fd4ff'); rr(5, 4, 4, 1, '#9fd4ff');
+      rr(0, 17, 14, 1, '#e8f4ff');
     }
   }
 
@@ -533,6 +820,18 @@
     }
   }
 
+  // 古井戸: 石組みの胴と、釣瓶を吊る木の枠。d は井戸のマス（床の 1 マス上）
+  function drawWell(g, d, camX) {
+    const x = Math.round(d.cx - camX) - 12;
+    const y = Math.round(d.y);
+    const r = (dx, dy, w, h, col) => { g.fillStyle = col; g.fillRect(x + dx, y + dy, w, h); };
+    r(1, -20, 2, 36, '#5e3a1f'); r(21, -20, 2, 36, '#5e3a1f');
+    r(-1, -22, 26, 3, '#4a2e18'); r(10, -19, 4, 3, '#2a1a10'); r(11, -16, 1, 10, '#8a7a62');
+    r(0, 4, 24, 12, '#5f6264'); r(0, 4, 24, 2, '#8a8e90'); r(2, 6, 20, 2, '#0a0c10');
+    for (const [sx, sy] of [[0, 9], [8, 9], [16, 9], [4, 13], [12, 13], [20, 13]]) r(sx, sy, 1, 3, '#3a3c40');
+    r(0, 12, 24, 1, '#3a3c40');
+  }
+
   // 屋根の両端の金の鯱。flip で左右を反転する
   function drawShachi(g, d, camX) {
     const x = Math.round(d.x - camX);
@@ -550,8 +849,8 @@
   window.Kage = window.Kage || {};
   window.Kage.Art = {
     W, H, T, C, THEMES,
-    makeBackground, drawBackground, makeTiles,
-    drawPlayer, drawSlash, drawAshigaru, drawCrow, drawThrower, drawOnibi, drawBoss,
-    drawItem, drawProjectile, drawLantern, drawSign, drawTorii, drawStairs, drawShachi,
+    makeBackground, drawBackground, drawWeather, makeTiles,
+    drawPlayer, drawSlash, drawAshigaru, drawCrow, drawThrower, drawOnibi, drawWeasel, drawKappa, drawBoss,
+    drawItem, drawProjectile, drawLantern, drawSign, drawTorii, drawStairs, drawShachi, drawWell,
   };
 })();

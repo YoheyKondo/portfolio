@@ -8,6 +8,7 @@
   const { W, H, T } = A;
   const ROWS = K.ROWS;
   const STAGES = K.STAGES;
+  const MEN = K.MEN;
 
   const SOLID = new Set(['#', '=', '|', 'B', '?', 'S', 'R', 'U']);
   const OPENABLE = new Set(['B', '?', 'S', 'R']);
@@ -31,16 +32,19 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---------- 保存 ----------
+  // beaten: ボスを倒した面の数（0〜3）。一面だけだったころの保存（cleared: true）は、一の面を倒した扱いに読み替える。
+  // Why not 保存キーを v2 に上げる: 上げると最高得点とつづきからの幕が消えてしまう。足した値は読み替えで済む
   function loadSave() {
-    const def = { best: 0, reached: 0, muted: false, cleared: false };
+    const def = { best: 0, reached: 0, muted: false, beaten: 0 };
     try {
       const v = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (!v || typeof v !== 'object') return def;
+      const beaten = Number.isInteger(v.beaten) && v.beaten >= 0 && v.beaten <= MEN.length ? v.beaten : (v.cleared === true ? 1 : 0);
       return {
         best: Number.isFinite(v.best) && v.best >= 0 ? Math.floor(v.best) : 0,
         reached: Number.isInteger(v.reached) && v.reached >= 0 && v.reached < STAGES.length ? v.reached : 0,
         muted: v.muted === true,
-        cleared: v.cleared === true,
+        beaten,
       };
     } catch (e) {
       return def;
@@ -186,6 +190,8 @@
     if (ch === 'c') return { ...base, type: 'crow', y: y + 3, baseY: y + 3, w: 14, h: 10, state: 'fly', cd: 40, score: 200 };
     if (ch === 'k') return { ...base, type: 'thrower', x: x + 2, y: y + 2, w: 12, h: 14, wind: 0, cd: 50, score: 200 };
     if (ch === 'f') return { ...base, type: 'onibi', x: x + 2, y: y + 2, baseX: x + 2, baseY: y + 2, w: 12, h: 12, noStomp: true, score: 300 };
+    if (ch === 'w') return { ...base, type: 'weasel', x: x + 2, y: y + 6, w: 12, h: 10, state: 'idle', cd: 30, st: 0, score: 300 };
+    if (ch === 'j') return { ...base, type: 'kappa', x: x + 2, y: y + 2, w: 12, h: 14, cd: 40, score: 300 };
     return null;
   }
 
@@ -196,14 +202,14 @@
     };
   }
 
-  // inRoom: 幕の本編ではなく、その幕の部屋（三の幕の屋上）を読み込む
+  // inRoom: 幕の本編ではなく、その幕の終わりのボスの部屋を読み込む
   function loadLevel(i, inRoom) {
     const def = inRoom ? STAGES[i].room : STAGES[i];
     const assets = themeAssets(def.theme);
     const lv = {
       def, i, room: !!inRoom, w: def.width, tiles: def.rows.map((r) => r.split('')),
       enemies: [], items: [], shots: [], foes: [], parts: [], pops: [], decor: [], bumps: [],
-      camX: 0, t: 0, shake: 0, bossOn: false, goalX: null, bossSpawn: null, stairs: null, fade: 0, fadeIn: 0,
+      camX: 0, t: 0, shake: 0, bossOn: false, goalX: null, bossSpawn: null, stairs: null, fade: 0, fadeIn: 0, wells: [],
       bg: assets.bg, img: assets.img, start: { x: 32, y: 128 }, hint: null,
     };
     for (let y = 0; y < ROWS; y++) {
@@ -222,6 +228,7 @@
         } else if (ch === 'X') lv.bossSpawn = { x: px, y: py };
         else if (ch === 'D') { lv.stairs = { type: 'stairs', x: px, y: py }; lv.decor.push(lv.stairs); }
         else if (ch === 'Y') lv.decor.push({ type: 'shachi', x: px, y: py, flip: x > lv.w / 2 });
+        else if (ch === 'O') { const wl = { type: 'well', x: px, y: py, cx: px + 8 }; lv.wells.push(wl); lv.decor.push(wl); }
         else if (ch === 'o') lv.items.push({ type: 'koban', x: px + 4, y: py + 2, w: 8, h: 12, bob: false });
         else if (ch === 's') lv.items.push({ type: 'shuriken', x: px + 3, y: py + 4, w: 10, h: 10, bob: true });
         else if (ch === 'r') lv.items.push({ type: 'onigiri', x: px + 3, y: py + 5, w: 10, h: 9, bob: true });
@@ -428,7 +435,7 @@
       damageEnemy(e, 'slash');
     }
     for (const f of L.foes) {
-      if (!f.dead && overlap(box, f)) {
+      if (!f.dead && !f.hard && overlap(box, f)) {
         f.dead = true;
         burst(f.x + 3, f.y + 1, '#ffffff', 5, 1.5);
         addScore(10);
@@ -592,6 +599,39 @@
         }
       } else if (e.cd > 0) e.cd--;
       else if (Math.abs(dx) < 200) { e.wind = 26; e.cd = 120; }
+    } else if (e.type === 'weasel') {
+      // 鎌鼬: 同じ高さで近づくと身を縮め（予告）、一気に突っ込む。止まった所が隙
+      e.vy = Math.min(e.vy + GRAV, MAX_FALL);
+      const r = moveY(e, e.vy);
+      e.onGround = r.down;
+      if (r.down) e.vy = 0;
+      if (e.state === 'idle') {
+        e.facing = dx > 0 ? 1 : -1;
+        if (e.cd > 0) e.cd--;
+        else if (e.onGround && Math.abs(dx) < 120 && Math.abs(pc.y - (e.y + e.h / 2)) < 28) { e.state = 'wind'; e.st = 0; }
+      } else if (e.state === 'wind') {
+        if (++e.st >= 24) { e.state = 'dash'; e.st = 0; S.sfx('wall'); }
+      } else {
+        e.st++;
+        // 崖の手前では止まる（自分から穴に落ちない）
+        const fx = Math.floor((e.facing > 0 ? e.x + e.w + 1 : e.x - 1) / T);
+        const fy = Math.floor((e.y + e.h + 1) / T);
+        const ledge = e.onGround && !solidAt(fx, fy) && tileAt(fx, fy) !== '-';
+        if (ledge || moveX(e, e.facing * 3.4) || e.st > 45) { e.state = 'idle'; e.cd = 70; }
+        else if (e.st % 3 === 0) L.parts.push({ x: e.x + e.w / 2 - e.facing * 6, y: e.y + e.h - 2, vx: -e.facing * 0.5, vy: -0.3, life: 14, c: '#c8d4e0', s: 1, grav: 0 });
+      }
+    } else if (e.type === 'kappa') {
+      // 河童: 着地して間を置き、主人公へ向けて跳ねる
+      e.vy = Math.min(e.vy + GRAV, MAX_FALL);
+      if (!e.onGround && moveX(e, e.vx)) e.vx = 0;
+      const r = moveY(e, e.vy);
+      e.onGround = r.down;
+      if (r.down) { e.vy = 0; e.vx = 0; }
+      if (e.onGround) {
+        e.facing = dx > 0 ? 1 : -1;
+        if (e.cd > 0) e.cd--;
+        else if (Math.abs(dx) < 160) { e.vy = -4.6; e.vx = e.facing * 1.3; e.onGround = false; e.cd = 70; }
+      }
     } else if (e.type === 'onibi') {
       e.x = e.baseX + Math.sin(e.t * 0.03) * 10;
       e.y = e.baseY + Math.sin(e.t * 0.06) * 10;
@@ -602,7 +642,7 @@
   function contactEnemy(e) {
     const p = L.player;
     if (e.dead || !overlap(p, e)) return;
-    if (e.type === 'boss' && (e.state === 'dead' || e.state === 'enter')) return;
+    if (e.type === 'boss' && (e.state === 'dead' || e.state === 'enter' || e.hidden)) return;
     const falling = p.vy > 0 && p.y + p.h - p.vy <= e.y + 6;
     if (falling && !e.noStomp) {
       p.y = e.y - p.h;
@@ -614,25 +654,77 @@
     hurtPlayer(e.x + e.w / 2);
   }
 
-  // ---------- 鴉天狗 ----------
-  // 屋上の部屋の両端 1 マスを残した範囲を飛び回る
+  // ---------- ボス ----------
+  // ボスの部屋の両端 1 マスを残した範囲を動き回る
   function arena() {
     return { x0: T, x1: (L.w - 1) * T, floor: 10 * T };
   }
 
-  // 屋上の部屋を読み込んだときに呼ぶ。登場の演出（幕の名前の表示）の間は上空で待たせ、
+  // 面が進むほど体力を増やす（隙の短さと合わせて、少しずつ難しくする）
+  const BOSS_HP = { tengu: 16, orochi: 20, umibouzu: 24 };
+
+  // ボスの部屋を読み込んだときに呼ぶ。登場の演出（幕の名前の表示）の間は動かさず、
   // 曲は演出が終わって動き出すときに流す
   function startBoss() {
     L.bossOn = true;
-    const sp = L.bossSpawn || { x: (L.w - 5) * T, y: 48 };
-    const boss = { type: 'boss', x: sp.x, y: -40, w: 24, h: 28, hp: 16, maxHp: 16, state: 'enter', t: 0, inv: 0, flash: 0, facing: -1, vx: 0, vy: 0, active: true, dead: false };
+    const kind = L.def.boss;
+    const hp = BOSS_HP[kind];
+    const base = { type: 'boss', kind, hp, maxHp: hp, state: 'enter', t: 0, inv: 0, flash: 0, facing: -1, vx: 0, vy: 0, active: true, dead: false };
+    let boss;
+    if (kind === 'orochi') {
+      const wl = L.wells[Math.floor(L.wells.length / 2)];
+      boss = { ...base, x: wl.cx - 10, y: arena().floor + 4, w: 20, h: 14, well: wl, hidden: true, neck: [] };
+    } else if (kind === 'umibouzu') {
+      boss = { ...base, x: 0, y: H + 10, w: 36, h: 30, side: 1, hidden: true, cycle: 0 };
+      placeUmibouzu(boss);
+    } else {
+      const sp = L.bossSpawn || { x: (L.w - 5) * T, y: 48 };
+      boss = { ...base, x: sp.x, y: -40, w: 24, h: 28 };
+    }
     L.enemies.push(boss);
     L.boss = boss;
+    $('#bossName').textContent = L.def.bossName;
     $('#bossBar').hidden = false;
     if (mode === 'play') S.music('boss');
     hideHint();
   }
 
+  function updateBoss(e) {
+    if (e.inv > 0) e.inv--;
+    if (e.flash > 0) e.flash--;
+    if (e.kind === 'orochi') updateOrochi(e);
+    else if (e.kind === 'umibouzu') updateUmibouzu(e);
+    else updateTengu(e);
+    e.t++;
+  }
+
+  // 倒れたボス: ゆっくり沈みながら爆ぜ、間を置いて次へ進む
+  function updateBossDeath(e, sink, color) {
+    e.y += sink;
+    if (e.t % 7 === 0) burst(e.x + Math.random() * e.w, e.y + Math.random() * e.h, Math.random() < 0.5 ? color : '#f4e9c8', 10, 2.6);
+    if (e.t % 20 === 0) { S.sfx('boom'); shake(6); }
+    if (e.t >= 160) { e.dead = true; bossDefeated(); }
+  }
+
+  // 放物線で落ちる弾（大蛇の毒・海坊主の水の玉）。flight 刻みで床の高さの tx に落ちるように初速を決める
+  const LOB_G = 0.12;
+  function lobSpread(type, e, hard) {
+    const ar = arena();
+    const pc = playerCenter();
+    const cx = e.x + e.w / 2;
+    const cy = e.y + e.h / 2;
+    const flight = 56;
+    for (const o of hard ? [-56, -28, 0, 28, 56] : [-36, 0, 36]) {
+      const tx = Math.max(ar.x0 + 8, Math.min(ar.x1 - 8, pc.x + o));
+      L.foes.push({
+        type, x: cx - 4, y: cy - 4, w: 8, h: 8, life: 240, solid: true, grav: LOB_G,
+        vx: (tx - cx) / flight, vy: (ar.floor - 4 - cy - 0.5 * LOB_G * flight * flight) / flight,
+      });
+    }
+    S.sfx('throw');
+  }
+
+  // ---------- 鴉天狗 ----------
   function shootFeathers(e, hard) {
     const pc = playerCenter();
     const cx = e.x + e.w / 2;
@@ -645,12 +737,11 @@
     S.sfx('throw');
   }
 
-  function updateBoss(e) {
+  // 浮遊して羽を撃つ → 目が光る（予告）→ 急降下 → 着地して隙 → 上昇
+  function updateTengu(e) {
     const ar = arena();
     const hard = e.hp <= e.maxHp / 2;
     const pc = playerCenter();
-    if (e.inv > 0) e.inv--;
-    if (e.flash > 0) e.flash--;
     switch (e.state) {
       case 'enter':
         e.y += 1.2;
@@ -696,19 +787,223 @@
         if (e.y <= 30) { e.state = 'hover'; e.t = 0; }
         break;
       case 'dead':
-        e.y += 0.4;
-        if (e.t % 7 === 0) burst(e.x + Math.random() * e.w, e.y + Math.random() * e.h, Math.random() < 0.5 ? '#ff9a52' : '#f4e9c8', 10, 2.6);
-        if (e.t % 20 === 0) { S.sfx('boom'); shake(6); }
-        if (e.t >= 160) { e.dead = true; finishGame(); }
+        updateBossDeath(e, 0.4, '#ff9a52');
         break;
       default:
         break;
     }
-    e.t++;
+  }
+
+  // ---------- 大蛇 ----------
+  // 古井戸が揺れる（予告）→ 首を出す → 揺れながら毒を吐く → 目が光る（予告）→ 主人公の足元へ噛みつく
+  // → 牙が床に刺さって止まる（隙）→ 首を戻して井戸に潜り、別の井戸から出る。首にも触れると痛い
+  const OROCHI_TOP = 10 * T - 84; // 首を伸ばしきったときの頭の上端
+  function updateOrochi(e) {
+    const ar = arena();
+    const hard = e.hp <= e.maxHp / 2;
+    const pc = playerCenter();
+    const homeX = e.well.cx - e.w / 2;
+    switch (e.state) {
+      case 'enter':
+        if (e.t >= 30) { e.state = 'warn'; e.t = 0; }
+        break;
+      case 'warn':
+        if (e.t % 6 === 0) burst(e.well.cx, ar.floor - 2, '#8a7a62', 4, 1.4, 0.15);
+        if (e.t % 12 === 0) shake(2);
+        if (e.t >= (hard ? 28 : 42)) { e.state = 'rise'; e.t = 0; e.hidden = false; e.x = homeX; S.sfx('break'); }
+        break;
+      case 'rise':
+        e.y -= 3;
+        if (e.y <= OROCHI_TOP) { e.y = OROCHI_TOP; e.state = 'sway'; e.t = 0; }
+        break;
+      case 'sway':
+        e.x = homeX + Math.sin(e.t * 0.07) * 10;
+        e.y = OROCHI_TOP + Math.sin(e.t * 0.11) * 3;
+        e.facing = pc.x > e.x + e.w / 2 ? 1 : -1;
+        if (e.t === 40 || (hard && e.t === 75)) lobSpread('venom', e, hard);
+        if (e.t >= (hard ? 100 : 90)) { e.state = 'aim'; e.t = 0; }
+        break;
+      case 'aim':
+        e.facing = pc.x > e.x + e.w / 2 ? 1 : -1;
+        if (e.t >= (hard ? 18 : 28)) {
+          const tx = Math.max(ar.x0, Math.min(ar.x1 - e.w, pc.x - e.w / 2));
+          const dx = tx - e.x;
+          const dy = ar.floor - e.h - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const sp = hard ? 6 : 5;
+          e.vx = (dx / d) * sp;
+          e.vy = (dy / d) * sp;
+          e.state = 'strike'; e.t = 0;
+          S.sfx('wall');
+        }
+        break;
+      case 'strike':
+        e.x += e.vx; e.y += e.vy;
+        if (e.y + e.h >= ar.floor) {
+          e.y = ar.floor - e.h; e.state = 'stuck'; e.t = 0;
+          shake(8);
+          burst(e.x + e.w / 2, ar.floor - 2, '#8a7a62', 12, 2.2, 0.15);
+          S.sfx('stomp');
+        }
+        break;
+      case 'stuck':
+        if (e.t >= (hard ? 55 : 75)) { e.state = 'back'; e.t = 0; }
+        break;
+      case 'back': {
+        const dx = homeX - e.x;
+        const dy = OROCHI_TOP - e.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= 3.5) { e.x = homeX; e.y = OROCHI_TOP; e.state = 'sink'; e.t = 0; }
+        else { e.x += (dx / d) * 3.5; e.y += (dy / d) * 3.5; }
+        break;
+      }
+      case 'sink':
+        e.y += 3;
+        if (e.y >= ar.floor + 4) {
+          e.hidden = true;
+          // 同じ井戸から続けて出ない（出る場所が読めすぎないように、残りから無作為に選ぶ）
+          const others = L.wells.filter((w) => w !== e.well);
+          e.well = others[Math.floor(Math.random() * others.length)];
+          e.state = 'warn'; e.t = 0;
+        }
+        break;
+      case 'dead':
+        updateBossDeath(e, 0.5, '#b67adf');
+        break;
+      default:
+        break;
+    }
+    orochiNeck(e, ar);
+  }
+
+  // 首: 井戸の口から頭まで、頭が井戸から離れるほど上へふくらむ曲線（2 次ベジェ）
+  function orochiNeck(e, ar) {
+    e.neck = [];
+    if (e.hidden) return;
+    const rx = e.well.cx;
+    const ry = ar.floor;
+    const hx = e.x + e.w / 2;
+    const hy = e.y + e.h / 2;
+    const cy = Math.min(hy, ry) - Math.min(44, Math.abs(hx - rx) * 0.5);
+    for (let i = 1; i <= 9; i++) {
+      const u = i / 11;
+      const x = (1 - u) * (1 - u) * rx + 2 * (1 - u) * u * rx + u * u * hx;
+      const y = (1 - u) * (1 - u) * ry + 2 * (1 - u) * u * cy + u * u * hy;
+      if (y < ry - 2) e.neck.push({ x, y });
+    }
+    const p = L.player;
+    if (e.state === 'dead' || mode !== 'play' || p.inv > 0) return;
+    for (const n of e.neck) {
+      if (overlap(p, { x: n.x - 5, y: n.y - 5, w: 10, h: 10 })) { hurtPlayer(n.x); break; }
+    }
+  }
+
+  // ---------- 海坊主 ----------
+  // 甲板の端の先の海から現れる。波を立てる・水の玉を吐く → 目が光る（予告）→ 甲板へ身を乗り出す
+  // → 頭を甲板に伏せて止まる（隙）→ 海へ潜り、反対の端から現れる。波は斬れないので跳んでかわす
+  const UMI_TOP = 34; // 立ち上がったときの頭の上端
+  function deckEdges() {
+    const row = L.tiles[10];
+    let a = 0;
+    while (a < L.w - 1 && !SOLID.has(row[a])) a++;
+    let b = L.w - 1;
+    while (b > 0 && !SOLID.has(row[b])) b--;
+    return { x0: a * T, x1: (b + 1) * T };
+  }
+  // 海の上の定位置（体の中心が甲板の端から 1 マス外）
+  function placeUmibouzu(e) {
+    const d = deckEdges();
+    e.homeX = (e.side > 0 ? d.x1 + T : d.x0 - T) - e.w / 2;
+    e.x = e.homeX;
+  }
+  function launchWave(e, hard) {
+    const d = deckEdges();
+    const floor = arena().floor;
+    L.foes.push({
+      type: 'wave', x: e.side > 0 ? d.x1 - 16 : d.x0 + 2, y: floor - 18, w: 14, h: 18,
+      vx: -e.side * (hard ? 2.6 : 2.1), vy: 0, life: 220, solid: false, hard: true, ground: true,
+    });
+    burst(e.side > 0 ? d.x1 : d.x0, floor - 4, '#9fd4ff', 10, 1.8);
+    S.sfx('break');
+  }
+  function updateUmibouzu(e) {
+    const ar = arena();
+    const hard = e.hp <= e.maxHp / 2;
+    const pc = playerCenter();
+    e.facing = pc.x > e.x + e.w / 2 ? 1 : -1;
+    switch (e.state) {
+      case 'enter':
+        if (e.t >= 30) { e.state = 'rise'; e.t = 0; e.hidden = false; S.sfx('break'); }
+        break;
+      case 'rise':
+        e.y -= 2.4;
+        if (e.t % 5 === 0) burst(e.x + e.w / 2, 174, '#9fd4ff', 4, 1.6);
+        if (e.y <= UMI_TOP) { e.y = UMI_TOP; e.state = 'idle'; e.t = 0; }
+        break;
+      case 'idle': {
+        e.y = UMI_TOP + Math.sin(e.t * 0.06) * 3;
+        // 一回目の技は面ごとに入れ替え、体力が半分を切るともう一つの技も続けて出す
+        const first = e.cycle % 2 === 0 ? 'wave' : 'spit';
+        const second = first === 'wave' ? 'spit' : 'wave';
+        const act = (k) => (k === 'wave' ? launchWave(e, hard) : lobSpread('water', e, hard));
+        if (e.t === 30) act(first);
+        if (hard && e.t === 75) act(second);
+        if (e.t >= (hard ? 120 : 95)) { e.state = 'warn'; e.t = 0; e.cycle++; }
+        break;
+      }
+      case 'warn':
+        e.y = UMI_TOP + Math.sin(e.t * 0.5) * 1.5;
+        if (e.t >= (hard ? 28 : 40)) {
+          const d = deckEdges();
+          e.tx = e.side > 0 ? d.x1 - 92 - e.w : d.x0 + 92;
+          e.ty = ar.floor - e.h;
+          e.state = 'lean'; e.t = 0;
+          S.sfx('wall');
+        }
+        break;
+      case 'lean': {
+        const dx = e.tx - e.x;
+        const dy = e.ty - e.y;
+        const d = Math.hypot(dx, dy);
+        const sp = hard ? 6 : 5;
+        if (d <= sp) {
+          e.x = e.tx; e.y = e.ty; e.state = 'stuck'; e.t = 0;
+          shake(10);
+          burst(e.x + e.w / 2, ar.floor - 2, '#9fd4ff', 14, 2.4, 0.15);
+          S.sfx('stomp');
+        } else { e.x += (dx / d) * sp; e.y += (dy / d) * sp; }
+        break;
+      }
+      case 'stuck':
+        if (e.t >= (hard ? 50 : 70)) { e.state = 'back'; e.t = 0; }
+        break;
+      case 'back': {
+        const dx = e.homeX - e.x;
+        const dy = UMI_TOP - e.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= 3) { e.x = e.homeX; e.y = UMI_TOP; e.state = 'sink'; e.t = 0; }
+        else { e.x += (dx / d) * 3; e.y += (dy / d) * 3; }
+        break;
+      }
+      case 'sink':
+        e.y += 3;
+        if (e.y >= H + 10) {
+          e.hidden = true;
+          e.side = -e.side;
+          placeUmibouzu(e);
+          e.state = 'enter'; e.t = hard ? 10 : 0;
+        }
+        break;
+      case 'dead':
+        updateBossDeath(e, 0.6, '#9fd4ff');
+        break;
+      default:
+        break;
+    }
   }
 
   function damageBoss(e, how) {
-    if (e.inv > 0 || e.state === 'dead' || e.state === 'enter') return false;
+    if (e.inv > 0 || e.hidden || e.state === 'dead' || e.state === 'enter') return false;
     e.hp--;
     e.inv = 30;
     e.flash = 30;
@@ -721,7 +1016,7 @@
       e.t = 0;
       e.inv = 9999;
       L.foes = [];
-      addScore(5000, e.x + e.w / 2, e.y - 6);
+      addScore(5000 * menOf(G.stage), e.x + e.w / 2, e.y - 6);
       S.stopMusic();
     }
     return true;
@@ -742,7 +1037,7 @@
         continue;
       }
       for (const e of L.enemies) {
-        if (!e.dead && e.active && overlap(s, e)) {
+        if (!e.dead && e.active && !e.hidden && overlap(s, e)) {
           s.dead = true;
           damageEnemy(e, 'shuriken');
           break;
@@ -752,11 +1047,19 @@
     L.shots = L.shots.filter((s) => !s.dead);
     const p = L.player;
     for (const f of L.foes) {
+      if (f.grav) f.vy += f.grav;
       f.x += f.vx;
       f.y += f.vy;
       f.life--;
       if (f.life <= 0 || f.x < L.camX - 40 || f.x > L.camX + W + 40 || f.y > H + 20 || f.y < -40) f.dead = true;
-      if (f.solid && solidAt(Math.floor((f.x + f.w / 2) / T), Math.floor((f.y + 1) / T))) f.dead = true;
+      // 落ちてくる弾は下の端、まっすぐ飛ぶ弾は上の端で地形に当たる
+      const cx = Math.floor((f.x + f.w / 2) / T);
+      if (f.solid && solidAt(cx, Math.floor((f.y + (f.grav ? f.h : 1)) / T))) {
+        f.dead = true;
+        if (f.grav) burst(f.x + f.w / 2, f.y + f.h, f.type === 'venom' ? '#b67adf' : '#9fd4ff', 6, 1.4);
+      }
+      // 甲板を這う波は、足元の甲板が切れたら海へ落ちる
+      if (f.ground && !solidAt(cx, Math.floor((f.y + f.h + 2) / T))) f.dead = true;
       if (!f.dead && mode === 'play' && overlap(p, f) && p.inv <= 0) {
         f.dead = true;
         hurtPlayer(f.x);
@@ -917,7 +1220,48 @@
     hideHint();
     const bonus = G.hp * 1000;
     addScore(bonus);
-    showBanner(L.def.no + ' 突破', '体力ボーナス ' + bonus + ' 点');
+    showBanner(L.def.label + ' 突破', '体力ボーナス ' + bonus + ' 点');
+  }
+
+  // 面の番号（1〜）。幕は三つで一つの面
+  function menOf(stage) { return Math.floor(stage / 3) + 1; }
+
+  // ボスを倒した: 最後の面なら終幕、そうでなければ面の突破を見せてから次の面の一の幕へ
+  function bossDefeated() {
+    $('#bossBar').hidden = true;
+    L.bossOn = false;
+    SAVE.beaten = Math.max(SAVE.beaten, menOf(G.stage));
+    if (G.stage >= STAGES.length - 1) { finishGame(); return; }
+    mode = 'menclear';
+    L.goalT = 0;
+    S.stopMusic();
+    S.sfx('clear');
+    hideHint();
+    const bonus = G.hp * 1000;
+    addScore(bonus);
+    showBanner(L.def.men + ' 突破', '体力ボーナス ' + bonus + ' 点');
+    save();
+  }
+
+  // 面の突破の間はその場に立たせておく（ボスの部屋は狭く、歩かせると壁に当たるだけなので）
+  function updateMenClear() {
+    const p = L.player;
+    L.goalT++;
+    p.vx = 0;
+    p.vy = Math.min(p.vy + GRAV, MAX_FALL);
+    const r = moveY(p, p.vy);
+    p.onGround = r.down;
+    if (r.down) p.vy = 0;
+    updateParts();
+    if (L.goalT >= 180) advance();
+  }
+
+  function advance() {
+    G.stage++;
+    G.cp = null;
+    SAVE.reached = Math.max(SAVE.reached, Math.min(G.stage, STAGES.length - 1));
+    recordBest();
+    startStage(false);
   }
 
   function updateGoal() {
@@ -932,13 +1276,7 @@
     if (r.down) p.vy = 0;
     p.anim++;
     updateParts();
-    if (L.goalT >= 170) {
-      G.stage++;
-      G.cp = null;
-      SAVE.reached = Math.max(SAVE.reached, Math.min(G.stage, STAGES.length - 1));
-      recordBest();
-      startStage(false);
-    }
+    if (L.goalT >= 170) advance();
   }
 
   function startStage(fromCheckpoint) {
@@ -958,7 +1296,7 @@
     $('#bossBar').hidden = true;
     hideHint();
     if (L.room && L.def.boss) startBoss();
-    showBanner(L.def.no, L.def.name);
+    showBanner(L.def.label, L.def.name);
     updateHud();
   }
 
@@ -977,13 +1315,13 @@
     recordBest();
     $('#overScore').textContent = G.score.toLocaleString('ja-JP');
     $('#overBest').textContent = SAVE.best.toLocaleString('ja-JP');
-    $('#retryLabel').textContent = STAGES[G.stage].no;
+    $('#retryLabel').textContent = STAGES[G.stage].label;
     showOverlay('over');
   }
 
   function finishGame() {
     mode = 'ending';
-    SAVE.cleared = true;
+    SAVE.beaten = MEN.length;
     recordBest();
     $('#endScore').textContent = G.score.toLocaleString('ja-JP');
     $('#endBest').textContent = SAVE.best.toLocaleString('ja-JP');
@@ -1030,7 +1368,7 @@
   }
   function updateHud() {
     if (!G) return;
-    setText('hudStage', STAGES[G.stage].no);
+    setText('hudStage', STAGES[G.stage].label);
     setText('hudLives', G.lives);
     setText('hudKoban', G.koban);
     setText('hudAmmo', G.ammo);
@@ -1087,9 +1425,11 @@
   function refreshTitle() {
     const cont = $('#btnCont');
     cont.hidden = SAVE.reached <= 0;
-    $('#contLabel').textContent = STAGES[SAVE.reached].no;
+    $('#contLabel').textContent = STAGES[SAVE.reached].label;
     $('#titleBest').textContent = SAVE.best.toLocaleString('ja-JP');
-    $('#titleCleared').hidden = !SAVE.cleared;
+    const tc = $('#titleCleared');
+    tc.hidden = SAVE.beaten <= 0;
+    if (SAVE.beaten > 0) tc.textContent = SAVE.beaten >= MEN.length ? '・三面すべて制覇' : '・' + MEN[SAVE.beaten - 1] + 'まで制覇';
   }
 
   // 横向きのスマホでは、ゲームの枠をちょうど画面に収める（見出しの分だけずれて操作盤が切れないように）
@@ -1144,6 +1484,7 @@
       else if (d.type === 'torii') A.drawTorii(g, d, cam);
       else if (d.type === 'stairs') A.drawStairs(g, d, cam);
       else if (d.type === 'shachi') A.drawShachi(g, d, cam);
+      else if (d.type === 'well') A.drawWell(g, d, cam);
     }
     for (const it of L.items) if (it.x > cam - 16 && it.x < cam + W) A.drawItem(g, it, cam, tick);
     for (const e of L.enemies) {
@@ -1152,6 +1493,8 @@
       else if (e.type === 'crow') A.drawCrow(g, e, cam, e.t);
       else if (e.type === 'thrower') A.drawThrower(g, e, cam);
       else if (e.type === 'onibi') A.drawOnibi(g, e, cam, e.t);
+      else if (e.type === 'weasel') A.drawWeasel(g, e, cam, tick);
+      else if (e.type === 'kappa') A.drawKappa(g, e, cam, tick);
       else if (e.type === 'boss') A.drawBoss(g, e, cam, tick);
     }
     const p = L.player;
@@ -1168,6 +1511,7 @@
       g.fillRect(Math.round(q.x - cam), Math.round(q.y), q.s, q.s);
     }
     g.globalAlpha = 1;
+    A.drawWeather(g, L.bg, cam, tick);
     if (L.pops.length) {
       g.font = '10px "DotGothic16", monospace';
       g.textAlign = 'center';
@@ -1218,6 +1562,8 @@
       updateGoal();
     } else if (mode === 'stairs') {
       updateStairs();
+    } else if (mode === 'menclear') {
+      updateMenClear();
     } else if (mode === 'ending' || mode === 'over') {
       updateParts();
     }
@@ -1342,6 +1688,16 @@
         forced = null;
       },
       thaw() { frozen = false; },
+      // 状態の写しと復元（道筋を自動で探す確認用。絵と背景、幕の定義は写さずに使い回す）
+      snap() { return { L: structuredClone({ ...L, bg: null, img: null, def: null }), G: structuredClone(G), mode, introT, prev: { ...prev } }; },
+      restore(sv) {
+        const keep = { bg: L.bg, img: L.img, def: L.def };
+        L = Object.assign(structuredClone(sv.L), keep);
+        G = structuredClone(sv.G);
+        mode = sv.mode; introT = sv.introT; prev = { ...sv.prev };
+      },
+      // ボスの部屋から始める（その面の三の幕の番号を渡す）
+      room(stage) { begin(stage); G.cp = { stage, room: true }; startStage(true); },
       warp(col, row = 9) { const p = L.player; p.x = col * T + 3; p.y = row * T + 2; p.vx = 0; p.vy = 0; updateCamera(true); },
     };
   }

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>影走り｜忍者が夜の城下町を駆ける横スクロールアクション</title>
-<meta name="description" content="ブラウザですぐ遊べる和風の横スクロールアクション。忍者を操り、踏みつけ・刀・手裏剣・壁蹴りで城下町・竹林・天守の三幕を抜け、鴉天狗に挑みます。パソコンのキーボードとスマホのタッチ操作に対応。">
+<meta name="description" content="ブラウザですぐ遊べる和風の横スクロールアクション。忍者を操り、踏みつけ・刀・手裏剣・壁蹴りで城下町・山寺・港の三面九幕を抜け、鴉天狗・大蛇・海坊主に挑みます。パソコンのキーボードとスマホのタッチ操作に対応。">
 <meta property="og:title" content="影走り｜忍者の横スクロールアクション">
-<meta property="og:description" content="踏んで、斬って、壁を蹴る。三幕を駆け抜けて天守の鴉天狗に挑む、ブラウザの横スクロールアクション。登録不要・無料。">
+<meta property="og:description" content="踏んで、斬って、壁を蹴る。三面九幕を駆け抜け、鴉天狗・大蛇・海坊主に挑む、ブラウザの横スクロールアクション。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagebashiri/">
 <meta name="theme-color" content="#0b1030">
@@ -35,26 +35,26 @@
     <canvas id="screen" tabindex="0" aria-label="ゲーム画面。矢印キーで移動、Z で跳ぶ、X で斬る、C で手裏剣、Esc で一時停止"></canvas>
 
     <div class="hud">
-      <span class="hud-stage" id="hudStage">一の幕</span>
+      <span class="hud-stage" id="hudStage">一の面 一の幕</span>
       <span class="hud-hp" id="hudHp" role="img" aria-label="体力 3 / 3"><i class="on"></i><i class="on"></i><i class="on"></i></span>
       <span class="hud-item"><small>残機</small><b id="hudLives">3</b></span>
       <span class="hud-item"><small>小判</small><b id="hudKoban">0</b></span>
       <span class="hud-item hud-ammo"><small>手裏剣</small><b id="hudAmmo">5</b></span>
       <span class="hud-item hud-score"><small>得点</small><b id="hudScore">0</b></span>
     </div>
-    <div class="boss-bar" id="bossBar" hidden><span>鴉天狗</span><i id="bossFill"></i></div>
+    <div class="boss-bar" id="bossBar" hidden><span id="bossName">鴉天狗</span><i id="bossFill"></i></div>
 
     <p class="banner" id="banner" hidden><b id="bannerBig"></b><span id="bannerSmall"></span></p>
     <p class="hint" id="hint" role="status"></p>
 
     <div class="ov ov-title" id="title">
-      <p class="ov-kicker">夜を駆ける、三幕の忍び活劇</p>
+      <p class="ov-kicker">夜を駆ける、三面九幕の忍び活劇</p>
       <p class="ov-logo">影走り</p>
       <div class="ov-btns">
         <button type="button" class="b b-hot" id="btnStart">はじめから</button>
-        <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">二の幕</span>）</button>
+        <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">一の面 二の幕</span>）</button>
       </div>
-      <p class="ov-note">最高得点 <b id="titleBest">0</b><span id="titleCleared" hidden>・天守を制覇済み</span></p>
+      <p class="ov-note">最高得点 <b id="titleBest">0</b><span id="titleCleared" hidden>・一の面まで制覇</span></p>
     </div>
 
     <div class="ov" id="pause" hidden>
@@ -69,14 +69,14 @@
       <p class="ov-head">力尽きた</p>
       <p class="ov-note">得点 <b id="overScore">0</b>・最高 <b id="overBest">0</b></p>
       <div class="ov-btns">
-        <button type="button" class="b b-hot" id="btnRetry"><span id="retryLabel">一の幕</span>からやり直す</button>
+        <button type="button" class="b b-hot" id="btnRetry"><span id="retryLabel">一の面 一の幕</span>からやり直す</button>
         <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
       </div>
     </div>
 
     <div class="ov ov-end" id="ending" hidden>
-      <p class="ov-head">天守、制す</p>
-      <p class="ov-text">鴉天狗は羽を散らし、白みはじめた空へ逃げ去った。<br>影はまた、夜の町へ溶けていく。</p>
+      <p class="ov-head">三面、制す</p>
+      <p class="ov-text">海坊主は大波とともに沖へ沈み、嵐が去った。<br>白みはじめた空の下、影はまた夜の町へ溶けていく。</p>
       <p class="ov-note">得点 <b id="endScore">0</b>・最高 <b id="endBest">0</b></p>
       <div class="ov-btns"><button type="button" class="b b-hot" id="btnEndTitle">タイトルへ</button></div>
     </div>
@@ -104,7 +104,7 @@
 <section class="howto" id="howto" aria-labelledby="howtoTitle">
   <div class="wrap">
     <h2 id="howtoTitle">遊び方</h2>
-    <p class="lead">町外れの鳥居をくぐり、竹林を越え、天守の屋上に棲む鴉天狗を退ければ勝ち。敵は踏みつけても、斬っても倒せます。体力は三つ。穴に落ちると残機がひとつ減ります。三の幕の終わりの石段を上がると屋上に出て、そこでやられても屋上からやり直せます。</p>
+    <p class="lead">城下町・山寺・港の三つの面を、それぞれ三つの幕で抜けていきます。各面の三の幕の終わりの石段を上がるとボスの部屋に出て、鴉天狗・大蛇・海坊主の三体をすべて退ければ勝ち。ボスの部屋でやられても、部屋の入口からやり直せます。敵は踏みつけても、斬っても倒せます。体力は三つ。穴に落ちると残機がひとつ減ります。</p>
 
     <div class="cols">
       <div class="card">
@@ -140,6 +140,8 @@
           <dt>鴉</dt><dd>真上から急降下してくる。</dd>
           <dt>苦無投げ</dt><dd>間を置いて苦無を投げる。</dd>
           <dt>鬼火</dt><dd>踏むと火傷する。斬るか手裏剣で。</dd>
+          <dt>鎌鼬</dt><dd>身を縮めたあと一気に走り込む。止まった所を斬る。</dd>
+          <dt>河童</dt><dd>こちらへ向かって跳ねてくる。着地の隙を狙う。</dd>
           <dt>小判</dt><dd>50 枚で残機が一つ増える。</dd>
           <dt>おにぎり</dt><dd>体力が一つ戻る。</dd>
           <dt>灯籠</dt><dd>通ると火がともり、やられてもここから再開できる。</dd>
@@ -148,9 +150,15 @@
     </div>
 
     <ol class="acts-list">
-      <li><b>一の幕</b>城下町の夜</li>
-      <li><b>二の幕</b>月下の竹林</li>
-      <li><b>三の幕</b>天守の鴉天狗</li>
+      <li><b>一の面 一の幕</b>城下町の夜</li>
+      <li><b>一の面 二の幕</b>月下の竹林</li>
+      <li><b>一の面 三の幕</b>天守の鴉天狗</li>
+      <li><b>二の面 一の幕</b>霧の山道</li>
+      <li><b>二の面 二の幕</b>荒れ寺の回廊</li>
+      <li><b>二の面 三の幕</b>五重塔の大蛇</li>
+      <li><b>三の面 一の幕</b>霧の港町</li>
+      <li><b>三の面 二の幕</b>停泊の船</li>
+      <li><b>三の面 三の幕</b>嵐の沖の海坊主</li>
     </ol>
     <p class="sub">得点と、どの幕まで進んだかは、この端末のブラウザにだけ保存します。</p>
   </div>
