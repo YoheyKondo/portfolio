@@ -63,7 +63,7 @@ node .github/scripts/merge-policy.mjs <N> --wait
 ## 6. 人の確認が必要なとき
 
 PR を開いたまま止まり、ユーザーに PR の URL・該当した区分・確認してほしい点を伝える。
-ユーザーがチャットでその PR のマージを明示的に承認したら、7 のコマンドの先頭に `PORTFOLIO_HUMAN_APPROVED=<N> ` を付けてマージする。
+ユーザーがチャットでその PR のマージを明示的に承認したら、7 のコマンドの先頭に `PORTFOLIO_HUMAN_APPROVED=<N>` を付けて（後ろに空白を 1 つ入れる）マージする。
 
 ## 7. マージ
 
