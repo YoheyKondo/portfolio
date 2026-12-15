@@ -65,6 +65,8 @@
     transform: translateY(-160%);
   }
   .skip:focus { transform: none; color: var(--paper); }
+  /* スキップリンクで main に移った焦点に、ページ全体を囲む枠を出さない */
+  main:focus { outline: none; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
   /* nav */
