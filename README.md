@@ -5,6 +5,15 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 
 公開ページ：https://yoheykondo.github.io/portfolio/ （プロフィールと、個人で作っている小さな Web アプリの一覧）
 
+## 目次
+
+- [得意分野](#得意分野)
+- [技術スタック](#技術スタック)
+- [取り組んできたこと](#取り組んできたこと)
+- [作品一覧](#作品一覧)
+- [About (English)](#about-english)
+- [リポジトリの構成](#リポジトリの構成)
+
 ## 得意分野
 
 - **リアルタイムWeb**：WebSocket（PHP / Node.js）を使った入札・通知システム。再接続、ハートビート、iOS Safari のバックグラウンド時の切断対策
@@ -31,9 +40,78 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 - Lambda@Edge の画像リサイズ処理を AWS SDK v3 と新しい Node.js ランタイムへ移行
 - WebRTC SFU サーバーの依存ライブラリ更新と脆弱性（CVE）対応
 
+## 作品一覧
+
+個人で作っている小さな Web アプリです。どれもブラウザだけで動き、登録不要で、入力した内容をサーバーへ送りません。
+公開ページのトップにも同じ作品が自動で並びます。
+
+### 仕事・開発
+
+| 作品 | 内容 | ソース |
+|---|---|---|
+| [CSV検品台](https://yoheykondo.github.io/portfolio/csv-kenpindai/) | CSV を Excel で開く前に、先頭の 0 の消失・日付化・文字化け・列ずれを見つけて直す | [csv-kenpindai/](csv-kenpindai/) |
+| [ジョブ時刻表](https://yoheykondo.github.io/portfolio/job-jikokuhyo/) | 日本時間で定期実行の予定を決め、cron・GitHub Actions・EventBridge などの書式に書き出す | [job-jikokuhyo/](job-jikokuhyo/) |
+| [権限ヨミトキ](https://yoheykondo.github.io/portfolio/kengen-yomitoki/) | AWS の IAM ポリシー（JSON）を日本語で読み下し、危ない書き方を示す | [kengen-yomitoki/](kengen-yomitoki/) |
+| [差分ドリル](https://yoheykondo.github.io/portfolio/sabun-drill/) | AI が書いたコードの差分を 1 日 1 問レビューして、業務システムのバグを見つける練習 | [sabun-drill/](sabun-drill/) |
+| [マノメモリ](https://yoheykondo.github.io/portfolio/mano-memori/) | スピーチ原稿の時間を見積もり、段落ごとの話す速さと間を測る | [mano-memori/](mano-memori/) |
+
+### 暮らし
+
+| 作品 | 内容 | ソース |
+|---|---|---|
+| [ハコビミチ](https://yoheykondo.github.io/portfolio/hakobimichi/) | 家具・家電が玄関から部屋までの搬入経路を通るか、曲がり角まで判定する | [hakobimichi/](hakobimichi/) |
+| [ヒザシ断面](https://yoheykondo.github.io/portfolio/hizashi-danmen/) | 冬至・夏至に部屋のどこまで日が入るかを断面図で見る | [hizashi-danmen/](hizashi-danmen/) |
+| [シズクヨミ](https://yoheykondo.github.io/portfolio/shizuku-yomi/) | 今夜窓が結露するかの目安と、結露しにくい湿度の上限を出す | [shizuku-yomi/](shizuku-yomi/) |
+| [イタジカン](https://yoheykondo.github.io/portfolio/itajikan/) | 途中参加・早退を含めて、居た時間で飲み会の会費を割り振る | [itajikan/](itajikan/) |
+| [コオリダンドリ](https://yoheykondo.github.io/portfolio/koori-dandori/) | 冷凍作り置きの段取り表・買い物リスト・ラベルを作る | [koori-dandori/](koori-dandori/) |
+| [ススハライ帖](https://yoheykondo.github.io/portfolio/susuharai-cho/) | 大晦日までの大掃除を日割りの段取り表にする | [susuharai-cho/](susuharai-cho/) |
+
+### 趣味・ゲーム
+
+| 作品 | 内容 | ソース |
+|---|---|---|
+| [ハシリモタリ](https://yoheykondo.github.io/portfolio/hashiri-motari/) | 電子ドラムの走り・もたりを楽器ごとにミリ秒で測る | [hashiri-motari/](hashiri-motari/) |
+| [影走り](https://yoheykondo.github.io/portfolio/kagebashiri/) | 忍者が夜の城下町を駆ける横スクロールアクション | [kagebashiri/](kagebashiri/) |
+| [星屑飛行](https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/) | ドット絵の宇宙を飛ぶ横スクロールシューティング | [hoshikuzu-hiko/](hoshikuzu-hiko/) |
+
 ## About (English)
 
 Full-stack engineer working across web applications and AWS infrastructure.
 I build real-time systems with PHP and Node.js (WebSocket, WebRTC / mediasoup) and run them in production on EC2 and ECS, from design through incident response.
 
 Site: https://yoheykondo.github.io/portfolio/
+
+## リポジトリの構成
+
+GitHub Pages で `master` のルートをそのまま公開しています。ビルドの工程も依存パッケージもなく、HTML / CSS / JavaScript だけで作っています。
+作品のフォルダ名がそのまま URL になるため、作品はルート直下に 1 フォルダずつ置きます。
+
+```text
+.
+├── index.html          公開ページのトップ（プロフィールと作品一覧。一覧は作品フォルダから自動で作る）
+├── <作品>/             作品ごとのフォルダ。URL は https://yoheykondo.github.io/portfolio/<作品>/
+│   ├── index.html      本体
+│   ├── about.html      サイトについて・プライバシーポリシー
+│   ├── guide/          解説ページ（ある作品のみ）
+│   ├── assets/         JavaScript・CSS
+│   ├── sitemap.xml
+│   └── README.md       作品の資料
+├── fonts/              同梱フォント（SIL Open Font License）
+├── .github/            CI（GitHub Actions）と検査スクリプト
+└── .claude/            作業のルールと手順
+```
+
+### 作品を足すとき
+
+- フォルダ名は小文字の英数字とハイフンにする（例: `koori-dandori`）。下書きのあいだは `_` で始まる名前にすると、トップの一覧に出ない
+- 置くファイルと手順は [.claude/skills/new-app/SKILL.md](.claude/skills/new-app/SKILL.md)、全体の規約は [AGENTS.md](AGENTS.md) にまとめている
+- 公開したら、この README の[作品一覧](#作品一覧)に 1 行足す
+
+### 自動チェック（CI）
+
+プルリクエストと `master` への push のたびに、[GitHub Actions](.github/workflows/ci.yml) で次を確かめます。手元では `node .github/scripts/check.mjs` と `node --test .github/scripts/*.test.mjs` で同じ確認ができます。
+
+- JavaScript の構文と、HTML に必要な要素（言語・文字コード・viewport・タイトル・説明文）
+- HTML・CSS・Markdown の相対リンクの切れと、GitHub Pages で壊れる `/` 始まりのパス
+- 作品フォルダに README.md と sitemap.xml があり、フォルダ内のページがすべて sitemap.xml に載っていること
+- 文字化け（日本語・英語以外の文字の混入）とコンフリクトの残り

@@ -1,7 +1,7 @@
 // 検査スクリプトとフックのテスト。node --test .github/scripts/*.test.mjs で実行する
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkHtmlHead, localRefs, cssRefs, inlineStyleRefs, resolveRef, sitemapFile, checkText, inlineScripts } from './check.mjs'
+import { checkHtmlHead, localRefs, cssRefs, inlineStyleRefs, resolveRef, sitemapFile, checkText, inlineScripts, markdownRefs, resolveMarkdownRef, appDirs, checkAppDir } from './check.mjs'
 import { classify, parseGitDiff, ciState } from './merge-policy.mjs'
 import { checkPush, parseMerge, segments } from '../../.claude/hooks/guard-git.mjs'
 
@@ -70,6 +70,49 @@ test('check: ハングルとコンフリクトマーカーを検出し、日本�
 test('check: src 付きと JSON の script は構文検査の対象外', () => {
   const s = inlineScripts('<script src="a.js"></script><script type="application/ld+json">{}</script><script>a()</script>')
   assert.deepEqual(s.map((x) => x.code), ['a()'])
+})
+
+test('check: Markdown の相対リンクを拾い、外部 URL・アンカー・コードの中は除く', () => {
+  const md = [
+    '[アプリ](koori-dandori/) [規約](AGENTS.md#構成) ![図](img/a.png "図")',
+    '[外部](https://example.com) [見出し](#目次) `[x](inline.md)`',
+    '```',
+    '[y](in-fence.md)',
+    '```',
+  ].join('\n')
+  assert.deepEqual(markdownRefs(md), [
+    { value: 'koori-dandori/', line: 1 },
+    { value: 'AGENTS.md#構成', line: 1 },
+    { value: 'img/a.png', line: 1 },
+  ])
+})
+
+test('check: Markdown のリンクはファイルとフォルダのどちらを指してもよく、無いものは報告する', () => {
+  const files = new Set(['README.md', 'fonts/a/OFL.txt', '.claude/rules/tooling.md'])
+  const dirs = new Set(['.', 'fonts', 'fonts/a', '.claude', '.claude/rules'])
+  const r = (from, v) => resolveMarkdownRef(from, v, (p) => files.has(p), (p) => dirs.has(p))
+  assert.equal(r('README.md', 'fonts/').ok, true)
+  assert.equal(r('README.md', '.claude/rules/tooling.md').ok, true)
+  assert.equal(r('.claude/rules/tooling.md', '../../README.md').ok, true)
+  assert.equal(r('.claude/rules/tooling.md', '/README.md').ok, true)
+  assert.match(r('README.md', 'missing-app/').reason, /missing-app が存在しない/)
+  assert.match(r('README.md', '../outside.md').reason, /リポジトリの外/)
+})
+
+test('check: 作品フォルダはルート直下で index.html を持つもの。. と _ で始まるものは除く', () => {
+  const files = ['index.html', 'a/index.html', 'a/guide/index.html', '_draft/index.html', '.claude/x/index.html', 'fonts/x/font.css']
+  assert.deepEqual(appDirs(files), ['a'])
+})
+
+test('check: 作品フォルダの README.md・sitemap.xml の欠けと、sitemap に載っていない HTML を報告する', () => {
+  const sitemap = '<urlset><url><loc>https://yoheykondo.github.io/portfolio/a/</loc></url></urlset>'
+  const ok = ['a/index.html', 'a/README.md', 'a/sitemap.xml']
+  assert.deepEqual(checkAppDir('a', ok, sitemap), [])
+  const errors = checkAppDir('a', ['a/index.html', 'a/about.html', 'a/sitemap.xml'], sitemap)
+  assert.equal(errors.length, 2)
+  assert.ok(errors.some((e) => e.startsWith('README.md がない')))
+  assert.ok(errors.some((e) => e.includes('a/about.html が a/sitemap.xml に載っていない')))
+  assert.ok(checkAppDir('a', ['a/index.html'], null).some((e) => e.startsWith('sitemap.xml がない')))
 })
 
 test('policy: アプリ内の通常の変更は自動マージしてよい', () => {
