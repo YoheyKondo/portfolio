@@ -1,6 +1,7 @@
 name: CI
 
-# 静的サイトなのでビルドはしない。検査スクリプト (Node.js 標準のみ) とそのテストだけを実行する。
+# 静的サイトなのでビルドはしない。検査スクリプト (Node.js 標準のみ)、lint、単体テストを実行する。
+# lint とテストのパッケージは devDependencies だけで、公開するページは読み込まない。
 # 同じコミットで 2 回走らないよう、push は master だけにし、作業ブランチは PR で確認する。
 # Action はタグの付け替えで中身が変わらないようコミット SHA で固定する (行末は対応するバージョン)。
 on:
@@ -19,11 +20,15 @@ jobs:
   check:
     name: 静的検査
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          cache: npm
+      # 検査スクリプトは依存なしで動くので、npm ci より先に回して壊れたファイルを早く見つける
       - run: node .github/scripts/check.mjs
-      - run: node --test .github/scripts/*.test.mjs
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test

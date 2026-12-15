@@ -8,11 +8,13 @@
 ## 構成
 
 - GitHub Pages（`master` の root）で公開している: `https://yoheykondo.github.io/portfolio/`。master に入った変更はそのまま公開される
-- サーバーなし・ビルドなし・依存パッケージなし。HTML / CSS / JavaScript だけで作る
+- サーバーなし・ビルドなし。HTML / CSS / JavaScript だけで作り、公開するページは外部のパッケージを読み込まない
+- `package.json` の devDependencies は lint と単体テストのためだけに使う（2026-12-15 ユーザー決定）。`node_modules/` はコミットしない
 - ルートの `index.html`: プロフィールとアプリ一覧。一覧は GitHub API でルート直下のフォルダを列挙し、各フォルダの `index.html` の `<title>` と `<meta name="description">` を表示する（`.` や `_` で始まるフォルダは出さない）
 - アプリはルート直下にフォルダを分けて置く（例: `koori-dandori/`）。各フォルダの `README.md` が人間向けの資料
 - ルートの `README.md`: GitHub で読むプロフィール。作品一覧（手で書く表）とリポジトリの構成も載せている。作品を公開したときの更新は `/new-app` スキル
 - `fonts/`: 同梱フォント（OFL）。どのアプリからも相対パスで読む（index.html がないのでトップの一覧には出ない）
+- `<app>/tests/`: アプリのロジック（`assets/` の計算・判定の部分）の単体テスト。`node:test` で書き、`*.test.mjs` という名前にする
 - `.github/scripts/`: 検査スクリプト（Node.js 標準モジュールのみ）。`.claude/`: Claude Code のルール・スキル・フック
 
 ## 作業内容ごとに読むもの
@@ -35,16 +37,19 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 | コマンド                                        | 内容                                                                                                   |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `node .github/scripts/check.mjs`                | 静的検査（JS の構文、HTML の必須要素、HTML・CSS・Markdown の相対リンク切れ、sitemap の URL、作品フォルダの README.md・sitemap.xml とページの載せ漏れ、文字化け、コンフリクトマーカー） |
-| `node --test .github/scripts/*.test.mjs`        | 検査スクリプトとフックのテスト                                                                         |
+| `npm ci`                                        | lint とテストに使う開発用パッケージを入れる（最初に 1 回）                                             |
+| `npm run lint`                                  | ESLint（JS）・Stylelint（CSS）・html-validate（HTML）・markdownlint（Markdown）                       |
+| `npm test`                                      | 各アプリの単体テスト（`<app>/tests/*.test.mjs`）と、検査スクリプト・フックのテスト（`.github/scripts/*.test.mjs`） |
 | `node .github/scripts/merge-policy.mjs <PR番号>` | 人の確認が必要な変更かの判定と CI の状態（`--wait` で CI の完了を待つ、`--local` でコミット済みの手元の差分を判定） |
 | `python3 -m http.server 8000`                   | 手元での表示確認（`http://localhost:8000/`）                                                           |
 
-**変更を終える前に `check.mjs` とテストを通す。** CI（`.github/workflows/ci.yml`）も同じ 2 つを実行する。
+**変更を終える前に `check.mjs`・`npm run lint`・`npm test` を通す。** CI（`.github/workflows/ci.yml`）も同じ 3 つを実行する。
 
 ## 全体の規約
 
 - UI の文言・ドキュメント・コミットメッセージ・PR は**日本語**。コードコメントは日本語か英語で、ファイルの中でそろえる。日本語と英語以外の文字（ハングル・キリル文字など）を混ぜない
-- 依存パッケージ・ビルドツール・外部ライブラリ・CDN を足さない
+- 公開するページに、ビルドツール・外部ライブラリ・CDN を足さない。開発用パッケージを足すときは、広く使われているものに限る
+- アプリのロジックを足したり変えたりしたら、`<app>/tests/` の単体テストも足す。ロジックのファイルは、末尾で `module.exports` に書き出してテストから `require` できる形にする
 - 公開リポジトリなので、API キーなどの秘密情報や、ほかのリポジトリ・業務の固有情報を持ち込まない
 - 仕様や見た目に複数の案がありうるとき、既存の決定を覆すとき、費用や外部サービスが絡むときは、着手前に AskUserQuestion で確認する。答えは「YYYY-MM-DD ユーザー決定」としてコミットメッセージや該当するルールに残す
 
