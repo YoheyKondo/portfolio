@@ -28,10 +28,15 @@ class OnsetDetector {
     for (let i = 0; i < samples.length; i++) {
       const frame = startFrame + i;
       const a = Math.abs(samples[i]);
-      this.env = a > this.env ? a : this.env * this.decay;
+      const prev = this.env;
+      this.env = a > prev ? a : prev * this.decay;
       const th = Math.max(this.absTh, this.floor * this.ratio);
       if (!this.armed && frame - this.last >= this.refractory && this.env < th * 0.5) this.armed = true;
-      if (this.armed && frame - this.last >= this.refractory && a > th) {
+      /* 余韻が小さくなるのを待つだけだと、大きな音のあとは 70ms を過ぎても次の打点を拾えない（約110ms 待つ）。
+         余韻（包絡線）の3倍を超えて急に大きくなった音は、新しい打点として扱う。
+         2倍だと、低い音（30〜40Hz）の揺れの山を打点と取り違えることがある */
+      const attack = a > prev * 3;
+      if ((this.armed || attack) && frame - this.last >= this.refractory && a > th) {
         out.push(frame);
         this.last = frame;
         this.armed = false;
