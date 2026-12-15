@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yohei Kondo | Portfolio</title>
 <meta name="description" content="PHP / Node.js のリアルタイムシステムと AWS インフラを手がけるフルスタックエンジニア、Yohei Kondo のポートフォリオです。">
+<meta property="og:title" content="Yohei Kondo | Portfolio">
+<meta property="og:description" content="PHP / Node.js のリアルタイムシステムと AWS インフラを手がけるフルスタックエンジニアのポートフォリオと、ブラウザだけで動く小さな Web アプリの一覧です。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="color-scheme" content="light">
+<!-- 見出し横の朱の四角と同じ印。外から読み込まないよう data URI で持つ -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23121210'/%3E%3Crect x='9' y='9' width='14' height='14' fill='%23c0360c'/%3E%3C/svg%3E">
 <style>
   @import url("fonts/shippori-mincho-b1/font.css");
   @import url("fonts/jetbrains-mono/font.css");
@@ -30,7 +40,8 @@
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  /* 追従するヘッダーの下に、ページ内リンクの飛び先が隠れないようにする */
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
   body {
     margin: 0;
     background: var(--paper);
@@ -44,6 +55,16 @@
   a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
   a:hover { color: var(--accent); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  p, li { text-wrap: pretty; }
+
+  /* キーボードで操作する人が、ヘッダーのリンクを飛ばして本文へ行けるようにする */
+  .skip {
+    position: absolute; left: 12px; top: 12px; z-index: 20;
+    padding: 10px 16px; background: var(--ink); color: var(--paper);
+    font-weight: 700; text-decoration: none;
+    transform: translateY(-160%);
+  }
+  .skip:focus { transform: none; color: var(--paper); }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
   /* nav */
@@ -140,11 +161,24 @@
   }
   a.card:hover { color: var(--body); background: var(--paper-deep); }
   a.card:hover h3 { color: var(--accent-ink); }
-  .card h3 { margin: 0; font-family: var(--display); font-size: 21px; font-weight: 800; color: var(--ink); line-height: 1.45; }
-  .card p { margin: 0; font-size: 14px; line-height: 1.75; }
-  .card .path { margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  a.card:hover .path { color: var(--accent-ink); }
-  .grid > .status { padding: 24px 28px; margin: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  a.card:focus-visible { background: var(--paper-deep); outline-offset: -3px; }
+  /* <title> の「名前｜ひとこと」を分け、名前を大きく、ひとことを見出しの下に置く */
+  .card h3 { margin: 0; font-family: var(--display); font-size: 25px; font-weight: 800; color: var(--ink); line-height: 1.35; }
+  .card .tagline { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.65; color: var(--ink); }
+  /* 説明は 300〜400 字あるので、一覧では 3 行で切る（全文は DOM に残し、読み上げでは全部読める） */
+  .card .desc {
+    margin: 0; font-size: 14px; line-height: 1.75; color: var(--muted);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  }
+  .card .path {
+    margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  .card .path::after { content: "→"; color: var(--accent); transition: transform .15s ease; }
+  a.card:hover .path, a.card:focus-visible .path { color: var(--accent-ink); }
+  a.card:hover .path::after, a.card:focus-visible .path::after { transform: translateX(4px); }
+  .grid > .status { grid-column: 1 / -1; padding: 24px 28px; margin: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .count { font-family: var(--mono); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
   .status { color: var(--muted); font-size: 14px; }
 
   /* skills */
@@ -194,6 +228,9 @@
     section { padding: 64px 0; }
     .lead { font-size: 16px; padding-left: 16px; }
     .grid, .skills { grid-template-columns: 1fr; }
+    .card { padding: 44px 20px 22px; }
+    .card::before { left: 20px; top: 16px; }
+    .card h3 { font-size: 22px; }
     dl.stack { grid-template-columns: 1fr; }
     dl.stack dt { border-bottom: 0; padding-bottom: 4px; }
     dl.stack dd { padding-top: 0; }
@@ -202,11 +239,13 @@
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .hero > * { animation: none; }
-    .btn, .card { transition: none; }
+    .btn, .card, .card .path::after { transition: none; }
   }
 </style>
 </head>
 <body>
+
+<a class="skip" href="#main">本文へ移動</a>
 
 <header class="nav">
   <div class="wrap">
@@ -222,7 +261,7 @@
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <div class="hero-band"><div class="wrap hero">
     <p class="eyebrow">Full-stack Engineer / AWS</p>
     <h1>リアルタイムなWebと、<br>それを支えるインフラを。</h1>
@@ -237,7 +276,7 @@
     <div class="wrap">
       <p class="eyebrow">Apps</p>
       <h2>公開中のアプリ</h2>
-      <p class="section-lead">ブラウザだけで動く静的なWebアプリです。新しいアプリはフォルダを追加すると、ここに自動で並びます。</p>
+      <p class="section-lead">ブラウザだけで動く静的なWebアプリです。新しいアプリはフォルダを追加すると、ここに自動で並びます。<span id="app-count" hidden></span></p>
       <div class="grid" id="app-list" aria-live="polite">
         <p class="status" id="app-status">読み込み中…</p>
       </div>
@@ -339,6 +378,7 @@
 
   var list = document.getElementById("app-list");
   var status = document.getElementById("app-status");
+  var count = document.getElementById("app-count");
   document.getElementById("year").textContent = new Date().getFullYear();
 
   function setStatus(text, withRepoLink) {
@@ -403,22 +443,45 @@
       .catch(function () { return null; });
   }
 
+  // Each app's <title> reads "名前｜ひとこと". Splitting it lets the card show
+  // the name large and the one-liner under it, instead of one long heading.
+  function splitTitle(title) {
+    var m = /^(.+?)\s*[｜|]\s*(.+)$/.exec(title);
+    return m ? { name: m[1], tagline: m[2] } : { name: title, tagline: "" };
+  }
+
   function render(apps) {
     list.innerHTML = "";
     if (!apps.length) {
+      count.hidden = true;
       list.appendChild(status);
       setStatus("アプリは準備中です。");
       return;
     }
+    count.hidden = false;
+    count.textContent = "いまは ";
+    var n = document.createElement("span");
+    n.className = "count";
+    n.textContent = String(apps.length);
+    count.appendChild(n);
+    count.appendChild(document.createTextNode(" 本あります。"));
     apps.forEach(function (app) {
       var a = document.createElement("a");
       a.className = "card";
       a.href = "./" + encodeURIComponent(app.name) + "/";
+      var parts = splitTitle(app.title);
       var h3 = document.createElement("h3");
-      h3.textContent = app.title;
+      h3.textContent = parts.name;
       a.appendChild(h3);
+      if (parts.tagline) {
+        var tag = document.createElement("p");
+        tag.className = "tagline";
+        tag.textContent = parts.tagline;
+        a.appendChild(tag);
+      }
       if (app.description) {
         var p = document.createElement("p");
+        p.className = "desc";
         p.textContent = app.description;
         a.appendChild(p);
       }
