@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>イトデンワ｜サーバーを通さない1対1のビデオ通話（招待リンクと返事コード）</title>
+<meta name="description" content="招待リンクを送り、相手から返ってきた返事コードを貼るだけで、ブラウザ同士が直接つながる1対1の音声・ビデオ通話。接続の情報はリンクの#より後ろに入れるので、このサイトのサーバーには届きません。登録・費用なし。">
+<meta property="og:title" content="イトデンワ｜サーバーを通さない1対1のビデオ通話">
+<meta property="og:description" content="招待リンクと返事コードを交換するだけで、ブラウザ同士が直接つながる1対1の音声・ビデオ通話。登録・費用なし。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/ito-denwa/">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2b2118">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f3ead8'/%3E%3Cpath d='M4 10h7l-1.5 12h-4z' fill='%232b2118'/%3E%3Cpath d='M28 10h-7l1.5 12h4z' fill='%232b2118'/%3E%3Cpath d='M10 15q6 5 12 0' fill='none' stroke='%23c23a2b' stroke-width='1.6'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="./" aria-label="イトデンワ 最初の画面へ"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 5h9l-2 14H4z"/><path d="M38 5h-9l2 14h5z"/><path class="str" d="M10 11q10 9 20 0"/></svg>イトデンワ</a>
+  <a class="about-link" href="about.html">このサイトについて</a>
+</div></header>
+
+<main id="main">
+<p class="noscript" id="noJs">この通話は JavaScript を使います。ブラウザの設定で JavaScript を有効にしてください。</p>
+
+<!-- かける人：最初の画面 -->
+<section class="view" id="v-start" hidden aria-labelledby="h-start">
+  <div class="w hero">
+    <div class="cups" aria-hidden="true">
+      <svg viewBox="0 0 320 90"><path class="cup" d="M8 20h44l-8 54H16z"/><path class="cup" d="M312 20h-44l8 54h28z"/><path class="str" d="M50 44q110 60 220 0"/></svg>
+    </div>
+    <p class="kicker">招待リンク ＋ 返事コード</p>
+    <h1 id="h-start">サーバーを通さずに、<br><em>2人だけ</em>でつなぐ。</h1>
+    <p class="lead">招待リンクを送り、相手から返ってきた返事コードを貼ると、ブラウザ同士が直接つながる音声・ビデオ通話です。登録もアプリの入れ直しもいりません。</p>
+    <ol class="steps">
+      <li><b>招待リンクを作って送る</b><span>LINE やメールで、話したい相手に送ります。</span></li>
+      <li><b>相手が開いて、返事コードを送り返す</b><span>相手の画面に出る長い文字列です。</span></li>
+      <li><b>返事コードをここに貼る</b><span>貼ると通話が始まります。</span></li>
+    </ol>
+    <div class="note ip">
+      <b>知っている人とだけ使ってください</b>
+      <p>直接つながるしくみなので、通話の相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。</p>
+    </div>
+    <div class="go">
+      <label class="check"><input type="checkbox" id="camHost" checked><span>カメラも使う（オフにすると音声だけ）</span></label>
+      <button type="button" class="btn" id="btnHost">招待リンクを作る</button>
+      <p class="hint">カメラとマイクの使用を確認する画面が出たら「許可」を選んでください。</p>
+    </div>
+  </div>
+</section>
+
+<!-- かける人：招待リンクを送って返事を待つ -->
+<section class="view" id="v-invite" hidden aria-labelledby="h-invite">
+  <div class="w narrow">
+    <p class="kicker">かける側</p>
+    <h2 id="h-invite">① 招待リンクを相手に送る</h2>
+    <p class="busy" id="gatherHost" role="status">通話の経路を調べています…（数秒かかります）</p>
+    <div id="inviteBox" hidden>
+      <label for="inviteOut" class="lbl">招待リンク <small id="inviteLen"></small></label>
+      <textarea id="inviteOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyInvite">リンクをコピー</button>
+        <button type="button" class="btn ghost" id="btnShareInvite" hidden>ほかのアプリで送る</button>
+      </div>
+      <p class="done" id="copiedInvite" role="status" aria-live="polite"></p>
+      <p class="warn" id="localOnlyHost" hidden>外から見たあなたの住所を調べられませんでした。同じ Wi-Fi の中にいる相手としかつながらないかもしれません（会社や学校のネットワークでは止められていることがあります）。</p>
+      <p class="keep"><b>このページは開いたままにしてください。</b>閉じたり再読み込みしたりすると、この招待リンクは使えなくなります。</p>
+
+      <h2 class="step2">② 返ってきた返事コードを貼る</h2>
+      <label for="replyIn" class="lbl">返事コード</label>
+      <textarea id="replyIn" class="code" rows="4" placeholder="R1. で始まる文字列" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <p class="err" id="replyErr" role="alert"></p>
+      <button type="button" class="btn" id="btnConnect">通話をつなぐ</button>
+    </div>
+  </div>
+</section>
+
+<!-- 受ける人：招待が届いた -->
+<section class="view" id="v-guest" hidden aria-labelledby="h-guest">
+  <div class="w narrow">
+    <div class="cups small" aria-hidden="true">
+      <svg viewBox="0 0 320 90"><path class="cup" d="M8 20h44l-8 54H16z"/><path class="cup" d="M312 20h-44l8 54h28z"/><path class="str" d="M50 44q110 60 220 0"/></svg>
+    </div>
+    <p class="kicker">受ける側</p>
+    <h1 id="h-guest">通話の招待が<br><em>届いています</em></h1>
+    <p class="lead">ボタンを押すと「返事コード」が出ます。それを、招待リンクを送ってくれた人に送り返すと通話が始まります。</p>
+    <div class="note ip">
+      <b>送ってくれた人を知っていますか</b>
+      <p>直接つながるしくみなので、相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。知らない人からのリンクなら、ここで閉じてください。</p>
+    </div>
+    <div class="go">
+      <label class="check"><input type="checkbox" id="camGuest" checked><span>カメラも使う（オフにすると音声だけ）</span></label>
+      <button type="button" class="btn" id="btnGuest">返事コードを作る</button>
+      <p class="hint">カメラとマイクの使用を確認する画面が出たら「許可」を選んでください。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 受ける人：返事コードを送って待つ -->
+<section class="view" id="v-reply" hidden aria-labelledby="h-reply">
+  <div class="w narrow">
+    <p class="kicker">受ける側</p>
+    <h2 id="h-reply">返事コードを送り返す</h2>
+    <p class="busy" id="gatherGuest" role="status">通話の経路を調べています…（数秒かかります）</p>
+    <div id="replyBox" hidden>
+      <label for="replyOut" class="lbl">返事コード <small id="replyLen"></small></label>
+      <textarea id="replyOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyReply">コードをコピー</button>
+        <button type="button" class="btn ghost" id="btnShareReply" hidden>ほかのアプリで送る</button>
+      </div>
+      <p class="done" id="copiedReply" role="status" aria-live="polite"></p>
+      <p class="warn" id="localOnlyGuest" hidden>外から見たあなたの住所を調べられませんでした。同じ Wi-Fi の中にいる相手としかつながらないかもしれません。</p>
+      <p class="keep"><b>送ったら、このページを開いたまま待ってください。</b>相手が貼るとすぐ通話の画面に変わります。時間が空きすぎるとつながらないことがあるので、なるべくすぐ送ってください。</p>
+      <p class="wait-state" id="guestState" role="status" aria-live="polite"></p>
+      <button type="button" class="btn ghost" id="btnRemake" hidden>返事コードを作り直す</button>
+    </div>
+  </div>
+</section>
+
+<!-- 通話中（どちらも） -->
+<section class="view call" id="v-call" hidden aria-labelledby="h-call">
+  <h2 class="sr" id="h-call">通話中</h2>
+  <div class="stage">
+    <video id="remoteV" autoplay playsinline aria-label="相手の映像"></video>
+    <p class="nocam" id="remoteNoCam" hidden>相手のカメラはオフです</p>
+    <video id="localV" autoplay playsinline muted aria-label="自分の映像"></video>
+    <button type="button" class="btn tap" id="btnUnmute" hidden>音を出す</button>
+  </div>
+  <div class="panel">
+    <p class="state" id="callState" role="status" aria-live="polite">つないでいます…</p>
+    <p class="safety" id="safetyBox" hidden>確認コード <b id="safetyCode"></b><span>相手の画面と同じ数字なら、途中で誰も割り込んでいません。</span></p>
+    <div class="ctrl">
+      <button type="button" class="btn ghost" id="btnMic">マイクを切る</button>
+      <button type="button" class="btn ghost" id="btnCam">カメラを切る</button>
+      <button type="button" class="btn end" id="btnHang">通話を終える</button>
+    </div>
+  </div>
+</section>
+
+<!-- 終わり・エラー -->
+<section class="view" id="v-end" hidden aria-labelledby="h-end">
+  <div class="w narrow">
+    <h2 id="h-end">通話を終えました</h2>
+    <p id="endText">カメラとマイクは止めました。</p>
+    <a class="btn" href="./">最初の画面へ</a>
+  </div>
+</section>
+
+<section class="view" id="v-error" hidden aria-labelledby="h-error">
+  <div class="w narrow">
+    <h2 id="h-error">うまく始められませんでした</h2>
+    <p id="errText"></p>
+    <a class="btn" href="./" id="errBack">最初の画面へ</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
