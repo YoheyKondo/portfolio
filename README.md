@@ -63,6 +63,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [権限ヨミトキ](https://yoheykondo.github.io/portfolio/kengen-yomitoki/) | AWS の IAM ポリシー（JSON）を日本語で読み下し、危ない書き方を示す | [kengen-yomitoki/](kengen-yomitoki/) |
 | [差分ドリル](https://yoheykondo.github.io/portfolio/sabun-drill/) | AI が書いたコードの差分を 1 日 1 問レビューして、業務システムのバグを見つける練習 | [sabun-drill/](sabun-drill/) |
 | [マノメモリ](https://yoheykondo.github.io/portfolio/mano-memori/) | スピーチ原稿の時間を見積もり、段落ごとの話す速さと間を測る | [mano-memori/](mano-memori/) |
+| [シェアガオ](https://yoheykondo.github.io/portfolio/share-gao/) | ブログやサービスのシェア画像を作り、横長・正方形・小さいサムネイルで文字が切れないかを確かめる | [share-gao/](share-gao/) |
 
 ### 暮らし
 
