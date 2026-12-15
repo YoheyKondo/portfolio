@@ -11,8 +11,10 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/">
 <meta name="theme-color" content="#0b0e1a">
 <link rel="stylesheet" href="assets/style.css">
-<!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる（iPhone の Safari はページから全画面にできないため） -->
+<!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる（iPhone の Safari はページから全画面にできないため）。
+     sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -122,5 +124,20 @@
 
 <script src="assets/sprites.js"></script>
 <script src="assets/game.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        // 初めて開いたときは、保存の仕組みが動く前に読み込みが終わるので、読んだファイル（フォントなど）を伝えて保存させる
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls: urls });
+      })
+      .catch(function () { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
 </body>
 </html>
