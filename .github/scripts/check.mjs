@@ -8,6 +8,8 @@
 //   - HTML の必須要素 (doctype / lang / charset / viewport / title / description)
 //   - HTML 内の相対リンク・読み込み先が存在するか、/ 始まりの絶対パスを使っていないか
 //   - sitemap.xml の URL が実在のファイルを指しているか
+//   - Markdown (README.md など) の相対リンクが存在するか
+//   - 作品フォルダに README.md と sitemap.xml があり、フォルダ内の HTML がすべて sitemap.xml に載っているか
 //   - 日本語・英語以外の文字体系 (ハングル・キリル文字) の混入と、コンフリクトマーカーの残存
 
 import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
@@ -146,6 +148,64 @@ export function sitemapFile(url) {
   return path
 }
 
+// Markdown の相対リンク・画像。コードブロックとインラインコードの中は対象外 (構成図の <app>/ などを拾わないため)
+export function markdownRefs(md) {
+  const body = md
+    .replace(/^(```|~~~)[\s\S]*?^\1/gm, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/`[^`\n]*`/g, (m) => m.replace(/./g, ' '))
+  const refs = []
+  const re = /!?\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g
+  let m
+  while ((m = re.exec(body))) {
+    const value = m[1].trim()
+    if (!value || EXTERNAL.test(value)) continue
+    refs.push({ value, line: lineOf(body, m.index) })
+  }
+  return refs
+}
+
+// Markdown のリンクは GitHub 上で読まれるので、フォルダへのリンクも有効 (index.html がなくてよい)。
+// / 始まりは GitHub ではリポジトリのルートからのパスになる
+export function resolveMarkdownRef(fromFile, value, exists, isDir) {
+  const clean = safeDecode(value.split(/[?#]/)[0])
+  if (clean === null) return { ok: false, reason: '不正なパーセントエンコード (% の後に 16 進数 2 桁がない)' }
+  if (!clean) return { ok: true }
+  const target = clean.startsWith('/') ? posix.normalize(clean.slice(1) || '.') : posix.normalize(posix.join(posix.dirname(fromFile), clean))
+  if (target.startsWith('..')) return { ok: false, reason: 'リポジトリの外を指している' }
+  const path = target.replace(/\/+$/, '') || '.'
+  return exists(path) || isDir(path) ? { ok: true } : { ok: false, reason: `参照先 ${path} が存在しない` }
+}
+
+// トップの一覧に出る作品フォルダ。ルートの index.html と同じく、. と _ で始まるフォルダは除く
+export function appDirs(files) {
+  const dirs = new Set()
+  for (const f of files) {
+    const m = f.match(/^([^/]+)\/index\.html$/)
+    if (m && !/^[._]/.test(m[1])) dirs.add(m[1])
+  }
+  return [...dirs].sort()
+}
+
+export const APP_REQUIRED_FILES = ['README.md', 'sitemap.xml']
+
+// 作品フォルダの必須ファイルと、HTML ページが sitemap.xml に載っているかを調べる。
+// sitemapXml は <app>/sitemap.xml の中身 (なければ null)
+export function checkAppDir(dir, files, sitemapXml) {
+  const errors = []
+  const exists = (p) => files.includes(p)
+  for (const name of APP_REQUIRED_FILES) {
+    if (!exists(`${dir}/${name}`)) errors.push(`${name} がない (作品フォルダに置くファイルは .claude/skills/new-app/SKILL.md)`)
+  }
+  if (sitemapXml === null) return errors
+  const listed = new Set(sitemapTargets(sitemapXml).map((t) => sitemapFile(t.url)).filter(Boolean))
+  for (const f of files) {
+    if (f.startsWith(`${dir}/`) && f.endsWith('.html') && !listed.has(f)) {
+      errors.push(`${f} が ${dir}/sitemap.xml に載っていない`)
+    }
+  }
+  return errors
+}
+
 const FOREIGN_SCRIPT = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3\u0400-\u04FF]/
 const CONFLICT = /^(<{7}|>{7})( |$)/
 
@@ -186,6 +246,9 @@ export function run(root) {
   const files = walk(root)
   const fileSet = new Set(files)
   const exists = (p) => fileSet.has(p)
+  const dirSet = new Set(['.'])
+  for (const f of files) for (let d = posix.dirname(f); d !== '.'; d = posix.dirname(d)) dirSet.add(d)
+  const isDir = (p) => dirSet.has(p)
   const errors = []
   const add = (file, line, message) => errors.push(`${file}${line ? ':' + line : ''} ${message}`)
 
@@ -219,6 +282,13 @@ export function run(root) {
       }
     }
 
+    if (ext === '.md') {
+      for (const ref of markdownRefs(text)) {
+        const r = resolveMarkdownRef(file, ref.value, exists, isDir)
+        if (!r.ok) add(file, ref.line, `${ref.value}: ${r.reason}`)
+      }
+    }
+
     if (posix.basename(file) === 'sitemap.xml') {
       for (const t of sitemapTargets(text)) {
         const target = sitemapFile(t.url)
@@ -226,6 +296,11 @@ export function run(root) {
         else if (!exists(target)) add(file, t.line, `${t.url}: 対応するファイル ${target} が存在しない`)
       }
     }
+  }
+
+  for (const dir of appDirs(files)) {
+    const sitemap = exists(`${dir}/sitemap.xml`) ? readFileSync(join(root, dir, 'sitemap.xml'), 'utf8') : null
+    for (const message of checkAppDir(dir, files, sitemap)) add(`${dir}/`, 0, message)
   }
   return { files: files.length, errors }
 }

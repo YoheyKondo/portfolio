@@ -11,6 +11,7 @@
 - サーバーなし・ビルドなし・依存パッケージなし。HTML / CSS / JavaScript だけで作る
 - ルートの `index.html`: プロフィールとアプリ一覧。一覧は GitHub API でルート直下のフォルダを列挙し、各フォルダの `index.html` の `<title>` と `<meta name="description">` を表示する（`.` や `_` で始まるフォルダは出さない）
 - アプリはルート直下にフォルダを分けて置く（例: `koori-dandori/`）。各フォルダの `README.md` が人間向けの資料
+- ルートの `README.md`: GitHub で読むプロフィール。作品一覧（手で書く表）とリポジトリの構成も載せている。作品を公開したときの更新は `/new-app` スキル
 - `fonts/`: 同梱フォント（OFL）。どのアプリからも相対パスで読む（index.html がないのでトップの一覧には出ない）
 - `.github/scripts/`: 検査スクリプト（Node.js 標準モジュールのみ）。`.claude/`: Claude Code のルール・スキル・フック
 
@@ -33,7 +34,7 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 
 | コマンド                                        | 内容                                                                                                   |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `node .github/scripts/check.mjs`                | 静的検査（JS の構文、HTML の必須要素、相対リンク切れ、sitemap の URL、文字化け、コンフリクトマーカー） |
+| `node .github/scripts/check.mjs`                | 静的検査（JS の構文、HTML の必須要素、HTML・CSS・Markdown の相対リンク切れ、sitemap の URL、作品フォルダの README.md・sitemap.xml とページの載せ漏れ、文字化け、コンフリクトマーカー） |
 | `node --test .github/scripts/*.test.mjs`        | 検査スクリプトとフックのテスト                                                                         |
 | `node .github/scripts/merge-policy.mjs <PR番号>` | 人の確認が必要な変更かの判定と CI の状態（`--wait` で CI の完了を待つ、`--local` でコミット済みの手元の差分を判定） |
 | `python3 -m http.server 8000`                   | 手元での表示確認（`http://localhost:8000/`）                                                           |
