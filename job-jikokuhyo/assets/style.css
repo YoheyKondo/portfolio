@@ -169,7 +169,7 @@ pre{overflow-x:auto;margin:0;padding:14px 16px;background:var(--board);color:var
 table{border-collapse:collapse;width:100%;margin:10px 0 18px;font-size:15px;background:var(--panel)}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{background:var(--panel2);font-size:13px;font-weight:800;color:var(--ink)}
-td code,p code,li code{font-size:.92em;color:var(--amber-hi);word-break:break-word}
+td code,p code,li code{font-size:.92em;color:var(--amber-hi);overflow-wrap:anywhere}
 .tbl{overflow-x:auto}
 .crumb{font-size:14px;color:var(--sub);margin:18px 0 0}
 article{max-width:780px}

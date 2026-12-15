@@ -312,7 +312,7 @@
       var nh = h + delta;
       if (nh < 0) { gS.push(nh + 24); s = -1; } else if (nh > 23) { gS.push(nh - 24); s = 1; } else g0.push(nh);
     });
-    var mins = sorted(p.min.vals), lines = [], dropped = [], reason = '';
+    var mins = sorted(p.min.vals), lines = [], reason = '';
     function line(hours, base) {
       var q = mkSpec({ min: mins, hour: hours });
       q.dom = base.dom; q.dow = base.dow; q.mon = base.mon; q.year = base.year;

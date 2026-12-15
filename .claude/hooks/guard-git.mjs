@@ -113,7 +113,7 @@ function currentBranch(cwd) {
   }
 }
 
-async function checkMerge(merge, cwd) {
+async function checkMerge(merge) {
   if (merge.kind === 'pr-merge') return 'gh pr merge は使わない。/ship の手順 (gh api の PUT) でマージする'
   if (merge.kind === 'auto-merge') return '自動マージ (auto_merge) は使わない。有効にした後の push を確かめられないため'
   if (merge.method !== 'squash') return 'マージは squash だけ (-f merge_method=squash を付ける)'
@@ -179,7 +179,7 @@ async function main() {
     if (pushProblem) return deny(pushProblem)
     const merge = parseMerge(seg)
     if (merge) {
-      const problem = await checkMerge(merge, cwd)
+      const problem = await checkMerge(merge)
       if (problem) return deny(problem)
     }
   }

@@ -65,8 +65,8 @@
     <p class="sub">使う製品の表示（「塩素系」「酸性タイプ」など）を見て、系統を合わせてください。クエン酸やお酢を使う場所は「酸性タイプ」にしてください。わからないときは「わからない」にすると、塩素系・酸性タイプとは別の日にします。</p>
     <ul class="sel-list" id="selList"></ul>
     <h2>使える時間</h2>
-    <div class="field"><label for="wd">平日1日あたり <output id="wdo" for="wd"></output></label><input id="wd" type="range" min="0" max="180" step="10" value="30"></div>
-    <div class="field"><label for="we">休日1日あたり <output id="weo" for="we"></output></label><input id="we" type="range" min="0" max="360" step="15" value="120"></div>
+    <div class="field"><!-- [html-validate-disable-next multiple-labeled-controls: スライダーの見出しの中に、今の値を出す output を置いている] --><label for="wd">平日1日あたり <output id="wdo" for="wd"></output></label><input id="wd" type="range" min="0" max="180" step="10" value="30"></div>
+    <div class="field"><!-- [html-validate-disable-next multiple-labeled-controls: 同上] --><label for="we">休日1日あたり <output id="weo" for="we"></output></label><input id="we" type="range" min="0" max="360" step="15" value="120"></div>
     <h2>期間</h2>
     <div class="field"><label for="sd">始める日</label><input id="sd" type="date"></div>
     <label class="check"><input type="checkbox" id="nye">大晦日（12月31日）は空けておく</label>

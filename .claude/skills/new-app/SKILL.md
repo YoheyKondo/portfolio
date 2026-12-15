@@ -34,6 +34,8 @@ argument-hint: '[フォルダ名]'
 
 ## 3. 確認
 
+- 計算や判定のロジックは `assets/` の別ファイルに分け、`<app>/tests/<ファイル名>.test.mjs` に単体テストを書く（書き方は既存のアプリの `tests/` を参考にする）
+- `npm run lint` と `npm test` を通す
 - `node .github/scripts/check.mjs` を通す（`README.md` と `sitemap.xml` がない、フォルダ内のページが sitemap.xml に載っていない場合も失敗する）
 - 幅 375px と 1280px で表示を確かめる。localStorage を消した状態と、壊れた値を入れた状態でも画面が出ること
 - トップの一覧は GitHub API で master のフォルダを読むので、マージ後に表示される（ブラウザに 10 分間キャッシュされる）

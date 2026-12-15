@@ -272,7 +272,7 @@ article .tbl td:first-child{min-width:6.5em}
 .df .del{background:var(--delbg);box-shadow:inset 4px 0 0 var(--em)}
 .df .same{color:var(--sub)}
 .add-t{color:var(--hi)}.del-t{color:var(--link)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* 解説記事 */
 main>.w.narrow{padding-bottom:20px}

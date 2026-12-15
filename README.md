@@ -92,7 +92,7 @@ Site: https://yoheykondo.github.io/portfolio/
 
 ## リポジトリの構成
 
-GitHub Pages で `master` のルートをそのまま公開しています。ビルドの工程も依存パッケージもなく、HTML / CSS / JavaScript だけで作っています。
+GitHub Pages で `master` のルートをそのまま公開しています。ビルドの工程はなく、HTML / CSS / JavaScript だけで作っています（`package.json` のパッケージは lint とテストのためだけに使い、公開するページは読み込みません）。
 作品のフォルダ名がそのまま URL になるため、作品はルート直下に 1 フォルダずつ置きます。
 
 ```text
@@ -103,6 +103,7 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 │   ├── about.html      サイトについて・プライバシーポリシー
 │   ├── guide/          解説ページ（ある作品のみ）
 │   ├── assets/         JavaScript・CSS
+│   ├── tests/          ロジックの単体テスト（ある作品のみ）
 │   ├── sitemap.xml
 │   └── README.md       作品の資料
 ├── articles/           技術記事（Markdown）
@@ -124,9 +125,11 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 
 ### 自動チェック（CI）
 
-プルリクエストと `master` への push のたびに、[GitHub Actions](.github/workflows/ci.yml) で次を確かめます。手元では `node .github/scripts/check.mjs` と `node --test .github/scripts/*.test.mjs` で同じ確認ができます。
+プルリクエストと `master` への push のたびに、[GitHub Actions](.github/workflows/ci.yml) で次を確かめます。手元では `node .github/scripts/check.mjs`・`npm run lint`・`npm test` で同じ確認ができます（先に `npm ci`）。
 
 - JavaScript の構文と、HTML に必要な要素（言語・文字コード・viewport・タイトル・説明文）
 - HTML・CSS・Markdown の相対リンクの切れと、GitHub Pages で壊れる `/` 始まりのパス
 - 作品フォルダに README.md と sitemap.xml があり、フォルダ内のページがすべて sitemap.xml に載っていること
 - 文字化け（日本語・英語以外の文字の混入）とコンフリクトの残り
+- lint: JavaScript（ESLint）・CSS（Stylelint）・HTML（html-validate）・Markdown（markdownlint）
+- 各作品の計算・判定ロジックの単体テストと、検査スクリプトのテスト

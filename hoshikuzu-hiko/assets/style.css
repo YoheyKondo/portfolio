@@ -30,7 +30,7 @@ body{
 .col{max-width:1040px;margin:0 auto;padding-left:16px;padding-right:16px}
 a{color:var(--cyan)}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
-.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* ---------- ヘッダー ---------- */
 .masthead{padding:14px 0 0}

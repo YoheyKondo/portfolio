@@ -39,7 +39,7 @@
         <div class="hud" aria-hidden="true">
           <p class="hud-cell"><span class="hud-k">SCORE</span><span class="hud-v" id="hud-score">0000000</span></p>
           <p class="hud-cell hud-mid"><span class="hud-k">HI</span><span class="hud-v" id="hud-hi">0000000</span></p>
-          <p class="hud-cell hud-right"><img id="hud-life-icon" class="hud-life" alt="" width="16" height="10"><span class="hud-v">×<span id="hud-lives">2</span></span>
+          <p class="hud-cell hud-right"><!-- [html-validate-disable-next element-required-attributes: src は game.js がドット絵を描いてから入れる] --><img id="hud-life-icon" class="hud-life" alt="" width="16" height="10"><span class="hud-v">×<span id="hud-lives">2</span></span>
             <span class="hud-power" id="hud-power" role="img" aria-label="パワー 1 / 4"><i class="on"></i><i></i><i></i><i></i></span></p>
         </div>
 
@@ -70,7 +70,7 @@
       </div>
     </div>
 
-    <div class="panel" aria-label="ゲームの設定">
+    <div class="panel" role="group" aria-label="ゲームの設定">
       <button type="button" class="pbtn" id="btn-pause" disabled><span class="key" aria-hidden="true">P</span>一時停止</button>
       <button type="button" class="pbtn" id="btn-sound" aria-pressed="true"><span class="key" aria-hidden="true">M</span>音 <b>オン</b></button>
       <button type="button" class="pbtn" id="btn-full"><span class="key" aria-hidden="true">F</span><span class="full-label">全画面</span></button>

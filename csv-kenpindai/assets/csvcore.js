@@ -182,10 +182,10 @@ const RE_INT = /^-?\d+$/;
 const RE_DEC = /^-?\d+\.\d+$/;
 const RE_EXP = /^[+-]?\d+(\.\d+)?[eE][+-]?\d+$/;
 const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
-const RE_MDAY = /^(\d{1,2})[\/-](\d{1,2})$/;
+const RE_MDAY = /^(\d{1,2})[/-](\d{1,2})$/;
 const RE_MON1 = new RegExp('^' + MON + '[\\s\\-/]?\\d{1,2}$', 'i');
 const RE_MON2 = new RegExp('^\\d{1,2}[\\s\\-/]?' + MON + '$', 'i');
-const RE_DATE = /^(\d{4})([\/.-])(\d{1,2})\2(\d{1,2})(\s+\d{1,2}:\d{2}(:\d{2})?)?$/;
+const RE_DATE = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})(\s+\d{1,2}:\d{2}(:\d{2})?)?$/;
 const RE_DATE_JA = /^(\d{4})年(\d{1,2})月(\d{1,2})日(\s*\d{1,2}:\d{2}(:\d{2})?)?$/;
 const RE_SPACE = /^[\s\u3000]|[\s\u3000]$/;
 
@@ -195,7 +195,7 @@ function sigDigits(v) {
 }
 
 const RE_TIME = /^(\d{1,2}):([0-5]\d)(:[0-5]\d(\.\d+)?)?(\s?[AaPp][Mm])?$/;
-const RE_DMY = /^(\d{1,4})([\/-])(\d{1,2})\2(\d{1,4})$/;
+const RE_DMY = /^(\d{1,4})([/-])(\d{1,2})\2(\d{1,4})$/;
 
 // 数式として読まれうる値：= + @ タブ CR LF（全角の ＝ ＋ ＠ も）で始まる値と、数値ではない - で始まる値。
 // 負の数（-3、-1.5 など）は数式ではないので含めない
@@ -492,7 +492,6 @@ function analyze(parsed, opts) {
   for (let c = 0; c < maxCol; c++) {
     const m = colDates[c];
     if (!m.size) continue;
-    let total = 0; m.forEach(a => { total += a.n; });
     dateCols.push(c);
     if (m.size < 2) continue;
     let major = null, mn = -1; m.forEach((a, k) => { if (a.n > mn) { mn = a.n; major = k; } });
@@ -714,7 +713,7 @@ function xmlEsc(s) {
 // シート名：使えない文字（\ / ? * [ ] :）を _ にし、31文字に切り、先頭と末尾の ' を取り除く
 function safeSheetName(n) {
   const strip = x => x.replace(/^'+|'+$/g, '');
-  return strip(strip(String(n).replace(/[\\\/?*\[\]:]/g, '_')).slice(0, 31));
+  return strip(strip(String(n).replace(/[\\/?*[\]:]/g, '_')).slice(0, 31));
 }
 
 // rows：値の配列、o: {header, numCols:boolean[], numeric:boolean, sheetName}

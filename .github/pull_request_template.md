@@ -16,7 +16,8 @@
 <!-- この環境で実行した結果を書く。実行できなかったもの・失敗したものはそう書く -->
 
 - [ ] `node .github/scripts/check.mjs`
-- [ ] `node --test .github/scripts/*.test.mjs`
+- [ ] `npm run lint`
+- [ ] `npm test`
 - [ ] 画面の確認 (スマートフォン幅とデスクトップ幅。画面に関わる変更のみ)
 
 ## 人の確認が必要な変更

@@ -175,7 +175,7 @@ input[type=time],input[type=number]{font-family:var(--f-num);font-weight:700;fon
 .res .b i{position:absolute;top:0;bottom:0;background:var(--shu)}
 .res .b i.nd{background:repeating-linear-gradient(135deg,var(--shu) 0 4px,var(--shu-soft) 4px 8px)}
 .share-h{font-size:24px;margin-top:36px}
-pre{white-space:pre-wrap;word-break:break-word;background:var(--paper);border:2px dashed var(--ink);padding:14px;font-size:14px;line-height:1.7;margin:0 0 14px;font-family:var(--f-mono)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border:2px dashed var(--ink);padding:14px;font-size:14px;line-height:1.7;margin:0 0 14px;font-family:var(--f-mono)}
 .chk li{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .chk input{width:28px;height:28px;min-height:0;accent-color:var(--shu)}
 .chk .nm{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap}
