@@ -145,7 +145,12 @@ body.touch .keys{display:none}
 .acts{display:grid;grid-template-columns:var(--a-s) var(--a-j);grid-template-rows:var(--a-s) var(--a-s);gap:var(--a-gap) 6px;align-items:center}
 .acts button{width:var(--a-s);height:var(--a-s);border-radius:50%;border:2px solid var(--wave2);background:var(--night2);color:var(--ink);font:400 26px/1 var(--f-brush);touch-action:none;-webkit-tap-highlight-color:transparent}
 .acts button[data-act=attack]{grid-area:1/1}
-.acts button[data-act=throw]{grid-area:2/1}
+.acts button[data-act=throw]{grid-area:2/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:21px}
+/* 手裏剣の残数は「投」の中に出す。タッチでは上の表示から外し、投げる指の近くで確かめられるようにする（2026-12-15 ユーザー決定） */
+.pad-ammo{font:12px/1 var(--f-dot);color:var(--gold);font-variant-numeric:tabular-nums}
+.acts button.empty{color:var(--sub);border-style:dashed}
+.acts button.empty .pad-ammo{color:var(--sub)}
+body.touch .hud-ammo{display:none}
 .acts button[data-act=jump]{grid-area:1/2/3/3;width:var(--a-j);height:var(--a-j);background:var(--shu-deep);border-color:var(--shu);color:var(--white);font-size:30px}
 .acts button:active,.acts button.on{filter:brightness(1.4)}
 

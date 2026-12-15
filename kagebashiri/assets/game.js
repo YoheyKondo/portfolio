@@ -994,6 +994,12 @@
     setText('hudLives', G.lives);
     setText('hudKoban', G.koban);
     setText('hudAmmo', G.ammo);
+    setText('padAmmo', G.ammo);
+    const empty = G.ammo <= 0;
+    if (hudCache.ammoEmpty !== empty) {
+      hudCache.ammoEmpty = empty;
+      $('#padAmmo').parentElement.classList.toggle('empty', empty);
+    }
     setText('hudScore', G.score.toLocaleString('ja-JP'));
     const hpKey = 'hp' + G.hp;
     if (hudCache.hp !== hpKey) {
