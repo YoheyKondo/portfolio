@@ -189,3 +189,23 @@ test('2つの版を Sid ごとに見比べ、増えた・消えた項目と、�
   // どちらかが読めなければ、比べずに両方の結果を返す
   assert.equal(E.diff('{', newP).ok, false)
 })
+
+test('途中で切れた JSON は、どこで切れても「途中で終わっています」と案内する', () => {
+  for (const text of ['{', '{ ', '{"a":1,', '{"a"', '{"a":', '[', '[1,']) {
+    assert.match(E.parseJSON(text).error.msg, /^途中で終わっています/, text)
+  }
+})
+
+test('相手を名指しした信頼ポリシーの sts:AssumeRole には、条件がなくても警告を出さない', () => {
+  const rules = (st) => E.analyze(JSON.stringify({ Version: '2012-10-17', Statement: st })).findings.map((f) => f.rule)
+  // アプリの見本と同じ形 (サービスが引き受ける)
+  assert.deepEqual(rules({ Effect: 'Allow', Principal: { Service: 'ecs-tasks.amazonaws.com' }, Action: 'sts:AssumeRole' }), [])
+  assert.deepEqual(rules({ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::111122223333:root' }, Action: ['sts:AssumeRole', 'sts:TagSession'] }), [])
+  // Principal のない文 (自分が引き受けられるロールを広げる) と、誰でも (*) が相手の文は、これまでどおり知らせる
+  assert.ok(rules({ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: '*' }).includes('sensitive'))
+  assert.ok(rules({ Effect: 'Allow', Principal: '*', Action: 'sts:AssumeRole' }).includes('sensitive'))
+  // 外部の ID プロバイダーを条件なしで信頼する文も、これまでどおり知らせる
+  assert.ok(rules({ Effect: 'Allow', Principal: { Federated: 'arn:aws:iam::111122223333:oidc-provider/example' }, Action: 'sts:AssumeRoleWithWebIdentity' }).includes('write-nocond'))
+  // 同じ文の別の重要な操作は数える
+  assert.ok(rules({ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::111122223333:root' }, Action: ['sts:AssumeRole', 'kms:Decrypt'], Resource: '*' }).includes('sensitive'))
+})

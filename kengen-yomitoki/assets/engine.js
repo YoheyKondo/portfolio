@@ -55,10 +55,11 @@ function parseJSON(text) {
     i += m[0].length; return Number(m[0]);
   }
   function lit(word, val) { if (text.startsWith(word, i)) { i += word.length; return val; } fail('読めない文字があります'); }
+  function failEnd() { fail('途中で終わっています（} や ] が足りないかもしれません）'); }
   function value(depth, path) {
     if (depth > MAX_DEPTH) fail('入れ子が深すぎます');
     ws();
-    if (i >= n) fail('途中で終わっています（} や ] が足りないかもしれません）');
+    if (i >= n) failEnd();
     const c = text[i];
     if (c === '{') return obj(depth, path);
     if (c === '[') return arr(depth, path);
@@ -77,10 +78,13 @@ function parseJSON(text) {
     if (text[i] === '}') { i++; return o; }
     for (;;) {
       ws();
+      // 入力の終わりを先に見る。text[i] が undefined のまま下へ進むと、キーの書き方の案内になってしまう
+      if (i >= n) failEnd();
       if (text[i] === '}') fail('最後の要素のあとに余分なカンマがあります');
       if (text[i] !== '"') fail(text[i] === "'" ? 'キーは " （ダブルクォート）で囲みます' : 'キーは " で囲んだ文字列で書きます');
       const kpos = i;
       const k = str(); ws();
+      if (i >= n) failEnd();
       if (text[i] !== ':') fail('キーのあとに : がありません');
       i++;
       const v = value(depth + 1, path.concat(k));
@@ -372,6 +376,10 @@ const SENSITIVE = [
 ];
 const ESCALATE = new Set(SENSITIVE.filter(a => a.startsWith('iam:')).map(a => a.toLowerCase()));
 const HIGH_SVC = new Set(['iam', 'sts', 'organizations', 'kms']);
+/* 信頼ポリシーで許可する操作（ロールの引き受けと、そのときに付けるセッションの情報）。
+   AssumeRoleWithWebIdentity・WithSAML は含めない。外部の ID プロバイダーを信頼する文は、
+   条件（GitHub のリポジトリ名など）がないと誰のトークンでも引き受けられるため、これまでどおり知らせる */
+const TRUST_ACT = /^sts:(AssumeRole|TagSession|SetSourceIdentity|SetContext)$/i;
 
 function findingsFor(st, strict) {
   const f = [];
@@ -390,6 +398,11 @@ function findingsFor(st, strict) {
   const cond = st.conds.length > 0;
   const condKeys = new Set(st.conds.map(c => c.key.toLowerCase()));
   const publicP = (st.principal && st.principal.any);
+  // 相手を名指しした Principal の文（ロールの信頼ポリシーなど）では、ロールの引き受けを許可するのが本来の役目で、
+  // 条件なしもふつうの書き方なので、重要な操作や書き込みとして数えない。
+  // Principal のない文（自分が引き受けられるロールを広げる）と、誰でも（*）が相手の文は、これまでどおり数える
+  const namedP = !!st.principal && !st.principal.any;
+  const trustAct = a => namedP && TRUST_ACT.test(a);
 
   if (allAct && allRes) add('h', 'admin', '管理者と同じ強さの許可です（Action も Resource も「*」）', cond ? '条件はありますが、条件を満たせばすべての操作ができます。必要な操作とリソースだけを並べてください。' : 'すべてのサービスのすべての操作を、すべてのリソースに許可します。必要な操作とリソースだけを並べてください。');
   else if (allAct) add('m', 'all-actions', 'すべての操作を許可しています（Action が「*」）', '対象は限られていますが、そのリソースに対する削除や設定変更も含まれます。使う操作だけを並べましょう。');
@@ -423,7 +436,7 @@ function findingsFor(st, strict) {
     const pats = acts.filter(a => { const {name} = splitAction(a); return name !== '*'; });
     const hits = SENSITIVE.filter(sa => pats.some(p => actionMatch(p, sa)));
     const esc = hits.filter(h => ESCALATE.has(h.toLowerCase()));
-    const other = hits.filter(h => !ESCALATE.has(h.toLowerCase()));
+    const other = hits.filter(h => !ESCALATE.has(h.toLowerCase()) && !trustAct(h));
     if (esc.length) add(!cond && (allRes || noRes) ? 'h' : 'm', 'escalate', '権限の設定を変えられる操作が含まれます', esc.join('、') + ' は、利用者やロールにポリシーを付ける・認証情報を作るなど、権限そのものを変える操作です。自分や他人に強い権限を付けられる可能性があります。' + (cond ? '' : '対象を絞り、条件も付けてください。'));
     if (other.length && !cond) add(allRes || noRes ? 'm' : 'l', 'sensitive', '条件なしで重要な操作を許可しています', other.join('、') + ' は、秘密情報の読み出し・公開設定・記録の停止などにつながる操作です。対象のリソースを絞り、必要なら Condition（リージョン、送信元、タグなど）も付けましょう。');
   }
@@ -445,7 +458,7 @@ function findingsFor(st, strict) {
   });
 
   // 条件のない書き込み
-  const writes = acts.some(a => { const v = verbOf(splitAction(a).name); return v !== 'read'; }) || !!st.notAction;
+  const writes = acts.some(a => { const v = verbOf(splitAction(a).name); return v !== 'read' && !trustAct(a); }) || !!st.notAction;
   const already = f.some(x => x.lv === 'h' || x.lv === 'm');
   if (writes && !cond && !already) {
     if (strict) add('m', 'write-nocond', '条件のない書き込み・実行（エージェント前提）', '自動で動く仕組み（AI エージェントなど）に渡すなら、Condition でリージョン（aws:RequestedRegion）やタグを絞ると、想定外の場所での変更を防ぎやすくなります。');
