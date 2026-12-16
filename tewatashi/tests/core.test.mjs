@@ -35,8 +35,10 @@ test('返事コードは G1. で始まる', async () => {
 
 test('招待リンクごと貼っても、途中に改行や空白が入っても読める', async () => {
   const code = await T.encodeCode('reply', 'zz9zz9', OFFER)
-  const url = T.inviteUrl('https://example.com/tewatashi/#old', code)
-  assert.equal(url, 'https://example.com/tewatashi/#' + code)
+  // 元のページの場所は変数に入れて渡す（外部読み込みの検査が url('https:… の形を CSS と見なすため）
+  const page = 'https://example.com/tewatashi/'
+  const url = T.inviteUrl(page + '#old', code)
+  assert.equal(url, page + '#' + code)
   const messy = '  ' + code.slice(0, 40) + '\n' + code.slice(40, 90) + ' \r\n' + code.slice(90)
   assert.equal((await T.decodeCode(messy, 'reply')).id, 'zz9zz9')
   assert.equal((await T.decodeCode(url, 'reply')).id, 'zz9zz9')
