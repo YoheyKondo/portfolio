@@ -1,0 +1,17 @@
+/* パーミッション計算だけの見た目（共通の見た目は ../devkit/devkit.css） */
+.cm-grid td { text-align: center; }
+.cm-grid td .dk-check { justify-content: center; min-width: 44px; }
+.cm-grid th[scope="row"] { color: var(--ink); }
+.cm-special { margin-top: 8px; }
+#out th { white-space: nowrap; }
+#out td code { word-break: break-all; }
+.cm-h { font-size: 18px; margin: 20px 0 8px; }
+.cm-explain { margin: 0 0 8px; padding-left: 1.4em; }
+.cm-explain:empty { display: none; }
+.cm-presets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cm-presets li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.cm-presets .dk-btn { font-family: var(--mono); min-width: 14em; justify-content: flex-start; }
+.cm-presets span { color: var(--sub); font-size: 14px; }
+.cm-presets .cm-danger { border-color: var(--warn); color: var(--warn); }
+.cm-presets span.dk-warn { color: var(--warn); }
+.cm-umask { max-width: 12em; }

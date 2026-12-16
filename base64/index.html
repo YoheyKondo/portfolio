@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>Base64変換｜日本語もファイルもエンコード・デコード</title>
+<meta name="description" content="文字列やファイルを Base64 にエンコード・デコードするツール。日本語は UTF-8 で扱い、URL-safe・埋め草なし・76文字折り返し・data URL にも対応。入力はブラウザの中だけで処理します。">
+<meta property="og:title" content="Base64変換｜日本語もファイルもエンコード・デコード">
+<meta property="og:description" content="UTF-8 の文字列とファイルを Base64 に。URL-safe や data URL にも対応し、入力は外部へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/base64/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>base64</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">Base64変換</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / BASE64</p>
+    <h1>Base64変換</h1>
+    <p class="dk-lead">文字列やファイルを Base64 に変えたり、Base64 を元に戻したりします。日本語は UTF-8 として扱い、URL-safe や data URL の形もそのまま読めます。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="Base64 の変換">
+    <div class="dk-row">
+      <div class="dk-switch" id="mode" role="group" aria-label="変換の向き">
+        <button data-value="enc" aria-pressed="true">エンコード（文字 → Base64）</button>
+        <button data-value="dec" aria-pressed="false">デコード（Base64 → 文字）</button>
+      </div>
+    </div>
+    <div class="dk-row" id="enc-opts">
+      <label class="dk-check"><input type="checkbox" id="opt-url">URL-safe（+ / を - _ に）</label>
+      <label class="dk-check"><input type="checkbox" id="opt-nopad">末尾の = を付けない</label>
+      <label class="dk-check"><input type="checkbox" id="opt-wrap">76文字で折り返す（メール用）</label>
+    </div>
+    <div class="dk-grid two">
+      <div>
+        <label class="dk-field"><span id="in-label">変換する文字列</span>
+          <textarea id="in" spellcheck="false" autocomplete="off" placeholder="ここに入力すると、すぐに変換します"></textarea>
+        </label>
+        <div class="dk-row">
+          <button class="dk-btn ghost small" id="pick" type="button">ファイルを選ぶ</button>
+          <input type="file" id="file" class="dk-hidden" aria-label="変換するファイル">
+          <button class="dk-btn ghost small" id="clear" type="button">消す</button>
+          <span class="dk-msg" id="in-count"></span>
+        </div>
+      </div>
+      <div>
+        <span class="dk-label" id="out-label">Base64</span>
+        <pre class="dk-out" id="out" aria-live="polite"></pre>
+        <p class="dk-msg" id="msg"></p>
+        <div class="dk-row">
+          <button class="dk-btn small" id="copy" type="button">結果をコピー</button>
+          <button class="dk-btn ghost small dk-hidden" id="save" type="button">ファイルとして保存</button>
+          <button class="dk-btn ghost small" id="swap" type="button">結果を入力に移して逆向きに</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>エンコードでは、入力した文字列を UTF-8 のバイト列にしてから Base64 にします。ブラウザの <code>btoa()</code> は日本語を渡すと例外になりますが、ここでは日本語や絵文字もそのまま扱えます。</li>
+      <li>デコードでは、改行や空白、<code>data:image/png;base64,</code> のような頭、URL-safe の <code>-</code> と <code>_</code>、省かれた <code>=</code> を自動でそろえてから読みます。</li>
+      <li>デコードした結果が UTF-8 の文字として読めないとき（画像などのバイナリ）は、先頭のバイトを 16 進数で示し、ファイルとして保存できるようにします。</li>
+      <li>ファイルを選ぶと、Base64 と data URL の両方を作ります。20MB を超えるファイルは扱いません。</li>
+      <li>Base64 は暗号ではありません。誰でも元に戻せるので、パスワードなどを隠す目的には使えません。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/" aria-current="page">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

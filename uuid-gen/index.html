@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>UUID生成｜v4・v7・ULID をまとめて作り、中身を読む</title>
+<meta name="description" content="UUID v4・v7（RFC 9562）と ULID を 1〜1000 個まとめて作るツール。大文字・ハイフンなし・波かっこ、1行ずつ・JSON 配列・SQL の IN 句で書き出せます。貼った UUID のバージョン・バリアント・埋め込まれた時刻も読めます。">
+<meta property="og:title" content="UUID生成｜v4・v7・ULID をまとめて作り、中身を読む">
+<meta property="og:description" content="UUID v4・v7 と ULID をブラウザの安全な乱数でまとめて作成。UUID の版と時刻の読み取りにも対応します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/uuid-gen/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>uuid-gen</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">UUID生成</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / UUID-GEN</p>
+    <h1>UUID生成</h1>
+    <p class="dk-lead">UUID v4・v7 と ULID を、ブラウザの安全な乱数でまとめて作ります。貼った UUID が正しい形か、どのバージョンか、いつ作られたものかも読み取れます。作った ID も貼った値も、このブラウザの外へは送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="gen-h">
+    <h2 id="gen-h">作る</h2>
+    <div class="dk-row">
+      <div class="dk-switch" id="kind" role="group" aria-label="種類">
+        <button type="button" data-value="v4" aria-pressed="true">UUID v4（ランダム）</button>
+        <button type="button" data-value="v7" aria-pressed="false">UUID v7（時刻順）</button>
+        <button type="button" data-value="ulid" aria-pressed="false">ULID</button>
+      </div>
+    </div>
+    <div class="dk-row">
+      <label class="dk-field ug-count"><span>個数（1〜1000）</span>
+        <input type="number" id="count" min="1" max="1000" step="1" value="5" inputmode="numeric">
+      </label>
+      <div class="dk-switch" id="case" role="group" aria-label="大文字・小文字">
+        <button type="button" data-value="lower" aria-pressed="true">小文字</button>
+        <button type="button" data-value="upper" aria-pressed="false">大文字</button>
+      </div>
+    </div>
+    <div class="dk-row">
+      <label class="dk-check"><input type="checkbox" id="opt-nohyphen">ハイフンなし</label>
+      <label class="dk-check"><input type="checkbox" id="opt-braces">波かっこ { } で囲む</label>
+    </div>
+    <div class="dk-row">
+      <div class="dk-switch" id="layout" role="group" aria-label="書き出しの形">
+        <button type="button" data-value="lines" aria-pressed="true">1 行に 1 つ</button>
+        <button type="button" data-value="json" aria-pressed="false">JSON 配列</button>
+        <button type="button" data-value="sql" aria-pressed="false">SQL の IN 句</button>
+      </div>
+    </div>
+    <div class="dk-row">
+      <button class="dk-btn" id="gen" type="button">作り直す</button>
+      <button class="dk-btn ghost" id="copy" type="button">結果をコピー</button>
+      <button class="dk-btn ghost" id="save" type="button">ファイルとして保存</button>
+    </div>
+    <p class="dk-msg" id="msg" aria-live="polite"></p>
+    <pre class="dk-out ug-out" id="out" aria-live="polite"></pre>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="read-h">
+    <h2 id="read-h">読み取る</h2>
+    <label class="dk-field"><span>UUID または ULID（ハイフンなし・波かっこ・urn:uuid: 付きも読めます）</span>
+      <input type="text" id="read" class="dk-mono" spellcheck="false" autocomplete="off" placeholder="例：017f22e2-79b0-7cc3-98c4-dc0c0c07398f">
+    </label>
+    <div class="dk-row"><button class="dk-btn ghost" id="read-first" type="button">作った 1 つ目を読む</button></div>
+    <p class="dk-msg" id="read-msg" aria-live="polite"></p>
+    <div class="dk-scroll" aria-live="polite">
+      <table class="dk-table ug-table" id="read-out"><caption class="dk-sr">読み取った内容</caption><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>v4 は 128 ビットのうち 122 ビットが乱数です。ブラウザに <code>crypto.randomUUID()</code> があればそれを使い、なければ <code>crypto.getRandomValues()</code> の乱数から作ります。<code>Math.random()</code> は使いません。</li>
+      <li>v7 は先頭の 48 ビットが UNIX 時間のミリ秒なので、文字列として並べると作った順になります。データベースの主キーで索引が散らばりにくい一方、作った時刻が誰にでも読めます。時刻を知られたくない ID には v4 を使ってください。</li>
+      <li>v7 は、同じミリ秒の中では 12 ビットのカウンター（RFC 9562 の 6.2 節 Method 1）を 1 ずつ増やすので、このページで続けて作った分は必ず順に並びます。カウンターがあふれたときは、時刻を 1 ミリ秒先へ進めます。</li>
+      <li>ULID は 48 ビットのミリ秒と 80 ビットの乱数を、Crockford の Base32（I・L・O・U を使わない 32 文字）で 26 文字にしたものです。同じミリ秒の中では乱数の部分を 1 ずつ増やします。読み取りでは I と L を 1、O を 0 として読みます。</li>
+      <li>v1 と v6 の時刻は 1582-10-15 からの 100 ナノ秒単位、v7 と ULID の時刻は UNIX 時間のミリ秒です。v4 には時刻が入っていません。すべて 0 の Nil UUID と、すべて F の Max UUID は特別な値として示します。</li>
+      <li>16 進数の大文字と小文字は同じ値です（RFC 9562 はどちらも、混ぜた書き方も認めています）。比べるときは、どちらかにそろえてからにしてください。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/" aria-current="page">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+/* CRON式メーカーだけの見た目（共通の見た目は ../devkit/devkit.css） */
+.cb-h { font-size: 18px; margin: 0 0 12px; }
+.cb-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0 12px; }
+.cb-details { margin: 8px 0 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 12px; }
+.cb-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--copper); }
+.cb-fs { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; padding: 8px 12px 0; min-width: 0; }
+.cb-fs legend { padding: 0 6px; font-weight: 700; color: var(--sub); font-size: 14px; }
+.cb-fs .dk-row .dk-field { flex: 1 1 120px; }
+.cb-fs .dk-check { margin-right: 4px; }
+#expr { font-size: 16px; }
+.cb-explain { background: var(--bg-deep); border: 1px solid var(--line); border-left: 3px solid var(--copper); border-radius: var(--radius); padding: 10px 14px; }
+#explain { margin: 0; font-size: 18px; font-weight: 700; }
+.cb-list { margin: 8px 0 0; padding-left: 1.2em; font-size: 14px; color: var(--sub); }
+.cb-list li + li { margin-top: 4px; }
+.cb-runs td:first-child { color: var(--sub); width: 3em; }
+.cb-runs td { white-space: nowrap; }
+.cb-block { margin: 16px 0 0; }
+.cb-block h3 { margin-top: 0; }
+.cb-block pre, #line { overflow-x: auto; white-space: pre; word-break: normal; overflow-wrap: normal; }
+#out-blocks:empty { display: none; }
+/* 長い式やコードがあっても、狭い画面で段組みの列が広がらないようにする */
+.dk-grid > * { min-width: 0; }

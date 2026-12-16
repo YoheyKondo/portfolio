@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>ハッシュ計算｜SHA-256・MD5・CRC32・HMAC を文字とファイルで</title>
+<meta name="description" content="文字列（UTF-8）やファイルの MD5・SHA-1・SHA-256・SHA-384・SHA-512・CRC32 を計算するツール。16進数の小文字・大文字と Base64 で表示し、HMAC と、期待するチェックサムとの照合にも対応します。入力はブラウザの中だけで処理します。">
+<meta property="og:title" content="ハッシュ計算｜SHA-256・MD5・CRC32・HMAC を文字とファイルで">
+<meta property="og:description" content="文字列とファイルのハッシュ値をまとめて計算。HMAC とチェックサムの照合にも対応し、入力は外部へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hash-gen/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>hash-gen</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">ハッシュ計算</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / HASH-GEN</p>
+    <h1>ハッシュ計算</h1>
+    <p class="dk-lead">文字列やファイルの MD5・SHA-1・SHA-256・SHA-384・SHA-512・CRC32 をまとめて計算します。文字列は UTF-8 のバイト列として扱います。鍵を使う HMAC と、配布元が示すチェックサムとの照合もできます。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="ハッシュの計算">
+    <p class="dk-msg" id="subtle-msg" aria-live="polite"></p>
+    <div class="dk-grid two">
+      <div>
+        <label class="dk-field"><span>計算する文字列</span>
+          <textarea id="in" spellcheck="false" autocomplete="off" placeholder="ここに入力すると、すぐに計算します"></textarea>
+        </label>
+        <div class="dk-row">
+          <button class="dk-btn ghost" id="pick" type="button">ファイルを選ぶ（200MB まで）</button>
+          <input type="file" id="file" class="dk-hidden" aria-label="計算するファイル">
+          <button class="dk-btn ghost" id="clear" type="button">消す</button>
+          <span class="dk-msg" id="in-count"></span>
+        </div>
+        <div class="dk-row">
+          <label class="dk-check"><input type="checkbox" id="opt-hmac">HMAC にする（鍵を使う）</label>
+        </div>
+        <div id="hmac-opts">
+          <label class="dk-field"><span>鍵</span>
+            <input type="text" id="key" class="dk-mono" spellcheck="false" autocomplete="off" placeholder="HMAC の鍵">
+          </label>
+          <div class="dk-row">
+            <div class="dk-switch" id="key-fmt" role="group" aria-label="鍵の書き方">
+              <button type="button" data-value="text" aria-pressed="true">文字列（UTF-8）</button>
+              <button type="button" data-value="hex" aria-pressed="false">16 進数</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="dk-row">
+          <div class="dk-switch" id="fmt" role="group" aria-label="表示の形">
+            <button type="button" data-value="lower" aria-pressed="true">16 進（小文字）</button>
+            <button type="button" data-value="upper" aria-pressed="false">16 進（大文字）</button>
+            <button type="button" data-value="b64" aria-pressed="false">Base64</button>
+          </div>
+        </div>
+        <p class="dk-msg" id="msg" aria-live="polite"></p>
+        <div class="dk-scroll" aria-live="polite">
+          <table class="dk-table hg-table" id="out"><caption class="dk-sr">計算したハッシュ値</caption><tbody></tbody></table>
+        </div>
+        <label class="dk-field hg-expect"><span>期待する値と比べる（大文字・小文字と空白は無視）</span>
+          <input type="text" id="expect" class="dk-mono" spellcheck="false" autocomplete="off" placeholder="配布元のチェックサムを貼る">
+        </label>
+        <p class="dk-msg" id="expect-msg" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>MD5 と SHA-1 は、わざと同じ値になる別のデータを作る方法が知られています。改ざんの検出や署名など、安全性にかかわる用途には SHA-256 以上を使ってください。CRC32 は転送の誤りを見つけるためのもので、改ざんは防げません。</li>
+      <li>パスワードの保存に、ここで計算できるハッシュ（SHA-256 なども）をそのまま使ってはいけません。速く計算できるほど総当たりもしやすいためです。Argon2id・scrypt・bcrypt のような、わざと遅くしたパスワード用の関数を使ってください（このツールにはありません）。</li>
+      <li>文字列の末尾の改行も 1 バイトとして数えます。<code>echo "abc" | sha256sum</code> は末尾に改行が付くので、この欄の <code>abc</code> とは値が変わります（<code>echo -n</code> や <code>printf</code> で比べてください）。改行は LF（\n）として計算します。</li>
+      <li>SHA の各種と HMAC-SHA は、ブラウザの <code>crypto.subtle</code> で計算します。https でないページではブラウザが使わせないため、自前で計算する MD5 と CRC32 だけを示します。</li>
+      <li>ファイルは 200MB まで、ブラウザの中で丸ごと読み込んで計算します。MD5 と CRC32 は 4MB ずつ進めるので、大きなファイルでは数秒かかります。</li>
+      <li>照合の欄は、<code>sha256sum</code> の「値  ファイル名」や「SHA256 (ファイル名) = 値」の形を貼っても、値だけを取り出して比べます。Base64 は大文字・小文字を区別して比べます。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/" aria-current="page">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>テキスト差分｜2つの文章の違いを行と文字で比べる</title>
+<meta name="description" content="2つの文章の違いを、行と行の中の文字まで色分けして示すツール。左右に並べる表示と 1 列の表示、空白・大文字小文字・空行の違いを無視する設定、diff -u と同じ形の unified diff のコピーに対応。入力はブラウザの中だけで処理します。">
+<meta property="og:title" content="テキスト差分｜2つの文章の違いを行と文字で比べる">
+<meta property="og:description" content="行と文字の違いを色分けし、diff -u と同じ形でもコピーできます。入力は外部へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/text-diff/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>text-diff</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">テキスト差分</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / TEXT-DIFF</p>
+    <h1>テキスト差分</h1>
+    <p class="dk-lead">変更前と変更後の文章を入れると、足した行・消した行・変わった行を色分けし、変わった行の中ではどの文字が違うかまで示します。<code>diff -u</code> と同じ形の差分もコピーできます。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="2つの文章の比較">
+    <div class="dk-grid two">
+      <div>
+        <label class="dk-field"><span>変更前</span>
+          <textarea id="a" spellcheck="false" autocomplete="off" placeholder="元の文章"></textarea>
+        </label>
+        <p class="dk-msg" id="a-count"></p>
+      </div>
+      <div>
+        <label class="dk-field"><span>変更後</span>
+          <textarea id="b" spellcheck="false" autocomplete="off" placeholder="変えたあとの文章"></textarea>
+        </label>
+        <p class="dk-msg" id="b-count"></p>
+      </div>
+    </div>
+    <div class="dk-row">
+      <button class="dk-btn ghost small" id="swap" type="button">左右を入れ替える</button>
+      <button class="dk-btn ghost small" id="sample" type="button">例を入れる</button>
+      <button class="dk-btn ghost small" id="clear" type="button">両方を消す</button>
+    </div>
+    <div class="dk-row">
+      <div class="dk-switch" id="view" role="group" aria-label="表示のしかた">
+        <button data-value="sbs" aria-pressed="true">左右に並べる</button>
+        <button data-value="uni" aria-pressed="false">1 列（unified）</button>
+      </div>
+    </div>
+    <div class="dk-row">
+      <label class="dk-check"><input type="checkbox" id="opt-ws">空白の量の違いを無視</label>
+      <label class="dk-check"><input type="checkbox" id="opt-case">大文字と小文字を区別しない</label>
+      <label class="dk-check"><input type="checkbox" id="opt-blank">空行だけの違いを無視</label>
+      <label class="dk-check"><input type="checkbox" id="opt-patch">unified diff のテキストを出す</label>
+    </div>
+  </section>
+
+  <section class="dk-tool td-result" aria-labelledby="result-h">
+    <h2 id="result-h">違い</h2>
+    <div aria-live="polite">
+      <p class="dk-msg" id="status"></p>
+      <p class="td-stats" id="stats"></p>
+    </div>
+    <div id="diff" class="td-diff"></div>
+    <div id="patch-box" class="dk-hidden">
+      <h3 id="patch-h">unified diff</h3>
+      <pre class="dk-out td-patch" id="patch"></pre>
+      <div class="dk-row">
+        <button class="dk-btn small" id="copy" type="button">diff をコピー</button>
+        <button class="dk-btn ghost small" id="save" type="button">ファイルとして保存</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>入力するとすぐに比べます。変わったところでは、似ている行どうしを組にして向かい合わせに並べ、行の中で違う文字に印を付けます。似た行がないときは、削除と追加として示します。</li>
+      <li>「空白の量の違いを無視」は <code>diff -b</code> と同じで、行末の空白を無視し、続く空白を 1 つとみなします。行の頭に空白があるかないかの違いは残ります。全角スペースは空白として扱いません。この設定では、最後の行の改行の有無も無視します。</li>
+      <li>「空行だけの違いを無視」は <code>diff -B</code> と同じで、空行を足しただけ・消しただけの変化を数えません。ほかの変化のすぐ近くにあるときは、unified diff にはそのまま含まれます。</li>
+      <li>unified diff は <code>diff -u</code> と同じ形（前後 3 行の文脈）で、<code>patch</code> で当てられます。同じ行が何度も出てくる文章では、違いの量は同じでも、どの行を違いとみなすかが <code>diff</code> と少し変わることがあります。</li>
+      <li>最後の行に改行がない文章は、改行がある文章と区別して <code>\ No newline at end of file</code> を付けます。貼り付けた文章の改行（CRLF など）はブラウザが LF にそろえるので、改行の種類の違いはここでは比べられません。</li>
+      <li>比べられるのは、それぞれ 10,000 行・100 万文字までです。似た行がたくさん並ぶ大きな文章では、結果が出るまで数秒かかることがあります。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/" aria-current="page">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

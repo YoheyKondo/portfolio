@@ -1,0 +1,7 @@
+/* UNIX時間変換だけの見た目（共通の見た目は ../devkit/devkit.css） */
+.ut-now { font-size: clamp(22px, 5vw, 32px); font-weight: 700; color: var(--copper); }
+.ut-table th { width: 11em; white-space: normal; }
+.ut-table td:last-child { width: 1%; white-space: nowrap; }
+.ut-table .dk-chip { white-space: normal; }
+.ut-batch { max-height: 420px; overflow: auto; white-space: pre; word-break: normal; overflow-wrap: normal; }
+#batch { min-height: 180px; }

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>文字数カウント｜文字数・バイト数・行数と、紛らわしい文字の位置</title>
+<meta name="description" content="入力した文章の文字数（絵文字も見た目どおり）、コードポイント、UTF-16、UTF-8 と UTF-16 のバイト数、行数、半角・全角、単語、段落をその場で数えるツール。4 バイト文字・ゼロ幅文字・全角スペース・制御文字・改行の混在を位置つきで示し、上限を超える位置もわかります。入力はブラウザの中だけで処理します。">
+<meta property="og:title" content="文字数カウント｜文字数・バイト数・行数と、紛らわしい文字の位置">
+<meta property="og:description" content="絵文字も見た目どおりに数え、バイト数・行数・紛らわしい文字の位置まで。入力は外部へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/char-count/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>char-count</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">文字数カウント</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / CHAR-COUNT</p>
+    <h1>文字数カウント</h1>
+    <p class="dk-lead">文章の文字数を、見た目の 1 文字・コードポイント・UTF-16・バイト数など、いくつかの数え方で同時に数えます。絵文字や 𠮷 のような 4 バイトの文字、見えない文字、全角スペース、改行の混在を位置つきで示します。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="文字数を数える">
+    <div class="dk-grid side">
+      <div>
+        <label class="dk-field"><span>数える文章</span>
+          <textarea id="in" spellcheck="false" autocomplete="off" placeholder="ここに入力・貼り付けると、すぐに数えます"></textarea>
+        </label>
+        <div class="dk-row">
+          <button class="dk-btn ghost small" id="pick" type="button">ファイルを読む</button>
+          <input type="file" id="file" class="dk-hidden" accept="text/*,.txt,.csv,.tsv,.json,.md,.log,.xml,.html,.js,.css,.sql" aria-label="数えるファイル">
+          <button class="dk-btn ghost small" id="clear" type="button">消す</button>
+          <button class="dk-btn ghost small" id="copy" type="button">数をコピー</button>
+          <span class="dk-msg" id="busy" aria-live="polite"></span>
+        </div>
+        <p class="dk-msg warn" id="paste-msg" aria-live="polite"></p>
+      </div>
+      <div>
+        <span class="dk-label">数</span>
+        <dl class="cc-stats" id="stats" aria-live="polite"></dl>
+        <p class="dk-msg" id="approx"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="limit-h">
+    <h2 id="limit-h">上限を確かめる</h2>
+    <div class="dk-row">
+      <label class="cc-inline"><span>上限</span>
+        <input type="number" id="limit" min="0" max="100000000" step="1" inputmode="numeric" placeholder="140">
+      </label>
+      <label class="cc-inline"><span>数え方</span>
+        <select id="unit">
+          <option value="grapheme">文字（見た目の 1 文字）</option>
+          <option value="codepoint">コードポイント</option>
+          <option value="utf16">UTF-16 の単位（JavaScript の length）</option>
+          <option value="utf8">バイト（UTF-8）</option>
+        </select>
+      </label>
+    </div>
+    <p class="dk-msg" id="limit-out" aria-live="polite"></p>
+    <div class="dk-row">
+      <button class="dk-btn ghost small dk-hidden" id="limit-select" type="button">超えた部分を選ぶ</button>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="issues-h">
+    <h2 id="issues-h">気をつけたい文字</h2>
+    <p class="dk-msg" id="eol" aria-live="polite"></p>
+    <div id="issues" aria-live="polite"></div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>「文字（見た目）」は、ブラウザの <code>Intl.Segmenter</code> で区切った書記素クラスタの数です。👨‍👩‍👧‍👦 や 🇯🇵 は 1 文字ですが、JavaScript の <code>length</code> ではそれぞれ 11 と 4 になります。</li>
+      <li>入力フォームやサービスの「何文字まで」は、見た目の文字・UTF-16 の単位・バイトなど、数え方がそれぞれ違います。どれで数えるかわからないときは、上限の数え方を切り替えて、いちばん厳しい結果を見てください。</li>
+      <li>絵文字や 𠮷 のような UTF-8 で 4 バイトの文字は、MySQL の文字コード utf8（utf8mb3）の列には保存できません。utf8mb4 にしておく必要があります。</li>
+      <li>「選ぶ」を押すと、その文字を入力欄の中で選んだ状態にします。見えない文字やノーブレークスペースは、そのまま Delete で消せます。</li>
+      <li>行数は改行の数に 1 を足した数で、末尾が改行で終わると最後の空の行も数えます（<code>wc -l</code> より 1 多くなります）。改行の種類（CRLF・LF）を確かめるときは「ファイルを読む」を使ってください。入力欄に貼ると改行が LF にそろえられることがあり、そうなったときはその旨を示します。</li>
+      <li>半角は ASCII の文字（空白を含む）と半角カナ、それ以外を全角として数えます。濁点つきの半角カナ（ｶﾞ）は見た目どおり 1 文字です。ファイルは UTF-8 として読みます。200 万（UTF-16 の単位）を超える文章は詳しく数えません。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/" aria-current="page">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

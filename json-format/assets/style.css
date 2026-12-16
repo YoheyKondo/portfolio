@@ -1,0 +1,35 @@
+/* JSON整形だけの見た目（共通の見た目は ../devkit/devkit.css） */
+#in { min-height: 360px; }
+#out { min-height: 200px; max-height: 560px; overflow: auto; white-space: pre; word-break: normal; overflow-wrap: normal; tab-size: 4; }
+#esc-in { min-height: 140px; }
+#esc-out { min-height: 140px; max-height: 360px; overflow: auto; }
+
+.jf-outhead { justify-content: space-between; }
+.jf-outhead .dk-label { margin: 0; }
+
+.jf-err { margin: 8px 0 12px; }
+#err-line { white-space: pre; overflow-x: auto; word-break: normal; overflow-wrap: normal; }
+.jf-at { background: var(--ng); color: var(--bg-deep); border-radius: 2px; }
+
+.jf-warns { margin: 8px 0 12px; padding-left: 1.4em; color: var(--warn); font-size: 14px; }
+.jf-warns:empty { display: none; }
+
+.jf-tree {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  max-height: 560px;
+  overflow: auto;
+}
+.jf-tree summary { cursor: pointer; padding: 2px 0; }
+.jf-kids { margin-left: 8px; padding-left: 14px; border-left: 1px solid var(--line); }
+.jf-leaf { padding: 2px 0; overflow-wrap: anywhere; }
+.jf-k { color: var(--copper); }
+.jf-type { color: var(--sub); }
+.jf-s { color: var(--ok); }
+.jf-n, .jf-b, .jf-z { color: var(--ink); }
+.jf-issue { text-decoration: underline wavy var(--warn); text-underline-offset: 3px; }
