@@ -85,6 +85,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [ハシリモタリ](https://yoheykondo.github.io/portfolio/hashiri-motari/) | 電子ドラムの走り・もたりを楽器ごとにミリ秒で測る | [hashiri-motari/](hashiri-motari/) |
 | [影走り](https://yoheykondo.github.io/portfolio/kagebashiri/) | 忍者が夜の城下町を駆ける横スクロールアクション | [kagebashiri/](kagebashiri/) |
 | [星屑飛行](https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/) | ドット絵の宇宙を飛ぶ横スクロールシューティング | [hoshikuzu-hiko/](hoshikuzu-hiko/) |
+| [こいよみ](https://yoheykondo.github.io/portfolio/koiyomi/) | 海辺の町で過ごす三十日の恋愛・育成シミュレーション | [koiyomi/](koiyomi/) |
 
 ## About (English)
 
