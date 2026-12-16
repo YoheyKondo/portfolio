@@ -47,7 +47,7 @@
         <label class="radio"><input type="radio" name="hint" value="detail" checked><span><b>文字をくっきり</b>資料・コード・表を見せるとき（動きが速いとコマ落ちします）</span></label>
         <label class="radio"><input type="radio" name="hint" value="motion"><span><b>動きをなめらかに</b>動画や操作の流れを見せるとき（文字は少しぼやけます）</span></label>
       </fieldset>
-      <label class="check"><input type="checkbox" id="withAudio"><span>音も送る（Chrome・Edge のみ。タブの音、Windows では画面全体の音も選べます）</span></label>
+      <label class="check"><input type="checkbox" id="withAudio" checked><span>音も送る（Chrome・Edge のみ。動画の音を送るときは、画面を選ぶ窓で音を流しているタブを選び、「タブの音声も共有する」をオンにします）</span></label>
       <button type="button" class="btn" id="btnHost">見せる画面を選んで招待リンクを作る</button>
       <p class="err" id="errHost" role="alert"></p>
       <p class="hint">画面を選ぶ窓が出たら、見せたいタブ・ウィンドウ・画面を選んで「共有」を押してください。</p>
@@ -66,6 +66,9 @@
     <p class="kicker">見せる側</p>
     <h2 id="h-invite">① 招待リンクを相手に送る</h2>
     <div class="preview"><video id="prevInvite" autoplay playsinline muted aria-label="相手に見せる画面の下見"></video><p class="cap" id="capInvite"></p></div>
+    <p class="warn" id="audioInvite" role="status" hidden></p>
+    <div class="row"><button type="button" class="btn ghost" id="btnRepickInvite">画面を選び直す</button></div>
+    <p class="err" id="errRepickInvite" role="alert"></p>
     <p class="busy" id="gatherHost" role="status">つなぐ経路を調べています…（数秒かかります）</p>
     <div id="inviteBox" hidden>
       <label for="inviteOut" class="lbl">招待リンク <small id="inviteLen"></small></label>
@@ -94,6 +97,7 @@
     <h2 id="h-host">画面を見せています</h2>
     <p class="state" id="hostState" role="status" aria-live="polite">つないでいます…</p>
     <div class="preview big"><video id="prevHost" autoplay playsinline muted aria-label="相手に見せている画面"></video><p class="cap" id="capHost"></p><p class="paused-mark" id="pausedMark" hidden>一時停止中</p></div>
+    <p class="warn" id="audioHost" role="status" hidden></p>
     <p class="safety" id="safetyHost" hidden>確認コード <b id="safetyCodeHost"></b><span>相手の画面と同じ数字なら、途中で誰も割り込んでいません。</span></p>
     <div class="ctrl">
       <button type="button" class="btn ghost" id="btnPause">一時停止</button>

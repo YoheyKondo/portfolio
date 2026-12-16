@@ -177,3 +177,23 @@ test('接続の状態は、見せる側と見る側で合う言葉になる', ()
   assert.equal(D.connectionMessage('disconnected', 'host').tone, 'warn')
   assert.equal(D.connectionMessage('checking', 'host').tone, 'wait')
 })
+
+test('音を選ばなかったとき・選んだ画面に音がないときは、見せる側に理由と選び方を出す', () => {
+  assert.equal(D.audioCheck(true, true, 'browser'), null)
+  assert.match(D.audioCheck(false, false, 'browser').text, /「音も送る」/)
+  assert.match(D.audioCheck(true, false, 'browser').text, /タブの音声も共有する/)
+  assert.match(D.audioCheck(true, false, 'window').text, /ウィンドウ/)
+  assert.match(D.audioCheck(true, false, 'monitor').text, /Windows.*システムの音声/)
+  assert.match(D.audioCheck(true, false, '').text, /Chrome と Edge/)
+  for (const s of ['browser', 'window', 'monitor', '']) assert.equal(D.audioCheck(true, false, s).tone, 'warn')
+})
+
+test('見る側には、相手が音を送っていないことも伝える', () => {
+  assert.match(D.remoteShareMessage({ type: 'live', surface: 'browser', audio: false }).text, /音は送られていません/)
+  assert.doesNotMatch(D.remoteShareMessage({ type: 'live', surface: 'browser', audio: true }).text, /送られていません/)
+})
+
+test('音の共有に対応しないブラウザが断ったときは、チェックを外してやり直す案内になる', () => {
+  assert.match(D.shareErrorText({ name: 'TypeError' }, 'ok', true), /チェックを外した/)
+  assert.doesNotMatch(D.shareErrorText({ name: 'TypeError' }, 'ok', false), /チェック/)
+})
