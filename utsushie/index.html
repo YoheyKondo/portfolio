@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ウツシエ｜サーバーを通さずに、パソコンの画面をそのまま相手に見せる</title>
+<meta name="description" content="パソコンの画面・ウィンドウ・タブを、招待リンクでつないだ相手のブラウザにそのまま映します。映像はサーバーを通さず直接届き、見る側はスマートフォンでも使えます。登録・費用なし。">
+<meta property="og:title" content="ウツシエ｜パソコンの画面を、サーバーを通さずそのまま見せる">
+<meta property="og:description" content="招待リンクと返事コードを交換するだけで、パソコンの画面・ウィンドウ・タブを相手のブラウザに直接映します。登録・費用なし。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/utsushie/">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17130e">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317130e'/%3E%3Cpath d='M5 12l9-4v16l-9-4z' fill='%23f1b54a'/%3E%3Crect x='16' y='7' width='12' height='18' rx='2' fill='%23f4ead2'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="./" aria-label="ウツシエ 最初の画面へ"><svg viewBox="0 0 40 24" aria-hidden="true"><path class="lamp" d="M2 9l12-5v16L2 15z"/><rect class="scr" x="18" y="2" width="20" height="20" rx="2"/></svg>ウツシエ</a>
+  <a class="about-link" href="about.html">このサイトについて</a>
+</div></header>
+
+<main id="main">
+<p class="noscript" id="noJs">このツールは JavaScript を使います。ブラウザの設定で JavaScript を有効にしてください。</p>
+
+<!-- 見せる人：最初の画面 -->
+<section class="view" id="v-start" hidden aria-labelledby="h-start">
+  <div class="w hero">
+    <div class="beam" aria-hidden="true">
+      <svg viewBox="0 0 360 120"><path class="lamp" d="M10 46l40-16v60l-40-16z"/><path class="ray" d="M50 30L250 8v104L50 90z"/><rect class="scr" x="250" y="8" width="100" height="104" rx="4"/><path class="line" d="M266 34h56M266 52h68M266 70h44M266 88h60"/></svg>
+    </div>
+    <p class="kicker">招待リンク ＋ 返事コード</p>
+    <h1 id="h-start">いま見ている画面を、<br><em>そのまま</em>相手に映す。</h1>
+    <p class="lead">パソコンの画面・ウィンドウ・タブを選んで招待リンクを送り、相手から返ってきた返事コードを貼ると、相手のブラウザにあなたの画面が映ります。映像はサーバーを通らず、2 台のあいだを直接流れます。</p>
+    <ol class="steps">
+      <li><b>見せる画面を選び、招待リンクを送る</b><span>LINE やメールで、見せたい相手に送ります。</span></li>
+      <li><b>相手が開いて、返事コードを送り返す</b><span>見る側はスマートフォンでも大丈夫です。カメラやマイクの許可はいりません。</span></li>
+      <li><b>返事コードをここに貼る</b><span>貼ると、相手の画面にあなたの画面が映ります。</span></li>
+    </ol>
+    <div class="note ip">
+      <b>映るものと、相手に見えるもの</b>
+      <p>選んだ画面に出たものは、通知やパスワードの入力欄も含めてすべて相手に見えます。見せたいものだけを開いた<strong>タブかウィンドウ</strong>を選ぶのがおすすめです。また直接つながるしくみなので、相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。知っている人とだけ使ってください。</p>
+    </div>
+    <div class="go" id="goShare">
+      <fieldset class="opts">
+        <legend>見せ方</legend>
+        <label class="radio"><input type="radio" name="hint" value="detail" checked><span><b>文字をくっきり</b>資料・コード・表を見せるとき（動きが速いとコマ落ちします）</span></label>
+        <label class="radio"><input type="radio" name="hint" value="motion"><span><b>動きをなめらかに</b>動画や操作の流れを見せるとき（文字は少しぼやけます）</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="withAudio"><span>音も送る（Chrome・Edge のみ。タブの音、Windows では画面全体の音も選べます）</span></label>
+      <button type="button" class="btn" id="btnHost">見せる画面を選んで招待リンクを作る</button>
+      <p class="err" id="errHost" role="alert"></p>
+      <p class="hint">画面を選ぶ窓が出たら、見せたいタブ・ウィンドウ・画面を選んで「共有」を押してください。</p>
+    </div>
+    <div class="note noshare" id="noShare" hidden>
+      <b>この端末からは画面を送れません</b>
+      <p id="noShareText"></p>
+    </div>
+    <p class="sub"><a href="guide/share-safely.html">画面共有で見せすぎないための準備</a>　<a href="guide/devices.html">画面を送れる端末・見られる端末</a></p>
+  </div>
+</section>
+
+<!-- 見せる人：招待リンクを送って返事を待つ -->
+<section class="view" id="v-invite" hidden aria-labelledby="h-invite">
+  <div class="w narrow">
+    <p class="kicker">見せる側</p>
+    <h2 id="h-invite">① 招待リンクを相手に送る</h2>
+    <div class="preview"><video id="prevInvite" autoplay playsinline muted aria-label="相手に見せる画面の下見"></video><p class="cap" id="capInvite"></p></div>
+    <p class="busy" id="gatherHost" role="status">つなぐ経路を調べています…（数秒かかります）</p>
+    <div id="inviteBox" hidden>
+      <label for="inviteOut" class="lbl">招待リンク <small id="inviteLen"></small></label>
+      <textarea id="inviteOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyInvite">リンクをコピー</button>
+        <button type="button" class="btn ghost" id="btnShareInvite" hidden>ほかのアプリで送る</button>
+      </div>
+      <p class="done" id="copiedInvite" role="status" aria-live="polite"></p>
+      <p class="warn" id="localOnlyHost" hidden>外から見たあなたの住所を調べられませんでした。同じ Wi-Fi の中にいる相手としかつながらないかもしれません（会社や学校のネットワークでは止められていることがあります）。</p>
+      <p class="keep"><b>このページは開いたままにしてください。</b>閉じたり再読み込みしたりすると、この招待リンクは使えなくなります。</p>
+
+      <h2 class="step2">② 返ってきた返事コードを貼る</h2>
+      <label for="replyIn" class="lbl">返事コード</label>
+      <textarea id="replyIn" class="code" rows="4" placeholder="R1. で始まる文字列" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <p class="err" id="replyErr" role="alert"></p>
+      <button type="button" class="btn" id="btnConnect">相手に画面を映す</button>
+    </div>
+  </div>
+</section>
+
+<!-- 見せる人：共有中 -->
+<section class="view" id="v-host" hidden aria-labelledby="h-host">
+  <div class="w narrow">
+    <p class="kicker">見せる側</p>
+    <h2 id="h-host">画面を見せています</h2>
+    <p class="state" id="hostState" role="status" aria-live="polite">つないでいます…</p>
+    <div class="preview big"><video id="prevHost" autoplay playsinline muted aria-label="相手に見せている画面"></video><p class="cap" id="capHost"></p><p class="paused-mark" id="pausedMark" hidden>一時停止中</p></div>
+    <p class="safety" id="safetyHost" hidden>確認コード <b id="safetyCodeHost"></b><span>相手の画面と同じ数字なら、途中で誰も割り込んでいません。</span></p>
+    <div class="ctrl">
+      <button type="button" class="btn ghost" id="btnPause">一時停止</button>
+      <button type="button" class="btn ghost" id="btnRepick">画面を選び直す</button>
+      <button type="button" class="btn end" id="btnStopHost">共有を終える</button>
+    </div>
+    <p class="err" id="errRepick" role="alert"></p>
+    <p class="hint">ブラウザの「共有を停止」で止めたときは、「画面を選び直す」で続けられます。つないだままなので、招待リンクを送り直す必要はありません。</p>
+  </div>
+</section>
+
+<!-- 見る人：招待が届いた -->
+<section class="view" id="v-guest" hidden aria-labelledby="h-guest">
+  <div class="w narrow">
+    <div class="beam small" aria-hidden="true">
+      <svg viewBox="0 0 360 120"><path class="lamp" d="M10 46l40-16v60l-40-16z"/><path class="ray" d="M50 30L250 8v104L50 90z"/><rect class="scr" x="250" y="8" width="100" height="104" rx="4"/><path class="line" d="M266 34h56M266 52h68M266 70h44M266 88h60"/></svg>
+    </div>
+    <p class="kicker">見る側</p>
+    <h1 id="h-guest">画面を見せる招待が<br><em>届いています</em></h1>
+    <p class="lead">ボタンを押すと「返事コード」が出ます。それを、招待リンクを送ってくれた人に送り返すと、相手の画面がここに映ります。カメラやマイクは使いません。</p>
+    <div class="note ip">
+      <b>送ってくれた人を知っていますか</b>
+      <p>直接つながるしくみなので、相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。知らない人からのリンクなら、ここで閉じてください。</p>
+    </div>
+    <div class="go">
+      <button type="button" class="btn" id="btnGuest">返事コードを作る</button>
+      <p class="err" id="errGuest" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 見る人：返事コードを送って待つ -->
+<section class="view" id="v-reply" hidden aria-labelledby="h-reply">
+  <div class="w narrow">
+    <p class="kicker">見る側</p>
+    <h2 id="h-reply">返事コードを送り返す</h2>
+    <p class="busy" id="gatherGuest" role="status">つなぐ経路を調べています…（数秒かかります）</p>
+    <div id="replyBox" hidden>
+      <label for="replyOut" class="lbl">返事コード <small id="replyLen"></small></label>
+      <textarea id="replyOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyReply">コードをコピー</button>
+        <button type="button" class="btn ghost" id="btnShareReply" hidden>ほかのアプリで送る</button>
+      </div>
+      <p class="done" id="copiedReply" role="status" aria-live="polite"></p>
+      <p class="warn" id="localOnlyGuest" hidden>外から見たあなたの住所を調べられませんでした。同じ Wi-Fi の中にいる相手としかつながらないかもしれません。</p>
+      <p class="keep"><b>送ったら、このページを開いたまま待ってください。</b>相手が貼るとすぐ画面が映ります。時間が空きすぎるとつながらないことがあるので、なるべくすぐ送ってください。</p>
+      <p class="wait-state" id="guestState" role="status" aria-live="polite"></p>
+      <button type="button" class="btn ghost" id="btnRemake" hidden>返事コードを作り直す</button>
+    </div>
+  </div>
+</section>
+
+<!-- 見る人：相手の画面を見る -->
+<section class="view watch" id="v-watch" hidden aria-labelledby="h-watch">
+  <h2 class="sr" id="h-watch">相手の画面</h2>
+  <div class="stage" id="stage" data-fit="contain">
+    <video id="remoteV" autoplay playsinline aria-label="相手の画面"></video>
+    <p class="stage-msg" id="stageMsg" hidden></p>
+    <button type="button" class="btn tap" id="btnUnmute" hidden>音を出す</button>
+  </div>
+  <div class="panel">
+    <p class="state" id="watchState" role="status" aria-live="polite">つないでいます…</p>
+    <p class="meta" id="watchMeta"></p>
+    <p class="safety" id="safetyGuest" hidden>確認コード <b id="safetyCodeGuest"></b><span>相手の画面と同じ数字なら、途中で誰も割り込んでいません。</span></p>
+    <div class="ctrl">
+      <button type="button" class="btn ghost" id="btnFit" aria-pressed="false">原寸で見る</button>
+      <button type="button" class="btn ghost" id="btnFull">全画面</button>
+      <button type="button" class="btn end" id="btnStopGuest">見るのをやめる</button>
+    </div>
+  </div>
+</section>
+
+<!-- 終わり・エラー -->
+<section class="view" id="v-end" hidden aria-labelledby="h-end">
+  <div class="w narrow">
+    <h2 id="h-end">共有を終えました</h2>
+    <p id="endText">画面の共有は止めました。</p>
+    <a class="btn" href="./">最初の画面へ</a>
+  </div>
+</section>
+
+<section class="view" id="v-error" hidden aria-labelledby="h-error">
+  <div class="w narrow">
+    <h2 id="h-error">うまく始められませんでした</h2>
+    <p id="errText"></p>
+    <a class="btn" href="./" id="errBack">最初の画面へ</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="w"><a href="about.html">このサイトについて・プライバシー</a><a href="guide/share-safely.html">見せすぎないための準備</a><a href="guide/devices.html">使える端末</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
