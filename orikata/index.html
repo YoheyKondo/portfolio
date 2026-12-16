@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>おりかた｜一手ずつ動く折り紙の折り方</title>
+<meta name="description" content="鶴・紙ひこうき・かぶと・ふうせんなど、定番からむずかしめまで10作品の折り紙の折り方を、一手ずつ動くアニメーションで紹介。ハサミやのりは使いません。登録不要。">
+<meta property="og:title" content="おりかた｜一手ずつ動く折り紙の折り方">
+<meta property="og:description" content="鶴・紙ひこうき・かぶと・ふうせんなど10作品の折り方を、一手ずつ動く折り図で。ハサミものりも使いません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/orikata/">
+<meta name="theme-color" content="#f4efe4">
+<!-- このページの版。直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加すると、アプリのように開ける。sw.js がファイルを端末に保存するので、電波のない所でも見られる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="おりかた">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%23fbf7ee' stroke='%23d23c3c'/%3E%3Cpath d='M8 1 15 8 1 8z' fill='%23d23c3c'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+
+<header class="mast"><div class="col">
+  <a class="mast-logo" href="#/">おりかた</a>
+  <p class="mast-sub">一手ずつ動く、折り紙の折り方</p>
+</div></header>
+
+<main id="main">
+<section class="list" id="list-view" aria-labelledby="list-title"><div class="col">
+  <h1 id="list-title" class="list-title">何を折りますか？</h1>
+  <p class="lead">正方形の折り紙が1枚あれば折れる、昔から伝わる作品を集めました。ハサミやのりは使いません。「折る」を押すと、一手ずつ紙が動きます。</p>
+  <div class="filters" role="group" aria-label="むずかしさで絞り込む">
+    <button type="button" class="filter" data-level="all" aria-pressed="true">すべて</button>
+    <button type="button" class="filter" data-level="1" aria-pressed="false">やさしい</button>
+    <button type="button" class="filter" data-level="2" aria-pressed="false">ふつう</button>
+    <button type="button" class="filter" data-level="3" aria-pressed="false">むずかしい</button>
+  </div>
+  <ul class="cards" id="cards"></ul>
+
+  <section class="words" aria-labelledby="words-title">
+    <h2 id="words-title">折り図の見方と、よく出てくる折り方</h2>
+    <dl>
+      <dt><span class="mark mark-v" aria-hidden="true"></span>谷折り</dt>
+      <dd>青い点線で折り、紙を手前に重ねます。折り目がへこんだ谷になります。</dd>
+      <dt><span class="mark mark-m" aria-hidden="true"></span>山折り</dt>
+      <dd>赤い一点鎖線で折り、紙をうしろへ回します。白抜きの矢印で示します。</dd>
+      <dt>折り目を付ける</dt>
+      <dd>一度折ってからもどし、折り筋だけを残します。矢印の両はしに矢じりが付きます。</dd>
+      <dt>袋をつぶす</dt>
+      <dd>重なった紙のすき間（袋）に指を入れて開き、平らにつぶします。</dd>
+      <dt>中割り折り</dt>
+      <dd>二つ折りになった細い部分を、間に割って入れるように折り返します。鶴の首やしっぽで使います。</dd>
+      <dt>花弁折り</dt>
+      <dd>下の角を持ち上げながら、左右を内側へたたむ折り方です。鶴の基本形で使います。</dd>
+    </dl>
+  </section>
+</div></section>
+
+<section class="fold" id="fold-view" aria-labelledby="fold-title" hidden><div class="col">
+  <a class="back-link" href="#/">← 作品の一覧へ</a>
+  <div class="fold-head">
+    <h1 id="fold-title" class="fold-title" tabindex="-1"></h1>
+    <p id="fold-level" class="fold-level"></p>
+  </div>
+  <div class="fold-body">
+    <div class="stage">
+      <canvas id="stage" role="img" aria-label="折り図"></canvas>
+      <p class="badge" id="badge" hidden></p>
+    </div>
+    <div class="panel">
+      <p class="count" id="count"></p>
+      <div class="bar" aria-hidden="true"><div class="bar-in" id="bar"></div></div>
+      <p class="text" id="text" aria-live="polite"></p>
+      <div class="controls" id="controls">
+        <button type="button" class="btn" id="prev"><span aria-hidden="true">◀ </span>もどる</button>
+        <button type="button" class="btn" id="again">もう一度</button>
+        <button type="button" class="btn btn-go" id="next">折る<span aria-hidden="true"> ▶</span></button>
+      </div>
+      <div class="done" id="done" hidden>
+        <p class="done-msg">できあがり！</p>
+        <div class="done-btns">
+          <button type="button" class="btn" id="restart">最初から</button>
+          <a class="btn btn-go" href="#/">ほかの作品へ</a>
+        </div>
+      </div>
+      <p class="hint">絵をタップしても進みます。キーボードでは → とスペースで進み、← でもどります。</p>
+      <p class="legend"><span><span class="mark mark-v" aria-hidden="true"></span>谷折り（手前に折る）</span><span><span class="mark mark-m" aria-hidden="true"></span>山折り（うしろへ折る）</span></p>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<!-- 新しい版のお知らせ（assets/update.js） -->
+<div class="upd" id="upd" role="status" hidden>
+  <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+  <button type="button" class="upd-go">読み込み直す</button>
+  <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+</div>
+
+<footer class="foot"><div class="col"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a><span>折り図は、このサイトで手順から計算して描いたものです</span></div></footer>
+
+<script src="assets/geom.js"></script>
+<script src="assets/models.js"></script>
+<script src="assets/view.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも見られるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        // 初めて開いたときは、保存の仕組みが動く前に読み込みが終わるので、読んだファイル（フォントなど）を伝えて保存させる
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls: urls });
+      })
+      .catch(function () { /* 保存できなくても、つながっていれば見られる */ });
+  });
+}
+</script>
+</body>
+</html>
