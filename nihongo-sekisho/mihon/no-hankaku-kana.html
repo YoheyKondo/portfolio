@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>半角カナを含まないの正規表現｜ニホンゴ関所</title>
+<meta name="description" content="ほかの文字は通し、半角カナ（半角の句読点・中黒・濁点を含む）だけを弾く式です。住所欄や備考欄で使います。 判定の例と、JavaScript・PHP・HTML の pattern 属性での書き方を載せています。">
+<meta property="og:title" content="半角カナを含まないの正規表現">
+<meta property="og:description" content="ほかの文字は通し、半角カナ（半角の句読点・中黒・濁点を含む）だけを弾く式です。住所欄や備考欄で使います。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/mihon/no-hankaku-kana.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › <a href="index.html">見本集</a> › 半角カナを含まない</p>
+<article>
+  <h1>半角カナを含まない</h1>
+  <p>ほかの文字は通し、半角カナ（半角の句読点・中黒・濁点を含む）だけを弾く式です。住所欄や備考欄で使います。</p>
+  <code class="re" data-re>^[^\uFF61-\uFF9F]+$</code>
+  <div class="row"><a class="btn" href="../index.html#test/no-hankaku-kana">この式をテスト台で試す</a></div>
+  <h2>判定の例</h2>
+  <p class="sub">u フラグを付けた JavaScript での判定です。␣ は半角スペース、□ は全角スペース、⍽ はノーブレークスペースです。</p>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">文字列</th><th scope="col">判定</th><th scope="col">含まれている注意の文字</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">東京都千代田区</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">カタカナ</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">abc␣123</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">ラーメン</td><td><span class="stamp pass">通</span></td><td><code>U+30FC</code> 長音符。カタカナの範囲 [ァ-ン] の外にある</td></tr>
+      <tr><td class="mono">ｶﾀｶﾅ</td><td><span class="stamp stop">止</span></td><td><code>U+FF76</code> 半角カナ<br><code>U+FF80</code> 半角カナ<br><code>U+FF85</code> 半角カナ</td></tr>
+      <tr><td class="mono">ﾗｰﾒﾝ</td><td><span class="stamp stop">止</span></td><td><code>U+FF97</code> 半角カナ<br><code>U+FF70</code> 半角の長音符<br><code>U+FF92</code> 半角カナ<br><code>U+FF9D</code> 半角カナ</td></tr>
+      <tr><td class="mono">ﾊﾟﾝ</td><td><span class="stamp stop">止</span></td><td><code>U+FF8A</code> 半角カナ<br><code>U+FF9F</code> 半角の半濁点。前の字と合わせて2文字で1字に見える<br><code>U+FF9D</code> 半角カナ</td></tr>
+      <tr><td class="mono">ﾞ</td><td><span class="stamp stop">止</span></td><td><code>U+FF9E</code> 半角の濁点。前の字と合わせて2文字で1字に見える</td></tr>
+    </tbody>
+  </table></div>
+  <h2>気をつけるところ</h2>
+  <ul>
+    <li>\uFF61-\uFF9F は半角の句読点「｡」から半濁点「ﾟ」までです。PHP では \x{FF61}-\x{FF9F} と書きます（書き出しで直します）。</li>
+  </ul>
+  <h2>言語ごとの書き方</h2>
+  <h3>JavaScript</h3>
+  <pre class="code" tabindex="0">const re = /^[^\uFF61-\uFF9F]+$/u;
+if (re.test(value)) {
+  // 通過
+}</pre>
+  <h3>PHP</h3>
+  <pre class="code" tabindex="0">// 不正な UTF-8 のときは false が返るので、=== 1 で通過を確かめる
+if (preg_match('/^[^\x{FF61}-\x{FF9F}]+$/uD', $value) === 1) {
+    // 通過
+}</pre>
+  <ul class="notes">
+    <li>$ が末尾の改行の直前にも一致しないよう、D 修飾子を付けています。</li>
+  </ul>
+  <h3>HTML（pattern 属性）</h3>
+  <pre class="code" tabindex="0">&lt;input type=&quot;text&quot; name=&quot;field&quot; pattern=&quot;[^\uFF61-\uFF9F]+&quot; title=&quot;半角カナは使えません。全角で入力してください&quot; required&gt;</pre>
+  <ul class="notes">
+    <li>先頭の ^ と末尾の $ を外しました。pattern 属性は値の全体に一致したときだけ通すので、付けなくても同じです。</li>
+    <li>値が空のときは pattern では判定されません。必須にするなら required を付けます。</li>
+  </ul>
+</article>
+<div class="ad-slot" data-ad="mihon-bottom"></div>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>
