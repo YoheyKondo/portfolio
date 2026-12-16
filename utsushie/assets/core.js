@@ -257,7 +257,7 @@ function codeMessage(err) {
 const NO_SHARE_TEXT = 'この端末のブラウザは、画面の送り出しに対応していません（Android のブラウザなど）。パソコンの Chrome・Edge・Firefox・Safari で開いてください。見る側としては、この端末でも使えます。';
 
 // getDisplayMedia の失敗を、見せる側の言葉にする。support は shareSupport の結果
-function shareErrorText(err, support) {
+function shareErrorText(err, support, audioWanted) {
   if (support === 'insecure') return 'このページは安全な接続（https）で開いたときだけ画面を共有できます。公開ページのアドレスから開き直してください。';
   if (support === 'no-api') return NO_SHARE_TEXT;
   const name = err && err.name;
@@ -265,7 +265,26 @@ function shareErrorText(err, support) {
   if (name === 'NotFoundError') return '共有できる画面が見つかりませんでした。';
   if (name === 'NotReadableError' || name === 'AbortError') return '選んだ画面を読み取れませんでした。ほかのアプリが画面を使っていないか確かめて、やり直してください。';
   if (name === 'InvalidStateError') return 'ボタンを押したあとすぐでないと、画面を選べません。もう一度ボタンを押してください。';
+  if (name === 'TypeError' && audioWanted) return 'このブラウザは音の共有に対応していないようです。「音も送る」のチェックを外したので、もう一度ボタンを押してください（音を送れるのは Chrome と Edge です）。';
   return '画面を共有できませんでした（' + (name || 'エラー') + '）。';
+}
+
+/* ---------- 音 ---------- */
+
+// 選んだ画面に音が入っているかを、見せる側に伝える。音は Chrome と Edge だけが送れ、
+// タブは「タブの音声も共有する」をオンにしたとき、画面全体は Windows と ChromeOS だけ（MDN の互換性データ）。
+// wanted：「音も送る」を選んだか、hasTrack：選んだ画面に音のトラックがあるか、surface：displaySurface
+// 返り値は { tone, text }。音を送れているときは null
+function audioCheck(wanted, hasTrack, surface) {
+  if (!wanted) return { tone: 'warn', text: '音は送っていません。音も見せたいときは、最初の画面で「音も送る」にチェックを入れて始め直してください。' };
+  if (hasTrack) return null;
+  const tab = '音を流しているタブ（YouTube など）を「タブ」から選び、選ぶ窓の「タブの音声も共有する」をオンにしてください';
+  let text;
+  if (surface === 'browser') text = '選んだタブの音が入っていません。「画面を選び直す」で同じタブを選び、選ぶ窓の「タブの音声も共有する」をオンにしてください。';
+  else if (surface === 'window') text = 'ウィンドウを選ぶと、音が入らないことがほとんどです。「画面を選び直す」で、' + tab + '。';
+  else if (surface === 'monitor') text = '画面全体の音を送れるのは Windows と ChromeOS の Chrome・Edge だけで、選ぶ窓の「システムの音声も共有する」をオンにしたときです。Mac では「画面を選び直す」で、' + tab + '。';
+  else text = '選んだ画面には音が入っていません。音を送れるのは Chrome と Edge です。「画面を選び直す」で、' + tab + '。';
+  return { tone: 'warn', text: text + '音を流す側は、そのタブの音をミュートしないでください。' };
 }
 
 // RTCPeerConnection.connectionState を、画面の言葉にする。role は 'host'（見せる側）か 'guest'（見る側）
@@ -285,7 +304,7 @@ function connectionMessage(state, role) {
 function remoteShareMessage(signal) {
   if (!signal) return { tone: 'wait', text: '画面が届くのを待っています…' };
   switch (signal.type) {
-    case 'live': return { tone: 'ok', text: '相手の' + surfaceLabel(signal.surface) + 'を映しています' + (signal.audio ? '（音つき）' : '') };
+    case 'live': return { tone: 'ok', text: '相手の' + surfaceLabel(signal.surface) + 'を映しています' + (signal.audio ? '（音つき）' : '（音は送られていません）') };
     case 'paused': return { tone: 'warn', text: '相手が共有を一時停止しています。止める直前の画面のまま表示しています。' };
     case 'stopped': return { tone: 'warn', text: '相手の画面の共有が止まりました。相手が画面を選び直すと、また映ります。' };
     case 'bye': return { tone: 'end', text: '相手が共有を終えました' };
@@ -302,6 +321,6 @@ return {
   makeId, slimSdp, countCandidates, reachability, fingerprintOf,
   toBase64Url, fromBase64Url, encodeCode, decodeCode, extractCode, inviteUrl,
   safetyCode, makeSignal, readSignal, shareSupport, surfaceLabel, sizeLabel,
-  codeMessage, shareErrorText, connectionMessage, remoteShareMessage, lengthLabel, NO_SHARE_TEXT,
+  codeMessage, shareErrorText, audioCheck, connectionMessage, remoteShareMessage, lengthLabel, NO_SHARE_TEXT,
 };
 });

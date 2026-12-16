@@ -61,6 +61,8 @@ async function pickScreen() {
   const stream = await navigator.mediaDevices.getDisplayMedia({
     video: { frameRate: { ideal: state.hint === 'motion' ? 30 : 15 } },
     audio: state.withAudio,
+    // 画面全体を選んだときに、システムの音も選べるようにする（Windows・ChromeOS の Chrome / Edge だけ。ほかでは無視される）
+    systemAudio: state.withAudio ? 'include' : 'exclude',
     // このページ自体を共有すると、映した画面の中にまた映した画面が入り込むので、選択肢から外してもらう（対応するブラウザだけ）
     selfBrowserSurface: 'exclude',
     // 共有中にブラウザの「このタブを共有」で別のタブへ切り替えられるようにする（対応するブラウザだけ）
@@ -95,6 +97,17 @@ function showPreview(videoId, capId) {
   const p = v.play();
   if (p && p.catch) p.catch(() => {});
   $(capId).textContent = captionOf(state.screen);
+}
+
+// 選んだ画面に音が入っているかを、見せる側の画面（招待と共有中の両方）に出す
+function showAudio() {
+  const hasTrack = !!(state.screen && state.screen.getAudioTracks().length);
+  const m = D.audioCheck(state.withAudio, hasTrack, surfaceOf(state.screen));
+  for (const id of ['audioInvite', 'audioHost']) {
+    const el = $(id);
+    el.hidden = !m;
+    el.textContent = m ? m.text : '';
+  }
 }
 
 function currentSignal() {
@@ -146,14 +159,16 @@ async function togglePause() {
   updateHostControls();
 }
 
-async function repick() {
-  $('errRepick').textContent = '';
+// where：'invite'（招待リンクを送る前の画面）| 'host'（共有中の画面）
+async function repick(where) {
+  const err = $(where === 'invite' ? 'errRepickInvite' : 'errRepick');
+  err.textContent = '';
   let stream;
   try {
     stream = await pickScreen();
   } catch (e) {
     // 選び直しをやめただけなら、今の共有はそのまま続ける
-    $('errRepick').textContent = e && e.name === 'NotAllowedError' ? '選び直しをやめました。今の共有はそのままです。' : D.shareErrorText(e, e && e.support);
+    err.textContent = e && e.name === 'NotAllowedError' ? '選び直しをやめました。今の共有はそのままです。' : D.shareErrorText(e, e && e.support);
     return;
   }
   const old = state.screen;
@@ -162,11 +177,12 @@ async function repick() {
     state.share = 'live';
     await setSending(true);
   } catch (e) {
-    $('errRepick').textContent = '選び直した画面を送れませんでした（' + (e && e.name || 'エラー') + '）。';
+    err.textContent = '選び直した画面を送れませんでした（' + (e && e.name || 'エラー') + '）。';
   }
   if (old) for (const t of old.getTracks()) t.stop();
-  if (state.withAudio && !stream.getAudioTracks().length) $('errRepick').textContent = '選んだ画面には音がないため、音は送っていません。';
-  showPreview('prevHost', 'capHost');
+  if (where === 'invite') showPreview('prevInvite', 'capInvite');
+  else showPreview('prevHost', 'capHost');
+  showAudio();
   sendSignal(currentSignal());
   updateHostControls();
 }
@@ -296,7 +312,9 @@ async function startHost() {
     state.screen = await pickScreen();
   } catch (e) {
     $('btnHost').disabled = false;
-    $('errHost').textContent = D.shareErrorText(e, e && e.support);
+    $('errHost').textContent = D.shareErrorText(e, e && e.support, state.withAudio);
+    // 音の共有に対応しないブラウザが断ったときは、次に押したとき映像だけで始められるようにする
+    if (e && e.name === 'TypeError' && state.withAudio) $('withAudio').checked = false;
     return;
   }
   state.role = 'host';
@@ -304,6 +322,7 @@ async function startHost() {
   state.share = 'live';
   show('v-invite');
   showPreview('prevInvite', 'capInvite');
+  showAudio();
   try {
     state.pc = newPc();
     setupDc(state.pc.createDataChannel('utsushie', { ordered: true }));
@@ -421,7 +440,8 @@ function enterWatch() {
 
 function playRemote() {
   const v = $('remoteV');
-  const hasAudio = !!(state.remote && state.remote.getAudioTracks().length);
+  // 相手が音を送っているか。合図がまだなら、音の枠が届いているかで決める
+  const hasAudio = state.signal ? !!state.signal.audio : !!(state.remote && state.remote.getAudioTracks().length);
   const p = v.play();
   if (!p || !p.catch) return;
   p.then(() => { $('btnUnmute').hidden = true; }).catch(() => {
@@ -456,7 +476,9 @@ function updateWatch() {
   msg.hidden = !stopped && !(state.signal && state.signal.type === 'paused');
   msg.textContent = stopped ? '相手の画面の共有が止まっています' : '一時停止中';
   $('stage').classList.toggle('dim', !msg.hidden);
-  if (state.signal && state.signal.audio && state.remote && state.remote.getAudioTracks().length && $('remoteV').muted) $('btnUnmute').hidden = false;
+  // 音が届いているのに、ブラウザが自動で音を出させてくれなかったときは「音を出す」を出す。相手が音を送っていないときは出さない
+  const sound = !!(state.signal && state.signal.audio && state.remote && state.remote.getAudioTracks().length);
+  $('btnUnmute').hidden = !(sound && $('remoteV').muted);
 }
 
 function updateSize() {
@@ -545,7 +567,8 @@ async function boot() {
   $('btnShareInvite').addEventListener('click', () => share('ウツシエで画面を見せます。このリンクを開いて、出てきた返事コードを送り返してください。\n' + $('inviteOut').value, $('copiedInvite')));
   $('btnShareReply').addEventListener('click', () => share($('replyOut').value, $('copiedReply')));
   $('btnPause').addEventListener('click', togglePause);
-  $('btnRepick').addEventListener('click', repick);
+  $('btnRepick').addEventListener('click', () => repick('host'));
+  $('btnRepickInvite').addEventListener('click', () => repick('invite'));
   $('btnStopHost').addEventListener('click', () => sayBye(() => endCall()));
   $('btnStopGuest').addEventListener('click', () => sayBye(() => endCall()));
   $('btnUnmute').addEventListener('click', unmute);
