@@ -7,6 +7,8 @@
 
   const C = window.KoiyomiCore;
   const S = window.KoiyomiStory;
+  const ART = window.KoiyomiArt;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const KEY = 'koiyomi-v1';
   const ENDING_IDS = Object.keys(S.ENDINGS);
   const ENDING_ORDER = ['love-hinata', 'love-shizuku', 'love-koharu', 'friend', 'solo'];
@@ -36,13 +38,59 @@
   }
   function persist() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ v: 1, name: save.name, run: save.run, endings: save.endings }));
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, name: save.name, look: save.look, run: save.run, endings: save.endings }));
     } catch (e) { /* 保存できなくても、開いている間は遊べる */ }
   }
 
   const fill = (text) => text.split('{name}').join(save.name);
   const yen = (n) => n.toLocaleString('ja-JP');
   const who = (c) => S.CHARACTERS[c];
+
+  // ---------- 絵（art.js の設計図を SVG にする） ----------
+  function build(node) {
+    const [tag, attrs, kids] = node;
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const k of Object.keys(attrs)) e.setAttribute(k, String(attrs[k]));
+    for (const k of kids) e.appendChild(build(k));
+    return e;
+  }
+  const isHeroine = (c) => C.CHARS.includes(c);
+  // 丸いアイコン（吹き出し・親しさ・登場人物）。中身を顔の絵に差し替える
+  function faceIcon(target, who, face) {
+    target.textContent = '';
+    target.appendChild(build(ART.portrait(who, face || 'normal', { crop: 'head', look: save.look })));
+    target.classList.add('ava-art');
+  }
+  function avatar(char, face) {
+    const ava = el('span', 'ava');
+    ava.setAttribute('aria-hidden', 'true');
+    faceIcon(ava, char, face);
+    return ava;
+  }
+
+  // 話している相手の立ち絵。表情はセリフごとに変わる
+  const stage = $('stage');
+  const stageArt = $('stage-art');
+  let stageKey = '';
+  function showStage(char, face) {
+    if (!isHeroine(char)) return;
+    const key = char + ':' + face;
+    if (stage.hidden || stageKey !== key) {
+      stageArt.textContent = '';
+      stageArt.appendChild(build(ART.portrait(char, face)));
+      stageArt.className = 'stage-art stage-' + char;
+      $('stage-name').textContent = who(char).name;
+      $('stage-face').textContent = '（' + ART.FACE_NAME[face] + '）';
+      stageKey = key;
+    }
+    stage.hidden = false;
+    phone.classList.add('is-talking');
+  }
+  function hideStage() {
+    stage.hidden = true;
+    stageKey = '';
+    phone.classList.remove('is-talking');
+  }
 
   // ---------- 吹き出し ----------
   function scrollFeed() {
@@ -58,13 +106,9 @@
     feed.appendChild(el('p', 'note' + (cls ? ' ' + cls : ''), fill(text)));
     scrollFeed();
   }
-  function addMsg(char, line) {
+  function addMsg(char, line, face) {
     const row = el('div', 'msg msg-' + char);
-    if (char !== 'me') {
-      const ava = el('span', 'ava', who(char).mark);
-      ava.setAttribute('aria-hidden', 'true');
-      row.appendChild(ava);
-    }
+    row.appendChild(avatar(char, face));
     const body = el('div', 'msg-body');
     if (char !== 'me') body.appendChild(el('span', 'visually-hidden', who(char).short + '：'));
     else body.appendChild(el('span', 'visually-hidden', 'あなた：'));
@@ -74,33 +118,34 @@
       fig.appendChild(el('figcaption', null, '写真：' + fill(line.photo)));
       body.appendChild(fig);
     } else {
-      body.appendChild(el('p', 'bub', fill(line)));
+      body.appendChild(el('p', 'bub', fill(typeof line === 'object' ? line.say : line)));
     }
     row.appendChild(body);
     feed.appendChild(row);
     scrollFeed();
   }
-  function addLine(char, line) {
+  function addLine(char, line, face) {
     if (typeof line === 'object' && line.note) addNote(line.note);
-    else addMsg(char, line);
+    else addMsg(char, line, face);
   }
 
   function wait(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
-  // 相手が打っている間の「…」を見せてから、吹き出しを出す
-  async function play(char, lines) {
+  // 相手が打っている間の「…」を見せてから、吹き出しを出す。
+  // base は返事を選んだあとの相手の気持ち（art.js の replyFace）。行ごとの表情は art.js の faceOf が決める
+  async function play(char, lines, base) {
     hint.hidden = false;
     for (const line of lines) {
+      const isNote = typeof line === 'object' && !!line.note;
+      const face = ART.faceOf(line, base);
       if (!fast) {
-        const isNote = typeof line === 'object' && line.note;
-        const len = typeof line === 'string' ? line.length : 12;
+        const text = typeof line === 'string' ? line : (line && line.say) || '';
+        const len = text ? text.length : 12;
         let typing = null;
         if (!isNote && char !== 'me') {
           typing = el('div', 'msg msg-' + char + ' msg-typing');
-          const ava = el('span', 'ava', who(char).mark);
-          ava.setAttribute('aria-hidden', 'true');
-          typing.appendChild(ava);
+          typing.appendChild(avatar(char, 'normal'));
           const dots = el('p', 'bub dots');
           dots.setAttribute('aria-hidden', 'true');
           dots.append(el('i'), el('i'), el('i'));
@@ -111,7 +156,8 @@
         await wait(Math.min(1100, (isNote ? 380 : 420) + len * 22));
         if (typing) typing.remove();
       }
-      addLine(char, line);
+      if (!isNote && !(line && line.photo)) showStage(char, face);
+      addLine(char, line, char === 'me' ? 'smile' : face);
     }
     hint.hidden = true;
     fast = false;
@@ -176,9 +222,7 @@
     for (const c of C.CHARS) {
       const lv = C.affLevel(run.aff[c]);
       const li = el('li', 'bond bond-' + c);
-      const ava = el('span', 'ava', who(c).mark);
-      ava.setAttribute('aria-hidden', 'true');
-      li.appendChild(ava);
+      li.appendChild(avatar(c, lv >= 3 ? 'smile' : 'normal'));
       li.appendChild(el('span', 'bond-name', who(c).short));
       const pips = el('span', 'pips');
       pips.setAttribute('role', 'img');
@@ -216,6 +260,7 @@
   // ---------- 場面 ----------
   function startDay() {
     renderHud();
+    hideStage();
     feed.textContent = '';
     const d = C.dateLabel(save.run.day);
     addNote(d.month + '月' + d.day + '日（' + d.weekday + '）', 'note-date');
@@ -272,6 +317,7 @@
 
   function evening() {
     setTime('night');
+    hideStage();
     addNote('夜。だれにメッセージを送ろう？');
     const list = C.CHARS.map((c) => ({
       label: who(c).short, sub: who(c).role, mark: who(c).mark, cls: 'act-char act-' + c,
@@ -290,6 +336,7 @@
     const run = save.run;
     const pick = C.pickChat(run, c, S);
     addNote(who(c).short + 'にメッセージを送った。');
+    showStage(c, 'normal');
     await play(c, pick.ev.lines);
     const list = pick.ev.choices.map((ch, i) => {
       const ok = C.canChoose(run, ch);
@@ -308,8 +355,8 @@
     const res = C.answerChat(save.run, c, i, S);
     save.run = res.run;
     persist();
-    addMsg('me', res.choice.t);
-    await play(c, res.choice.reply);
+    addMsg('me', res.choice.t, 'normal');
+    await play(c, res.choice.reply, ART.replyFace(res.choice.aff));
     addNote(feeling(c, res.choice.aff));
     nextButton('おやすみ（次の日へ）', startDay);
   }
@@ -353,7 +400,8 @@
     const res = C.goOut(save.run, c, p, S);
     save.run = res.run;
     persist();
-    await play(c, S.OUTINGS[c][p]);
+    showStage(c, res.grade === 3 ? 'smile' : 'normal');
+    await play(c, S.OUTINGS[c][p], res.grade === 3 ? 'smile' : undefined);
     addNote(feeling(c, res.gain));
     renderHud();
     nextButton('次の日へ', startDay);
@@ -373,8 +421,8 @@
     save.run = C.invite(save.run, c);
     persist();
     if (c) {
-      addMsg('me', '明日の灯台まつり、一緒に行かない？');
-      await play(c, S.INVITE[c][save.run.accepted ? 'yes' : 'no']);
+      addMsg('me', '明日の灯台まつり、一緒に行かない？', 'normal');
+      await play(c, S.INVITE[c][save.run.accepted ? 'yes' : 'no'], save.run.accepted ? undefined : 'sad');
     } else {
       addNote('明日は、ひとりで行ってみよう。');
     }
@@ -391,7 +439,7 @@
     persist();
     await play(speaker, E.lines);
     setActions([{ label: E.answer, onClick: async () => {
-      addMsg('me', E.answer);
+      addMsg('me', E.answer, 'smile');
       await play(speaker, E.after);
       save.run = null;
       persist();
@@ -426,6 +474,7 @@
     $('title-warn').hidden = true;
     $('mem-count').textContent = save.endings.length;
     $('mem-total').textContent = ENDING_IDS.length;
+    setLookForm();
     const list = $('mem-list');
     list.textContent = '';
     for (const id of ENDING_ORDER) {
@@ -433,6 +482,30 @@
       list.appendChild(el('li', seen ? 'is-seen' : '', seen ? S.ENDINGS[id].title : '？？？'));
     }
   }
+  // 主人公の見た目。選ぶたびに見本の絵を描き直して保存する
+  const lookForm = $('look');
+  function setLookForm() {
+    for (const k of Object.keys(C.LOOKS)) {
+      for (const input of lookForm.querySelectorAll('input[name="look-' + k + '"]')) input.checked = input.value === save.look[k];
+    }
+    renderLook();
+  }
+  function renderLook() {
+    const box = $('look-preview');
+    box.textContent = '';
+    box.appendChild(build(ART.portrait('me', 'smile', { look: save.look })));
+  }
+  lookForm.addEventListener('change', () => {
+    const raw = {};
+    for (const k of Object.keys(C.LOOKS)) {
+      const on = lookForm.querySelector('input[name="look-' + k + '"]:checked');
+      raw[k] = on ? on.value : null;
+    }
+    save.look = C.cleanLook(raw);
+    persist();
+    renderLook();
+  });
+
   function enterPlay() {
     $('scr-title').hidden = true;
     $('scr-play').hidden = false;
@@ -464,5 +537,8 @@
   });
 
   if (reduceMotion) document.documentElement.classList.add('no-motion');
+  for (const ava of document.querySelectorAll('.ava[data-char]')) {
+    if (isHeroine(ava.dataset.char)) faceIcon(ava, ava.dataset.char, 'smile');
+  }
   showTitle();
 })();

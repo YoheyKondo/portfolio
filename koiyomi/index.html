@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/koiyomi/">
 <meta name="theme-color" content="#f3ecdf">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="1">
+<meta name="app-version" content="2">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加すると、アプリのように開ける。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -47,6 +47,47 @@
           <span class="field-k">あなたの名前</span>
           <input id="name" name="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="go" placeholder="ユウ">
         </label>
+        <fieldset class="look" id="look">
+          <legend class="field-k">あなたの見た目</legend>
+          <div class="look-preview" id="look-preview" aria-hidden="true"></div>
+          <div class="look-rows">
+        <div class="look-row" role="radiogroup" aria-labelledby="look-k-hair">
+          <span class="look-k" id="look-k-hair">髪型</span>
+          <span class="look-opts">
+            <label class="chip"><input type="radio" name="look-hair" value="short"><span>ショート</span></label>
+            <label class="chip"><input type="radio" name="look-hair" value="bob"><span>ボブ</span></label>
+            <label class="chip"><input type="radio" name="look-hair" value="long"><span>ロング</span></label>
+            <label class="chip"><input type="radio" name="look-hair" value="tied"><span>おだんご</span></label>
+          </span>
+        </div>
+        <div class="look-row" role="radiogroup" aria-labelledby="look-k-hairColor">
+          <span class="look-k" id="look-k-hairColor">髪の色</span>
+          <span class="look-opts">
+            <label class="chip sw-kuro"><input type="radio" name="look-hairColor" value="kuro"><span>黒</span></label>
+            <label class="chip sw-cha"><input type="radio" name="look-hairColor" value="cha"><span>茶</span></label>
+            <label class="chip sw-kuri"><input type="radio" name="look-hairColor" value="kuri"><span>栗</span></label>
+            <label class="chip sw-gin"><input type="radio" name="look-hairColor" value="gin"><span>銀</span></label>
+          </span>
+        </div>
+        <div class="look-row" role="radiogroup" aria-labelledby="look-k-skin">
+          <span class="look-k" id="look-k-skin">肌</span>
+          <span class="look-opts">
+            <label class="chip sw-s1"><input type="radio" name="look-skin" value="s1"><span>明るめ</span></label>
+            <label class="chip sw-s2"><input type="radio" name="look-skin" value="s2"><span>ふつう</span></label>
+            <label class="chip sw-s3"><input type="radio" name="look-skin" value="s3"><span>濃いめ</span></label>
+          </span>
+        </div>
+        <div class="look-row" role="radiogroup" aria-labelledby="look-k-outfit">
+          <span class="look-k" id="look-k-outfit">服</span>
+          <span class="look-opts">
+            <label class="chip sw-ai"><input type="radio" name="look-outfit" value="ai"><span>藍</span></label>
+            <label class="chip sw-shu"><input type="radio" name="look-outfit" value="shu"><span>朱</span></label>
+            <label class="chip sw-mori"><input type="radio" name="look-outfit" value="mori"><span>森</span></label>
+            <label class="chip sw-sumi"><input type="radio" name="look-outfit" value="sumi"><span>墨</span></label>
+          </span>
+        </div>
+          </div>
+        </fieldset>
         <button type="submit" class="btn btn-main" id="btn-new">はじめから</button>
         <p class="title-warn" id="title-warn" hidden>つづきのデータは消えます。もう一度押すと、はじめからになります。</p>
         <button type="button" class="btn btn-sub" id="btn-continue" hidden>つづきから</button>
@@ -78,6 +119,10 @@
         <ul class="bonds" id="bonds" aria-label="親しさ"></ul>
       </div>
 
+      <div class="stage" id="stage" hidden>
+        <div class="stage-art" id="stage-art" aria-hidden="true"></div>
+        <p class="stage-name"><span id="stage-name"></span><small id="stage-face"></small></p>
+      </div>
       <div class="feed" id="feed" role="log" aria-live="polite" aria-label="今日のできごと"></div>
       <p class="feed-hint" id="feed-hint" hidden>画面をタップすると、メッセージを早送りできます</p>
       <div class="actions" id="actions" role="group" aria-label="選ぶ"></div>
@@ -96,6 +141,7 @@
 <section class="guide" aria-labelledby="guide-title"><div class="col">
   <h2 id="guide-title" class="guide-title">あそびかた</h2>
   <ol class="steps">
+    <li><b>はじめに</b>　名前と、髪型・髪の色・肌・服を選んで、自分の主人公を作ります。タイトルに戻れば、いつでも変えられます。</li>
     <li><b>朝</b>　勉強・運動・スケッチ・アルバイト・休むから一つ選びます。知性・体力・感性が伸び、疲れがたまります。疲れが 70 を超えると伸びが半分になり、100 になると次の日は寝込みます。</li>
     <li><b>夜</b>　だれか一人にメッセージを送り、返事を選びます。同じ人に送り続けると話が先へ進みます。能力が足りると、特別な返事を選べます。しばらく連絡しないと、少しずつ距離が開きます。</li>
     <li><b>日曜</b>　だれかを誘って出かけます。相手の好きな場所ほど親しくなれますが、お金がかかります。</li>
@@ -104,9 +150,9 @@
 
   <h2 class="guide-title">汐見町のひとたち</h2>
   <ul class="people">
-    <li class="person person-hinata"><span class="ava" aria-hidden="true">ひ</span><p><b>朝凪 ひなた</b><small>同じ学科の一年生</small>写真部。朝いちばんの海を撮るのが日課で、町じゅうを歩き回る。体を動かす人が好き。</p></li>
-    <li class="person person-shizuku"><span class="ava" aria-hidden="true">し</span><p><b>月岡 しずく</b><small>二年生の先輩</small>大学図書館のカウンターでアルバイト。天文同好会。よく学ぶ人が好き。</p></li>
-    <li class="person person-koharu"><span class="ava" aria-hidden="true">こ</span><p><b>真柴 こはる</b><small>幼なじみ</small>喫茶店「こもれび」の娘で、製菓の学校に通う。きれいなものに気づく人が好き。</p></li>
+    <li class="person person-hinata"><span class="ava" data-char="hinata" aria-hidden="true">ひ</span><p><b>朝凪 ひなた</b><small>同じ学科の一年生</small>写真部。朝いちばんの海を撮るのが日課で、町じゅうを歩き回る。体を動かす人が好き。</p></li>
+    <li class="person person-shizuku"><span class="ava" data-char="shizuku" aria-hidden="true">し</span><p><b>月岡 しずく</b><small>二年生の先輩</small>大学図書館のカウンターでアルバイト。天文同好会。よく学ぶ人が好き。</p></li>
+    <li class="person person-koharu"><span class="ava" data-char="koharu" aria-hidden="true">こ</span><p><b>真柴 こはる</b><small>幼なじみ</small>喫茶店「こもれび」の娘で、製菓の学校に通う。きれいなものに気づく人が好き。</p></li>
   </ul>
   <p class="guide-foot">1 周は約 10 分です。どこで閉じても、次に開いたときにその日の場面から続けられます。</p>
 </div></section>
@@ -116,6 +162,7 @@
 
 <script src="assets/core.js"></script>
 <script src="assets/story.js"></script>
+<script src="assets/art.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/update.js"></script>
 <script>

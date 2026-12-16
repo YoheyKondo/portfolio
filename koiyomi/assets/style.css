@@ -103,6 +103,39 @@ body{
 }
 .title-warn{margin:0;font-size:13px;line-height:1.6;color:var(--shu-deep)}
 
+/* 主人公の見た目 */
+.look{margin:0;padding:10px 10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bub);
+  display:grid;grid-template-columns:96px 1fr;gap:6px 10px;align-items:start}
+.look legend{padding:0 4px}
+.look-preview{width:96px;height:115px;border-radius:10px;overflow:hidden;background:var(--paper)}
+.look-preview svg{display:block;width:100%;height:100%}
+.look-rows{display:grid;gap:6px;min-width:0}
+.look-row{display:grid;gap:3px}
+.look-k{font:900 11.5px/1.3 var(--f-head);color:var(--sub)}
+.look-opts{display:flex;flex-wrap:wrap;gap:4px}
+.chip{position:relative;display:inline-flex}
+.chip input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 9px;border-radius:999px;
+  font:700 12.5px/1 var(--f-body);color:var(--ink);background:var(--paper-2);border:1.5px solid var(--line)}
+.chip input:checked + span{color:#fff;background:var(--ink);border-color:var(--ink)}
+.chip input:focus-visible + span{outline:2px solid var(--shu);outline-offset:2px}
+.chip[class*="sw-"] span::before{content:"";width:12px;height:12px;border-radius:50%;border:1px solid rgb(0 0 0 / 30%);background:var(--sw)}
+.sw-kuro{--sw:#2a2522}
+.sw-cha{--sw:#5a3a26}
+.sw-kuri{--sw:#8a5a35}
+.sw-gin{--sw:#9a98a3}
+.sw-s1{--sw:#f8dcc7}
+.sw-s2{--sw:#e6b994}
+.sw-s3{--sw:#b67f5c}
+.sw-ai{--sw:#2f4a7a}
+.sw-shu{--sw:#b8402a}
+.sw-mori{--sw:#3f6b44}
+.sw-sumi{--sw:#4a4440}
+@media (max-width:360px){
+  .look{grid-template-columns:1fr}
+  .look-preview{margin:0 auto}
+}
+
 .btn{min-height:50px;padding:0 18px;border-radius:12px;cursor:pointer;font:900 17px/1 var(--f-head);letter-spacing:.12em}
 .btn-main{color:#fff;background:var(--shu);border:1.5px solid var(--shu-deep);box-shadow:0 4px 0 var(--shu-deep)}
 .btn-main:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shu-deep)}
@@ -172,6 +205,29 @@ body{
 .msg-shizuku .ava,.bond-shizuku .ava,.person-shizuku .ava,.act-shizuku .act-mark{background:var(--shizuku)}
 .msg-koharu .ava,.bond-koharu .ava,.person-koharu .ava,.act-koharu .act-mark{background:var(--koharu)}
 .bond .ava{width:24px;height:24px;font-size:12px}
+.ava-art{overflow:hidden;background:var(--paper-2)!important;border:1.5px solid var(--ink)}
+.ava-art svg{display:block;width:100%;height:100%}
+.msg-me .ava{order:2}
+.phone[data-time="night"] .ava-art,.phone[data-time="fest"] .ava-art{border-color:var(--night-ink)}
+
+/* ---------- 立ち絵 ---------- */
+.stage{position:relative;height:150px;margin:10px -14px 0;overflow:hidden;
+  background:linear-gradient(180deg,transparent 0%,rgb(184 64 42 / 6%) 100%);border-top:1.5px solid var(--line)}
+.phone[data-time="night"] .stage{background:linear-gradient(180deg,transparent 0%,rgb(255 255 255 / 6%) 100%);border-color:rgb(255 255 255 / 14%)}
+.phone[data-time="fest"] .stage{background:radial-gradient(70% 90% at 50% 100%,rgb(242 196 109 / 30%),transparent 70%);border-color:rgb(255 255 255 / 14%)}
+.stage-art{position:absolute;left:50%;bottom:-6px;width:150px;height:180px;transform:translateX(-50%)}
+.stage-art svg{display:block;width:100%;height:100%}
+.stage-name{position:absolute;left:12px;bottom:10px;margin:0;padding:4px 10px;border-radius:8px;
+  font:900 13px/1.3 var(--f-head);color:#fff;background:var(--ink)}
+.stage-name small{margin-left:4px;font-size:11px;font-weight:700;opacity:.8}
+.stage:has(.stage-hinata) .stage-name{background:var(--hinata)}
+.stage:has(.stage-shizuku) .stage-name{background:var(--shizuku)}
+.stage:has(.stage-koharu) .stage-name{background:var(--koharu)}
+.is-talking .feed{height:clamp(200px,32vh,320px);margin-top:0}
+@media (prefers-reduced-motion: no-preference){
+  .stage-art svg{animation:breathe 4s ease-in-out infinite}
+}
+@keyframes breathe{50%{transform:translateY(1.5px)}}
 
 .feed{
   height:clamp(260px,44vh,420px);margin:12px -14px 0;padding:10px 14px 14px;overflow-y:auto;overscroll-behavior:contain;
