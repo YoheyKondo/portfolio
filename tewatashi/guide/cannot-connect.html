@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2f4f">
+<title>ブラウザ同士が直接つながらないのはなぜ？ NAT・STUN・TURN のしくみ｜テワタシ</title>
+<meta name="description" content="WebRTC でブラウザ同士が直接つながらないときの理由を、NAT・STUN・TURN と経路の候補（host・srflx・relay）から説明し、試せることをまとめます。">
+<meta property="og:title" content="ブラウザ同士が直接つながらないのはなぜ？ NAT・STUN・TURN のしくみ">
+<meta property="og:description" content="直接つながらないときの理由と、試せること。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tewatashi/guide/cannot-connect.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="テワタシ 最初の画面へ"><svg viewBox="0 0 28 24" aria-hidden="true"><path class="box" d="M3 9h22v13H3z"/><path class="knot" d="M9 9q5-9 10 0"/></svg>テワタシ</a>
+  <a class="about-link" href="../">受け渡しの画面へ</a>
+</div></header>
+<main id="main"><div class="w doc">
+<article>
+  <p class="kicker">解説</p>
+  <h1>ブラウザ同士が直接つながらないのはなぜ？</h1>
+  <p>テワタシは、2 台のブラウザを中継のサーバーなしで直接つなぎます。多くの家庭の回線ではつながりますが、ネットワークによってはつながりません。ここでは、その理由と試せることをまとめます。</p>
+
+  <h2>家や会社のネットワークには「出入り口」がある</h2>
+  <p>スマートフォンやパソコンは、たいていルーターなどの NAT（アドレス変換）の内側にあり、端末そのものの住所（IP アドレス）はインターネットからは見えません。外へ出ていくときに、出入り口の住所に置き換えられます。</p>
+  <p>WebRTC の接続の手順（ICE）を定めた RFC 8445 でも、両方が NAT の内側にあると、端末に直接ついている住所どうしでは通信できないことが多い、と書かれています。</p>
+
+  <h2>経路の候補は 3 種類</h2>
+  <p>ICE では、相手に届きそうな住所を「候補」として集め、相手と交換して、通る組み合わせを順に試します。</p>
+  <table>
+    <thead><tr><th scope="col">候補</th><th scope="col">中身</th><th scope="col">テワタシでは</th></tr></thead>
+    <tbody>
+      <tr><td>host</td><td>端末に直接ついている住所</td><td>使う（同じ Wi-Fi の中ならこれでつながることが多い）</td></tr>
+      <tr><td>server-reflexive（srflx）</td><td>NAT の外側から見た住所。STUN サーバーに問い合わせると、届いた通信の送り元の住所を教えてくれる</td><td>使う（Google の公開 STUN サーバーに問い合わせる）</td></tr>
+      <tr><td>relayed（relay）</td><td>TURN サーバーに借りた住所。TURN サーバーが通信を中継する</td><td>使わない（中継のサーバーを置いていない）</td></tr>
+    </tbody>
+  </table>
+  <p>RFC 8445 では、中継や NAT をはさまない、より直接の経路が優先され、中継の候補は最後の手段として扱われます。テワタシは費用をかけないために中継（TURN）を置いていないので、直接の経路が 1 つも通らないときはつながりません。</p>
+
+  <h2>つながらないときに試せること</h2>
+  <ol>
+    <li><b>片方の回線を変える</b>：会社・学校の Wi-Fi や公共の Wi-Fi は、直接の通信を止めていることがあります。片方をスマートフォンのモバイル回線や自宅の Wi-Fi にして試してください。</li>
+    <li><b>返事コードをすぐに貼る</b>：招待された側は、返事コードを作った時点で接続を試し始めます。時間が空いたときは、招待された側で「返事コードを作り直す」を押して送り直してください。</li>
+    <li><b>画面に「外から見たあなたの住所を調べられませんでした」と出たら</b>：STUN への問い合わせが通らなかったか、ネットワークが止めています。同じ Wi-Fi の中にいる相手としかつながらない見込みが高いので、別のネットワークで試してください。</li>
+    <li><b>最新のブラウザで開く</b>：Chrome・Safari・Firefox の新しい版で試してください。</li>
+  </ol>
+  <p>これらを試してもつながらない組み合わせはあります。その場合は、ファイルを預かるタイプの別の方法を使ってください。</p>
+
+  <div class="src">
+    <p>出典（2026年12月に確認）</p>
+    <ul>
+      <li>IETF RFC 8445「Interactive Connectivity Establishment (ICE): A Protocol for Network Address Translator (NAT) Traversal」 https://datatracker.ietf.org/doc/html/rfc8445</li>
+    </ul>
+  </div>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">受け渡しの画面へ</a><a href="large-files.html">大きなファイルを送るとき</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>
