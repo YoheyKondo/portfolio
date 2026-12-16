@@ -1,0 +1,299 @@
+@import url("../../fonts/shippori-mincho-b1/font.css");
+@import url("../../fonts/jetbrains-mono/font.css");
+
+/* ふたり将棋。トーンは「畳の部屋に置いた榧（かや）の盤」。
+   地は畳の深い緑、盤は榧の黄、駒は柘植（つげ）の明るい木地に墨の字。手番と大事な操作だけに朱をさす */
+:root{
+  --tatami:#2f3a2a;
+  --tatami-2:#3a4733;
+  --tatami-line:#45523d;
+  --on-tatami:#f3ead7;
+  --on-tatami-sub:#c9c3ad;
+  --washi:#f7f0e1;
+  --washi-2:#fffaf0;
+  --washi-line:#dccfb4;
+  --ink:#231a10;
+  --sub:#5e5040;
+  --kaya:#e6c07a;
+  --kaya-2:#d9ae62;
+  --kaya-line:#5b3d17;
+  --koma:#f4dfae;
+  --koma-edge:#9c7337;
+  --koma-pro:#a3261a;   /* 成り駒の朱の字 */
+  --shu:#b3341f;        /* 朱。手番・選んだ駒・大事なボタン */
+  --shu-deep:#8c2616;
+  --shu-soft:rgb(179 52 31 / 22%);
+  --to:rgb(47 90 52 / 34%);
+  --last:rgb(179 52 31 / 18%);
+  --gold:#f2c46d;
+  --ok:#2f6b37;
+  --f-head:'Shippori Mincho B1',"Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-num:'JetBrains Mono',ui-monospace,monospace;
+  --f-body:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--on-tatami);font:400 16px/1.8 var(--f-body);
+  background-color:var(--tatami);
+  /* 畳の目 */
+  background-image:repeating-linear-gradient(90deg,transparent 0 5px,rgb(255 255 255 / 2.5%) 5px 6px);
+  min-height:100vh;display:flex;flex-direction:column;
+}
+main{flex:1}
+[hidden]{display:none!important}
+.w{max-width:640px;margin:0 auto;padding:0 16px}
+.narrow{max-width:560px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;padding:8px 12px;background:var(--washi);color:var(--ink);z-index:99}
+.skip:focus{top:8px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:inherit}
+
+/* ---------- 上の帯 ---------- */
+.bar{border-bottom:1px solid var(--tatami-line);background:rgb(0 0 0 / 14%)}
+.bar .w{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:800 20px/1 var(--f-head);letter-spacing:.08em}
+.logo-pc{
+  display:inline-grid;place-items:center;width:26px;height:30px;padding-top:3px;
+  background:var(--koma);color:var(--ink);font:800 15px/1 var(--f-head);
+  clip-path:polygon(50% 0,88% 14%,100% 100%,0 100%,12% 14%);
+}
+.about-link{font-size:13px;color:var(--on-tatami-sub)}
+.noscript{max-width:640px;margin:20px auto;padding:12px 16px;background:var(--washi);color:var(--ink);border-radius:8px}
+
+/* ---------- 最初の画面 ---------- */
+.hero{padding:28px 16px 40px}
+.kicker{margin:0 0 6px;font-size:13px;letter-spacing:.2em;color:var(--gold)}
+h1{margin:0 0 14px;font:800 clamp(32px,8vw,48px)/1.3 var(--f-head);letter-spacing:.04em}
+h1 em{font-style:normal;color:var(--gold)}
+h2{font:800 22px/1.4 var(--f-head);margin:0 0 12px}
+.lead{margin:0 0 24px;color:var(--on-tatami-sub)}
+
+.card{
+  background:var(--washi);color:var(--ink);border-radius:12px;padding:18px 18px 20px;margin:0 0 20px;
+  box-shadow:0 1px 0 var(--washi-line),0 10px 24px rgb(0 0 0 / 22%);
+}
+.card-title{font-size:19px;margin:0 0 12px}
+.card .hint{color:var(--sub)}
+.hint{font-size:13px;color:var(--on-tatami-sub);margin:10px 0 0}
+.field{display:block;margin:0 0 14px}
+.field>span,.field legend,.lbl{display:block;font-size:14px;font-weight:700;margin:0 0 4px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input[type="text"],select,textarea{
+  width:100%;font:inherit;color:var(--ink);background:var(--washi-2);
+  border:1px solid var(--sub);border-radius:8px;padding:9px 10px;min-height:44px;
+}
+fieldset{border:0;padding:0;margin:0 0 14px}
+.sides{display:flex;flex-wrap:wrap;gap:8px}
+.sides legend{width:100%}
+.sides label{position:relative}
+.sides input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sides span{
+  display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:999px;
+  border:1px solid var(--sub);background:var(--washi-2);font-weight:700;cursor:pointer;
+}
+.sides input:checked+span{background:var(--ink);color:var(--washi-2);border-color:var(--ink)}
+.sides input:focus-visible+span{outline:3px solid var(--shu);outline-offset:2px}
+.note{border-left:4px solid var(--shu);background:var(--washi-2);padding:10px 12px;margin:4px 0 16px;border-radius:0 8px 8px 0;font-size:14px}
+.note p{margin:4px 0 0;color:var(--sub)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;
+  font:700 15px/1.3 var(--f-body);color:#fff;background:var(--shu);border:1px solid var(--shu);border-radius:10px;
+  cursor:pointer;text-decoration:none;
+}
+.btn:hover{background:var(--shu-deep);border-color:var(--shu-deep)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:transparent;color:inherit;border-color:currentcolor}
+.btn.ghost:hover{background:rgb(127 127 127 / 14%)}
+.btn.danger{color:#ffb7a8}
+.card .btn.danger,.dlg .btn.danger{color:var(--shu)}
+.btn.big{width:100%;min-height:52px;font-size:17px}
+.btn.small{min-height:36px;padding:4px 12px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.err{color:#ffb7a8;font-weight:700;margin:10px 0 0;min-height:0}
+.card .err{color:var(--shu)}
+.err:empty{display:none}
+.copied{font-size:13px;margin:6px 0 0;color:var(--gold)}
+.card .copied{color:var(--ok)}
+.copied:empty{display:none}
+.warn{background:rgb(242 196 109 / 16%);border:1px solid var(--gold);border-radius:8px;padding:8px 12px;font-size:14px}
+.busy{color:var(--on-tatami-sub)}
+.busy::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--gold);animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.linkish{background:none;border:0;padding:0 0 0 6px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
+
+.steps{list-style:none;counter-reset:s;padding:0;margin:8px 0 28px;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;column-gap:12px}
+.steps li::before{
+  content:counter(s);grid-row:span 2;display:grid;place-items:center;width:32px;height:36px;padding-top:3px;
+  background:var(--koma);color:var(--ink);font:800 16px/1 var(--f-head);
+  clip-path:polygon(50% 0,88% 14%,100% 100%,0 100%,12% 14%);
+}
+.steps b{font-weight:700}
+.steps span{font-size:14px;color:var(--on-tatami-sub)}
+
+.hist-list{list-style:none;margin:12px 0 0;padding:0}
+.hist-list li{border-top:1px solid var(--washi-line);padding:10px 0}
+.hist-head{margin:0;font-weight:700}
+.hist-sub{margin:0;font-size:14px;color:var(--sub)}
+.hist-list .row{margin-top:6px}
+
+/* ---------- 招待・返事 ---------- */
+.view>.w.narrow{padding-top:24px;padding-bottom:40px}
+.summary{font-weight:700}
+.code{font:13px/1.5 var(--f-num);resize:vertical;word-break:break-all}
+.step2{margin-top:32px;padding-top:20px;border-top:1px dashed var(--tatami-line)}
+#btnConnect{margin-top:10px}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 20px;padding:14px 16px;border:1px solid var(--tatami-line);border-radius:10px}
+.terms dt{color:var(--on-tatami-sub)}
+.terms dd{margin:0;font-weight:700}
+
+/* ---------- 対局 ---------- */
+.game{padding:10px 0 32px}
+/* 盤の大きさは、画面の幅と高さの小さいほうに合わせる（スマホで縦に収まるように） */
+.table{
+  --ban:min(calc(100vw - 44px),calc(100svh - 300px),560px);
+  width:calc(var(--ban) + 28px);margin:0 auto;
+}
+.player{display:flex;flex-direction:column;gap:6px;padding:6px 0}
+.player.them{flex-direction:column}
+.plate{display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 10px;border-radius:8px;border:1px solid transparent}
+.player.on .plate{border-color:var(--shu);background:var(--shu-soft)}
+.mark{font-size:18px;line-height:1}
+.pname{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player.on .pname::after{content:"　手番";font-size:12px;font-weight:700;color:var(--gold)}
+.clock{font:500 20px/1 var(--f-num);letter-spacing:.02em;padding:4px 8px;border-radius:6px;background:rgb(0 0 0 / 22%);min-width:5.2em;text-align:right}
+.clock.byo{color:var(--gold)}
+.clock.low{background:var(--shu);color:#fff}
+
+.hand{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:44px;padding:3px 6px;border-radius:8px;background:rgb(0 0 0 / 16%)}
+.hand .none{font-size:12px;color:var(--on-tatami-sub);padding:0 4px}
+.hp{
+  position:relative;display:inline-grid;place-items:center;width:40px;height:44px;padding:0;
+  background:none;border:0;border-radius:6px;color:inherit;
+}
+button.hp{cursor:pointer}
+button.hp:disabled{cursor:default}
+.hp.sel{background:var(--shu-soft);box-shadow:inset 0 0 0 2px var(--shu)}
+.hp .pc{width:34px;height:38px;font-size:20px}
+.cnt{position:absolute;right:-2px;bottom:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--washi-2);font:700 12px/18px var(--f-num)}
+
+.ban-wrap{display:grid;grid-template-columns:var(--ban) 22px;grid-template-rows:20px var(--ban);column-gap:6px}
+.files{grid-column:1;display:grid;grid-template-columns:repeat(9,1fr);text-align:center;font:500 12px/20px var(--f-num);color:var(--on-tatami-sub)}
+.ranks{grid-column:2;grid-row:2;display:grid;grid-template-rows:repeat(9,1fr);align-items:center;font:800 13px/1 var(--f-head);color:var(--on-tatami-sub)}
+.ban{
+  grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
+  width:var(--ban);height:var(--ban);border:2px solid var(--kaya-line);border-radius:3px;
+  background:linear-gradient(160deg,var(--kaya),var(--kaya-2));
+  box-shadow:0 2px 0 #3d290f,0 14px 30px rgb(0 0 0 / 35%);
+}
+.sq{
+  position:relative;display:grid;place-items:center;padding:0;margin:0;min-width:0;
+  background:transparent;border:0;border-right:1px solid var(--kaya-line);border-bottom:1px solid var(--kaya-line);
+  color:var(--ink);cursor:pointer;
+}
+.sq:nth-child(9n){border-right:0}
+.sq:nth-child(n+73){border-bottom:0}
+/* 星（3筋・6筋と3段・6段の交点） */
+.sq:nth-child(21)::after,.sq:nth-child(24)::after,.sq:nth-child(48)::after,.sq:nth-child(51)::after{
+  content:"";position:absolute;right:-3px;bottom:-3px;width:5px;height:5px;border-radius:50%;background:var(--kaya-line);z-index:1;
+}
+.sq.last{background:var(--last)}
+.sq.from{background:rgb(179 52 31 / 10%)}
+.sq.sel{background:var(--shu-soft);box-shadow:inset 0 0 0 2px var(--shu)}
+.sq.to::before{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:var(--to)}
+.sq.to:has(.pc)::before{width:auto;height:auto;inset:3px;border-radius:4px;background:none;box-shadow:inset 0 0 0 3px var(--to)}
+.sq.check{background:rgb(179 52 31 / 40%)}
+.sq:focus-visible{outline:3px solid var(--shu);outline-offset:-3px;z-index:2}
+
+.pc{
+  display:grid;place-items:center;width:84%;height:92%;padding-top:8%;
+  font:800 calc(var(--ban) / 9 * .52)/1 var(--f-head);color:var(--ink);
+  background:linear-gradient(170deg,#f8e7bd,var(--koma));
+  clip-path:polygon(50% 0,86% 13%,100% 100%,0 100%,14% 13%);
+  filter:drop-shadow(0 1px 0 var(--koma-edge));
+  user-select:none;
+}
+.pc.pro{color:var(--koma-pro)}
+.pc.rev{transform:rotate(180deg)}
+
+.game-w{margin-top:14px}
+.status{margin:0 0 10px;min-height:1.8em;font-weight:700;text-align:center}
+.banner{background:var(--washi);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 12px;border-left:4px solid var(--shu)}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 16px}
+.result{text-align:center}
+.result-title{font:800 28px/1.3 var(--f-head);margin:0 0 6px;color:var(--shu)}
+.result .row{justify-content:center}
+.review{display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px}
+.sq-btn{min-width:44px;padding:4px;font-size:20px}
+.rv-range{flex:1;min-width:120px}
+.rv-range input{width:100%;accent-color:var(--shu)}
+.rv-at{width:100%;text-align:center;font-size:14px;color:var(--on-tatami-sub)}
+.kifu{background:rgb(0 0 0 / 14%);border-radius:10px;padding:8px 14px}
+.kifu summary{cursor:pointer;font-weight:700;min-height:32px}
+.moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:2px 10px;margin:8px 0 4px;padding-left:2.6em;font-size:14px}
+.mv{background:none;border:0;padding:2px 4px;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:4px;min-height:28px}
+.mv.now{background:var(--shu);color:#fff}
+
+/* ---------- ダイアログ ---------- */
+.dlg{border:0;border-radius:14px;padding:20px;max-width:min(92vw,420px);background:var(--washi);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0 / 45%)}
+.dlg::backdrop{background:rgb(20 24 18 / 60%)}
+.dlg form{margin:0}
+.dlg-title{font:800 20px/1.4 var(--f-head);margin:0 0 8px}
+.dlg-text{margin:0 0 6px;color:var(--sub)}
+.promo .btn{flex:1}
+
+/* ---------- 新しい版のお知らせ（assets/update.js） ---------- */
+.upd{
+  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:10px;width:min(560px,calc(100vw - 24px));padding:10px 12px 10px 16px;
+  background:var(--washi);color:var(--ink);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0 / 40%);
+}
+.upd-text{flex:1;margin:0;font-size:14px;line-height:1.5}
+.upd-note{display:block;color:var(--sub);font-size:13px}
+.upd-go{min-height:40px;padding:6px 14px;border:0;border-radius:8px;background:var(--shu);color:#fff;font:700 14px/1 var(--f-body);cursor:pointer}
+.upd-close{min-width:40px;min-height:40px;border:0;background:none;color:var(--sub);font-size:20px;cursor:pointer}
+
+/* ---------- 下の帯 ---------- */
+.foot{border-top:1px solid var(--tatami-line);padding:18px 0 calc(18px + env(safe-area-inset-bottom));font-size:13px}
+.foot .w{display:flex;flex-wrap:wrap;gap:18px}
+.foot a{color:var(--on-tatami-sub)}
+
+/* 広い画面：盤の横に持ち駒と名前を並べる */
+@media (min-width:1000px){
+  .table{
+    --ban:min(calc(100svh - 190px),600px);
+    width:auto;display:grid;grid-template-columns:220px calc(var(--ban) + 28px) 220px;justify-content:center;align-items:stretch;gap:20px;
+  }
+  .player{padding:0}
+  .player.them{grid-column:1;grid-row:1;align-self:start}
+  .ban-wrap{grid-column:2;grid-row:1}
+  .player.me{grid-column:3;grid-row:1;align-self:end}
+  .player.me .hand,.player.them .hand{min-height:120px;align-content:flex-start}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .busy::before{animation:none}
+}
+
+/* ---------- このサイトについて ---------- */
+.doc{padding-top:28px;padding-bottom:48px}
+.doc h1{font-size:30px}
+.doc h2{margin-top:32px;padding-bottom:4px;border-bottom:1px solid var(--tatami-line)}
+.doc h3{font-size:16px;margin:20px 0 4px}
+.doc p,.doc li{color:var(--on-tatami)}
+.doc ol,.doc ul{padding-left:1.4em}
+.doc code{font:13px var(--f-num);background:rgb(0 0 0 / 22%);padding:1px 5px;border-radius:4px}
+.doc table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.doc th,.doc td{border:1px solid var(--tatami-line);padding:8px;text-align:left;vertical-align:top}
+.doc th{background:rgb(0 0 0 / 18%)}
+.doc-foot{font-size:13px;color:var(--on-tatami-sub)!important;margin-top:32px}
+@media (max-width:560px){
+  .doc table,.doc tbody,.doc tr,.doc td{display:block}
+  .doc thead{display:none}
+  .doc td{border-top:0}
+  .doc tr{border-top:1px solid var(--tatami-line)}
+}

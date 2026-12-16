@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ふたり将棋｜招待リンクで友だちと指す、サーバーを通さないオンライン将棋</title>
+<meta name="description" content="招待リンクを送り、返ってきた返事コードを貼るだけで、ブラウザ同士が直接つながって2人で将棋を指せます。本将棋のルール（成り・持ち駒・二歩・打ち歩詰め・千日手・入玉宣言）、持ち時間と秒読み、待った、棋譜（KIF）の保存つき。登録不要・無料。">
+<meta property="og:title" content="ふたり将棋｜招待リンクで友だちと指すオンライン将棋">
+<meta property="og:description" content="招待リンクと返事コードを交換するだけで、ブラウザ同士が直接つながる2人対局の将棋。持ち時間・待った・棋譜の保存つき。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/futari-shogi/">
+<!-- 招待リンクの # より後ろ（接続の情報）が、ほかのサイトへの移動で漏れないように -->
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2f3a2a">
+<!-- このページの版。直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加すると、アプリのように開ける。sw.js がファイルを端末に保存するので、保存した棋譜は電波のない所でも見られる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ふたり将棋">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f3a2a'/%3E%3Cpath d='M16 3 25 7 28 29H4L7 7z' fill='%23f0d9a6' stroke='%23704a1c'/%3E%3Cpath d='M11 15h10M16 11v14M11 20h10' stroke='%23231a10' stroke-width='2.2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+
+<header class="bar"><div class="w">
+  <a class="logo" href="./" id="logo" aria-label="ふたり将棋 最初の画面へ"><span class="logo-pc" aria-hidden="true">将</span>ふたり将棋</a>
+  <a class="about-link" href="about.html">このサイトについて</a>
+</div></header>
+
+<main id="main">
+<p class="noscript" id="noJs">この将棋は JavaScript を使います。ブラウザの設定で JavaScript を有効にしてください。</p>
+
+<!-- 招待する人：最初の画面 -->
+<section class="view" id="v-start" hidden aria-labelledby="h-start">
+  <div class="w hero">
+    <p class="kicker">招待リンク ＋ 返事コード</p>
+    <h1 id="h-start">盤をはさんで、<br><em>ふたり</em>で指す。</h1>
+    <p class="lead">招待リンクを送り、相手から返ってきた返事コードを貼ると、ブラウザ同士が直接つながって将棋が指せます。登録も、対局のためのサーバーもいりません。</p>
+
+    <div class="resume card" id="resumeCard" hidden>
+      <h2 class="card-title">対局の続き</h2>
+      <p id="resumeText"></p>
+      <div class="row">
+        <button type="button" class="btn" id="btnResume">つなぎ直しリンクを作る</button>
+        <button type="button" class="btn ghost" id="btnResumeView">盤を見る</button>
+        <button type="button" class="btn ghost" id="btnResumeDrop">この対局をやめる</button>
+      </div>
+      <p class="hint">相手のほうでつなぎ直しリンクを作ったときは、送られてきたリンクを開いてください。</p>
+    </div>
+
+    <form class="card setup" id="setup">
+      <h2 class="card-title">対局の決まり</h2>
+      <label class="field"><span>あなたの名前（相手の画面に出ます。空でもかまいません）</span><input type="text" id="myName" maxlength="16" autocomplete="nickname" placeholder="例：ようへい"></label>
+      <div class="field-row">
+        <label class="field"><span>持ち時間</span>
+          <select id="selMain">
+            <option value="0">なし</option>
+            <option value="180">3分</option>
+            <option value="300">5分</option>
+            <option value="600" selected>10分</option>
+            <option value="900">15分</option>
+            <option value="1800">30分</option>
+          </select>
+        </label>
+        <label class="field"><span>使い切った後</span>
+          <select id="selByo">
+            <option value="0">切れ負け</option>
+            <option value="10">秒読み10秒</option>
+            <option value="30" selected>秒読み30秒</option>
+            <option value="60">秒読み60秒</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="field sides">
+        <legend>あなたの手番</legend>
+        <label><input type="radio" name="side" value="r" checked><span>振り駒</span></label>
+        <label><input type="radio" name="side" value="b"><span>先手（▲）</span></label>
+        <label><input type="radio" name="side" value="w"><span>後手（△）</span></label>
+      </fieldset>
+      <div class="note ip">
+        <b>知っている人とだけ指してください</b>
+        <p>直接つながるしくみなので、対局の相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。</p>
+      </div>
+      <button type="submit" class="btn big" id="btnHost">招待リンクを作る</button>
+      <p class="err" id="errHost" role="alert"></p>
+    </form>
+
+    <ol class="steps">
+      <li><b>招待リンクを作って送る</b><span>LINE やメールで、指したい相手に送ります。</span></li>
+      <li><b>相手が開いて、返事コードを送り返す</b><span>相手の画面に出る長い文字列です。</span></li>
+      <li><b>返事コードをここに貼る</b><span>貼ると盤が出て、対局が始まります。</span></li>
+    </ol>
+
+    <section class="card history" id="history" aria-labelledby="h-history" hidden>
+      <h2 class="card-title" id="h-history">保存した棋譜</h2>
+      <p class="hint">終わった対局は、この端末のブラウザにだけ 30 局まで残ります。KIF 形式で書き出すと、ほかの将棋ソフトでも読めます。</p>
+      <ul class="hist-list" id="histList"></ul>
+    </section>
+  </div>
+</section>
+
+<!-- 招待する人：招待リンクを送って返事を待つ -->
+<section class="view" id="v-invite" hidden aria-labelledby="h-invite">
+  <div class="w narrow">
+    <p class="kicker" id="inviteKicker">招待する側</p>
+    <h2 id="h-invite">① 招待リンクを相手に送る</h2>
+    <p class="busy" id="gatherHost" role="status">つなぐ経路を調べています…（数秒かかります）</p>
+    <div id="inviteBox" hidden>
+      <p class="summary" id="inviteSummary"></p>
+      <label for="inviteOut" class="lbl">招待リンク <small id="inviteLen"></small></label>
+      <textarea id="inviteOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyInvite">コピー</button>
+        <button type="button" class="btn ghost" id="btnShareInvite" hidden>共有…</button>
+      </div>
+      <p class="copied" id="copiedInvite" role="status"></p>
+      <p class="warn" id="localOnlyHost" hidden>外からの経路が見つかりませんでした。同じ Wi-Fi の中でしかつながらないかもしれません。</p>
+      <p class="hint">送ったあとも、このページは開いたままにしてください。閉じると招待リンクは使えなくなります。</p>
+
+      <h2 class="step2">② 返ってきた返事コードを貼る</h2>
+      <label for="replyIn" class="lbl">返事コード</label>
+      <textarea id="replyIn" class="code" rows="4" placeholder="相手から届いた返事コードを貼ります" autocomplete="off" spellcheck="false"></textarea>
+      <button type="button" class="btn big" id="btnConnect">つないで対局を始める</button>
+      <p class="err" id="replyErr" role="alert"></p>
+      <p class="busy" id="connectingHost" role="status" hidden>つないでいます…</p>
+    </div>
+  </div>
+</section>
+
+<!-- 招待された人：招待リンクを開いた -->
+<section class="view" id="v-guest" hidden aria-labelledby="h-guest">
+  <div class="w narrow">
+    <p class="kicker">招待されました</p>
+    <h2 id="h-guest">対局の招待が届いています</h2>
+    <dl class="terms" id="guestTerms"></dl>
+    <form class="card" id="guestForm">
+      <label class="field" id="guestNameField"><span>あなたの名前（相手の画面に出ます。空でもかまいません）</span><input type="text" id="guestName" maxlength="16" autocomplete="nickname"></label>
+      <div class="note ip">
+        <b>知っている人からの招待だけ受けてください</b>
+        <p>直接つながるしくみなので、相手にはあなたの IP アドレスが見えます。</p>
+      </div>
+      <button type="submit" class="btn big" id="btnGuest">返事コードを作る</button>
+    </form>
+  </div>
+</section>
+
+<!-- 招待された人：返事コードを送り返す -->
+<section class="view" id="v-reply" hidden aria-labelledby="h-reply">
+  <div class="w narrow">
+    <p class="kicker">招待された側</p>
+    <h2 id="h-reply">返事コードを相手に送り返す</h2>
+    <p class="busy" id="gatherGuest" role="status">つなぐ経路を調べています…（数秒かかります）</p>
+    <div id="replyBox" hidden>
+      <label for="replyOut" class="lbl">返事コード <small id="replyLen"></small></label>
+      <textarea id="replyOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyReply">コピー</button>
+        <button type="button" class="btn ghost" id="btnShareReply" hidden>共有…</button>
+      </div>
+      <p class="copied" id="copiedReply" role="status"></p>
+      <p class="warn" id="localOnlyGuest" hidden>外からの経路が見つかりませんでした。同じ Wi-Fi の中でしかつながらないかもしれません。</p>
+      <p class="busy" id="guestState" role="status">相手が返事コードを貼るのを待っています…</p>
+      <button type="button" class="btn ghost" id="btnRemake" hidden>返事コードを作り直す</button>
+      <p class="hint">相手が貼ると、自動で盤が出ます。このページは開いたままにしてください。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 対局 -->
+<section class="view game" id="v-game" hidden aria-labelledby="h-game">
+  <h2 id="h-game" class="visually-hidden">対局</h2>
+  <div class="table">
+    <div class="player them" id="pThem">
+      <div class="plate"><span class="mark" id="markThem">△</span><span class="pname" id="nameThem"></span><span class="clock" id="clockThem" role="timer" aria-label="相手の残り時間"></span></div>
+      <div class="hand" id="handThem" role="group" aria-label="相手の持ち駒"></div>
+    </div>
+    <div class="ban-wrap">
+      <div class="files" id="files" aria-hidden="true"></div>
+      <div class="ban" id="board" role="group" aria-label="将棋盤。矢印キーでマスを移り、Enter で選びます"></div>
+      <div class="ranks" id="ranks" aria-hidden="true"></div>
+    </div>
+    <div class="player me" id="pMe">
+      <div class="hand" id="handMe" role="group" aria-label="あなたの持ち駒"></div>
+      <div class="plate"><span class="mark" id="markMe">▲</span><span class="pname" id="nameMe"></span><span class="clock" id="clockMe" role="timer" aria-label="あなたの残り時間"></span></div>
+    </div>
+  </div>
+
+  <div class="w game-w">
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="banner" id="dropBanner" role="alert" hidden>相手との接続が切れました。時計は止めています。<button type="button" class="linkish" id="btnDropHome">最初の画面でつなぎ直す</button></p>
+
+    <div class="acts" id="acts">
+      <button type="button" class="btn ghost" id="btnUndo">待った</button>
+      <button type="button" class="btn ghost" id="btnDeclare" hidden>入玉宣言</button>
+      <button type="button" class="btn ghost danger" id="btnResign">投了</button>
+    </div>
+
+    <section class="result card" id="result" hidden aria-labelledby="resultTitle">
+      <h3 class="result-title" id="resultTitle"></h3>
+      <p id="resultText"></p>
+      <div class="row">
+        <button type="button" class="btn" id="btnKif">棋譜を保存（.kif）</button>
+        <button type="button" class="btn ghost" id="btnKifCopy">棋譜をコピー</button>
+        <button type="button" class="btn ghost" id="btnRematch" hidden>手番を入れ替えてもう一局</button>
+        <button type="button" class="btn ghost" id="btnHome">最初の画面へ</button>
+      </div>
+      <p class="copied" id="resultNote" role="status"></p>
+    </section>
+
+    <div class="review" id="review" hidden>
+      <button type="button" class="btn ghost sq-btn" id="rvFirst" aria-label="最初の局面">«</button>
+      <button type="button" class="btn ghost sq-btn" id="rvPrev" aria-label="1手戻る">‹</button>
+      <label class="rv-range"><span class="visually-hidden">手数</span><input type="range" id="rvRange" min="0" max="0" value="0"></label>
+      <button type="button" class="btn ghost sq-btn" id="rvNext" aria-label="1手進む">›</button>
+      <button type="button" class="btn ghost sq-btn" id="rvLast" aria-label="最後の局面">»</button>
+      <output class="rv-at" id="rvAt" for="rvRange"></output>
+    </div>
+
+    <details class="kifu" id="kifu">
+      <summary>棋譜 <small id="kifuCount"></small></summary>
+      <ol class="moves" id="moveList"></ol>
+    </details>
+  </div>
+</section>
+
+<!-- うまくいかなかったとき -->
+<section class="view" id="v-error" hidden aria-labelledby="h-error">
+  <div class="w narrow">
+    <h2 id="h-error">うまくいきませんでした</h2>
+    <p id="errText"></p>
+    <a class="btn" href="./" id="errBack">最初の画面へ</a>
+  </div>
+</section>
+</main>
+
+<!-- 成るか成らないか -->
+<dialog class="dlg" id="dlgPromote" aria-labelledby="dlgPromoteTitle">
+  <form method="dialog">
+    <p class="dlg-title" id="dlgPromoteTitle">成りますか？</p>
+    <div class="row promo">
+      <button type="submit" class="btn big" value="yes" id="promoYes">成る</button>
+      <button type="submit" class="btn big ghost" value="no" id="promoNo">成らない</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 確かめる（投了・入玉宣言・待ったの返事など） -->
+<dialog class="dlg" id="dlgAsk" aria-labelledby="dlgAskTitle">
+  <form method="dialog">
+    <p class="dlg-title" id="dlgAskTitle"></p>
+    <p class="dlg-text" id="dlgAskText"></p>
+    <div class="row">
+      <button type="submit" class="btn" value="yes" id="askYes"></button>
+      <button type="submit" class="btn ghost" value="no" id="askNo"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 新しい版のお知らせ（assets/update.js） -->
+<div class="upd" id="upd" role="status" hidden>
+  <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+  <button type="button" class="upd-go">読み込み直す</button>
+  <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+</div>
+
+<footer class="foot"><div class="w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+
+<script src="assets/rules.js"></script>
+<script src="assets/clock.js"></script>
+<script src="assets/kif.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/link.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも開けるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        // 初めて開いたときは、保存の仕組みが動く前に読み込みが終わるので、読んだファイル（フォントなど）を伝えて保存させる
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls: urls });
+      })
+      .catch(function () { /* 保存できなくても、つながっていれば使える */ });
+  });
+}
+</script>
+</body>
+</html>
