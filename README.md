@@ -67,6 +67,20 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [ウツシエ](https://yoheykondo.github.io/portfolio/utsushie/) | パソコンの画面・ウィンドウ・タブを、招待リンクと返事コードを交換するだけで、サーバーを通さずに相手のブラウザへ映す（WebRTC） | [utsushie/](utsushie/) |
+| [正規表現チェッカー](https://yoheykondo.github.io/portfolio/regex-check/) | 正規表現を試し、JavaScript と PHP（preg_*）の違いを切り替えて確かめる | [regex-check/](regex-check/) |
+| [CRON式メーカー](https://yoheykondo.github.io/portfolio/cron-builder/) | crontab（@reboot など）・EventBridge・GitHub Actions の CRON 式を切り替えて作り、次の実行時刻を見る | [cron-builder/](cron-builder/) |
+| [JSON整形](https://yoheykondo.github.io/portfolio/json-format/) | JSON を整形・圧縮し、誤りの行と理由を示す | [json-format/](json-format/) |
+| [Base64変換](https://yoheykondo.github.io/portfolio/base64/) | 日本語やファイルを Base64 にエンコード・デコードする | [base64/](base64/) |
+| [URLエンコード](https://yoheykondo.github.io/portfolio/url-encode/) | URL エンコードの方式の違いを比べ、URL とクエリを分解する | [url-encode/](url-encode/) |
+| [UNIX時間変換](https://yoheykondo.github.io/portfolio/unix-time/) | UNIX 時間と日本時間・UTC を相互に変換する | [unix-time/](unix-time/) |
+| [UUID生成](https://yoheykondo.github.io/portfolio/uuid-gen/) | UUID v4・v7 と ULID をまとめて作り、中身を読む | [uuid-gen/](uuid-gen/) |
+| [JWTデコード](https://yoheykondo.github.io/portfolio/jwt-decode/) | JWT の中身と有効期限を読み、署名をブラウザで検証する | [jwt-decode/](jwt-decode/) |
+| [テキスト差分](https://yoheykondo.github.io/portfolio/text-diff/) | 2つの文章の違いを行と文字で比べ、unified diff を出す | [text-diff/](text-diff/) |
+| [ハッシュ計算](https://yoheykondo.github.io/portfolio/hash-gen/) | 文字やファイルの SHA-256・MD5・CRC32・HMAC を計算する | [hash-gen/](hash-gen/) |
+| [サブネット計算](https://yoheykondo.github.io/portfolio/cidr-calc/) | CIDR からアドレスの範囲と数を出す（AWS VPC の予約にも対応） | [cidr-calc/](cidr-calc/) |
+| [パーミッション計算](https://yoheykondo.github.io/portfolio/chmod-calc/) | chmod の数字と rwx を相互に変換し、umask の結果を見る | [chmod-calc/](chmod-calc/) |
+| [文字数カウント](https://yoheykondo.github.io/portfolio/char-count/) | 文字数・バイト数・行数を数え、紛らわしい文字の場所を示す | [char-count/](char-count/) |
+| [パスワード生成](https://yoheykondo.github.io/portfolio/password-gen/) | 端末の中で偏りのない強いパスワードを作る | [password-gen/](password-gen/) |
 
 ### 暮らし
 
