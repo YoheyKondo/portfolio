@@ -102,6 +102,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [星屑飛行](https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/) | ドット絵の宇宙を飛ぶ横スクロールシューティング | [hoshikuzu-hiko/](hoshikuzu-hiko/) |
 | [こいよみ](https://yoheykondo.github.io/portfolio/koiyomi/) | 海辺の町で過ごす三十日の恋愛・育成シミュレーション | [koiyomi/](koiyomi/) |
 | [ふたり将棋](https://yoheykondo.github.io/portfolio/futari-shogi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに友だちと 2 人で将棋を指す（WebRTC） | [futari-shogi/](futari-shogi/) |
+| [おりかた](https://yoheykondo.github.io/portfolio/orikata/) | 鶴やかぶとなど伝承の折り紙 10 種の折り方を、一手ずつ動く折り図で見せる | [orikata/](orikata/) |
 
 ## About (English)
 
