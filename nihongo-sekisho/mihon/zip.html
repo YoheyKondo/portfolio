@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>郵便番号の書式（7桁・ハイフンは任意）の正規表現｜ニホンゴ関所</title>
+<meta name="description" content="書式だけを確かめる式です。実在する番号かどうかは判定しません。JavaScript の \d は半角数字だけですが、PHP の u 修飾子つきでは全角数字にも一致するので、書き出しでは [0-9] に直します。 判定の例と、JavaScript・PHP・HTML の pattern 属性での書き方を載せています。">
+<meta property="og:title" content="郵便番号の書式（7桁・ハイフンは任意）の正規表現">
+<meta property="og:description" content="書式だけを確かめる式です。実在する番号かどうかは判定しません。JavaScript の \d は半角数字だけですが、PHP の u 修飾子つきでは全角数字にも一致するので、書き出しでは [0-9] に直します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/mihon/zip.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › <a href="index.html">見本集</a> › 郵便番号の書式（7桁・ハイフンは任意）</p>
+<article>
+  <h1>郵便番号の書式（7桁・ハイフンは任意）</h1>
+  <p>書式だけを確かめる式です。実在する番号かどうかは判定しません。JavaScript の \d は半角数字だけですが、PHP の u 修飾子つきでは全角数字にも一致するので、書き出しでは [0-9] に直します。</p>
+  <code class="re" data-re>^\d{3}-?\d{4}$</code>
+  <div class="row"><a class="btn" href="../index.html#test/zip">この式をテスト台で試す</a></div>
+  <h2>判定の例</h2>
+  <p class="sub">u フラグを付けた JavaScript での判定です。␣ は半角スペース、□ は全角スペース、⍽ はノーブレークスペースです。</p>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">文字列</th><th scope="col">判定</th><th scope="col">含まれている注意の文字</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">123-4567</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">1234567</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">１２３－４５６７</td><td><span class="stamp stop">止</span></td><td><code>U+FF11</code> 全角数字。PHP の u 修飾子つきの \d に一致する<br><code>U+FF12</code> 全角数字。PHP の u 修飾子つきの \d に一致する<br><code>U+FF13</code> 全角数字。PHP の u 修飾子つきの \d に一致する<br><code>U+FF0D</code> 全角のハイフンマイナス<br><code>U+FF14</code> 全角数字。PHP の u 修飾子つきの \d に一致する<br><code>U+FF15</code> 全角数字。PHP の u 修飾子つきの \d に一致する<br><code>U+FF16</code> 全角数字。PHP の u 修飾子つきの \d に一致する<br><code>U+FF17</code> 全角数字。PHP の u 修飾子つきの \d に一致する</td></tr>
+      <tr><td class="mono">123ー4567</td><td><span class="stamp stop">止</span></td><td><code>U+30FC</code> 長音符。カタカナの範囲 [ァ-ン] の外にある</td></tr>
+      <tr><td class="mono">123‐4567</td><td><span class="stamp stop">止</span></td><td><code>U+2010</code> ハイフン・ダッシュの仲間（半角の - とは別の字）</td></tr>
+      <tr><td class="mono">123−4567</td><td><span class="stamp stop">止</span></td><td><code>U+2212</code> マイナス記号（半角の - とは別の字）</td></tr>
+      <tr><td class="mono">〒123-4567</td><td><span class="stamp stop">止</span></td><td><code>U+3012</code> 郵便記号</td></tr>
+      <tr><td class="mono">12-34567</td><td><span class="stamp stop">止</span></td><td>—</td></tr>
+      <tr><td class="mono">123-45678</td><td><span class="stamp stop">止</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <h2>気をつけるところ</h2>
+  <ul>
+    <li>ハイフンに見える文字は何種類もあります。全角のハイフンマイナス（U+FF0D）、ハイフン（U+2010）、マイナス記号（U+2212）、長音符「ー」はどれもこの式では弾きます。</li>
+    <li>全角数字で入力されることが多いなら、NFKC で正規化してから判定すると「１２３－４５６７」も通ります。</li>
+    <li>PHP では $ が末尾の改行の直前にも一致するため、書き出しでは D 修飾子を付けます。</li>
+  </ul>
+  <h2>言語ごとの書き方</h2>
+  <h3>JavaScript</h3>
+  <pre class="code" tabindex="0">const re = /^\d{3}-?\d{4}$/u;
+if (re.test(value)) {
+  // 通過
+}</pre>
+  <h3>PHP</h3>
+  <pre class="code" tabindex="0">// 不正な UTF-8 のときは false が返るので、=== 1 で通過を確かめる
+if (preg_match('/^[0-9]{3}-?[0-9]{4}$/uD', $value) === 1) {
+    // 通過
+}</pre>
+  <ul class="notes">
+    <li>\d を [0-9] に直しました。PHP の u 修飾子つきでは \d が全角数字などにも一致するためです。</li>
+    <li>$ が末尾の改行の直前にも一致しないよう、D 修飾子を付けています。</li>
+  </ul>
+  <h3>HTML（pattern 属性）</h3>
+  <pre class="code" tabindex="0">&lt;input type=&quot;text&quot; name=&quot;field&quot; pattern=&quot;\d{3}-?\d{4}&quot; title=&quot;郵便番号を半角数字7桁で入力してください（例：123-4567）&quot; required&gt;</pre>
+  <ul class="notes">
+    <li>先頭の ^ と末尾の $ を外しました。pattern 属性は値の全体に一致したときだけ通すので、付けなくても同じです。</li>
+    <li>値が空のときは pattern では判定されません。必須にするなら required を付けます。</li>
+  </ul>
+</article>
+<div class="ad-slot" data-ad="mihon-bottom"></div>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>
