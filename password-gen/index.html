@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>パスワード生成｜端末の中で強いパスワードを作る</title>
+<meta name="description" content="ブラウザの安全な乱数（crypto.getRandomValues）で、偏りのないパスワードを作るツール。長さ 4〜128 文字、英大文字・小文字・数字・記号（一覧は編集可）、似た文字の除外、各種類を必ず含める設定、まとめて 50 個まで。情報量（ビット）も表示します。作ったパスワードは保存も送信もしません。">
+<meta property="og:title" content="パスワード生成｜端末の中で強いパスワードを作る">
+<meta property="og:description" content="安全な乱数で偏りなく作り、情報量も表示。作ったパスワードは保存も送信もしません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/password-gen/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>password-gen</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">パスワード生成</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / PASSWORD-GEN</p>
+    <h1>パスワード生成</h1>
+    <p class="dk-lead">ブラウザの安全な乱数（<code>crypto.getRandomValues</code>）で、偏りのないパスワードを作ります。作ったパスワードはこの画面に出すだけで、保存も送信もしません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="パスワードを作る">
+    <div class="dk-grid two">
+      <div>
+        <div class="dk-row">
+          <label class="pg-inline" for="len">長さ</label>
+          <input type="range" id="len-range" min="4" max="128" step="1" value="16" aria-label="長さ（スライダー）">
+          <input type="number" id="len" min="4" max="128" step="1" value="16" inputmode="numeric">
+          <span class="dk-sub">文字</span>
+        </div>
+        <fieldset class="pg-sets">
+          <legend class="dk-label">使う文字</legend>
+          <label class="dk-check"><input type="checkbox" id="set-upper" checked>英大文字（A〜Z）</label>
+          <label class="dk-check"><input type="checkbox" id="set-lower" checked>英小文字（a〜z）</label>
+          <label class="dk-check"><input type="checkbox" id="set-digits" checked>数字（0〜9）</label>
+          <label class="dk-check"><input type="checkbox" id="set-symbols" checked>記号</label>
+        </fieldset>
+        <label class="dk-field"><span>記号の一覧（サイトが使える記号に合わせて消せます）</span>
+          <input type="text" id="symbols" class="dk-mono" spellcheck="false" autocomplete="off" autocapitalize="off">
+        </label>
+        <div class="dk-row">
+          <button class="dk-btn ghost small" id="symbols-reset" type="button">記号を元に戻す</button>
+        </div>
+        <label class="dk-check"><input type="checkbox" id="opt-lookalike">似た文字を使わない（<code>I l 1 | O 0 o</code>）</label>
+        <label class="dk-check"><input type="checkbox" id="opt-each" checked>選んだ種類を必ず 1 文字以上含める</label>
+        <div class="dk-row">
+          <label class="pg-inline" for="count">作る数</label>
+          <input type="number" id="count" min="1" max="50" step="1" value="5" inputmode="numeric">
+        </div>
+        <p class="dk-msg" id="msg" aria-live="polite"></p>
+      </div>
+      <div>
+        <div class="pg-strength" id="strength" aria-live="polite">
+          <span class="dk-label">強さの目安</span>
+          <p class="pg-bits" id="bits"></p>
+          <div class="pg-meter" aria-hidden="true"><span id="meter"></span></div>
+          <p class="dk-sub" id="bits-note"></p>
+        </div>
+        <div class="dk-row">
+          <button class="dk-btn" id="gen" type="button">作り直す</button>
+          <button class="dk-btn ghost" id="copy-all" type="button">すべてコピー</button>
+        </div>
+        <ol class="pg-list" id="list" aria-live="polite" aria-label="作ったパスワード"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>作ったパスワードは、パスワードマネージャー（ブラウザやスマートフォンの機能、専用のアプリ）に保存してください。メモ帳やメール、チャットに貼ったままにすると、そこから漏れることがあります。</li>
+      <li>このページは作ったパスワードをどこにも送らず、保存もしません。ページを閉じたり作り直したりすると消えます。端末に残すのは長さや文字の種類などの設定だけです。</li>
+      <li>文字は <code>crypto.getRandomValues</code> の乱数から、どの文字も同じ確率で選びます。割り算の余りだけで選ぶと一部の文字が出やすくなるため、端の値は捨てて引き直しています。</li>
+      <li>「必ず含める」は、条件を満たすまで丸ごと作り直します。足りない種類を後から差し込むと、その位置や文字に偏りが出るためです。情報量は、条件を満たすパスワードの数から計算しています。</li>
+      <li>情報量（ビット）は、同じ設定で作りうるパスワードの数の log2 です。1 ビット増えるごとに、総当たりで試す数が 2 倍になります。強さの目安は 40・64・100 ビットで区切っています。</li>
+      <li>記号を受け付けないサイトや、使える記号が決まっているサイトでは、記号の一覧を書き換えてください。ASCII の記号だけが使え、英数字や空白は自動で外します。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/" aria-current="page">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

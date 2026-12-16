@@ -1,0 +1,22 @@
+/* JWTデコードだけの見た目（共通の見た目は ../devkit/devkit.css） */
+#in { min-height: 140px; }
+#key { min-height: 120px; }
+#header, #payload { max-height: 420px; overflow: auto; }
+
+.jw-warns { margin: 8px 0 12px; padding-left: 1.4em; font-size: 14px; }
+.jw-warns:empty { display: none; }
+.jw-warns li { margin: 4px 0; }
+
+.jw-token { margin: 12px 0; }
+.jw-dot { color: var(--sub); }
+.jw-p0 { color: var(--copper); }
+.jw-p1 { color: var(--ok); }
+.jw-p2 { color: var(--warn); }
+.jw-p3 { color: var(--ink); }
+.jw-p4 { color: var(--sub); }
+.jw-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-family: var(--body); font-size: 13px; }
+
+.jw-h { font-size: 18px; margin: 20px 0 8px; }
+.jw-head { justify-content: space-between; margin: 0; }
+.jw-head .jw-h { margin: 12px 0 8px; }
+#times td, #summary td { white-space: nowrap; }

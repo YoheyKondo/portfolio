@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>URLエンコード｜エンコード・デコードと URL・クエリの分解</title>
+<meta name="description" content="文字列を URL エンコード・デコードするツール。encodeURIComponent・encodeURI・RFC 3986（PHP の rawurlencode）・フォーム形式（空白を +）を切り替え、方式ごとの違いを表で示します。URL の分解とクエリ文字列の組み立てにも対応します。">
+<meta property="og:title" content="URLエンコード｜エンコード・デコードと URL・クエリの分解">
+<meta property="og:description" content="4 つの方式で URL エンコード・デコード。壊れた % の位置を示し、URL とクエリの分解・組み立てもブラウザの中だけで行います。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/url-encode/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>url-encode</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">URLエンコード</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / URL-ENCODE</p>
+    <h1>URLエンコード</h1>
+    <p class="dk-lead">文字列を URL に入れられる形（%E3%81%82 のような % 付きの 16 進数）にしたり、元に戻したりします。4 つの方式を切り替えられ、方式ごとの違いも表で確かめられます。URL の分解とクエリ文字列の組み立てもできます。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="conv-h">
+    <h2 id="conv-h">エンコード・デコード</h2>
+    <div class="dk-row">
+      <div class="dk-switch" id="mode" role="group" aria-label="変換の向き">
+        <button type="button" data-value="enc" aria-pressed="true">エンコード</button>
+        <button type="button" data-value="dec" aria-pressed="false">デコード</button>
+      </div>
+    </div>
+    <div class="dk-row" id="enc-opts">
+      <div class="dk-switch" id="method" role="group" aria-label="エンコードの方式">
+        <button type="button" data-value="component" aria-pressed="true">encodeURIComponent</button>
+        <button type="button" data-value="uri" aria-pressed="false">encodeURI</button>
+        <button type="button" data-value="rfc3986" aria-pressed="false">RFC 3986（rawurlencode）</button>
+        <button type="button" data-value="form" aria-pressed="false">フォーム形式（空白を +）</button>
+      </div>
+    </div>
+    <div class="dk-row dk-hidden" id="dec-opts">
+      <label class="dk-check"><input type="checkbox" id="opt-plus">+ を空白として読む（フォーム形式・PHP の urldecode と同じ）</label>
+    </div>
+    <div class="dk-grid two">
+      <div>
+        <label class="dk-field"><span id="in-label">エンコードする文字列</span>
+          <textarea id="in" spellcheck="false" autocomplete="off" placeholder="ここに入力すると、すぐに変換します"></textarea>
+        </label>
+        <div class="dk-row"><button class="dk-btn ghost" id="clear" type="button">消す</button></div>
+      </div>
+      <div>
+        <span class="dk-label" id="out-label">エンコードした結果</span>
+        <pre class="dk-out ue-out" id="out" aria-live="polite"></pre>
+        <p class="dk-msg" id="msg" aria-live="polite"></p>
+        <ul class="ue-errors" id="errors" aria-live="polite"></ul>
+        <div class="dk-row">
+          <button class="dk-btn" id="copy" type="button">結果をコピー</button>
+          <button class="dk-btn ghost" id="swap" type="button">結果を入力に移して逆向きに</button>
+        </div>
+      </div>
+    </div>
+    <div id="diff-box">
+      <h3>方式による違い（この入力の文字）</h3>
+      <p class="dk-msg" id="diff-msg" aria-live="polite"></p>
+      <div class="dk-scroll">
+        <table class="dk-table ue-diff" id="diff"><caption class="dk-sr">方式ごとのエンコードの違い</caption><thead><tr><th scope="col">文字</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="url-h">
+    <h2 id="url-h">URL の分解</h2>
+    <label class="dk-field"><span>URL（https:// から）</span>
+      <input type="text" id="url" class="dk-mono" spellcheck="false" autocomplete="off" inputmode="url" placeholder="例：https://example.com/検索/a%20b?q=%E3%81%82&amp;q=2#top">
+    </label>
+    <p class="dk-msg" id="url-msg" aria-live="polite"></p>
+    <div class="dk-scroll" aria-live="polite">
+      <table class="dk-table ue-url" id="url-out"><caption class="dk-sr">URL の各部分</caption><thead><tr><th scope="col">部分</th><th scope="col">URL の中の形</th><th scope="col">デコードした形</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div id="query-box" class="dk-hidden">
+      <h3>クエリのパラメーター（出てきた順）</h3>
+      <div class="dk-scroll">
+        <table class="dk-table ue-url" id="query-out"><caption class="dk-sr">クエリのパラメーター</caption><thead><tr><th scope="col">#</th><th scope="col">キー</th><th scope="col">値</th><th scope="col">URL の中の形</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="build-h">
+    <h2 id="build-h">クエリ文字列を作る</h2>
+    <div class="dk-grid two">
+      <div>
+        <label class="dk-field"><span>1 行に「キー=値」（最初の = で分けます。1,000 行まで）</span>
+          <textarea id="pairs" spellcheck="false" autocomplete="off" placeholder="q=東京 駅&#10;page=2&#10;tag=a&amp;b"></textarea>
+        </label>
+        <div class="dk-row">
+          <div class="dk-switch" id="space" role="group" aria-label="空白の書き方">
+            <button type="button" data-value="plus" aria-pressed="true">空白を +（フォーム形式）</button>
+            <button type="button" data-value="pct" aria-pressed="false">空白を %20（RFC 3986）</button>
+          </div>
+          <label class="dk-check"><input type="checkbox" id="opt-q">先頭に ? を付ける</label>
+        </div>
+      </div>
+      <div>
+        <span class="dk-label">クエリ文字列</span>
+        <pre class="dk-out ue-out" id="query" aria-live="polite"></pre>
+        <p class="dk-msg" id="query-msg" aria-live="polite"></p>
+        <div class="dk-row"><button class="dk-btn" id="query-copy" type="button">クエリをコピー</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>クエリの値やパスの 1 区切りに入れる文字列は encodeURIComponent か RFC 3986 で、URL 全体をまとめて直すときは encodeURI を使います。encodeURI は <code>/ ? &amp; = #</code> をそのまま残すので、値に入れると区切りとして読まれてしまいます。</li>
+      <li>RFC 3986 は PHP の <code>rawurlencode()</code> と同じで、encodeURIComponent が残す <code>! ' ( ) *</code> もエンコードします。フォーム形式は <code>URLSearchParams</code> と同じで空白を <code>+</code> にします。PHP の <code>urlencode()</code> も空白を <code>+</code> にしますが、<code>*</code> は <code>%2A</code> にする点が違います（下の表で確かめられます）。</li>
+      <li>デコードは UTF-8 だけを扱います。Shift_JIS や EUC-JP でエンコードされた値（例：<code>%82%A0</code>）は文字に戻せず、読めない位置を示して U+FFFD に置き換えます。</li>
+      <li>% のあとに 16 進数 2 桁が続かないところは、エラーにせずそのまま残し、何文字目かを示します。<code>decodeURIComponent()</code> は同じ入力で例外を投げます。</li>
+      <li>デコードで <code>+</code> を空白にするのは、フォーム形式（<code>application/x-www-form-urlencoded</code>）として読むときだけです。パスの中の <code>+</code> は空白ではないので、チェックを外して読んでください。</li>
+      <li>URL の分解はブラウザの URL API で読むため、ホスト名の小文字化、既定のポートの省略、<code>..</code> の整理、空白などのエンコードが先に行われます。日本語のドメインは xn-- で始まる形（Punycode）になり、その横に Unicode の形を示します。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/" aria-current="page">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

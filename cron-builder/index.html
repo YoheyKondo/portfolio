@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>CRON式メーカー｜crontab と EventBridge の書き方を作る</title>
+<meta name="description" content="よく使う形や欄ごとの指定から cron の式を作るツール。crontab の1行（出力の向け先・flock・% の書き方）、EventBridge の cron() と rate()、GitHub Actions の schedule に対応。日本時間と UTC で次に動く10回を示します。">
+<meta property="og:title" content="CRON式メーカー｜crontab と EventBridge の書き方を作る">
+<meta property="og:description" content="crontab・EventBridge・GitHub Actions の cron 式を組み立て、意味と次に動く日時を日本時間と UTC で確かめます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/cron-builder/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>cron-builder</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">CRON式メーカー</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / CRON-BUILDER</p>
+    <h1>CRON式メーカー</h1>
+    <p class="dk-lead">よく使う形や欄ごとの指定から cron の式を作り、意味と次に動く日時を確かめます。crontab の1行、EventBridge の cron() と rate()、GitHub Actions の schedule を書き出せます。日本時間で考えた式を UTC に直すこともできます。計算はこのブラウザの中だけで行います。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="cron 式を作る">
+    <div class="dk-row">
+      <div class="dk-switch" id="fmt" role="group" aria-label="書式">
+        <button data-value="crontab" aria-pressed="true">crontab（Linux の cron）</button>
+        <button data-value="eb" aria-pressed="false">EventBridge（cron() と rate()）</button>
+        <button data-value="gha" aria-pressed="false">GitHub Actions</button>
+      </div>
+    </div>
+    <div class="dk-row">
+      <div class="dk-switch" id="think" role="group" aria-label="式を考える時刻">
+        <button data-value="jst" aria-pressed="true">日本時間で考える</button>
+        <button data-value="utc" aria-pressed="false">UTC で考える</button>
+      </div>
+    </div>
+    <p class="dk-msg" id="think-note"></p>
+    <p class="dk-msg" id="fmt-msg" aria-live="polite"></p>
+
+    <div class="dk-grid two">
+      <div>
+        <h2 class="cb-h">組み立てる</h2>
+        <label class="dk-field"><span>よく使う形</span><select id="preset"></select></label>
+        <div class="cb-params">
+          <label class="dk-field" id="pb-n"><span>間隔</span><select id="p-n"></select></label>
+          <label class="dk-field" id="pb-h"><span>時</span><input type="number" id="p-h" min="0" max="23" value="9" inputmode="numeric"></label>
+          <label class="dk-field" id="pb-m"><span>分</span><input type="number" id="p-m" min="0" max="59" value="0" inputmode="numeric"></label>
+          <label class="dk-field" id="pb-w"><span>曜日</span><select id="p-w"></select></label>
+          <label class="dk-field" id="pb-d"><span>日</span><input type="number" id="p-d" min="1" max="31" value="1" inputmode="numeric"></label>
+          <label class="dk-field" id="pb-mon"><span>月</span><select id="p-mon"></select></label>
+          <label class="dk-field" id="pb-rv"><span>値</span><input type="number" id="p-rv" min="1" max="1000000" value="5" inputmode="numeric"></label>
+          <label class="dk-field" id="pb-ru"><span>単位</span><select id="p-ru"><option value="minute">分（minute）</option><option value="hour">時間（hour）</option><option value="day">日（day）</option></select></label>
+        </div>
+        <p class="dk-msg" id="preset-msg" aria-live="polite"></p>
+        <details class="cb-details" id="fields-box">
+          <summary>欄ごとに細かく決める</summary>
+          <div id="fields"></div>
+          <p class="dk-msg" id="fields-msg" aria-live="polite"></p>
+        </details>
+      </div>
+      <div>
+        <h2 class="cb-h">式</h2>
+        <label class="dk-field"><span id="expr-label">式（直接入れても読みます）</span>
+          <input type="text" id="expr" class="dk-mono" spellcheck="false" autocomplete="off" maxlength="300">
+        </label>
+        <div class="dk-row">
+          <button class="dk-btn small" id="copy-expr" type="button">式をコピー</button>
+          <button class="dk-btn ghost small" id="clear-expr" type="button">消す</button>
+        </div>
+        <p class="dk-msg" id="expr-msg" aria-live="polite"></p>
+        <div class="cb-explain" aria-live="polite">
+          <span class="dk-label">意味</span>
+          <p id="explain"></p>
+          <ul class="cb-list" id="warns"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="runs-h">
+    <h2 id="runs-h">次に動く10回</h2>
+    <p class="dk-msg" id="runs-note" aria-live="polite"></p>
+    <div class="dk-scroll">
+      <table class="dk-table cb-runs">
+        <thead><tr><th scope="col">回</th><th scope="col">日本時間</th><th scope="col">UTC</th></tr></thead>
+        <tbody id="runs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="out-h">
+    <h2 id="out-h">書き出す</h2>
+
+    <div id="out-crontab">
+      <div class="dk-grid two">
+        <div>
+          <label class="dk-field"><span>実行するコマンド（保存しません）</span>
+            <input type="text" id="cmd" class="dk-mono" spellcheck="false" autocomplete="off" maxlength="2000" placeholder="/usr/local/bin/backup.sh">
+          </label>
+          <label class="dk-field"><span>サーバーの時計（cron が動く時刻）</span>
+            <select id="server"><option value="jst">日本時間（Asia/Tokyo）</option><option value="utc">UTC</option></select>
+          </label>
+          <div class="dk-row" id="tzway-box">
+            <div class="dk-switch" id="tzway" role="group" aria-label="時差の合わせ方">
+              <button data-value="convert" aria-pressed="true">式をサーバーの時計に直す</button>
+              <button data-value="ctz" aria-pressed="false">CRON_TZ を付ける（cronie）</button>
+            </div>
+          </div>
+          <label class="dk-check"><input type="checkbox" id="sys">/etc/crontab・/etc/cron.d に書く（ユーザー名の欄を入れる）</label>
+          <label class="dk-field" id="user-box"><span>実行するユーザー</span>
+            <input type="text" id="user" class="dk-mono" spellcheck="false" autocomplete="off" maxlength="32" placeholder="root">
+          </label>
+        </div>
+        <div>
+          <label class="dk-field"><span>出力（標準出力とエラー）</span>
+            <select id="output">
+              <option value="none">そのまま（出力があれば crontab の持ち主にメールで送られる）</option>
+              <option value="discard">捨てる（&gt;/dev/null 2&gt;&amp;1）</option>
+              <option value="log">ログファイルに追記する（&gt;&gt; ファイル 2&gt;&amp;1）</option>
+              <option value="mail">メールで受け取る（MAILTO）</option>
+            </select>
+          </label>
+          <label class="dk-field" id="log-box"><span>ログファイル</span>
+            <input type="text" id="log-path" class="dk-mono" spellcheck="false" autocomplete="off" maxlength="300" placeholder="/var/log/cron-job.log">
+          </label>
+          <label class="dk-field" id="mail-box"><span>メールの宛先</span>
+            <input type="text" id="mail-to" class="dk-mono" spellcheck="false" autocomplete="off" maxlength="200" placeholder="you@example.com">
+          </label>
+          <label class="dk-check"><input type="checkbox" id="flock">前の回が終わっていなければ動かさない（flock -n）</label>
+          <label class="dk-field" id="lock-box"><span>ロックファイル</span>
+            <input type="text" id="lock-path" class="dk-mono" spellcheck="false" autocomplete="off" maxlength="300" placeholder="/tmp/cron-job.lock">
+          </label>
+          <label class="dk-check"><input type="checkbox" id="esc" checked>% を自動で \% にする</label>
+        </div>
+      </div>
+      <span class="dk-label">crontab に書く行</span>
+      <pre class="dk-out" id="line" aria-live="polite"></pre>
+      <div class="dk-row"><button class="dk-btn small" id="copy-line" type="button">行をコピー</button></div>
+      <ul class="cb-list" id="line-notes"></ul>
+    </div>
+
+    <div id="out-blocks" aria-live="polite"></div>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>「よく使う形」を選ぶと式ができます。細かく変えたいときは「欄ごとに細かく決める」を開きます。式の欄に直接入れた式も読んで、意味と次に動く日時を出します。</li>
+      <li>曜日の番号は書式で違います。crontab と GitHub Actions は 0=日曜〜6=土曜（crontab は 7 も日曜）、EventBridge は 1=日曜〜7=土曜です。書式を切り替えると番号を直します。</li>
+      <li>crontab で日と曜日の両方を絞ると、「両方に当たる日」ではなく「どちらかに当たる日」に動きます。EventBridge では、日と曜日のどちらか一方を必ず <code>?</code> にします。</li>
+      <li>crontab のコマンドの中の <code>%</code> は、<code>\</code> を付けないとそこでコマンドが終わります。<code>date +%Y%m%d</code> のような書き方は <code>\%</code> にします（このツールは自動で直します）。</li>
+      <li>EventBridge のルールは UTC で、Scheduler は時間帯を指定できます。GitHub Actions は何も書かなければ UTC です。日本時間で考えた式を UTC に直すと、0〜8時の分は前の日にずれ、曜日や日付が変わります。</li>
+      <li>次に動く日時は、このツールの計算です。実際の cron の実装や混み具合で変わることがあるので、本番に入れる前に確かめてください。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/" aria-current="page">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+/* UUID生成だけの見た目（共通の見た目は ../devkit/devkit.css） */
+.ug-count { margin: 0; flex: 0 1 12em; }
+.ug-out { min-height: 160px; max-height: 480px; overflow: auto; }
+.ug-table th { width: 12em; white-space: normal; }

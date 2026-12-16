@@ -1,0 +1,7 @@
+/* ハッシュ計算だけの見た目（共通の見た目は ../devkit/devkit.css） */
+#in { min-height: 200px; }
+.hg-table th { width: 9em; white-space: normal; }
+.hg-table td:last-child { width: 1%; white-space: nowrap; }
+.hg-table .dk-chip { white-space: normal; }
+.hg-bits { display: block; font-weight: 400; font-size: 12px; color: var(--sub); }
+.hg-expect { margin-top: 16px; }

@@ -1,0 +1,17 @@
+/* 正規表現チェッカーだけの見た目（共通の見た目は ../devkit/devkit.css） */
+#text { min-height: 220px; }
+#hl { min-height: 220px; max-height: 480px; overflow: auto; }
+#replaced { max-height: 320px; overflow: auto; }
+#other, #snippet { overflow-x: auto; }
+#hl mark { background: var(--mark); color: inherit; border-radius: 2px; }
+#hl mark.rc-alt { background: var(--mark-alt); }
+/* 空の一致は、幅のない縦の線で位置だけを示す */
+.rc-empty { display: inline-block; width: 0; height: 1.2em; vertical-align: text-bottom; border-left: 2px solid var(--copper); margin: 0 1px; }
+.rc-h { font-size: 18px; margin: 24px 0 8px; }
+.rc-groups div + div { margin-top: 4px; }
+.rc-groups .dk-chip { margin-right: 4px; }
+.rc-notes, .rc-approx { padding-left: 1.2em; margin: 8px 0 16px; }
+.rc-notes li, .rc-approx li { margin: 6px 0; line-height: 1.7; }
+.rc-notes .dk-chip { margin-right: 4px; }
+.rc-approx:empty { display: none; }
+.rc-cheat summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }

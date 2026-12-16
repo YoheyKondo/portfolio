@@ -1,0 +1,8 @@
+/* URLエンコードだけの見た目（共通の見た目は ../devkit/devkit.css） */
+#in, #pairs { min-height: 180px; }
+.ue-out { min-height: 120px; max-height: 420px; overflow: auto; }
+.ue-errors { margin: 8px 0 0; padding-left: 1.4em; font-size: 14px; color: var(--warn); }
+.ue-errors:empty { display: none; }
+.ue-diff td, .ue-url td { min-width: 6em; }
+.ue-url th[scope="row"] { white-space: normal; }
+.ue-diff th[scope="row"] { font-family: var(--mono); color: var(--ink); }

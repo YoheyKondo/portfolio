@@ -1,0 +1,300 @@
+/* 開発小道具（開発補助ツール群）で共通の見た目。各ツールの index.html と about.html が読む。
+   トーン：基板（プリント基板）。濃い緑のレジストに白いシルク印刷、銅色の配線をアクセントにする */
+@import url("../fonts/zen-kaku-gothic-new/font.css");
+@import url("../fonts/jetbrains-mono/font.css");
+
+:root {
+  --bg: #0d241e;
+  --bg-deep: #081a15;
+  --panel: #12322a;
+  --panel-2: #173d33;
+  --line: #2d5c4d;
+  --line-strong: #43806c;
+  --ink: #eef3ec;
+  --sub: #a8c3b6;
+  --copper: #e8a25c;
+  --copper-deep: #b8702f;
+  --ok: #8ee0ae;
+  --ng: #ff9b8c;
+  --warn: #f3d27a;
+  --mark: rgba(232, 162, 92, 0.32);
+  --mark-alt: rgba(142, 224, 174, 0.26);
+  --focus: #ffd59a;
+  --head: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  --body: system-ui, -apple-system, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+  --radius: 4px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.75;
+  background-color: var(--bg);
+  /* 配線の格子と、ところどころのビア（穴） */
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(232, 162, 92, 0.12) 0 2px, transparent 3px),
+    linear-gradient(rgba(67, 128, 108, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(67, 128, 108, 0.12) 1px, transparent 1px);
+  background-size: 96px 96px, 24px 24px, 24px 24px;
+  min-height: 100vh;
+}
+
+a { color: var(--copper); text-underline-offset: 3px; }
+a:hover { color: #ffc38a; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.dk-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--copper);
+  color: var(--bg-deep);
+  padding: 8px 12px;
+  z-index: 10;
+}
+.dk-skip:focus { left: 8px; top: 8px; }
+
+.dk-w { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.dk-w.narrow { max-width: 760px; }
+
+/* ---------- 上の帯 ---------- */
+.dk-bar {
+  background: var(--bg-deep);
+  border-bottom: 2px solid var(--copper-deep);
+}
+.dk-bar .dk-w {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 56px;
+}
+.dk-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--head);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.dk-logo svg { width: 28px; height: 28px; color: var(--copper); flex: none; }
+.dk-logo small {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--sub);
+  letter-spacing: 0;
+}
+.dk-bar nav { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.dk-bar nav a { color: var(--sub); text-decoration: none; padding: 10px 0; }
+.dk-bar nav a:hover, .dk-bar nav a[aria-current="page"] { color: var(--ink); }
+
+/* ---------- 見出し ---------- */
+.dk-hero { padding: 40px 0 20px; }
+.dk-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--copper);
+  letter-spacing: 0.08em;
+}
+.dk-hero h1 {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 900;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+.dk-lead { margin: 12px 0 0; color: var(--sub); max-width: 46em; }
+
+h2, h3 { font-family: var(--head); font-weight: 900; line-height: 1.4; }
+h2 { font-size: 24px; margin: 0 0 12px; }
+h3 { font-size: 18px; margin: 20px 0 8px; }
+
+/* ---------- 道具の面 ---------- */
+.dk-tool {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--copper);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 8px 0 32px;
+}
+.dk-grid { display: grid; gap: 16px; }
+@media (min-width: 880px) {
+  .dk-grid.two { grid-template-columns: 1fr 1fr; }
+  .dk-grid.side { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.dk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.dk-row:last-child { margin-bottom: 0; }
+
+.dk-field { display: block; margin: 0 0 14px; }
+.dk-field > span, .dk-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+  letter-spacing: 0.04em;
+}
+
+textarea, input[type="text"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="password"], select {
+  width: 100%;
+  color: var(--ink);
+  background: var(--bg-deep);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+}
+textarea, .dk-mono, input.dk-mono { font-family: var(--mono); font-size: 14px; line-height: 1.6; }
+textarea { min-height: 160px; resize: vertical; tab-size: 2; }
+input[type="number"] { font-family: var(--mono); }
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 32px; }
+textarea:focus, input:focus, select:focus { border-color: var(--copper); }
+textarea[readonly] { background: #06140f; }
+
+input[type="checkbox"], input[type="radio"] { accent-color: var(--copper); width: 18px; height: 18px; margin: 0; }
+.dk-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 15px; }
+
+/* 切り替え（JavaScript / PHP のような二択・三択） */
+.dk-switch { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+.dk-switch button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--sub);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dk-switch button:last-child { border-right: 0; }
+.dk-switch button[aria-pressed="true"] { background: var(--copper); color: var(--bg-deep); }
+
+.dk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--copper);
+  border-radius: var(--radius);
+  background: var(--copper);
+  color: var(--bg-deep);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.dk-btn:hover { background: #f2b77a; color: var(--bg-deep); }
+.dk-btn.ghost { background: transparent; color: var(--copper); }
+.dk-btn.ghost:hover { background: rgba(232, 162, 92, 0.12); }
+.dk-btn.small { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.dk-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 結果 */
+.dk-out {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  min-height: 48px;
+}
+.dk-msg { margin: 8px 0 0; font-size: 14px; color: var(--sub); }
+.dk-msg.ok, .dk-ok { color: var(--ok); }
+.dk-msg.ng, .dk-ng { color: var(--ng); }
+.dk-msg.warn, .dk-warn { color: var(--warn); }
+.dk-msg:empty { display: none; }
+
+.dk-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dk-table th, .dk-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.dk-table th { color: var(--sub); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.dk-table td.dk-mono, .dk-table td code { font-family: var(--mono); word-break: break-all; }
+.dk-scroll { overflow-x: auto; }
+
+code, kbd { font-family: var(--mono); font-size: 0.92em; background: rgba(8, 26, 21, 0.7); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+
+.dk-chip { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--sub); }
+.dk-chip.ok { border-color: var(--ok); color: var(--ok); }
+.dk-chip.ng { border-color: var(--ng); color: var(--ng); }
+.dk-chip.warn { border-color: var(--warn); color: var(--warn); }
+
+/* ---------- 使い方メモ ---------- */
+.dk-notes { max-width: 820px; margin: 0 0 40px; }
+.dk-notes p, .dk-notes li { color: var(--ink); }
+.dk-notes ul { padding-left: 1.4em; }
+
+/* ---------- ほかの道具 ---------- */
+.dk-others { margin: 0 0 40px; }
+.dk-others ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.dk-others a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgba(18, 50, 42, 0.8);
+  color: var(--ink);
+  text-decoration: none;
+}
+.dk-others a:hover { border-left-color: var(--copper); }
+.dk-others a[aria-current="page"] { border-left-color: var(--copper); background: var(--panel-2); }
+.dk-others a span { display: block; font-size: 13px; color: var(--sub); }
+
+/* ---------- 文書（about） ---------- */
+.dk-doc { padding: 32px 0 48px; }
+.dk-doc h1 { font-family: var(--head); font-weight: 900; font-size: clamp(28px, 5vw, 40px); margin: 0 0 16px; line-height: 1.3; }
+.dk-doc h2 { margin-top: 32px; }
+.dk-sub { color: var(--sub); font-size: 14px; }
+
+/* ---------- 足もと ---------- */
+.dk-foot { border-top: 1px solid var(--line); background: var(--bg-deep); padding: 20px 0 28px; font-size: 14px; }
+.dk-foot .dk-w { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.dk-foot a { color: var(--sub); padding: 10px 0; }
+
+/* 広告を置く予定の場所（空のあいだは出さない） */
+.ad-slot:empty { display: none; }
+
+.dk-hidden { display: none !important; }
+.dk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 開いたときに、見出し → 道具の面の順に少しだけ現れる */
+@media (prefers-reduced-motion: no-preference) {
+  .dk-hero, .dk-tool { animation: dk-rise 0.42s ease-out both; }
+  .dk-tool { animation-delay: 0.08s; }
+}
+@keyframes dk-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
