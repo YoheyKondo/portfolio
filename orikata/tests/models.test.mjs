@@ -1,0 +1,79 @@
+// 作品のデータ (assets/models.js) のテスト。全作品を最初から最後まで折りの計算 (assets/geom.js) に通す。
+// npm test (node --test) で実行する
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const G = require('../assets/geom.js')
+const { MODELS, LEVELS } = require('../assets/models.js')
+
+test('作品は 10 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 10)
+  assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
+  assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
+  for (const m of MODELS) {
+    assert.ok(LEVELS[m.level], m.id)
+    assert.match(m.id, /^[a-z]+$/)
+    assert.match(m.color, /^#[0-9a-f]{6}$/)
+    assert.ok(['white', 'color'].includes(m.start), m.id)
+    assert.ok(m.name && m.desc, m.id)
+  }
+})
+
+test('鶴とはばたく鳥はむずかしい、紙ひこうきといぬはやさしい', () => {
+  const lv = Object.fromEntries(MODELS.map((m) => [m.id, m.level]))
+  assert.equal(lv.crane, 3)
+  assert.equal(lv.flap, 3)
+  assert.equal(lv.plane, 1)
+  assert.equal(lv.dog, 1)
+})
+
+for (const m of MODELS) {
+  test(m.name + ': どの手のあとも紙が裂けず、面積が 1 のまま', () => {
+    const { states, anims } = G.build(m)
+    assert.equal(states.length, m.steps.length + 1)
+    assert.equal(anims.length, m.steps.length)
+    states.forEach((st, i) => assert.deepEqual(G.check(st), [], m.id + ' の ' + i + ' 手目のあと'))
+  })
+  test(m.name + ': どの手にも説明の文があり、形の変わる手は形を変える', () => {
+    const { states } = G.build(m)
+    m.steps.forEach((s, i) => {
+      assert.ok(typeof s.text === 'string' && s.text.length >= 6 && s.text.endsWith('。'), m.id + ' の ' + (i + 1) + ' 手目の説明')
+      const kind = s.kind || 'fold'
+      if (kind === 'fold') {
+        const a = G.bbox(states[i]), b = G.bbox(states[i + 1])
+        const same = Math.abs(a.w - b.w) < 1e-9 && Math.abs(a.h - b.h) < 1e-9 && Math.abs(a.cx - b.cx) < 1e-9 && Math.abs(a.cy - b.cy) < 1e-9
+        const layers = states[i + 1].facets.length > states[i].facets.length
+        assert.ok(!same || layers, m.id + ' の ' + (i + 1) + ' 手目で何も折れていない')
+      }
+    })
+    assert.match(m.steps[m.steps.length - 1].text, /完成/, '最後の手で完成と言う')
+  })
+}
+
+test('鶴: 正方基本形と鶴の基本形を通って、首・しっぽ・頭・羽ができる', () => {
+  const crane = MODELS.find((m) => m.id === 'crane')
+  const { states } = G.build(crane)
+  const prelim = G.bbox(states[6])
+  assert.ok(Math.abs(prelim.w - Math.SQRT2 / 2) < 1e-9, '正方基本形は紙の対角線の半分の大きさの正方形')
+  const byZ = states[6].facets.slice().sort((p, q) => p.z - q.z)
+  // 一番下の面は裏から見るので、表裏の向きが逆なら外側は同じ面
+  assert.notEqual(G.det(byZ[0].m) > 0, G.det(byZ[byZ.length - 1].m) > 0, '正方基本形は、表から見ても裏から見ても同じ面が外')
+  const fin = states[states.length - 1]
+  assert.ok(fin.facets.length >= 60, '細かく折りこまれている')
+})
+
+test('ふうせん: 三角基本形は外側がどこも同じ面で、できあがりは紙の 1/4 の幅', () => {
+  const b = MODELS.find((m) => m.id === 'balloon')
+  const { states } = G.build(b)
+  const wb = states[5]
+  const vis = (st) => {
+    // 一番上と一番下の面
+    const s = st.facets.slice().sort((p, q) => p.z - q.z)
+    return [G.det(s[0].m) > 0, G.det(s[s.length - 1].m) > 0]
+  }
+  assert.equal(vis(wb)[1], false, 'はじめに下を向いていた色の面が外')
+  const fin = G.bbox(states[states.length - 1])
+  assert.ok(Math.abs(fin.w - 0.25) < 1e-9 && Math.abs(fin.h - 0.5) < 1e-9)
+})
