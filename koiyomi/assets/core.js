@@ -241,8 +241,23 @@
     return r.phase === 'morning' || r.phase === nightPhase(r.day);
   }
 
+  // 主人公の見た目。値は art.js で色と形に引き当てる id。知らない id は既定に戻す
+  const LOOKS = {
+    hair: ['short', 'bob', 'long', 'tied'],
+    hairColor: ['kuro', 'cha', 'kuri', 'gin'],
+    skin: ['s1', 's2', 's3'],
+    outfit: ['ai', 'shu', 'mori', 'sumi']
+  };
+  const DEFAULT_LOOK = { hair: 'short', hairColor: 'kuro', skin: 's1', outfit: 'ai' };
+  function cleanLook(raw) {
+    const look = { ...DEFAULT_LOOK };
+    if (!raw || typeof raw !== 'object') return look;
+    for (const k of Object.keys(LOOKS)) if (LOOKS[k].includes(raw[k])) look[k] = raw[k];
+    return look;
+  }
+
   function parseSave(raw, endingIds) {
-    const save = { name: DEFAULT_NAME, run: null, endings: [], sound: true };
+    const save = { name: DEFAULT_NAME, look: cleanLook(null), run: null, endings: [] };
     let data = null;
     try {
       data = typeof raw === 'string' ? JSON.parse(raw) : null;
@@ -251,6 +266,7 @@
     }
     if (!data || typeof data !== 'object') return save;
     if (typeof data.name === 'string') save.name = cleanName(data.name);
+    save.look = cleanLook(data.look);
     if (validRun(data.run)) save.run = data.run;
     if (Array.isArray(data.endings)) save.endings = [...new Set(data.endings.filter((e) => endingIds.includes(e)))];
     return save;
@@ -258,9 +274,9 @@
 
   const CORE = {
     STATS, STAT_NAME, CHARS, LAST_DAY, INVITE_DAY, ACTIVITIES, TIRED_AT, FATIGUE_MAX, ACCEPT_AFF, LOVE_AFF, LOVE_STAT,
-    NAME_MAX, DEFAULT_NAME, DECAY_FROM, OUTING_AFF,
+    NAME_MAX, DEFAULT_NAME, DECAY_FROM, OUTING_AFF, LOOKS, DEFAULT_LOOK,
     weekday, isSunday, dateLabel, startPhase, cleanName, newRun, doActivity, sickRest, affLevel, canChoose,
-    pickChat, answerChat, skipNight, outingGrade, goOut, stayHome, invite, endingFor, validRun, parseSave
+    pickChat, answerChat, skipNight, outingGrade, goOut, stayHome, invite, endingFor, validRun, cleanLook, parseSave
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = CORE;
