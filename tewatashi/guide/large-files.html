@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2f4f">
+<title>ブラウザ同士で大きなファイルを送るときの目安と注意｜テワタシ</title>
+<meta name="description" content="WebRTC のデータチャネルで大きなファイルを送るときに、なぜ小分けにするのか、どのくらいまでが目安か、途中で止まらないための注意をまとめます。">
+<meta property="og:title" content="ブラウザ同士で大きなファイルを送るときの目安と注意">
+<meta property="og:description" content="小分けにする理由、大きさの目安、途中で止まらないための注意。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tewatashi/guide/large-files.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="テワタシ 最初の画面へ"><svg viewBox="0 0 28 24" aria-hidden="true"><path class="box" d="M3 9h22v13H3z"/><path class="knot" d="M9 9q5-9 10 0"/></svg>テワタシ</a>
+  <a class="about-link" href="../">受け渡しの画面へ</a>
+</div></header>
+<main id="main"><div class="w doc">
+<article>
+  <p class="kicker">解説</p>
+  <h1>大きなファイルを送るときの目安と注意</h1>
+  <p>テワタシは、ファイルを小さなかたまりに分けて、相手のブラウザへ直接送ります。ここでは、そのしくみと、大きなファイルを送るときに気をつけたいことをまとめます。</p>
+
+  <h2>なぜ小分けにして送るのか</h2>
+  <p>ブラウザ同士の通信路（データチャネル）で一度に送れる 1 通の大きさには上限があります。MDN によると、多くの新しいブラウザは少なくとも 256 KB の 1 通を送れますが、大きな 1 通はほかのやりとりを待たせる原因になるので、小さめに保つのがよいとされています。上限は接続のときに取り決められ、取り決めがなければ 64 KB とみなされます。</p>
+  <p>テワタシは、どのブラウザの組み合わせでも確実に届くよう、ファイルを 16 KB ずつに分けて送ります。届く順番と取りこぼしのなさはデータチャネルの既定の設定（順番どおりに届ける）に任せ、受け取った側で大きさが合うかを確かめてから組み直します。</p>
+
+  <h2>送りすぎないように待つ</h2>
+  <p>データチャネルには送信待ちをためておく場所があり、今どれだけたまっているか（bufferedAmount）を調べたり、少なくなったときに知らせてもらったり（bufferedamountlow）できます。テワタシは、たまった量が 4 MB を超えたら読み出しを止め、1 MB まで減ったら再開します。一度に全部を積むと、送る側のメモリを使い切ってしまうためです。</p>
+
+  <h2>大きさの目安</h2>
+  <table>
+    <thead><tr><th scope="col">大きさ</th><th scope="col">テワタシの扱い</th></tr></thead>
+    <tbody>
+      <tr><td>500 MB まで</td><td>ふつうに送れる目安です。</td></tr>
+      <tr><td>500 MB〜2 GB</td><td>送れますが、注意を出します。受け取る側は保存するまでファイルを全部メモリに置くので、端末によっては途中で止まったり、保存できなかったりします。</td></tr>
+      <tr><td>2 GB を超える</td><td>送りません。圧縮して分けるなど、ほかの方法を使ってください。</td></tr>
+    </tbody>
+  </table>
+  <p>どれも目安です。メモリの少ないスマートフォンでは、500 MB より小さくても失敗することがあります。</p>
+
+  <h2>途中で止まらないために</h2>
+  <ul>
+    <li>送っている間と受け取っている間は、2 人ともページを開いたままにしてください。スマートフォンでほかのアプリに切り替えたり画面を消したりすると、通信が止まることがあります。</li>
+    <li>大きなファイルは、充電しながら、電波の安定した場所で送ってください。</li>
+    <li>受け取ったら、すぐに「保存する」を押してください。ページを閉じると、保存していないファイルは消えます。</li>
+    <li>送り終えるまでの時間は、2 人の回線のうち遅いほうでほぼ決まります。画面の「のこり約」は、始めてからの平均の速さから出した目安です。</li>
+  </ul>
+
+  <h2>暗号化について</h2>
+  <p>MDN によると、WebRTC のデータはすべて暗号化され、データチャネルでは DTLS が使われます。中身はサーバーを通らずに相手へ届きます。ただし、受け取った人の端末に保存された後の扱いは、受け取った人しだいです。</p>
+
+  <div class="src">
+    <p>出典（2026年12月に確認）</p>
+    <ul>
+      <li>MDN「Using WebRTC data channels」 https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels</li>
+      <li>MDN「RTCDataChannel: bufferedAmountLowThreshold property」 https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel/bufferedAmountLowThreshold</li>
+      <li>MDN「RTCPeerConnection: createDataChannel() method」 https://developer.mozilla.org/en-US/docs/web/api/rtcpeerconnection/createdatachannel</li>
+    </ul>
+  </div>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">受け渡しの画面へ</a><a href="cannot-connect.html">つながらないとき</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>
