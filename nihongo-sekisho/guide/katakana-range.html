@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>[ァ-ン] で「ー」や「ヴ」が漏れるのはなぜか｜カタカナ・ひらがなの正規表現の範囲｜ニホンゴ関所</title>
+<meta name="description" content="全角カタカナのチェックによく使う [ァ-ン] では、長音符「ー」と「ヴ」「ヵ」「ヶ」が通りません。文字コードの並び、ひらがなの「ゔ」「ゖ」、半角カナ、濁点が別の文字になる場合、NFKC での正規化までをまとめました。">
+<meta property="og:title" content="[ァ-ン] で「ー」や「ヴ」が漏れるのはなぜか">
+<meta property="og:description" content="カタカナ・ひらがなの文字コードの並び、半角カナ、濁点が別の文字になる場合、NFKC での正規化。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/guide/katakana-range.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="../mihon/index.html">見本集</a><a href="katakana-range.html" aria-current="page">カナの範囲の解説</a><a href="js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › カナの範囲の解説</p>
+<article>
+  <h1>[ァ-ン] で「ー」や「ヴ」が漏れるのはなぜか</h1>
+  <p class="lead">正規表現の <code>[ァ-ン]</code> は「ァからンまでの文字」ではなく、<b>文字コードが U+30A1 から U+30F3 までの文字</b>という意味です。カタカナの並びでは「ン」の後ろに「ヴ」「ヵ」「ヶ」があり、長音符「ー」はさらに離れた場所にあるため、どれも範囲に入りません。全角カタカナだけを通すなら <code>[ァ-ヶー]</code> と書きます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>カタカナの並び</h2>
+  <p>Unicode のカタカナのブロック（U+30A0〜U+30FF）の後ろのほうは、次の順に並んでいます。</p>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">文字</th><th scope="col">文字コード</th><th scope="col">[ァ-ン]</th><th scope="col">[ァ-ヶー]</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">ン</td><td><code>U+30F3</code></td><td>入る</td><td>入る</td></tr>
+      <tr><td class="mono">ヴ</td><td><code>U+30F4</code></td><td>入らない</td><td>入る</td></tr>
+      <tr><td class="mono">ヵ</td><td><code>U+30F5</code></td><td>入らない</td><td>入る</td></tr>
+      <tr><td class="mono">ヶ</td><td><code>U+30F6</code></td><td>入らない</td><td>入る</td></tr>
+      <tr><td class="mono">ヷ ヸ ヹ ヺ</td><td><code>U+30F7〜U+30FA</code></td><td>入らない</td><td>入らない</td></tr>
+      <tr><td class="mono">・</td><td><code>U+30FB</code></td><td>入らない</td><td>入らない</td></tr>
+      <tr><td class="mono">ー</td><td><code>U+30FC</code></td><td>入らない</td><td>入る（別に書いた分）</td></tr>
+      <tr><td class="mono">ヽ ヾ</td><td><code>U+30FD・U+30FE</code></td><td>入らない</td><td>入らない</td></tr>
+    </tbody>
+  </table></div>
+  <p>「ヷ」〜「ヺ」（ワ行に濁点）や繰り返し記号「ヽ」「ヾ」は、氏名や商品名ではほとんど使いません。外国の名前を受け付けるなら、中黒「・」を足して <code>[ァ-ヶー・]</code> にします。</p>
+  <p>長音符「ー」はひらがなでも使う文字ですが、カタカナのブロックにあります。そのため、ふりがな欄の式 <code>[ぁ-ゖー]</code> にも「ー」を別に書いておく必要があります。</p>
+
+  <h2>ひらがなでも同じことが起きる</h2>
+  <p>ひらがなのブロック（U+3040〜U+309F）でも、「ん」（U+3093）の後ろに「ゔ」（U+3094）、小書きの「ゕ」「ゖ」（U+3095・U+3096）が並びます。<code>[ぁ-ん]</code> ではこの3つが漏れるので、範囲の終わりを「ゖ」にした <code>[ぁ-ゖ]</code> が安全です。「いすゞ」の「ゞ」（U+309E）のような繰り返し記号は、どちらの範囲にも入りません。</p>
+
+  <h2>半角カナは別の場所にある</h2>
+  <p>半角カナは U+FF61（｡）から U+FF9F（ﾟ）までにまとまっています。全角カタカナの範囲とは離れているので、<code>[ァ-ヶー]</code> では半角カナは通りません。半角カナだけを弾きたいときは <code>[^｡-ﾟ]</code> のように、この範囲を除きます。</p>
+  <p>半角カナの濁音は、「ｶﾞ」のように<b>文字と濁点の2文字</b>でできています。文字数の上限を決めている欄では、見た目より長く数えられることに気をつけます。</p>
+  <p>Unicode の文字種で <code>\p{Script=Katakana}</code> と書くと、半角カナ（ｱ〜ﾝ）も含まれます。一方で「ー」と半角の「ｰ」「ﾞ」「ﾟ」はカタカナの文字種に入りません（JavaScript で確かめた結果です）。全角カタカナだけを通したいなら、文字種より範囲で書くほうが意図どおりになります。</p>
+
+  <h2>濁点が別の文字になっていることがある</h2>
+  <p>「ガ」は1文字（U+30AC）ですが、「カ」に結合用の濁点（U+3099）を続けても同じ見た目になります。macOS のファイル名からコピーした文字列などで見かける形です。この形は <code>[ァ-ヶー]</code> では通りません。</p>
+  <ul>
+    <li><b>結合用の濁点（U+3099）：</b>NFC で正規化すると「ガ」1文字にまとまります。</li>
+    <li><b>単独の濁点「゛」（U+309B）：</b>「カ゛」と打った場合です。NFC でも NFKC でも「ガ」にはなりません（NFKC では空白と結合用の濁点に分かれます）。入力した人に打ち直してもらうのが確実です。</li>
+  </ul>
+
+  <h2>4バイトの漢字と u フラグ</h2>
+  <p>「𠮷」（U+20BB7）のように U+FFFF より後ろの文字は、JavaScript の文字列の中では2つの単位（サロゲートペア）で表されます。u フラグを付けないと、正規表現もこの2つを別々の文字として扱うため、<code>/^[𠮷]$/</code> や <code>/^.$/</code> は「𠮷」1字に一致しません。u フラグを付ければ1字として扱われ、<code>\p{Script=Han}</code> のような文字種も使えるようになります。</p>
+
+  <h2>NFKC で正規化してから判定する</h2>
+  <p>NFKC（互換分解のあとの正規合成）で正規化すると、全角と半角のカタカナが同じ文字になります。半角カナで入力されても全角に直してから判定したいときに使えます。手元で確かめた変わり方は次のとおりです。</p>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">元の文字列</th><th scope="col">NFKC のあと</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">ｶﾞｷﾞ</td><td class="mono">ガギ</td></tr>
+      <tr><td class="mono">１２３－４５６７</td><td class="mono">123-4567</td></tr>
+      <tr><td class="mono">山田□花子（全角スペース）</td><td class="mono">山田␣花子（半角スペース）</td></tr>
+      <tr><td class="mono">①②③</td><td class="mono">123</td></tr>
+      <tr><td class="mono">㈱</td><td class="mono">(株)</td></tr>
+      <tr><td class="mono">㍻</td><td class="mono">平成</td></tr>
+    </tbody>
+  </table></div>
+  <p>表の下の3行のように、NFKC は丸数字や組み文字も変えてしまいます。<b>判定のためだけに正規化し、保存する値は元のままにする</b>のか、<b>正規化した値を保存する</b>のかを先に決めておきます。JavaScript では <code>value.normalize('NFKC')</code>、PHP では intl 拡張の <code>Normalizer::normalize($value, Normalizer::FORM_KC)</code> で正規化できます。</p>
+  <p>テスト台の「判定の前に NFKC で正規化する」をオンにすると、正規化したあとの文字列で判定し、どの行が変わるかを確かめられます。</p>
+
+  <div class="row"><a class="btn" href="../index.html#test/katakana">全角カタカナの式をテスト台で試す</a></div>
+</article>
+<div class="ad-slot" data-ad="article-bottom"></div>
+<h2>出典</h2>
+<ul class="src">
+  <li><a href="https://www.unicode.org/charts/PDF/U30A0.pdf">Unicode Consortium「Katakana（Range: 30A0–30FF）」コード表</a></li>
+  <li><a href="https://www.unicode.org/charts/PDF/U3040.pdf">Unicode Consortium「Hiragana（Range: 3040–309F）」コード表</a></li>
+  <li><a href="https://www.unicode.org/reports/tr15/">Unicode Standard Annex #15「Unicode Normalization Forms」</a></li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/unicode">MDN「RegExp.prototype.unicode」</a></li>
+  <li>文字種と正規化の結果は、Node.js 22 で確かめたものです。</li>
+</ul>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="../mihon/index.html">見本集</a><a href="katakana-range.html">カナの範囲の解説</a><a href="js-php-html.html">言語の違いの解説</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>

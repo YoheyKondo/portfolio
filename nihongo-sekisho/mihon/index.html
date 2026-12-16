@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>日本語フォームの正規表現の見本集｜ニホンゴ関所</title>
+<meta name="description" content="全角カタカナ・ふりがな・カタカナや漢字の氏名・郵便番号の書式・半角英数字・半角カナを弾く式など、日本語の入力欄でよく使う正規表現の見本です。長音符や4バイト漢字で確かめた判定の例と、JavaScript・PHP・HTML での書き方を載せています。">
+<meta property="og:title" content="日本語フォームの正規表現の見本集">
+<meta property="og:description" content="全角カタカナ・ふりがな・氏名・郵便番号などの正規表現を、落とし穴の文字で確かめた見本です。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/mihon/">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="index.html" aria-current="page">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › 見本集</p>
+<h1>日本語フォームの正規表現の見本集</h1>
+<p>日本語の入力欄でよく使う式を、長音符「ー」・「ヴ」・半角カナ・4バイトの漢字などの落とし穴の文字に当てて確かめたものです。どの式も、テスト台でそのまま試せます。</p>
+<ul class="links">
+    <li><a href="katakana.html">全角カタカナ（長音符・ヴ対応）<span class="mono">^[ァ-ヶー]+$</span></a></li>
+    <li><a href="katakana-name.html">カタカナの氏名（姓と名の間に空白1つ）<span class="mono">^[ァ-ヶー]+(?:[ 　][ァ-ヶー]+)?$</span></a></li>
+    <li><a href="hiragana.html">ひらがな（ふりがな欄）<span class="mono">^[ぁ-ゖー]+$</span></a></li>
+    <li><a href="hiragana-name.html">ふりがなの氏名（姓と名の間に空白1つ）<span class="mono">^[ぁ-ゖー]+(?:[ 　][ぁ-ゖー]+)?$</span></a></li>
+    <li><a href="zip.html">郵便番号の書式（7桁・ハイフンは任意）<span class="mono">^\d{3}-?\d{4}$</span></a></li>
+    <li><a href="alnum.html">半角英数字のみ<span class="mono">^[A-Za-z0-9]+$</span></a></li>
+    <li><a href="kanji-name.html">漢字・かなの氏名（4バイトの漢字に対応）<span class="mono">^[\p{Script=Han}ぁ-ゖァ-ヶー々〆]+(?:[ 　][\p{Script=Han}ぁ-ゖァ-ヶー々〆]+)?$</span></a></li>
+    <li><a href="no-hankaku-kana.html">半角カナを含まない<span class="mono">^[^\uFF61-\uFF9F]+$</span></a></li>
+</ul>
+<div class="ad-slot" data-ad="mihon-bottom"></div>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>

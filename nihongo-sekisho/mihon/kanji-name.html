@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>漢字・かなの氏名（4バイトの漢字に対応）の正規表現｜ニホンゴ関所</title>
+<meta name="description" content="「𠮷」のような4バイトの漢字も通すよう、Unicode の文字種（Script=Han）で漢字を指定した氏名の式です。カタカナは \p{Script=Katakana} にすると半角カナも入ってしまうので、範囲で書いています。 判定の例と、JavaScript・PHP・HTML の pattern 属性での書き方を載せています。">
+<meta property="og:title" content="漢字・かなの氏名（4バイトの漢字に対応）の正規表現">
+<meta property="og:description" content="「𠮷」のような4バイトの漢字も通すよう、Unicode の文字種（Script=Han）で漢字を指定した氏名の式です。カタカナは \p{Script=Katakana} にすると半角カナも入ってしまうので、範囲で書いています。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/mihon/kanji-name.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › <a href="index.html">見本集</a> › 漢字・かなの氏名（4バイトの漢字に対応）</p>
+<article>
+  <h1>漢字・かなの氏名（4バイトの漢字に対応）</h1>
+  <p>「𠮷」のような4バイトの漢字も通すよう、Unicode の文字種（Script=Han）で漢字を指定した氏名の式です。カタカナは \p{Script=Katakana} にすると半角カナも入ってしまうので、範囲で書いています。</p>
+  <code class="re" data-re>^[\p{Script=Han}ぁ-ゖァ-ヶー々〆]+(?:[ 　][\p{Script=Han}ぁ-ゖァ-ヶー々〆]+)?$</code>
+  <div class="row"><a class="btn" href="../index.html#test/kanji-name">この式をテスト台で試す</a></div>
+  <h2>判定の例</h2>
+  <p class="sub">u フラグを付けた JavaScript での判定です。␣ は半角スペース、□ は全角スペース、⍽ はノーブレークスペースです。</p>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">文字列</th><th scope="col">判定</th><th scope="col">含まれている注意の文字</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">山田␣花子</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">𠮷野␣太郎</td><td><span class="stamp pass">通</span></td><td><code>U+20BB7</code> 4バイト文字。u フラグなしでは2つの単位に分かれる</td></tr>
+      <tr><td class="mono">佐々木␣一郎</td><td><span class="stamp pass">通</span></td><td><code>U+3005</code> 繰り返し記号。漢字の文字種（Script=Han）に入る</td></tr>
+      <tr><td class="mono">髙橋␣さくら</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">山﨑␣ケン</td><td><span class="stamp pass">通</span></td><td><code>U+FA11</code> CJK 互換漢字。NFC/NFKC で別の字に置き換わることがある</td></tr>
+      <tr><td class="mono">〆木␣ハナ</td><td><span class="stamp pass">通</span></td><td><code>U+3006</code> 漢字の文字種（Script=Han）に入らない</td></tr>
+      <tr><td class="mono">Yamada</td><td><span class="stamp stop">止</span></td><td>—</td></tr>
+      <tr><td class="mono">山田1</td><td><span class="stamp stop">止</span></td><td>—</td></tr>
+      <tr><td class="mono">山田□□花子</td><td><span class="stamp stop">止</span></td><td><code>U+3000</code> 全角スペース。JavaScript の \s に入る</td></tr>
+      <tr><td class="mono">ｻﾄｳ</td><td><span class="stamp stop">止</span></td><td><code>U+FF7B</code> 半角カナ<br><code>U+FF84</code> 半角カナ<br><code>U+FF73</code> 半角カナ</td></tr>
+      <tr><td class="mono">葛⟨U+E0100⟩城␣花子</td><td><span class="stamp stop">止</span></td><td><code>U+E0100</code> 異体字セレクタ。見えないが1文字として数える</td></tr>
+    </tbody>
+  </table></div>
+  <h2>気をつけるところ</h2>
+  <ul>
+    <li>u フラグ（PHP では u 修飾子）がないと、「𠮷」は2つの単位に分かれて判定され、範囲や文字種に当たりません。</li>
+    <li>「々」は漢字の文字種に入りますが、「〆」は入らないので別に足しています。</li>
+    <li>異体字セレクタ（U+E0100 など）が付いた漢字は、見た目は1字でも2つの文字なので弾かれます。受け付けるなら \p{Variation_Selector} を足す方法があります。PHP では古い PCRE だと使えないので、手元の PHP で確かめてください（PHP 8.3・PCRE2 10.42 では使えました）。</li>
+  </ul>
+  <h2>言語ごとの書き方</h2>
+  <h3>JavaScript</h3>
+  <pre class="code" tabindex="0">const re = /^[\p{Script=Han}ぁ-ゖァ-ヶー々〆]+(?:[ 　][\p{Script=Han}ぁ-ゖァ-ヶー々〆]+)?$/u;
+if (re.test(value)) {
+  // 通過
+}</pre>
+  <h3>PHP</h3>
+  <pre class="code" tabindex="0">// 不正な UTF-8 のときは false が返るので、=== 1 で通過を確かめる
+if (preg_match('/^[\p{sc:Han}ぁ-ゖァ-ヶー々〆]+(?:[ 　][\p{sc:Han}ぁ-ゖァ-ヶー々〆]+)?$/uD', $value) === 1) {
+    // 通過
+}</pre>
+  <ul class="notes">
+    <li>\p{Script=…} を \p{sc:…} に直しました。PHP の \p{Han} のような書き方は Script_Extensions で判定され、「・」なども一致するためです。古い PHP では sc: や scx: が使えないことがあります。</li>
+    <li>$ が末尾の改行の直前にも一致しないよう、D 修飾子を付けています。</li>
+  </ul>
+  <h3>HTML（pattern 属性）</h3>
+  <pre class="code" tabindex="0">&lt;input type=&quot;text&quot; name=&quot;field&quot; pattern=&quot;[\p{Script=Han}ぁ-ゖァ-ヶー々〆]+(?:[ 　][\p{Script=Han}ぁ-ゖァ-ヶー々〆]+)?&quot; title=&quot;氏名を漢字かかなで入力してください&quot; required&gt;</pre>
+  <ul class="notes">
+    <li>先頭の ^ と末尾の $ を外しました。pattern 属性は値の全体に一致したときだけ通すので、付けなくても同じです。</li>
+    <li>値が空のときは pattern では判定されません。必須にするなら required を付けます。</li>
+  </ul>
+</article>
+<div class="ad-slot" data-ad="mihon-bottom"></div>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>

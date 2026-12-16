@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>同じ正規表現でも JavaScript・PHP・HTML で結果が変わるところ｜ニホンゴ関所</title>
+<meta name="description" content="フロントの JavaScript では弾けた全角数字が、PHP では通ってしまうことがあります。u 修飾子での \d \w \s、末尾の改行と $、ドット、\p{Han}、不正な UTF-8、HTML の pattern 属性の v フラグと空の値まで、日本語の入力チェックで差が出るところをまとめました。">
+<meta property="og:title" content="同じ正規表現でも JavaScript・PHP・HTML で結果が変わるところ">
+<meta property="og:description" content="PHP の u 修飾子と \d、末尾の改行と $、\p{Han}、pattern 属性の v フラグ。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/guide/js-php-html.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="../mihon/index.html">見本集</a><a href="katakana-range.html">カナの範囲の解説</a><a href="js-php-html.html" aria-current="page">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › 言語の違いの解説</p>
+<article>
+  <h1>同じ正規表現でも JavaScript・PHP・HTML で結果が変わるところ</h1>
+  <p class="lead">入力チェックは、画面（HTML の pattern 属性や JavaScript）とサーバー（PHP など）の両方に同じ式を書くことがよくあります。ところが同じ <code>^\d{3}-?\d{4}$</code> でも、JavaScript では弾ける全角の「１２３４５６７」が、PHP の u 修飾子つきでは通ります。<b>文字の種類を表す記号は、言語ごとに意味が違う</b>と考えて、範囲で書き直すのが確実です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>\d・\w・\s の意味が違う</h2>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">記号</th><th scope="col">JavaScript</th><th scope="col">PHP（u 修飾子つき）</th></tr></thead>
+    <tbody>
+      <tr><td><code>\d</code></td><td>半角数字だけ（[0-9] と同じ）</td><td>全角数字「１２３」など、ほかの文字の数字にも一致する</td></tr>
+      <tr><td><code>\w</code></td><td>[A-Za-z0-9_] と同じ</td><td>「あ」のような文字にも一致する</td></tr>
+      <tr><td><code>\s</code></td><td>全角スペース（U+3000）・ノーブレークスペース・BOM（U+FEFF）などにも一致する</td><td>全角スペース・ノーブレークスペースに一致し、U+FEFF には一致しなかった</td></tr>
+    </tbody>
+  </table></div>
+  <p>PHP のマニュアルでは、PHP 5.4.0 から u 修飾子を付けると <code>\d</code> <code>\s</code> <code>\w</code> が Unicode の文字の性質で判定され、たとえば <code>\d</code> が ASCII 以外の数字にも一致する、と説明されています。表の PHP の列は、PHP 8.3（PCRE2 10.42）で確かめた結果です。</p>
+  <p>u 修飾子を外せば ASCII だけになりますが、今度は日本語の文字が1バイトずつに分かれて判定され、範囲 <code>[ァ-ヶ]</code> などが正しく働きません。日本語を扱う式では u 修飾子を付けたうえで、<code>\d</code> は <code>[0-9]</code>、<code>\w</code> は <code>[A-Za-z0-9_]</code> と書き直します。ニホンゴ関所の書き出しは、この書き直しを自動で行います。</p>
+
+  <h2>PHP の $ は末尾の改行の直前にも一致する</h2>
+  <p>PHP では、何も付けないと <code>$</code> が「文字列の最後」に加えて「最後の文字が改行なら、その直前」にも一致します。手元で確かめると、<code>preg_match('/^\d{3}$/', "123\n")</code> は 1（一致）を返しました。D 修飾子を付けると <code>$</code> は文字列の最後にだけ一致し、結果は 0 になります。</p>
+  <p>改行を含む値をそのまま保存すると、CSV の出力やメールの本文で行が崩れる原因になります。入力チェックの式には D 修飾子を付けておきます。JavaScript の <code>$</code> は、m フラグを付けない限り文字列の最後にだけ一致します。</p>
+
+  <h2>ドット（.）が改行の仲間に一致するかどうか</h2>
+  <p>JavaScript の <code>.</code> は、s フラグを付けない限り改行（\n）・復帰（\r）・行区切り（U+2028）・段落区切り（U+2029）に一致しません。PHP の u 修飾子つきでは、手元で確かめると <code>.</code> は \r と U+2028 に一致しました。<code>.</code> で「何でも1文字」と書いた式は、PHP では <code>[^\n\r\x{2028}\x{2029}]</code> のように書き直すと同じ結果になります。</p>
+
+  <h2>\p{Han} は「・」や「㈱」にも一致する</h2>
+  <p>PHP の <code>\p{Han}</code> は、手元の PHP 8.3 では中黒「・」と「㈱」にも一致しました。これらはふだん複数の文字種で使われる文字で、その使われ方（Script_Extensions）に漢字が含まれているためです。JavaScript の <code>\p{Script=Han}</code> はどちらにも一致しないので、同じ結果にするなら PHP では <code>\p{sc:Han}</code> と書きます。逆に JavaScript で使われ方まで含めたいときは <code>\p{Script_Extensions=Han}</code>（短くは <code>\p{scx=Han}</code>）です。</p>
+  <p>JavaScript で <code>\p{…}</code> を使うには、u フラグか v フラグが必要です。u フラグを付けると、「𠮷」のような4バイトの文字も1字として扱われます。</p>
+
+  <h2>不正な UTF-8 では preg_match が false を返す</h2>
+  <p>PHP のマニュアルでは、u 修飾子つきで不正な UTF-8 の文字列を渡すと、何にも一致しないと説明されています。手元では <code>preg_match</code> が 0 ではなく false を返しました。<code>if (!preg_match(...))</code> と書けば弾けますが、「一致しなかったら 0」と考えて <code>=== 0</code> で比べている処理では見逃します。通過は <code>=== 1</code> で確かめると安全です。</p>
+
+  <h2>長さの変わる後読みは PHP で使えないことがある</h2>
+  <p>JavaScript では <code>(?&lt;=a+)b</code> のような長さの決まらない後読みが使えますが、手元の PHP 8.3（PCRE2 10.42）ではエラーになりました。後読みを使った式は、PHP で一度動かしてから使います。</p>
+
+  <h2>HTML の pattern 属性は v フラグで、式全体に一致させる</h2>
+  <p>MDN によると、<code>&lt;input pattern="…"&gt;</code> の式には次の決まりがあります。</p>
+  <ul>
+    <li><b>v フラグで読まれる：</b>2023年半ばまでは u フラグでした。v フラグでは文字クラスの中で <code>( ) [ { } / - |</code> を文字として使うときに <code>\</code> を付ける必要があります。<code>[a-z-]</code> や <code>[(]</code> のような書き方は、式の誤りになります。</li>
+    <li><b>値全体に一致させる：</b>先頭に <code>^(?:</code>、末尾に <code>)$</code> があるものとして判定されます。<code>^</code> と <code>$</code> は書かなくてかまいません。</li>
+    <li><b>空の値は判定しない：</b>値が空のときは式が当てられません。入力を必須にするなら <code>required</code> を付けます。</li>
+    <li><b>式が誤っていると判定しない：</b>読めない式は無視されるので、どんな値でも通ってしまいます。</li>
+  </ul>
+  <p>ニホンゴ関所の書き出しでは、<code>^</code> と <code>$</code> を外し、文字クラスの中の記号に <code>\</code> を付けたうえで、テスト台の文字列を v フラグでも判定して、結果が変わる行がないかを示します。</p>
+  <p>pattern 属性は画面での案内のためのもので、送信される値を保証するものではありません。サーバー側でも同じ判定をします。</p>
+
+  <div class="row"><a class="btn" href="../index.html#test/zip">郵便番号の式をテスト台で試す</a></div>
+</article>
+<div class="ad-slot" data-ad="article-bottom"></div>
+<h2>出典</h2>
+<ul class="src">
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/pattern">MDN「pattern HTML attribute」</a></li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions/Character_classes">MDN「Character classes」</a></li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/unicode">MDN「RegExp.prototype.unicode」</a></li>
+  <li><a href="https://www.php.net/manual/en/regexp.reference.unicode.php">PHP マニュアル「Unicode character properties」</a></li>
+  <li><a href="https://www.php.net/manual/en/reference.pcre.pattern.modifiers.php">PHP マニュアル「Possible modifiers in regex patterns」</a></li>
+  <li>「手元で確かめた」結果は、PHP 8.3.6（PCRE2 10.42）と Node.js 22 で確かめたものです。</li>
+</ul>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="../mihon/index.html">見本集</a><a href="katakana-range.html">カナの範囲の解説</a><a href="js-php-html.html">言語の違いの解説</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>

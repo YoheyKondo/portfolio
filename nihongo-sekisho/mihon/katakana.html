@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1914">
+<title>全角カタカナ（長音符・ヴ対応）の正規表現｜ニホンゴ関所</title>
+<meta name="description" content="フリガナ欄などで、全角カタカナだけを通す式です。よく見る [ァ-ン] では漏れる長音符「ー」と「ヴ」「ヵ」「ヶ」を含めています。 判定の例と、JavaScript・PHP・HTML の pattern 属性での書き方を載せています。">
+<meta property="og:title" content="全角カタカナ（長音符・ヴ対応）の正規表現">
+<meta property="og:description" content="フリガナ欄などで、全角カタカナだけを通す式です。よく見る [ァ-ン] では漏れる長音符「ー」と「ヴ」「ヵ」「ヶ」を含めています。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/mihon/katakana.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#test">テスト台</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<p class="crumb"><a href="../index.html">トップ</a> › <a href="index.html">見本集</a> › 全角カタカナ（長音符・ヴ対応）</p>
+<article>
+  <h1>全角カタカナ（長音符・ヴ対応）</h1>
+  <p>フリガナ欄などで、全角カタカナだけを通す式です。よく見る [ァ-ン] では漏れる長音符「ー」と「ヴ」「ヵ」「ヶ」を含めています。</p>
+  <code class="re" data-re>^[ァ-ヶー]+$</code>
+  <div class="row"><a class="btn" href="../index.html#test/katakana">この式をテスト台で試す</a></div>
+  <h2>判定の例</h2>
+  <p class="sub">u フラグを付けた JavaScript での判定です。␣ は半角スペース、□ は全角スペース、⍽ はノーブレークスペースです。</p>
+  <div class="tbl"><table class="plain">
+    <thead><tr><th scope="col">文字列</th><th scope="col">判定</th><th scope="col">含まれている注意の文字</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">カタカナ</td><td><span class="stamp pass">通</span></td><td>—</td></tr>
+      <tr><td class="mono">コーヒー</td><td><span class="stamp pass">通</span></td><td><code>U+30FC</code> 長音符。カタカナの範囲 [ァ-ン] の外にある</td></tr>
+      <tr><td class="mono">ヴァイオリン</td><td><span class="stamp pass">通</span></td><td><code>U+30F4</code> 「ン」より後ろに並ぶので [ァ-ン] に入らない</td></tr>
+      <tr><td class="mono">ヶ</td><td><span class="stamp pass">通</span></td><td><code>U+30F6</code> 小書きのカ・ケ。「ン」より後ろに並ぶ</td></tr>
+      <tr><td class="mono">ｶﾀｶﾅ</td><td><span class="stamp stop">止</span></td><td><code>U+FF76</code> 半角カナ<br><code>U+FF80</code> 半角カナ<br><code>U+FF85</code> 半角カナ</td></tr>
+      <tr><td class="mono">かたかな</td><td><span class="stamp stop">止</span></td><td>—</td></tr>
+      <tr><td class="mono">カタカナ1</td><td><span class="stamp stop">止</span></td><td>—</td></tr>
+      <tr><td class="mono">ジョン・スミス</td><td><span class="stamp stop">止</span></td><td><code>U+30FB</code> 中黒。カタカナの範囲には入らない</td></tr>
+      <tr><td class="mono">ヤマダ□ハナコ</td><td><span class="stamp stop">止</span></td><td><code>U+3000</code> 全角スペース。JavaScript の \s に入る</td></tr>
+      <tr><td class="mono">コ―ヒ―</td><td><span class="stamp stop">止</span></td><td><code>U+2015</code> ハイフン・ダッシュの仲間（半角の - とは別の字）</td></tr>
+    </tbody>
+  </table></div>
+  <h2>気をつけるところ</h2>
+  <ul>
+    <li>[ァ-ン] は文字コードの並びで範囲を決めるため、「ン」より後ろにある「ヴ」「ヵ」「ヶ」と、範囲の外にある「ー」が入りません。</li>
+    <li>「・」（中黒）は含めていません。外国の名前を受け付けるなら [ァ-ヶー・] のように足します。</li>
+    <li>半角カナを全角に直してから判定したいときは、NFKC で正規化してから当てます（テスト台の「NFKC で正規化してから判定」）。</li>
+  </ul>
+  <h2>言語ごとの書き方</h2>
+  <h3>JavaScript</h3>
+  <pre class="code" tabindex="0">const re = /^[ァ-ヶー]+$/u;
+if (re.test(value)) {
+  // 通過
+}</pre>
+  <h3>PHP</h3>
+  <pre class="code" tabindex="0">// 不正な UTF-8 のときは false が返るので、=== 1 で通過を確かめる
+if (preg_match('/^[ァ-ヶー]+$/uD', $value) === 1) {
+    // 通過
+}</pre>
+  <ul class="notes">
+    <li>$ が末尾の改行の直前にも一致しないよう、D 修飾子を付けています。</li>
+  </ul>
+  <h3>HTML（pattern 属性）</h3>
+  <pre class="code" tabindex="0">&lt;input type=&quot;text&quot; name=&quot;field&quot; pattern=&quot;[ァ-ヶー]+&quot; title=&quot;全角カタカナで入力してください&quot; required&gt;</pre>
+  <ul class="notes">
+    <li>先頭の ^ と末尾の $ を外しました。pattern 属性は値の全体に一致したときだけ通すので、付けなくても同じです。</li>
+    <li>値が空のときは pattern では判定されません。必須にするなら required を付けます。</li>
+  </ul>
+</article>
+<div class="ad-slot" data-ad="mihon-bottom"></div>
+</div></main>
+<footer class="foot"><div class="w"><a href="../index.html">ニホンゴ関所</a><a href="index.html">見本集</a><a href="../guide/katakana-range.html">カナの範囲の解説</a><a href="../guide/js-php-html.html">言語の違いの解説</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+</body>
+</html>

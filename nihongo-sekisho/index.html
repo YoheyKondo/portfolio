@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ニホンゴ関所｜日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴で確かめる</title>
+<meta name="description" content="全角カタカナ・ふりがな・郵便番号などの入力チェック用の正規表現を、長音符・半角カナ・4バイト漢字など約40の落とし穴の文字に当てて判定し、理由を示します。JavaScript・PHP・HTMLのpattern属性向けに直して書き出せます。式も文字列も送信しません。">
+<meta property="og:title" content="ニホンゴ関所｜日本語フォームの正規表現を落とし穴の文字で確かめる">
+<meta property="og:description" content="入力チェック用の正規表現を、長音符・半角カナ・4バイト漢字などに当てて判定し、JavaScript・PHP・HTMLのpattern属性向けに書き出します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nihongo-sekisho/">
+<meta name="theme-color" content="#1c1914">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c1914'/%3E%3Cpath d='M6 9h20M6 23h20M9 9v14M23 9v14M16 9v14' stroke='%23f4f0e6' stroke-width='2'/%3E%3Ccircle cx='22' cy='21' r='6' fill='%23c23a22'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="#top" aria-label="ニホンゴ関所 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22M5 23h22M9 9v14M23 9v14M16 9v14" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="21" r="6" fill="#d9472d"/></svg>ニホンゴ関所</a>
+  <nav aria-label="メイン"><a href="#top" data-v="top">トップ</a><a href="#test" data-v="test">テスト台</a><a href="#export" data-v="export">書き出し</a><a href="mihon/">見本集</a><a href="guide/katakana-range.html">カナの範囲の解説</a><a href="guide/js-php-html.html">言語の違いの解説</a></nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top" aria-labelledby="h-top">
+  <div class="hero"><div class="w hgrid">
+    <div class="hcopy">
+      <p class="kicker">日本語フォームの正規表現チェック</p>
+      <h1 id="h-top">その正規表現、<br>「ー」で<em>止めて</em>いませんか</h1>
+      <p class="lead">全角カタカナ・ふりがな・郵便番号などの入力チェックの式を、長音符や半角カナ、「𠮷」のような4バイトの漢字など、日本語ならではの落とし穴の文字に当てて確かめます。JavaScript・PHP・HTML の pattern 属性向けに直して書き出せます。</p>
+      <div class="row"><a class="btn" href="#test">テスト台を開く</a><a class="btn ghost" href="mihon/">見本集を見る</a></div>
+    </div>
+    <figure class="ledger" aria-labelledby="ledgerCap">
+      <p class="ledger-re"><span>よくある書き方</span><code>^[ァ-ン]+$</code></p>
+      <table>
+        <caption id="ledgerCap">全角カタカナのつもりの式に、4つの文字列を当てた結果</caption>
+        <thead><tr><th scope="col">文字列</th><th scope="col">判定</th><th scope="col">わけ</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">カタカナ</td><td><span class="stamp pass">通</span></td><td>想定どおり</td></tr>
+          <tr class="miss"><td class="mono">コーヒー</td><td><span class="stamp stop">止</span></td><td>「ー」が範囲の外</td></tr>
+          <tr class="miss"><td class="mono">ヴァイオリン</td><td><span class="stamp stop">止</span></td><td>「ヴ」は「ン」より後ろ</td></tr>
+          <tr><td class="mono">ｶﾀｶﾅ</td><td><span class="stamp stop">止</span></td><td>半角カナは弾けて正しい</td></tr>
+        </tbody>
+      </table>
+      <figcaption>朱の行が、通したいのに止めてしまった文字列です。</figcaption>
+    </figure>
+  </div></div>
+  <div class="w">
+    <div class="three">
+      <div><b class="num">41字</b><span>長音符・ヴ・半角カナ・濁点が別の文字・4バイト漢字・見えない空白・ハイフンの仲間などの落とし穴を、ボタン1つで足せます。</span></div>
+      <div><b class="num">3言語</b><span>PHP では \d を [0-9] に直して D 修飾子を付けるなど、JavaScript と同じ結果になるように書き出します。</span></div>
+      <div><b class="num">0件</b><span>外部への送信。式もテスト文字列も、このブラウザの中だけで判定します。</span></div>
+    </div>
+    <h2>使い方</h2>
+    <ol class="steps">
+      <li><b>見本を選ぶか、式を貼る</b><span>全角カタカナ、ふりがな、郵便番号の書式などの見本があります。手元の式や AI が書いた式をそのまま貼っても使えます。</span></li>
+      <li><b>落とし穴の文字に当てる</b><span>文字列ごとに「通」「止」を出し、引っかかった文字には文字コードと理由を添えます。通したい行・弾きたい行を決めておけば、想定と違う行を朱で示します。</span></li>
+      <li><b>言語ごとに書き出す</b><span>JavaScript・PHP・HTML の pattern 属性の書き方に直し、直した理由も並べます。</span></li>
+    </ol>
+    <h2>見本の式</h2>
+    <ul class="links" id="presetLinks"></ul>
+    <h2>解説</h2>
+    <ul class="links">
+      <li><a href="guide/katakana-range.html">[ァ-ン] で「ー」や「ヴ」が漏れるのはなぜか<span>カタカナ・ひらがなの文字コードの並び、半角カナ、濁点が別の文字になる場合、NFKC での正規化</span></a></li>
+      <li><a href="guide/js-php-html.html">同じ正規表現でも JavaScript・PHP・HTML で結果が変わるところ<span>PHP の u 修飾子と \d、末尾の改行と $、pattern 属性の v フラグ</span></a></li>
+    </ul>
+    <div class="ad-slot" data-ad="top-bottom"></div>
+  </div>
+</section>
+
+<section class="view" id="v-test" aria-labelledby="h-test">
+  <div class="w">
+    <h2 class="vh-title" id="h-test">テスト台</h2>
+    <p class="noad">入力した式と文字列を扱う画面なので、広告は置いていません。入力した内容はこのブラウザにだけ保存し、送信しません。</p>
+    <div class="work">
+      <form id="f" class="form" novalidate>
+        <label for="preset">見本の式</label>
+        <select id="preset"></select>
+        <label for="re">正規表現<small>JavaScript の書き方。/ で囲まずに書きます</small></label>
+        <input type="text" id="re" class="mono" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="2000">
+        <p class="err" id="reErr" role="alert"></p>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="optU"> u フラグを付けて判定する</label>
+          <label class="check"><input type="checkbox" id="optNfkc"> 判定の前に NFKC で正規化する</label>
+        </div>
+        <label for="cases">テスト文字列<small>1行に1つ。行頭に「+ 」を付けると通したい行、「- 」を付けると弾きたい行になります</small></label>
+        <textarea id="cases" class="mono" rows="12" spellcheck="false" maxlength="20000"></textarea>
+        <div class="row">
+          <button type="button" class="btn small" id="addTraps">落とし穴セットを足す</button>
+          <button type="button" class="btn small ghost" id="resetCases">見本の例に戻す</button>
+          <button type="button" class="btn small ghost" id="clearCases">空にする</button>
+        </div>
+      </form>
+      <div class="side">
+        <div class="sum" id="sum" aria-live="polite"></div>
+        <div class="tbl"><table class="result">
+          <thead><tr><th scope="col">文字列</th><th scope="col">判定</th><th scope="col">想定</th><th scope="col">気になる文字</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <p class="hint">␣ は半角スペース、□ は全角スペース、⇥ はタブ、⍽ はノーブレークスペースです。見えない文字は ⟨U+200B⟩ のように示します。</p>
+        <div class="row"><a class="btn" href="#export">この式を書き出す</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-export" aria-labelledby="h-export">
+  <div class="w narrow">
+    <h2 class="vh-title" id="h-export">書き出し</h2>
+    <p class="noad">入力した式を表示する画面なので、広告は置いていません。</p>
+    <p class="cur">テスト台の式：<code id="curRe" class="mono"></code></p>
+    <p class="err" id="exErr" role="alert"></p>
+    <div id="exBody">
+      <article class="ex">
+        <div class="exh"><h3>JavaScript</h3><button type="button" class="btn small ghost" data-copy="exJs">コピー</button></div>
+        <pre class="code" id="exJs" tabindex="0"></pre>
+        <ul class="notes" id="exJsNotes"></ul>
+      </article>
+      <article class="ex">
+        <div class="exh"><h3>PHP</h3><button type="button" class="btn small ghost" data-copy="exPhp">コピー</button></div>
+        <pre class="code" id="exPhp" tabindex="0"></pre>
+        <ul class="notes" id="exPhpNotes"></ul>
+      </article>
+      <article class="ex">
+        <div class="exh"><h3>HTML（pattern 属性）</h3><button type="button" class="btn small ghost" data-copy="exHtml">コピー</button></div>
+        <pre class="code" id="exHtml" tabindex="0"></pre>
+        <ul class="notes" id="exHtmlNotes"></ul>
+        <p class="check-line" id="exHtmlCheck"></p>
+      </article>
+    </div>
+    <p class="hint">PHP の書き出しは、JavaScript と同じ結果になるように直した式です。PHP 8.3（PCRE2 10.42）で見本の式と落とし穴の文字を当て、同じ結果になることを確かめています。お使いの PHP でも一度試してから使ってください。</p>
+    <div class="row"><a class="btn ghost" href="#test">テスト台に戻る</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="w"><a href="mihon/">見本集</a><a href="guide/katakana-range.html">カナの範囲の解説</a><a href="guide/js-php-html.html">言語の違いの解説</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a><span>式も文字列も、このブラウザの外へ送信しません</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

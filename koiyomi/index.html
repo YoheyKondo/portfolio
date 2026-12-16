@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>こいよみ｜三十日の恋と暮らしのシミュレーション</title>
+<meta name="description" content="海辺の町で過ごす三十日の恋愛・育成シミュレーション。朝は勉強や運動で自分を育て、夜はメッセージに返事をして、日曜は出かける。灯台まつりの夜に誰と過ごすかで、5つのエンディングに分かれます。1周約10分、登録不要。">
+<meta property="og:title" content="こいよみ｜三十日の恋と暮らしのシミュレーション">
+<meta property="og:description" content="朝は自分を育て、夜はメッセージに返事をする。三十日後の灯台まつりで、誰と明かりを見るか。1周約10分のブラウザゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/koiyomi/">
+<meta name="theme-color" content="#f3ecdf">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加すると、アプリのように開ける。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="こいよみ">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='2' width='14' height='13' rx='2' fill='%23fbf7ef' stroke='%23c3432c'/%3E%3Crect x='1' y='2' width='14' height='4' rx='1' fill='%23c3432c'/%3E%3Cpath d='M8 13.2 4.6 9.9a1.9 1.9 0 0 1 3.4-1.6 1.9 1.9 0 0 1 3.4 1.6z' fill='%23c3432c'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#game">ゲームへ移動</a>
+
+<header class="mast"><div class="col">
+  <p class="mast-logo">こいよみ</p>
+  <p class="mast-sub">三十日の恋暦</p>
+</div></header>
+
+<main>
+<section class="game" id="game" aria-labelledby="game-title"><div class="col">
+  <h1 id="game-title" class="visually-hidden">こいよみ</h1>
+
+  <div class="phone" id="phone" data-time="day">
+    <!-- タイトル -->
+    <div class="scr scr-title" id="scr-title">
+      <div class="title-sheet">
+        <p class="title-month">四月</p>
+        <p class="title-logo">こいよみ</p>
+        <p class="title-lead">海辺の町・汐見町で過ごす、三十日。<br>月末の灯台まつりの夜、だれと明かりを見る？</p>
+      </div>
+      <form class="title-form" id="title-form">
+        <label class="field">
+          <span class="field-k">あなたの名前</span>
+          <input id="name" name="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="go" placeholder="ユウ">
+        </label>
+        <button type="submit" class="btn btn-main" id="btn-new">はじめから</button>
+        <p class="title-warn" id="title-warn" hidden>つづきのデータは消えます。もう一度押すと、はじめからになります。</p>
+        <button type="button" class="btn btn-sub" id="btn-continue" hidden>つづきから</button>
+      </form>
+      <div class="memories">
+        <p class="memories-k">見たエンディング <b id="mem-count">0</b> / <span id="mem-total">5</span></p>
+        <ol class="memories-list" id="mem-list"></ol>
+      </div>
+    </div>
+
+    <!-- 本編 -->
+    <div class="scr scr-play" id="scr-play" hidden>
+      <div class="hud">
+        <div class="cal" id="cal">
+          <p class="cal-month"><span id="cal-month">4</span>月</p>
+          <p class="cal-day" id="cal-day">1</p>
+          <p class="cal-wd"><span id="cal-wd">木</span>曜日</p>
+          <p class="cal-left" id="cal-left">灯台まつりまで あと 29 日</p>
+        </div>
+        <div class="meters">
+          <dl class="stats" id="stats">
+            <div class="stat"><dt>知性</dt><dd><span class="bar"><i id="bar-chi"></i></span><b id="v-chi">10</b></dd></div>
+            <div class="stat"><dt>体力</dt><dd><span class="bar"><i id="bar-tai"></i></span><b id="v-tai">10</b></dd></div>
+            <div class="stat"><dt>感性</dt><dd><span class="bar"><i id="bar-kan"></i></span><b id="v-kan">10</b></dd></div>
+            <div class="stat stat-fat" id="stat-fat"><dt>疲れ</dt><dd><span class="bar"><i id="bar-fat"></i></span><b id="v-fat">0</b></dd></div>
+          </dl>
+          <p class="money"><span>所持金</span><b id="v-money">3,000</b>円</p>
+        </div>
+        <ul class="bonds" id="bonds" aria-label="親しさ"></ul>
+      </div>
+
+      <div class="feed" id="feed" role="log" aria-live="polite" aria-label="今日のできごと"></div>
+      <p class="feed-hint" id="feed-hint" hidden>画面をタップすると、メッセージを早送りできます</p>
+      <div class="actions" id="actions" role="group" aria-label="選ぶ"></div>
+    </div>
+
+    <!-- 新しい版のお知らせ（assets/update.js） -->
+    <div class="upd" id="upd" role="status" hidden>
+      <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+      <button type="button" class="upd-go">読み込み直す</button>
+      <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+    </div>
+  </div>
+  <p class="save-note">進み具合は、この端末のブラウザにだけ自動で保存します。外部には送信しません。</p>
+</div></section>
+
+<section class="guide" aria-labelledby="guide-title"><div class="col">
+  <h2 id="guide-title" class="guide-title">あそびかた</h2>
+  <ol class="steps">
+    <li><b>朝</b>　勉強・運動・スケッチ・アルバイト・休むから一つ選びます。知性・体力・感性が伸び、疲れがたまります。疲れが 70 を超えると伸びが半分になり、100 になると次の日は寝込みます。</li>
+    <li><b>夜</b>　だれか一人にメッセージを送り、返事を選びます。同じ人に送り続けると話が先へ進みます。能力が足りると、特別な返事を選べます。しばらく連絡しないと、少しずつ距離が開きます。</li>
+    <li><b>日曜</b>　だれかを誘って出かけます。相手の好きな場所ほど親しくなれますが、お金がかかります。</li>
+    <li><b>二十九日の夜</b>　灯台まつりに、だれを誘うか決めます。親しさと、相手が大事にしている能力しだいで、5 つのエンディングに分かれます。</li>
+  </ol>
+
+  <h2 class="guide-title">汐見町のひとたち</h2>
+  <ul class="people">
+    <li class="person person-hinata"><span class="ava" aria-hidden="true">ひ</span><p><b>朝凪 ひなた</b><small>同じ学科の一年生</small>写真部。朝いちばんの海を撮るのが日課で、町じゅうを歩き回る。体を動かす人が好き。</p></li>
+    <li class="person person-shizuku"><span class="ava" aria-hidden="true">し</span><p><b>月岡 しずく</b><small>二年生の先輩</small>大学図書館のカウンターでアルバイト。天文同好会。よく学ぶ人が好き。</p></li>
+    <li class="person person-koharu"><span class="ava" aria-hidden="true">こ</span><p><b>真柴 こはる</b><small>幼なじみ</small>喫茶店「こもれび」の娘で、製菓の学校に通う。きれいなものに気づく人が好き。</p></li>
+  </ul>
+  <p class="guide-foot">1 周は約 10 分です。どこで閉じても、次に開いたときにその日の場面から続けられます。</p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="col"><a href="../">ほかのアプリ</a><span>登場する人物・町・できごとは、すべて架空のものです</span></div></footer>
+
+<script src="assets/core.js"></script>
+<script src="assets/story.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        // 初めて開いたときは、保存の仕組みが動く前に読み込みが終わるので、読んだファイル（フォントなど）を伝えて保存させる
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls: urls });
+      })
+      .catch(function () { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
