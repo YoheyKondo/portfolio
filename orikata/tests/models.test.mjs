@@ -8,8 +8,29 @@ const require = createRequire(import.meta.url)
 const G = require('../assets/geom.js')
 const { MODELS, LEVELS } = require('../assets/models.js')
 
-test('作品は 24 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 24)
+// 世界の座標で、面の頂点をすべて集める
+function worldPoints(st) {
+  const pts = []
+  for (const f of st.facets) {
+    const [a, b, c, d, e, g] = f.m
+    for (const [x, y] of f.poly) pts.push([a * x + c * y + e, b * x + d * y + g])
+  }
+  return pts
+}
+
+// 紙のどの点が世界のどこにあるか。どこかの面が動けば変わる
+function shapeKey(st) {
+  return st.facets
+    .map((f) => {
+      const [a, b, c, d, e, g] = f.m
+      return f.poly.map(([x, y]) => [x, y, a * x + c * y + e, b * x + d * y + g].map((v) => v.toFixed(6)).join(',')).join(';')
+    })
+    .sort()
+    .join('|')
+}
+
+test('作品は 27 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 27)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -45,7 +66,9 @@ for (const m of MODELS) {
         const a = G.bbox(states[i]), b = G.bbox(states[i + 1])
         const same = Math.abs(a.w - b.w) < 1e-9 && Math.abs(a.h - b.h) < 1e-9 && Math.abs(a.cx - b.cx) < 1e-9 && Math.abs(a.cy - b.cy) < 1e-9
         const layers = states[i + 1].facets.length > states[i].facets.length
-        assert.ok(!same || layers, m.id + ' の ' + (i + 1) + ' 手目で何も折れていない')
+        // 袋をつぶす折りは、外形も面の数も変わらずに中の面だけ動くことがある
+        const moved = shapeKey(states[i + 1]) !== shapeKey(states[i])
+        assert.ok(!same || layers || moved, m.id + ' の ' + (i + 1) + ' 手目で何も折れていない')
       }
     })
     assert.match(m.steps[m.steps.length - 1].text, /完成/, '最後の手で完成と言う')
@@ -114,4 +137,28 @@ test('しおり: 左右の角をすき間に差し込むと、紙の半分の対
   const s = fin.facets.slice().sort((p, q) => p.z - q.z)
   // start が color なので、手前の面は det が正のとき色
   assert.equal(G.det(s[s.length - 1].m) > 0, true, '手前に色の面')
+})
+
+test('二そうぶね: 両側の袋をつぶすと、紙のはば 1 × 高さ 1/2 の舟の形になる', () => {
+  const { states } = G.build(MODELS.find((m) => m.id === 'nisoubune'))
+  const b = G.bbox(states[states.length - 1])
+  assert.ok(Math.abs(b.w - 1) < 1e-9 && Math.abs(b.h - 0.5) < 1e-9)
+})
+
+test('かざぐるま: 二そうぶねの対角の 2 つの三角を上下に折ると、紙と同じ 1 × 1 に羽が広がる', () => {
+  const model = MODELS.find((m) => m.id === 'kazaguruma')
+  const { states } = G.build(model)
+  const before = G.bbox(states[states.length - 2])
+  assert.ok(Math.abs(before.h - 0.5) < 1e-9, '二そうぶねの形を通る')
+  const b = G.bbox(states[states.length - 1])
+  assert.ok(Math.abs(b.w - 1) < 1e-9 && Math.abs(b.h - 1) < 1e-9)
+})
+
+test('いえ: 左右の袋をつぶすと、はば 1 × 高さ 1/2 で、屋根のてっぺんは真ん中の 1/2 のはば', () => {
+  const { states } = G.build(MODELS.find((m) => m.id === 'ie'))
+  const fin = states[states.length - 1]
+  const b = G.bbox(fin)
+  assert.ok(Math.abs(b.w - 1) < 1e-9 && Math.abs(b.h - 0.5) < 1e-9)
+  const top = worldPoints(fin).filter((p) => Math.abs(p[1] - b.y0) < 1e-9).map((p) => p[0])
+  assert.ok(Math.abs(Math.min(...top) - 0.25) < 1e-9 && Math.abs(Math.max(...top) - 0.75) < 1e-9)
 })

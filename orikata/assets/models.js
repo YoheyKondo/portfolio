@@ -192,6 +192,44 @@
     'その三角を、横にできたすき間（ポケット）に差し込みます。'
   ];
 
+  // ---- 二そうぶね・かざぐるま・いえ（袋を開いてつぶす） ----
+  // 折ったあとの平面の点（{ f: … }）も含めて、すべての点を写す。左右・上下の同じ手順を作るのに使う
+  const mapAll = (s, fn) => JSON.parse(JSON.stringify(s), (k, v) =>
+    (Array.isArray(v) && v.length === 2 && typeof v[0] === 'number') ? fn(v) : v);
+  const mirrorX = (p) => [1 - p[0], p[1]], mirrorY = (p) => [p[0], 1 - p[1]];
+  const F = (x, y) => ({ f: [x, y] });
+  const thruF = (a, b) => ({ thru: [F(a[0], a[1]), F(b[0], b[1])] });
+  // 左上の角を引き出す: 左の帯の上半分をいったん上へ折り、斜めの折り筋で内へたたむ。
+  // 上の帯の角（すでに下へ折ってある）と重なって、左を向いた三角になる
+  // Why not 一度の折りで表す: 角の正方形は、上の帯の側と左の帯の側で動き方が違い、一本の線の折りでは紙が破れる
+  const pullTL = [
+    { line: thruF([0, 0.25], [1, 0.25]), move: [0.05, 0.4], pick: [[0.05, 0.4]], barrier: [thruF([0, 0.5], [0.5, 0])] },
+    { line: thruF([0, 0.5], [0.5, 0]), move: [0.05, 0.4], pick: [[0.05, 0.4]] }
+  ];
+  const stripL = { line: thruF([0.25, 0], [0.25, 1]), move: [0.2, 0.45], pick: [[0.2, 0.45]], barrier: [thruF([0, 0.5], [0.5, 0]), thruF([0, 0.5], [0.5, 1])] };
+  const pullLeft = [...pullTL, ...mapAll(pullTL, mirrorY), stripL];
+  const nisouBase = [
+    { kind: 'crease', folds: [{ line: { thru: [[0, 0], [1, 1]] }, move: [0, 1] }, { line: thruF([1, 0], [0, 1]), move: F(0.3, 0.1) }] },
+    { kind: 'crease', folds: [{ line: { onto: [[0, 0], O] } }, { line: { onto: [[1, 0], O] } }, { line: { onto: [[1, 1], O] } }, { line: { onto: [[0, 1], O] } }] },
+    { folds: [{ line: { onto: [[0.5, 0], O] } }, { line: { onto: [[0.5, 1], O] } }] },
+    { kind: 'crease', folds: [{ line: thruF([0.25, 0], [0.25, 1]), move: F(0.1, 0.5) }, { line: thruF([0.75, 0], [0.75, 1]), move: F(0.9, 0.5) }] },
+    { folds: pullLeft },
+    { folds: mapAll(pullLeft, mirrorX) }
+  ];
+  const nisouText = [
+    '色の面を下にして、三角に半分に折って折り目を付け、開きます。反対の向きの三角にも折り目を付けます。',
+    '4つの角を真ん中の点に合わせて折り、折り目を付けて開きます。',
+    '上と下の辺を、真ん中の折り目に合わせて折ります。',
+    '左と右の辺も真ん中に合わせて折り、折り目を付けて開きます。',
+    '左の辺を真ん中に合わせて折りながら、上と下の角を外へ引き出して、三角につぶします。'
+  ];
+  // いえ: 右の部分の袋を開いて、上を三角の屋根につぶす。外側の1枚は右へ開き、それぞれの上の角を斜めに内へたたむ
+  const roofR = [
+    { line: thruF([0.75, 0], [0.75, 1]), move: F(0.6, 0.9), pick: [{ f: [0.6, 0.9], k: 0 }], barrier: [thruF([0, 0.5], [1, 0.5])] },
+    { line: thruF([0.75, 0.5], [1, 0.75]), move: F(0.98, 0.52), pick: [F(0.98, 0.52)] },
+    { line: thruF([0.5, 0.75], [0.75, 0.5]), move: F(0.52, 0.52), pick: [F(0.52, 0.52)] }
+  ];
+
   // ---- 作品の一覧 ----
   // start: 'white' は、はじめに見えている面が白（色の面は裏）。'color' はその逆
   // rot: はじめの紙の向き（45 で角が上下左右に来る）
@@ -587,6 +625,40 @@
           '真ん中の線で山折りにして折り目を付け、少し開いて羽を立てたら完成です。'
         ])
       ] },
+    { id: 'nisoubune', name: '二そうぶね', level: 2, color: '#2f7fd0', rot: 0, start: 'white',
+      desc: '2つの舟がせなかあわせになった形。かざぐるまのもとにもなります。',
+      steps: withText('nisoubune', nisouBase, [
+        ...nisouText,
+        '右も同じように、上と下の角を引き出して三角につぶしたら完成です。'
+      ]) },
+    { id: 'kazaguruma', name: 'かざぐるま', level: 2, color: '#e0504a', rot: 0, start: 'white',
+      desc: '二そうぶねから2つの角を折る、回る形の風車。',
+      steps: withText('kazaguruma', [
+        ...nisouBase,
+        { folds: [
+          { line: thruF([0.25, 0.25], O), move: F(0.1, 0.45), pick: [F(0.1, 0.45)] },
+          { line: thruF([0.75, 0.75], O), move: F(0.9, 0.55), pick: [F(0.9, 0.55)] }
+        ] }
+      ], [
+        ...nisouText,
+        '右も同じように、上と下の角を引き出して三角につぶします（二そうぶね）。',
+        '左上の三角を上へ、右下の三角を下へ折ったら完成です。'
+      ]) },
+    { id: 'ie', name: 'いえ', level: 1, color: '#c9733a', rot: 0, start: 'white',
+      desc: '三角の屋根がのった、横に長い家。',
+      steps: withText('ie', [
+        { line: { onto: [[0.5, 0], [0.5, 1]] } },
+        { kind: 'crease', line: thruF([0.5, 0], [0.5, 1]), move: F(0.1, 0.8) },
+        { folds: [{ line: { onto: [F(0, 0.75), F(0.5, 0.75)] } }, { line: { onto: [F(1, 0.75), F(0.5, 0.75)] } }] },
+        { folds: mapAll(roofR, mirrorX) },
+        { folds: roofR }
+      ], [
+        '色の面を下にして、上の辺を下の辺に合わせて半分に折ります。',
+        '左右に半分に折って、折り目を付けて開きます。',
+        '左と右の辺を、真ん中の折り目に合わせて折ります。',
+        '左の部分の袋を開いて、上を三角につぶします。ここが屋根になります。',
+        '右の部分も袋を開いて三角につぶしたら完成です。'
+      ]) },
     { id: 'hakucho', name: 'はくちょう', level: 3, color: '#5b8fd6', rot: 45, start: 'white',
       desc: '中割り折りを2回。首の長いはくちょう。',
       steps: withText('hakucho', [
