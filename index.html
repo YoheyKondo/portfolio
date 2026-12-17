@@ -38,6 +38,8 @@
     --display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
     --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, system-ui, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --nav-h: 61px;
+    --ease-out: cubic-bezier(.2, .7, .2, 1);
   }
   * { box-sizing: border-box; }
   /* 追従するヘッダーの下に、ページ内リンクの飛び先が隠れないようにする */
@@ -92,6 +94,10 @@
 
   /* hero: 方眼の紙の上に、極太の明朝 */
   .hero-band {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; align-items: center;
+    min-height: calc(100vh - var(--nav-h));
+    min-height: calc(100svh - var(--nav-h));
     border-bottom: 1px solid var(--ink);
     background:
       radial-gradient(ellipse 60% 70% at 88% 18%, rgba(192, 54, 12, 0.10), transparent 70%),
@@ -99,7 +105,7 @@
       linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
       var(--paper);
   }
-  .hero { padding: 104px 24px 88px; position: relative; }
+  .hero { padding: 104px 24px 88px; position: relative; width: 100%; }
   .hero::after {
     /* 落款の印。文字を持たない装飾なので CSS だけで描く */
     content: ""; position: absolute; right: 24px; top: 48px;
@@ -129,16 +135,31 @@
   .btn-secondary { background: transparent; color: var(--ink); }
   .btn-secondary:hover { color: var(--ink); background: var(--card); }
 
+  /* 見出しは 1 行ずつ、下から差し込むように出す（ローディング画面は置かず、開いた直後から文字は読める位置にある） */
+  .ln { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+  .ln > span { display: inline-block; animation: line-up .9s var(--ease-out) both; }
+  .ln:nth-child(2) > span { animation-delay: .12s; }
+  @keyframes line-up { from { transform: translateY(105%); } to { transform: none; } }
+
   /* 読み込み時に一度だけ、見出し → 本文 → ボタンの順に出す */
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   .hero > * { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
   .hero > .eyebrow { animation-delay: .05s; }
-  .hero > h1 { animation-delay: .15s; }
+  .hero > h1 { animation: none; }
   .hero > .lead { animation-delay: .35s; }
   .hero > .cta { animation-delay: .5s; }
 
   /* sections: 番号つきの章立て */
-  section { padding: 88px 0; border-top: 1px solid var(--rule); counter-increment: sec; }
+  section { position: relative; overflow-x: clip; padding: 88px 0; border-top: 1px solid var(--rule); counter-increment: sec; }
+  section > .wrap, section > .pin-stage { position: relative; z-index: 1; }
+  /* 章番号の大きな透かし。スクロールに合わせて本文より遅く動かし、紙の奥にあるように見せる（--p は -1〜1） */
+  section::after {
+    content: counter(sec, decimal-leading-zero); position: absolute; z-index: 0; pointer-events: none;
+    right: max(8px, calc((100% - 1080px) / 2)); top: 24px;
+    font-family: var(--mono); font-weight: 700; font-size: clamp(120px, 22vw, 300px); line-height: .8; letter-spacing: -0.04em;
+    color: transparent; -webkit-text-stroke: 1px var(--rule);
+    transform: translate3d(0, calc(var(--p, 0) * 72px), 0);
+  }
   section .eyebrow::before {
     content: counter(sec, decimal-leading-zero); color: var(--accent);
     padding-right: 12px; border-right: 1px solid var(--rule);
@@ -217,13 +238,23 @@
   .tag { background: var(--card); border: 1px solid var(--rule); padding: 2px 10px; font-family: var(--mono); font-size: 12.5px; color: var(--body); }
 
   /* work: 運用ログのように番号を振る */
-  ol.work { list-style: none; margin: 0; padding: 0; counter-reset: w; border-top: 2px solid var(--ink); }
-  ol.work li { counter-increment: w; position: relative; padding: 20px 0 20px 64px; border-bottom: 1px solid var(--rule); }
+  /* 左の朱の線は、読み進めた分だけ上から引かれる（--draw は 0〜1。スクリプトがないときは最後まで引いた状態） */
+  ol.work { position: relative; list-style: none; margin: 0; padding: 0; counter-reset: w; border-top: 2px solid var(--ink); }
+  ol.work::before {
+    content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: var(--accent);
+    transform: scaleY(var(--draw, 1)); transform-origin: top;
+  }
+  ol.work li { counter-increment: w; position: relative; padding: 20px 0 20px 76px; border-bottom: 1px solid var(--rule); }
   ol.work li::before {
-    content: counter(w, decimal-leading-zero); position: absolute; left: 0; top: 20px;
+    content: counter(w, decimal-leading-zero); position: absolute; left: 26px; top: 20px;
     font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent);
     font-variant-numeric: tabular-nums;
   }
+  ol.work li::after {
+    content: ""; position: absolute; left: 0; top: 27px; width: 8px; height: 8px;
+    background: var(--accent); border: 2px solid var(--accent); transition: background .3s ease;
+  }
+  .scrolling-work ol.work li:not(.lit)::after { background: var(--paper); }
 
   /* articles: 1 本 1 行。増えたら <li> を足す */
   .articles { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
@@ -251,6 +282,132 @@
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
   footer a { color: var(--on-night); }
 
+  /* ===== 動きの層。どれも中身が出たあとに重ねるもので、止めても内容はそのまま読める ===== */
+
+  /* 読み進めた量。ヘッダーの下端に朱の線を伸ばす */
+  .progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+  .progress > span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+
+  /* hero の配線図。文字の下では線を薄くして、本文のコントラストを落とさない */
+  .hero-canvas {
+    position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block;
+    -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, .28) 0, rgba(0, 0, 0, .28) 34%, #000 68%);
+    mask-image: linear-gradient(100deg, rgba(0, 0, 0, .28) 0, rgba(0, 0, 0, .28) 34%, #000 68%);
+    animation: fade-in 1.2s ease .2s both;
+  }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* 配線図の動きを文字で添える擬似ログ。実際の通信ではないことを見出しに書く */
+  .hero-log {
+    position: absolute; right: max(24px, calc((100% - 1080px) / 2 + 24px)); bottom: 40px; width: 300px;
+    padding: 12px 14px 10px; background: rgba(246, 243, 236, .86); border: 1px solid var(--ink);
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.75; color: var(--muted);
+    animation: rise .7s var(--ease-out) .7s both;
+  }
+  .hero-log-head {
+    display: flex; gap: 10px; align-items: center; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--rule);
+    text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px;
+  }
+  .hero-log-head span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 700; }
+  .hero-log-head span::before { content: ""; width: 7px; height: 7px; background: var(--accent); animation: blink 1.4s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+  .hero-log ol { list-style: none; margin: 0; padding: 0; height: calc(1.75em * 5); overflow: hidden; }
+  .hero-log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; animation: log-in .35s var(--ease-out) both; }
+  .hero-log li b { color: var(--accent-ink); font-weight: 700; }
+  @keyframes log-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .hero-log-foot { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 11px; }
+
+  .scroll-cue {
+    position: absolute; left: max(24px, calc((100% - 1080px) / 2 + 24px)); bottom: 24px; margin: 0;
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted);
+  }
+  .scroll-cue::after {
+    content: ""; width: 56px; height: 1px; background: var(--ink); transform-origin: left;
+    animation: cue 2.2s var(--ease-out) infinite;
+  }
+  @keyframes cue { 0% { transform: scaleX(0); } 55% { transform: scaleX(1); transform-origin: left; } 56% { transform-origin: right; } 100% { transform: scaleX(0); transform-origin: right; } }
+
+  /* 技術名の帯。スクロールの速さと向きで流れ方が変わる */
+  .marquee {
+    overflow: hidden; border-bottom: 1px solid var(--ink); background: var(--paper-deep);
+    padding: 18px 0; user-select: none;
+  }
+  .marquee-track { display: flex; width: max-content; will-change: transform; }
+  .marquee-track span {
+    display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; white-space: nowrap;
+    font-family: var(--display); font-weight: 800; font-size: clamp(32px, 5.4vw, 64px); line-height: 1.1; color: var(--ink);
+  }
+  .marquee-track span:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--ink); }
+  .marquee-track span::after { content: ""; width: .22em; height: .22em; background: var(--accent); }
+
+  /* 画面に入ったときに出す。reveal-on はスクリプトが付けるので、スクリプトがないときや失敗したときは最初から見えている */
+  .reveal-on .rv { transition: opacity .8s var(--ease-out), transform .8s var(--ease-out), clip-path .9s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
+  .reveal-on .rv:not(.in) { opacity: 0; transform: translate3d(0, 28px, 0); }
+  .reveal-on h2.rv:not(.in) { opacity: 1; transform: translate3d(0, 40%, 0); clip-path: inset(0 0 100% 0); }
+  .reveal-on h2.rv { clip-path: inset(0); }
+  section .eyebrow::after {
+    content: ""; width: 72px; height: 1px; background: currentColor; opacity: .55; transform-origin: left;
+    transition: transform 1s var(--ease-out) .2s;
+  }
+  .reveal-on section .eyebrow.rv:not(.in)::after { transform: scaleX(0); }
+  /* アプリのカードは一覧を読み込んだあとに足されるので、格子ごと出してカードを順にずらす */
+  .reveal-on .grid.rv:not(.in) .card { opacity: 0; transform: translate3d(0, 24px, 0); }
+  .reveal-on .grid.rv .card { transition: opacity .7s var(--ease-out), transform .7s var(--ease-out), background .15s ease; transition-delay: calc(var(--i, 0) * 45ms), calc(var(--i, 0) * 45ms), 0s; }
+
+  /* カードの上で、ポインタの位置に淡い朱の光を置く（マウスのときだけ） */
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(192, 54, 12, .10), transparent 70%);
+  }
+  a.card:hover::after { opacity: 1; }
+
+  /* skills: 番号つきのカード。pin-on のときは横に流れる帯になる */
+  .skills { counter-reset: sk; }
+  .skill { position: relative; counter-increment: sk; }
+  .skill::before {
+    content: counter(sk, decimal-leading-zero); display: block; margin-bottom: 18px;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums;
+  }
+  .pin-on section.pin { padding: 0; }
+  .pin-on section.pin::after { display: none; }
+  .pin-on .pin-stage {
+    position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h)); overflow: hidden;
+    display: flex; align-items: center;
+  }
+  .pin-on .pin-track {
+    display: flex; align-items: stretch; gap: 20px; max-width: none; margin: 0;
+    padding: 0 0 0 max(24px, calc((100% - 1080px) / 2 + 24px)); will-change: transform;
+  }
+  .pin-on .pin-intro { flex: 0 0 400px; display: flex; flex-direction: column; justify-content: center; padding-right: 24px; }
+  .pin-on .pin-intro .section-lead { margin-bottom: 0; }
+  .pin-on .skills { display: flex; gap: 20px; }
+  .pin-on .skill {
+    flex: 0 0 340px; min-height: min(380px, 60vh); padding: 32px 30px; display: flex; flex-direction: column;
+    border-top-width: 4px; box-shadow: 6px 6px 0 var(--paper-deep);
+  }
+  .pin-on .skill::before { font-size: 64px; line-height: 1; margin-bottom: auto; padding-bottom: 32px; color: transparent; -webkit-text-stroke: 1px var(--accent); }
+  .pin-on .skill h3 { font-family: var(--display); font-size: 26px; line-height: 1.3; margin-bottom: 12px; }
+  .pin-on .skill p { font-size: 14.5px; }
+
+  /* about: 読み進めるにつれて語が灯る */
+  .words .w { transition: opacity .35s ease; }
+  .words .w:not(.lit) { opacity: .32; }
+  .dark { position: relative; }
+  section.dark::after { -webkit-text-stroke-color: var(--night-rule); }
+
+  /* footer の大きな署名 */
+  .wordmark {
+    margin: 0 0 28px; overflow: hidden; border-bottom: 1px solid var(--night-rule);
+    font-family: var(--display); font-weight: 800; font-size: clamp(56px, 15vw, 200px); line-height: 1.05; letter-spacing: -0.02em;
+    white-space: nowrap; text-align: center; color: transparent; -webkit-text-stroke: 1px var(--on-night-soft);
+  }
+  .wordmark span { display: inline-block; transform: translate3d(0, calc((1 - var(--f, 1)) * 60%), 0); }
+
+  @media (max-width: 1179px) {
+    .hero-log { display: none; }
+  }
+
   @media (max-width: 640px) {
     .brand { font-size: 13px; gap: 8px; }
     .brand::before { width: 10px; height: 10px; }
@@ -271,11 +428,25 @@
     dl.stack dd { padding-top: 0; }
     ol.work li { padding-left: 44px; }
     .article h3 { font-size: 21px; }
+    .hero-band { align-items: flex-end; }
+    .hero { padding-top: 148px; }
+    .hero-canvas {
+      -webkit-mask-image: linear-gradient(180deg, #000 0, #000 18%, rgba(0, 0, 0, .3) 42%, rgba(0, 0, 0, .3) 100%);
+      mask-image: linear-gradient(180deg, #000 0, #000 18%, rgba(0, 0, 0, .3) 42%, rgba(0, 0, 0, .3) 100%);
+    }
+    .scroll-cue { display: none; }
+    .marquee { padding: 12px 0; }
+    .marquee-track span { gap: 18px; padding-right: 18px; }
+    section::after { top: 16px; }
+    ol.work li { padding-left: 60px; }
+    ol.work li::before { left: 22px; }
+    footer { padding-top: 24px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .hero > * { animation: none; }
-    .btn, .card, .card .path::after, .cat-nav a { transition: none; }
+    .hero > *, .ln > span, .hero-canvas, .hero-log, .hero-log-head span::before, .scroll-cue::after { animation: none; }
+    .btn, .card, .card .path::after, .cat-nav a, .card::after { transition: none; }
+    section::after, .wordmark span { transform: none; }
   }
 </style>
 </head>
@@ -296,18 +467,36 @@
       </ul>
     </nav>
   </div>
+  <div class="progress" aria-hidden="true"><span></span></div>
 </header>
 
 <main id="main" tabindex="-1">
-  <div class="hero-band"><div class="wrap hero">
+  <div class="hero-band">
+    <!-- サーバーとその間を行き交う通信を、方眼の上の配線図として描く。読み込みを待たずに文字を先に出し、図は後から重ねる -->
+    <canvas class="hero-canvas" aria-hidden="true"></canvas>
+    <div class="wrap hero">
     <p class="eyebrow">Full-stack Engineer / AWS</p>
-    <h1>リアルタイムなWebと、<br>それを支えるインフラを。</h1>
+    <h1><span class="ln"><span>リアルタイムなWebと、</span></span><span class="ln"><span>それを支えるインフラを。</span></span></h1>
     <p class="lead">Webアプリケーションとクラウドインフラの両方を担当するフルスタックエンジニアです。PHP / Node.js によるリアルタイムシステムの開発から、AWS 上での構築・運用・障害対応まで、一貫して手がけています。</p>
     <div class="cta">
       <a class="btn btn-primary" href="#apps">アプリを見る</a>
       <a class="btn btn-secondary" href="https://github.com/YoheyKondo" rel="me">GitHub</a>
     </div>
-  </div></div>
+    </div>
+    <div class="hero-log" aria-hidden="true">
+      <p class="hero-log-head"><span>trace</span>simulated</p>
+      <ol></ol>
+      <p class="hero-log-foot">背景をクリックするとパケットが飛びます</p>
+    </div>
+    <p class="scroll-cue" aria-hidden="true">Scroll</p>
+  </div>
+
+  <!-- 技術スタックの帯。内容は下の「技術スタック」と同じなので読み上げからは外す -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>PHP</span><span>Node.js</span><span>WebSocket</span><span>WebRTC</span><span>mediasoup</span><span>AWS</span><span>EC2</span><span>ECS</span><span>CloudFront</span><span>Lambda@Edge</span><span>MySQL</span><span>GitHub Actions</span>
+    </div>
+  </div>
 
   <section id="apps">
     <div class="wrap">
@@ -348,11 +537,15 @@
     </div>
   </section>
 
-  <section id="skills">
-    <div class="wrap">
-      <p class="eyebrow">Skills</p>
-      <h2>得意分野</h2>
-      <p class="section-lead">アプリ側とインフラ側の両方に立ち、本番で止まらない仕組みづくりを得意としています。</p>
+  <!-- 幅の広い画面では、縦のスクロールに合わせてカードが横に流れる（pin-on のときだけ。ほかは普通の格子） -->
+  <section id="skills" class="pin">
+    <div class="pin-stage">
+    <div class="wrap pin-track">
+      <div class="pin-intro">
+        <p class="eyebrow">Skills</p>
+        <h2>得意分野</h2>
+        <p class="section-lead">アプリ側とインフラ側の両方に立ち、本番で止まらない仕組みづくりを得意としています。</p>
+      </div>
       <div class="skills">
         <div class="skill">
           <h3>リアルタイムWeb</h3>
@@ -375,6 +568,7 @@
           <p>GitHub Actions と生成AIを組み合わせたコードレビューや業務の自動化。</p>
         </div>
       </div>
+    </div>
     </div>
   </section>
 
@@ -433,12 +627,13 @@
     <div class="wrap">
       <p class="eyebrow">About</p>
       <h2>About (English)</h2>
-      <p>Full-stack engineer working across web applications and AWS infrastructure. I build real-time systems with PHP and Node.js (WebSocket, WebRTC / mediasoup) and run them in production on EC2 and ECS, from design through incident response.</p>
+      <p class="words">Full-stack engineer working across web applications and AWS infrastructure. I build real-time systems with PHP and Node.js (WebSocket, WebRTC / mediasoup) and run them in production on EC2 and ECS, from design through incident response.</p>
     </div>
   </section>
 </main>
 
 <footer>
+  <p class="wordmark" aria-hidden="true"><span>Yohei Kondo</span></p>
   <div class="wrap">
     <span>&copy; <span id="year">2026</span> Yohei Kondo</span>
     <a href="https://github.com/YoheyKondo/portfolio">Source on GitHub</a>
@@ -622,6 +817,8 @@
       a.appendChild(path);
       var cat = Object.prototype.hasOwnProperty.call(CATEGORY, app.name) ? CATEGORY[app.name] : "other";
       if (CATS.indexOf(cat) === -1) cat = "other";
+      // 分類ごとの並び順。画面に入ったときに少しずつずらして出すのに使う
+      a.style.setProperty("--i", String(Math.min(counts[cat], 12)));
       counts[cat] += 1;
       gridOf(cat).appendChild(a);
     });
@@ -646,6 +843,491 @@
       if (stale && stale.length) { render(stale); return; }
       setStatus("アプリの一覧を読み込めませんでした。時間をおいて開き直すか、", true);
     });
+})();
+</script>
+<script>
+// Motion layer for the top page. Everything here is added on top of content
+// that is already readable, so a failure here leaves a plain, working page
+// (no loading screen: 2026-12-18 user decision).
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var wideMQ = window.matchMedia("(min-width: 900px)");
+  var conn = navigator.connection || {};
+  // Old or power-saving devices get a still drawing instead of a running one.
+  var lowPower = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2) ||
+    (navigator.deviceMemory > 0 && navigator.deviceMemory <= 2) || conn.saveData === true;
+  var still = reduced || lowPower;
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function $(sel) { return document.querySelector(sel); }
+  function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function cssVar(name, fallback) {
+    var v = getComputedStyle(root).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+
+  var bar = $(".progress > span");
+  var heroBand = $(".hero-band");
+  var hero = $(".hero");
+  var canvas = $(".hero-canvas");
+  var logList = $(".hero-log ol");
+  var marquee = $(".marquee");
+  var track = $(".marquee-track");
+  var sections = $$("main section");
+  var work = $("ol.work");
+  var workItems = work ? Array.prototype.slice.call(work.children) : [];
+  var pinSec = $("section.pin");
+  var pinStage = pinSec && pinSec.querySelector(".pin-stage");
+  var pinTrack = pinSec && pinSec.querySelector(".pin-track");
+  var wordsEl = $(".words");
+  var wordmark = $(".wordmark span");
+
+  // ---------- reveal on scroll ----------
+  // Groups whose children come in one after another get --i for the delay.
+  function markReveal() {
+    $$("main section .eyebrow, main section h2, main section .section-lead, .cat-nav, .cat-title, .cat-lead, .grid, dl.stack, ol.work li, .articles li, .dark p")
+      .forEach(function (el) { el.classList.add("rv"); });
+    $$(".skill").forEach(function (el, i) { el.classList.add("rv"); el.style.setProperty("--i", String(i)); });
+    workItems.forEach(function (el, i) { el.style.setProperty("--i", String(i % 3)); });
+  }
+  if (!reduced && "IntersectionObserver" in window) {
+    markReveal();
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    $$(".rv").forEach(function (el) {
+      // Anything already on screen (opened at #articles, or a short screen) shows at once.
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) el.classList.add("in");
+      else io.observe(el);
+    });
+    root.classList.add("reveal-on");
+  }
+
+  // ---------- hero: a wiring diagram with packets running between servers ----------
+  function Network(cv) {
+    var ctx = cv.getContext("2d");
+    var ink = cssVar("--ink", "#121210");
+    var accent = cssVar("--accent", "#c0360c");
+    var paper = cssVar("--paper", "#f6f3ec");
+    var w = 0, h = 0, dpr = 1, cell = 48;
+    var nodes = [], edges = [], packets = [];
+    var maxPackets = 36;
+    var lastLog = 0;
+    this.pointer = null;
+    this.onArrive = null;
+    var self = this;
+
+    function edgePoint(e, s) {
+      // s is the distance from e.a along the two straight legs.
+      var leg = Math.abs(e.c.x - e.a.x) + Math.abs(e.c.y - e.a.y);
+      if (s <= leg) {
+        var t = leg ? s / leg : 0;
+        return { x: e.a.x + (e.c.x - e.a.x) * t, y: e.a.y + (e.c.y - e.a.y) * t };
+      }
+      var rest = e.len - leg;
+      var u = rest ? (s - leg) / rest : 1;
+      return { x: e.c.x + (e.b.x - e.c.x) * u, y: e.c.y + (e.b.y - e.c.y) * u };
+    }
+
+    function addEdge(a, b) {
+      var c = Math.random() < 0.5 ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
+      var e = { a: a, b: b, c: c, len: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) };
+      edges.push(e);
+      a.links.push(e);
+      b.links.push(e);
+    }
+
+    function spawn(e, from, s) {
+      return { e: e, from: from || (Math.random() < 0.5 ? e.a : e.b), s: s || 0, v: 70 + Math.random() * 90, hot: Math.random() < 0.72 };
+    }
+
+    this.build = function () {
+      var rect = cv.getBoundingClientRect();
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2);
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cell = w < 640 ? 40 : 48;
+      var cols = Math.floor(w / cell), rows = Math.floor(h / cell);
+      nodes = [];
+      edges = [];
+      for (var gy = 1; gy < rows; gy++) {
+        for (var gx = 1; gx < cols; gx++) {
+          if (Math.random() < 0.085) nodes.push({ x: gx * cell, y: gy * cell, gx: gx, gy: gy, links: [], pulse: 0, glow: 0, id: 0 });
+        }
+      }
+      nodes.forEach(function (a) {
+        // Link only toward the right or below, to the two nearest, so lines read as a diagram, not a web.
+        nodes
+          .filter(function (b) { return b.gx > a.gx || (b.gx === a.gx && b.gy > a.gy); })
+          .map(function (b) { return { b: b, d: Math.abs(a.gx - b.gx) + Math.abs(a.gy - b.gy) }; })
+          .filter(function (o) { return o.d <= 7; })
+          .sort(function (p, q) { return p.d - q.d; })
+          .slice(0, 2)
+          .forEach(function (o) { addEdge(a, o.b); });
+      });
+      nodes = nodes.filter(function (n) { return n.links.length; });
+      nodes.forEach(function (n, i) { n.id = i + 1; });
+      packets = [];
+      maxPackets = lowPower ? 12 : w < 640 ? 16 : 36;
+      var count = Math.min(maxPackets, Math.max(6, Math.round(edges.length * 0.4)));
+      for (var i = 0; i < count && edges.length; i++) {
+        var e = edges[Math.floor(Math.random() * edges.length)];
+        packets.push(spawn(e, null, Math.random() * e.len));
+      }
+    };
+
+    this.burst = function (x, y) {
+      var best = null, bd = Infinity;
+      nodes.forEach(function (n) {
+        var d = Math.abs(n.x - x) + Math.abs(n.y - y);
+        if (d < bd) { bd = d; best = n; }
+      });
+      if (!best) return;
+      best.pulse = 1;
+      best.links.forEach(function (e) { packets.push(spawn(e, best, 0)); });
+      if (packets.length > maxPackets * 2) packets.splice(0, packets.length - maxPackets * 2);
+    };
+
+    this.degrade = function () {
+      maxPackets = Math.max(6, Math.floor(maxPackets / 2));
+      if (packets.length > maxPackets) packets.length = maxPackets;
+    };
+
+    function label(n) { return "n" + (n.id < 10 ? "0" : "") + n.id; }
+
+    this.step = function (dt) {
+      packets.forEach(function (p) {
+        p.s += p.v * dt;
+        if (p.s < p.e.len) return;
+        var to = p.from === p.e.a ? p.e.b : p.e.a;
+        to.pulse = 1;
+        var next = to.links.length > 1
+          ? to.links.filter(function (e) { return e !== p.e; })
+          : to.links;
+        var prev = p.from;
+        p.e = next[Math.floor(Math.random() * next.length)];
+        p.from = to;
+        p.s = 0;
+        var now = performance.now();
+        if (self.onArrive && now - lastLog > 850) {
+          lastLog = now;
+          self.onArrive(label(prev), label(to), p.hot);
+        }
+      });
+      // Packets that came from a click die out until the usual count is back.
+      if (packets.length > maxPackets && Math.random() < dt * 3) packets.shift();
+      nodes.forEach(function (n) { if (n.pulse > 0) n.pulse = Math.max(0, n.pulse - dt * 1.3); });
+    };
+
+    this.draw = function () {
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ink;
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      edges.forEach(function (e) {
+        ctx.moveTo(e.a.x + 0.5, e.a.y + 0.5);
+        ctx.lineTo(e.c.x + 0.5, e.c.y + 0.5);
+        ctx.lineTo(e.b.x + 0.5, e.b.y + 0.5);
+      });
+      ctx.stroke();
+
+      var ptr = self.pointer;
+      nodes.forEach(function (n) {
+        var near = ptr ? clamp(1 - Math.hypot(n.x - ptr.x, n.y - ptr.y) / 170, 0, 1) : 0;
+        n.glow += (near - n.glow) * 0.15;
+        var size = 5 + n.glow * 4;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = paper;
+        ctx.fillRect(n.x - size / 2 - 1, n.y - size / 2 - 1, size + 2, size + 2);
+        ctx.globalAlpha = 0.45 + n.glow * 0.55;
+        ctx.strokeStyle = ink;
+        ctx.strokeRect(n.x - size / 2 + 0.5, n.y - size / 2 + 0.5, size - 1, size - 1);
+        if (n.pulse > 0) {
+          ctx.globalAlpha = n.pulse * 0.7;
+          ctx.strokeStyle = accent;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 5 + (1 - n.pulse) * 26, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = n.pulse;
+          ctx.fillStyle = accent;
+          ctx.fillRect(n.x - 2, n.y - 2, 4, 4);
+        }
+      });
+
+      ctx.lineCap = "square";
+      packets.forEach(function (p) {
+        var fromA = p.from === p.e.a;
+        var s = fromA ? p.s : p.e.len - p.s;
+        var tail = fromA ? Math.max(0, p.s - 34) : p.e.len - Math.max(0, p.s - 34);
+        var color = p.hot ? accent : ink;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = p.hot ? 0.55 : 0.35;
+        ctx.beginPath();
+        // Sample the tail so it bends round the corner of the wire.
+        for (var k = 0; k <= 6; k++) {
+          var q = edgePoint(p.e, tail + (s - tail) * (k / 6));
+          if (k === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+        }
+        ctx.stroke();
+        var head = edgePoint(p.e, s);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = color;
+        ctx.fillRect(head.x - 2.5, head.y - 2.5, 5, 5);
+      });
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    };
+  }
+
+  var net = null;
+  if (canvas && canvas.getContext) {
+    try {
+      net = new Network(canvas);
+      net.build();
+      net.draw();
+    } catch (e) {
+      net = null;
+    }
+  }
+
+  // The trace box: one line per packet arrival, at most one every 0.85 s.
+  var VERBS = ["bid", "ack", "push", "sync", "ping"];
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  if (net && logList && !still) {
+    net.onArrive = function (from, to, hot) {
+      if (logList.offsetParent === null) return; // hidden on narrow screens
+      var d = new Date();
+      var li = document.createElement("li");
+      li.appendChild(document.createTextNode(two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds()) + "  "));
+      var b = document.createElement("b");
+      b.textContent = hot ? VERBS[Math.floor(Math.random() * 3)] : VERBS[3 + Math.floor(Math.random() * 2)];
+      li.appendChild(b);
+      li.appendChild(document.createTextNode("  " + from + " → " + to + "  " + (6 + Math.floor(Math.random() * 34)) + "ms"));
+      logList.appendChild(li);
+      while (logList.children.length > 5) logList.removeChild(logList.firstChild);
+    };
+  }
+
+  // ---------- marquee ----------
+  var mq = { x: 0, half: 0, boost: 0 };
+  function measureMarquee() {
+    if (!track) return;
+    mq.half = track.scrollWidth / 2;
+  }
+  if (track && !still) {
+    // A second copy makes the loop seamless.
+    Array.prototype.slice.call(track.children).forEach(function (el) { track.appendChild(el.cloneNode(true)); });
+    measureMarquee();
+  }
+  function moveMarquee(dt) {
+    if (!mq.half) return;
+    mq.boost *= Math.pow(0.04, dt);
+    mq.x -= (48 + mq.boost) * dt;
+    if (mq.x <= -mq.half) mq.x += mq.half;
+    if (mq.x > 0) mq.x -= mq.half;
+    track.style.transform = "translate3d(" + mq.x.toFixed(2) + "px,0,0)";
+  }
+
+  // ---------- About: words light up as the paragraph is read ----------
+  var words = [];
+  var litCount = -1;
+  if (wordsEl && !reduced) {
+    var text = wordsEl.textContent;
+    wordsEl.textContent = "";
+    text.split(/(\s+)/).forEach(function (part) {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { wordsEl.appendChild(document.createTextNode(part)); return; }
+      var span = document.createElement("span");
+      span.className = "w";
+      span.textContent = part;
+      wordsEl.appendChild(span);
+      words.push(span);
+    });
+  }
+
+  // ---------- Skills: horizontal run while the section is pinned ----------
+  var pinOn = false, pinShift = 0;
+  function measurePin() {
+    if (!pinSec || !pinStage || !pinTrack) return;
+    var want = !still && wideMQ.matches && window.innerHeight >= 620;
+    pinTrack.style.transform = "";
+    pinSec.style.height = "";
+    root.classList.toggle("pin-on", want);
+    pinOn = want;
+    if (!want) return;
+    var last = pinTrack.lastElementChild;
+    var lastCard = last && last.lastElementChild;
+    var stageRect = pinStage.getBoundingClientRect();
+    var right = lastCard ? lastCard.getBoundingClientRect().right : stageRect.right;
+    pinShift = Math.max(0, right - stageRect.right + Math.max(24, (stageRect.width - 1080) / 2 + 24));
+    pinSec.style.height = Math.round(pinStage.offsetHeight + pinShift) + "px";
+  }
+  measurePin();
+  if (!still && work) root.classList.add("scrolling-work");
+
+  // ---------- one frame loop ----------
+  var heroOn = true, marqueeOn = false, running = false, lastT = 0, scrollDirty = true, lastY = window.scrollY;
+  var watch = { n: 0, sum: 0, strikes: 0 }, netStill = still || !net;
+
+  function onScroll() {
+    var y = window.scrollY, vh = window.innerHeight;
+    var max = root.scrollHeight - vh;
+    var atEnd = max > 0 && y >= max - 2;
+    if (bar) bar.style.transform = "scaleX(" + (max > 0 ? clamp(y / max, 0, 1) : 0).toFixed(4) + ")";
+    if (reduced) return;
+
+    // Read every box first, then write, so the browser lays out once per frame.
+    var secRects = sections.map(function (s) { return s.getBoundingClientRect(); });
+    var workRect = work ? work.getBoundingClientRect() : null;
+    var workTops = workItems.map(function (li) { return li.getBoundingClientRect().top; });
+    var wordsRect = words.length ? wordsEl.getBoundingClientRect() : null;
+    var pinRect = pinOn ? pinSec.getBoundingClientRect() : null;
+    var markRect = wordmark ? wordmark.parentNode.getBoundingClientRect() : null;
+
+    if (y < vh * 1.3) {
+      hero.style.transform = "translate3d(0," + (y * 0.22).toFixed(1) + "px,0)";
+      hero.style.opacity = clamp(1 - y / (vh * 0.85), 0, 1).toFixed(3);
+      if (canvas) canvas.style.transform = "translate3d(0," + (y * 0.4).toFixed(1) + "px,0)";
+    }
+    secRects.forEach(function (r, i) {
+      if (r.bottom < -vh || r.top > vh * 2) return;
+      sections[i].style.setProperty("--p", clamp((r.top + Math.min(r.height, vh) / 2 - vh / 2) / vh, -1, 1).toFixed(3));
+    });
+    if (workRect) {
+      var draw = atEnd ? 1 : clamp((vh * 0.72 - workRect.top) / workRect.height, 0, 1);
+      work.style.setProperty("--draw", draw.toFixed(3));
+      workItems.forEach(function (li, i) { li.classList.toggle("lit", atEnd || workTops[i] + 20 < vh * 0.72); });
+    }
+    if (wordsRect) {
+      var wp = atEnd ? 1 : clamp((vh * 0.85 - wordsRect.top) / (vh * 0.45 + wordsRect.height * 0.5), 0, 1);
+      var lit = Math.round(wp * words.length);
+      if (lit !== litCount) {
+        litCount = lit;
+        words.forEach(function (s, i) { s.classList.toggle("lit", i < lit); });
+      }
+    }
+    if (pinRect) {
+      var travel = pinRect.height - pinStage.offsetHeight;
+      var navH = parseFloat(cssVar("--nav-h", "61")) || 61;
+      var pp = travel > 0 ? clamp((navH - pinRect.top) / travel, 0, 1) : 0;
+      pinTrack.style.transform = "translate3d(" + (-pp * pinShift).toFixed(1) + "px,0,0)";
+    }
+    if (markRect) {
+      wordmark.style.setProperty("--f", atEnd ? "1" : clamp((vh - markRect.top) / (markRect.height * 1.4), 0, 1).toFixed(3));
+    }
+  }
+
+  function frame(t) {
+    running = false;
+    var dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 1 / 60;
+    lastT = t;
+    if (!netStill && heroOn) {
+      net.step(dt);
+      net.draw();
+      // If frames are slow for two seconds, lighten the drawing; if still slow, freeze it.
+      // The first seconds are skipped: the app list is fetched and parsed then, which is not the drawing's fault.
+      if (t > 3000) { watch.n++; watch.sum += dt; }
+      if (watch.n >= 120) {
+        if (watch.sum / watch.n > 1 / 32) {
+          watch.strikes++;
+          if (watch.strikes === 1) net.degrade(); else netStill = true;
+        }
+        watch.n = 0; watch.sum = 0;
+      }
+    }
+    if (!still && marqueeOn) moveMarquee(dt);
+    if (scrollDirty) { scrollDirty = false; onScroll(); }
+    if ((!netStill && heroOn) || (!still && marqueeOn)) schedule();
+    else lastT = 0;
+  }
+  function schedule() {
+    if (running || document.hidden) return;
+    running = true;
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener("scroll", function () {
+    var y = window.scrollY;
+    mq.boost = clamp(mq.boost + (y - lastY) * 9, -900, 900);
+    lastY = y;
+    scrollDirty = true;
+    schedule();
+  }, { passive: true });
+
+  if ("IntersectionObserver" in window) {
+    var vis = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.target === heroBand) heroOn = e.isIntersecting;
+        if (e.target === marquee) marqueeOn = e.isIntersecting;
+      });
+      schedule();
+    });
+    if (heroBand) vis.observe(heroBand);
+    if (marquee) vis.observe(marquee);
+  } else {
+    marqueeOn = true;
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) schedule(); });
+
+  // Pointer on the hero: nodes near a mouse light up; a click or tap sends packets.
+  if (heroBand && net) {
+    heroBand.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      var r = canvas.getBoundingClientRect();
+      net.pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (netStill) { net.draw(); }
+    });
+    heroBand.addEventListener("pointerleave", function () { net.pointer = null; if (netStill) net.draw(); });
+    heroBand.addEventListener("pointerdown", function (e) {
+      if (still || e.target.closest("a, button")) return;
+      var r = canvas.getBoundingClientRect();
+      net.burst(e.clientX - r.left, e.clientY - r.top);
+      schedule();
+    });
+  }
+
+  // Cards: a soft light follows the mouse.
+  document.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse" || !e.target.closest) return;
+    var card = e.target.closest(".card");
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", (e.clientX - r.left).toFixed(0) + "px");
+    card.style.setProperty("--my", (e.clientY - r.top).toFixed(0) + "px");
+  }, { passive: true });
+
+  // Rebuild only when the size really changes (a phone's address bar showing
+  // and hiding changes the height a little on every scroll).
+  var lastW = window.innerWidth, lastH = window.innerHeight, resizeTimer = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (w === lastW && Math.abs(h - lastH) < 120) return;
+      lastW = w; lastH = h;
+      if (net) { net.build(); net.draw(); }
+      measureMarquee();
+      measurePin();
+      scrollDirty = true;
+      schedule();
+    }, 150);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { measureMarquee(); measurePin(); scrollDirty = true; schedule(); });
+  }
+
+  schedule();
 })();
 </script>
 </body>
