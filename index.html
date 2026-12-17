@@ -168,38 +168,30 @@
   .section-lead { color: var(--muted); margin: 0 0 40px; max-width: 640px; }
 
   /* apps */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0; border-top: 2px solid var(--ink); border-left: 1px solid var(--rule); counter-reset: app; }
+  /* アプリは 1 件 1 行（番号・名前・ひとこと・矢印）。説明文は各アプリのページにあるので一覧には出さない（2026-12-18 ユーザー決定） */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0; border-top: 2px solid var(--ink); border-left: 1px solid var(--rule); counter-reset: app; }
   .card {
-    counter-increment: app;
-    display: flex; flex-direction: column; gap: 10px; position: relative;
+    counter-increment: app; position: relative;
+    display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; align-items: center; column-gap: 14px;
     background: var(--card); color: var(--body); text-decoration: none;
     border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-    padding: 52px 28px 28px;
+    padding: 14px 20px;
     transition: background .15s ease;
   }
   .card::before {
-    content: counter(app, decimal-leading-zero); position: absolute; left: 28px; top: 20px;
+    content: counter(app, decimal-leading-zero); grid-column: 1; grid-row: 1 / span 2;
     font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent);
     font-variant-numeric: tabular-nums;
   }
   a.card:hover { color: var(--body); background: var(--paper-deep); }
   a.card:hover h4 { color: var(--accent-ink); }
   a.card:focus-visible { background: var(--paper-deep); outline-offset: -3px; }
-  /* <title> の「名前｜ひとこと」を分け、名前を大きく、ひとことを見出しの下に置く */
-  .card h4 { margin: 0; font-family: var(--display); font-size: 25px; font-weight: 800; color: var(--ink); line-height: 1.35; }
-  .card .tagline { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.65; color: var(--ink); }
-  /* 説明は 300〜400 字あるので、一覧では 3 行で切る（全文は DOM に残し、読み上げでは全部読める） */
-  .card .desc {
-    margin: 0; font-size: 14px; line-height: 1.75; color: var(--muted);
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-  }
-  .card .path {
-    margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--muted);
-    display: flex; justify-content: space-between; gap: 12px;
-  }
-  .card .path::after { content: "→"; color: var(--accent); transition: transform .15s ease; }
-  a.card:hover .path, a.card:focus-visible .path { color: var(--accent-ink); }
-  a.card:hover .path::after, a.card:focus-visible .path::after { transform: translateX(4px); }
+  /* <title> の「名前｜ひとこと」を分け、名前を太く、ひとことをその下に 1 行で置く */
+  .card h4 { grid-column: 2; margin: 0; font-family: var(--display); font-size: 18px; font-weight: 800; color: var(--ink); line-height: 1.4; }
+  .card .tagline { grid-column: 2; margin: 2px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .go { grid-column: 3; grid-row: 1 / span 2; }
+  .card .go::after { content: "→"; display: inline-block; color: var(--accent); transition: transform .15s ease; }
+  a.card:hover .go::after, a.card:focus-visible .go::after { transform: translateX(4px); }
   .count { font-family: var(--mono); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
   .status { color: var(--muted); font-size: 14px; }
   #app-status { margin: 24px 0 0; }
@@ -214,6 +206,12 @@
     transition: box-shadow .15s ease;
   }
   .cat-nav a:hover { color: var(--ink); background: var(--paper-deep); box-shadow: 3px 3px 0 var(--accent); }
+  /* タブ: スクリプトが動くときだけ、選んだ分類だけを出す。動かないときは目次として全分類へ飛ぶ */
+  .tabs-on .cat-nav a[aria-current="true"] { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--accent); }
+  .tabs-on .cat-nav a[aria-current="true"] .cat-n { color: var(--paper); }
+  .tabs-on .cat:not(.is-open) { display: none; }
+  .tabs-on .cat { margin-top: 28px; }
+  .tabs-on .cat-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cat-n { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
   .cat-n:empty { display: none; }
   .cat { margin-top: 56px; }
@@ -422,9 +420,8 @@
     .grid, .skills { grid-template-columns: 1fr; }
     .cat { margin-top: 44px; }
     .cat-nav a { padding: 0 12px; }
-    .card { padding: 44px 20px 22px; }
-    .card::before { left: 20px; top: 16px; }
-    .card h4 { font-size: 22px; }
+    .card { padding: 12px 16px; column-gap: 10px; }
+    .card h4 { font-size: 17px; }
     dl.stack { grid-template-columns: 1fr; }
     dl.stack dt { border-bottom: 0; padding-bottom: 4px; }
     dl.stack dd { padding-top: 0; }
@@ -443,7 +440,7 @@
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .hero > *, .ln > span, .hero-canvas, .hero-log, .hero-log-head span::before, .scroll-cue::after, .marquee-track { animation: none; }
-    .btn, .card, .card .path::after, .cat-nav a, .card::after { transition: none; }
+    .btn, .card, .card .go::after, .cat-nav a, .card::after { transition: none; }
     section::after, .wordmark span { transform: none; }
   }
 </style>
@@ -506,6 +503,7 @@
           <li><a href="#cat-work">仕事・開発<span class="cat-n" data-cat="work"></span></a></li>
           <li><a href="#cat-life">暮らし<span class="cat-n" data-cat="life"></span></a></li>
           <li><a href="#cat-play">趣味・ゲーム<span class="cat-n" data-cat="play"></span></a></li>
+          <li hidden><a href="#cat-other">そのほか<span class="cat-n" data-cat="other"></span></a></li>
         </ul>
       </nav>
       <p class="status" id="app-status" aria-live="polite">読み込み中…</p>
@@ -803,16 +801,10 @@
         tag.textContent = parts.tagline;
         a.appendChild(tag);
       }
-      if (app.description) {
-        var p = document.createElement("p");
-        p.className = "desc";
-        p.textContent = app.description;
-        a.appendChild(p);
-      }
-      var path = document.createElement("span");
-      path.className = "path";
-      path.textContent = "/" + app.name + "/";
-      a.appendChild(path);
+      var go = document.createElement("span");
+      go.className = "go";
+      go.setAttribute("aria-hidden", "true");
+      a.appendChild(go);
       var cat = Object.prototype.hasOwnProperty.call(CATEGORY, app.name) ? CATEGORY[app.name] : "other";
       if (CATS.indexOf(cat) === -1) cat = "other";
       // 分類ごとの並び順。画面に入ったときに少しずつずらして出すのに使う
@@ -821,8 +813,39 @@
       gridOf(cat).appendChild(a);
     });
     document.getElementById("cat-other").hidden = counts.other === 0;
+    var otherTab = document.querySelector('.cat-nav a[href="#cat-other"]');
+    if (otherTab) otherTab.parentNode.hidden = counts.other === 0;
     Array.prototype.forEach.call(document.querySelectorAll(".cat-n"), function (el) {
       el.textContent = String(counts[el.getAttribute("data-cat")] || 0);
+    });
+  }
+
+  // Tabs: show one category at a time, so the list stays short on a phone.
+  // Without this script the same links are a plain table of contents to every category.
+  var appsSec = document.getElementById("apps");
+  var tabLinks = Array.prototype.slice.call(document.querySelectorAll('.cat-nav a[href^="#cat-"]'));
+  function openCat(id) {
+    var found = tabLinks.some(function (link) { return link.getAttribute("href") === "#" + id; });
+    if (!found) return false;
+    tabLinks.forEach(function (link) {
+      link.setAttribute("aria-current", link.getAttribute("href") === "#" + id ? "true" : "false");
+    });
+    Array.prototype.forEach.call(appsSec.querySelectorAll(".cat"), function (cat) {
+      cat.classList.toggle("is-open", cat.id === id);
+    });
+    return true;
+  }
+  if (appsSec && tabLinks.length) {
+    appsSec.classList.add("tabs-on");
+    if (!openCat(location.hash.slice(1))) openCat("cat-work");
+    tabLinks.forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        e.preventDefault();
+        var id = link.getAttribute("href").slice(1);
+        openCat(id);
+        // Keep the choice in the address so a shared link opens the same category.
+        if (window.history && history.replaceState) history.replaceState(null, "", "#" + id);
+      });
     });
   }
 
