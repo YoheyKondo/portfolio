@@ -8,8 +8,8 @@ const require = createRequire(import.meta.url)
 const G = require('../assets/geom.js')
 const { MODELS, LEVELS } = require('../assets/models.js')
 
-test('作品は 19 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 19)
+test('作品は 24 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 24)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -94,4 +94,24 @@ test('パクパク: 座布団折りを2回して半分に折ると、紙の 1/2 
   const { states } = G.build(MODELS.find((m) => m.id === 'pakupaku'))
   const fin = G.bbox(states[states.length - 1])
   assert.ok(Math.abs(fin.w - 0.5) < 1e-9 && Math.abs(fin.h - 0.25) < 1e-9)
+})
+
+test('おうぎ: 7 回のじゃばら折りで紙のはばの 1/8 に 8 枚重なり、半分に折ると 1/8 × 1/2 になる', () => {
+  const { states } = G.build(MODELS.find((m) => m.id === 'ougi'))
+  const pleated = states[7]
+  const b = G.bbox(pleated)
+  assert.ok(Math.abs(b.w - 0.125) < 1e-9 && Math.abs(b.h - 1) < 1e-9)
+  assert.equal(pleated.facets.length, 8)
+  const fin = G.bbox(states[states.length - 1])
+  assert.ok(Math.abs(fin.w - 0.125) < 1e-9 && Math.abs(fin.h - 0.5) < 1e-9)
+})
+
+test('しおり: 左右の角をすき間に差し込むと、紙の半分の対角線をもつ正方形になり、手前は色の面', () => {
+  const { states } = G.build(MODELS.find((m) => m.id === 'shiori'))
+  const fin = states[states.length - 1]
+  const b = G.bbox(fin)
+  assert.ok(Math.abs(b.w - Math.SQRT2 / 2) < 1e-9 && Math.abs(b.h - Math.SQRT2 / 2) < 1e-9)
+  const s = fin.facets.slice().sort((p, q) => p.z - q.z)
+  // start が color なので、手前の面は det が正のとき色
+  assert.equal(G.det(s[s.length - 1].m) > 0, true, '手前に色の面')
 })
