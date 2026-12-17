@@ -192,6 +192,14 @@
     'その三角を、横にできたすき間（ポケット）に差し込みます。'
   ];
 
+  const wbText = [
+    '色の面を外にして、上の辺を下の辺に合わせて半分に折ります。',
+    '左の辺を右の辺に合わせて、さらに半分に折ります。',
+    '手前の1枚の袋を開いて、三角につぶします。',
+    '裏返します。',
+    'こちら側も袋を開いて、三角につぶします。これを「三角基本形」といいます。'
+  ];
+
   // ---- 二そうぶね・かざぐるま・いえ（袋を開いてつぶす） ----
   // 折ったあとの平面の点（{ f: … }）も含めて、すべての点を写す。左右・上下の同じ手順を作るのに使う
   const mapAll = (s, fn) => JSON.parse(JSON.stringify(s), (k, v) =>
@@ -233,6 +241,7 @@
   // ---- かえるの基本形とかえる ----
   // 正方基本形の4つの袋をすべてつぶし、4つの面で花弁折りをして、下の半分を細くしてから足を折り出す。
   // 点はすべて、正方基本形の中心線が x = cc にあるときの形の上の座標で書き、裏返して中心線がずれた後は dx だけずらす
+  let FROG = null; // かえるの基本形の手順と点。ゆり・あやめでも使う
   const kaeru = (function () {
     const h = S2 / 4;
     const T = [cc, cc - h], Bt = [cc, cc + h], Lc = [cc - h, cc], Rc = [cc + h, cc];
@@ -321,6 +330,7 @@
     };
     const R = legs(1, [0.03, 0.05], [0.97, 0.05]), Lg = legs(-1, [0.03, 0.95], [0.97, 0.95]);
     const legSteps = ['front', 'back', 'knee', 'toe', 'hand'].map((k) => ({ folds: [R[k], Lg[k]] }));
+    FROG = { base, L, turnP, pageToR, SP1, SP2 };
     return [...prelim, ...withText('kaeru', [...base, ...legSteps], [
       '左の1枚を立てて袋を開き、まん中の線で押しつぶします。',
       '右の1枚を左へめくります。',
@@ -356,6 +366,151 @@
       '前足の先も、中に割って外へ向けたら完成です。'
     ])];
   })();
+
+  // ---- ゆり・あやめ（かえるの基本形から） ----
+  // 面 q（0〜3）の点は、紙の中心のまわりに 90° ずつ回して選ぶ。e は横の線（いちばん幅の広い所）の高さ
+  const flower = (function () {
+    const { base, L, turnP, pageToR, SP1, SP2 } = FROG;
+    const e = 0.5 + S2 / 4, s1 = S2 / 4, s2 = 1 - S2 / 4;
+    const turn = { kind: 'turn' };
+    // 花弁折りで持ち上げた小さな三角（面 q の辺の中点のそば）を、横の線で折り下げる
+    const down = (q) => { const R = turnP(q); return { line: { thru: [R([s1, e]), R([s2, e])] }, move: R([0.5, 0.93]), pick: [R([0.5, 0.93])] }; };
+    // 上（紙の中心 O の側）を細くする: O を頂点に、横の辺をまん中の線に重ねる。折り下げた三角も一緒に折る
+    const narrowTop = (q) => {
+      const R = turnP(q), pl = R([0.38, 0.78]), pr = R([0.62, 0.78]);
+      const barrier = [{ thru: [O, [0, 0]] }];
+      return { folds: [
+        { line: { bis: [O, R([s1, e]), R([0.5, e])] }, move: pl, pick: [pl, R([0.46, 0.9])], barrier },
+        { line: { bis: [O, R([s2, e]), R([0.5, e])] }, move: pr, pick: [pr, R([0.54, 0.9])], barrier }
+      ] };
+    };
+    // 下（紙の角の側）を細くする: 角を頂点に、横の辺をまん中の線（角から O へ）に重ねる
+    const narrowBot = (q) => {
+      const R = turnP(q), pl = R([0.75, 0.94]), pr = R([0.25, 0.94]);
+      const barrier = [{ thru: [O, [0, 0]] }, L([0, cc], [1, cc])];
+      return { folds: [
+        { line: { bis: [[0, 0], R([s2, e]), O] }, move: pl, pick: [pl, R([0.54, 0.9])], barrier },
+        { line: { bis: [[0, 0], R([s1, e]), O] }, move: pr, pick: [pr, R([0.46, 0.9])], barrier }
+      ] };
+    };
+    // 4つの面を順に手前へ出しながら同じ折りをする（面の順番と、めくるときの中心線の位置は geom.js で確かめた値）
+    const fourFaces = (act, order) => [
+      act(order[0]), turn, act(order[1]), pageToR(SP1), pageToR(SP1), act(order[2]), turn, pageToR(SP1), pageToR(SP1), act(order[3])
+    ];
+    const fourB = (act, order) => [
+      act(order[0]), turn, act(order[1]), pageToR(SP1), pageToR(SP1), act(order[2]), turn, pageToR(SP2), pageToR(SP2), act(order[3])
+    ];
+    const frogBase = base.slice(0, 17);
+    const downs = fourFaces(down, [2, 0, 3, 1]);
+    // 花びら: 上を向いた細い面（紙の角 c の先）を、付け根の (SP2 + sx * dx, yh) を通る線で、先が真下から外へ phi° の向きになるように折る
+    const petal = (c, mode, sx, phi, yh, dx) => {
+      const to = [sx * Math.sin(rad(phi)), Math.cos(rad(phi))], n = [to[0], to[1] + 1];
+      const p = [SPF + sx * dx, yh];
+      return { line: thruF(p, [p[0] - n[1], p[1] + n[0]]), move: c, pick: [c], mode };
+    };
+    // 細くしたあとの中心線の x（SP2 より細かい値でないと、折り線がずれて細い切れ端ができる）
+    const SPF = 0.258531992038502;
+    const petals = (a1, a2, yh, dx) => [
+      { folds: [petal([0.03, 0.98], 'v', -1, a1, yh, dx), petal([0.98, 0.97], 'v', 1, a1, yh, dx)] },
+      { folds: [petal([0.02, 0.03], 'm', -1, a2, yh, dx), petal([0.97, 0.02], 'm', 1, a2, yh, dx)] }
+    ];
+    const frogText = [
+      '左の1枚を立てて袋を開き、まん中の線で押しつぶします。',
+      '右の1枚を左へめくります。',
+      '出てきた1枚も、立てて袋を開き、つぶします。',
+      '裏返します。',
+      'こちら側も、左の1枚を立てて袋を開き、つぶします。',
+      '右の1枚を左へめくります。',
+      '出てきた1枚も袋を開いてつぶします。4つの袋をすべてつぶしました。',
+      '花弁折りをします。手前の面の下の左右の辺を、まん中の線に合わせて折りながら、まん中の三角を上へ持ち上げて平らにします。',
+      '裏返します。',
+      'こちらの面も、同じように花弁折りをします。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '出てきた面も花弁折りをします。',
+      '裏返します。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '最後の面も花弁折りをします。これを「かえるの基本形」といいます。'
+    ];
+    const four = (what, last) => [
+      '手前の面で、' + what,
+      '裏返します。',
+      'こちらの面も、' + what,
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '出てきた面も、' + what,
+      '裏返します。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      last
+    ];
+    const downText = four('花弁折りで持ち上げた小さな三角を、横の線で下へ折ります。', '最後の面の三角も折り下げます。4つの面がつるつるになりました。');
+    const yuri = [...prelim, ...withText('yuri', [
+      ...frogBase, ...downs, ...fourB(narrowTop, [1, 3, 2, 0]), { kind: 'rotate', angle: 180 }, ...petals(70, 55, -0.07, 0.015),
+      { kind: 'note' }
+    ], [
+      ...frogText, ...downText,
+      ...four('上の左右の辺を、まん中の線に合わせて折り、細くします。折り下げた三角も一緒に折ります。', '最後の面も細く折ります。'),
+      '向きを変えて、細くしたほうを下にします。ここが茎になります。',
+      '手前の2枚の花びらの先を、外へ折り返します。',
+      'うしろの2枚の花びらの先も、うしろへ外向きに折り返します。',
+      '花びらの先を指で外へ軽く巻くように丸めると、ゆりの花らしくなります。完成です。'
+    ])];
+    const ayame = [...prelim, ...withText('ayame', [
+      ...frogBase, ...downs, ...fourB(narrowBot, [1, 3, 2, 0]), { kind: 'rotate', angle: 180 }, ...petals(55, 25, cc, 0)
+    ], [
+      ...frogText, ...downText,
+      ...four('下の左右の辺を、まん中の線に合わせて折り、細くします。折り下げた三角も一緒に折ります。', '最後の面も細く折ります。下に細い花びらが4枚できました。'),
+      '向きを変えて、細い花びらを上にします。',
+      '手前の2枚の花びらを、付け根から外へ、斜め下に折り下げます。',
+      'うしろの2枚の花びらも、うしろ側で外へ斜めに折り下げたら完成です。まん中に立っている三角が、花の芯になります。'
+    ])];
+    return { yuri, ayame };
+  })();
+
+  // ---- 金魚・うさぎ（ふうせんの表を作り、裏の2枚で尾びれや耳を作る） ----
+  const balloonBack = (id, more, texts) => [
+    ...withText(id, wbBase, wbText),
+    ...withText(id, bSide, bSideText(false)),
+    { kind: 'turn', text: '裏返します。' },
+    ...withText(id, bSide.slice(0, 2), [
+      'こちら側は、左下の角を上の角に合わせて折り上げます。',
+      '右下の角も、上の角に合わせて折り上げます。'
+    ]),
+    ...withText(id, more, texts)
+  ];
+  const midLine = thruF([0.5, 0], [0.5, 1]);
+  // 裏の三角（s は左 -1・右 1）を、真ん中の線から外へ開くように斜めに折る。
+  // 折り線は三角の上のふち（d だけ下がった所）から、真ん中の線の yb の所まで。いちばん上の1枚（k: 0）から、真ん中の線を越えずにつながる面だけが動く
+  const splay = (s, d, yb) => ({
+    line: thruF([0.5 + s * d, 0.5 + d], [0.5, yb]),
+    move: F(0.5 + s * 0.01, 0.53), pick: [{ f: [0.5 + s * 0.01, 0.53], k: 0 }], barrier: [midLine]
+  });
+  const kingyo = balloonBack('kingyo', [splay(-1, 0.08, 0.9), splay(1, 0.08, 0.9)], [
+    '折り上げた左の三角を、真ん中の線から外へ開くように斜めに折ります。これが尾びれになります。',
+    '右の三角も、同じように外へ開いて折ります。'
+  ]);
+  // うさぎの耳: 裏の三角を本のページのようにめくって、外側の角を真ん中へ折ってから戻し、細くする
+  const page = (x) => ({ line: midLine, move: F(x, 0.7), pick: [{ f: [x, 0.7], k: 0 }] });
+  const usagi = balloonBack('usagi', [
+    page(0.52),
+    { line: thruF([0.375, 0], [0.375, 1]), move: F(0.27, 0.75), pick: [{ f: [0.27, 0.75], k: 0 }] },
+    page(0.48),
+    page(0.48),
+    { line: thruF([0.625, 0], [0.625, 1]), move: F(0.73, 0.75), pick: [{ f: [0.73, 0.75], k: 0 }] },
+    page(0.52),
+    splay(-1, 0.05, 0.9), splay(1, 0.05, 0.9)
+  ], [
+    '右半分を、本のページをめくるように左へ折ります。',
+    'いちばん上の左の角を、真ん中の線に合わせて折ります。',
+    '右へもどします。',
+    '今度は左半分を、右へめくります。',
+    'いちばん上の右の角を、真ん中の線に合わせて折ります。',
+    '左へもどします。両側とも細くなりました。',
+    '左の細い三角を、真ん中の線から外へ開くように斜めに折ります。これが耳になります。',
+    '右の三角も、同じように外へ開いて折ります。'
+  ]);
 
   // ---- 作品の一覧 ----
   // start: 'white' は、はじめに見えている面が白（色の面は裏）。'color' はその逆
@@ -503,13 +658,7 @@
     { id: 'balloon', name: 'ふうせん', level: 2, color: '#f2a33a', rot: 0, start: 'white',
       desc: '最後に息をふき込んで、ふくらませます。',
       steps: [
-        ...withText('balloon', wbBase, [
-          '色の面を外にして、上の辺を下の辺に合わせて半分に折ります。',
-          '左の辺を右の辺に合わせて、さらに半分に折ります。',
-          '手前の1枚の袋を開いて、三角につぶします。',
-          '裏返します。',
-          'こちら側も袋を開いて、三角につぶします。これを「三角基本形」といいます。'
-        ]),
+        ...withText('balloon', wbBase, wbText),
         ...withText('balloon', bSide, bSideText(false)),
         { kind: 'turn', text: '裏返します。' },
         ...withText('balloon', bSide, bSideText(true)),
@@ -824,7 +973,17 @@
       ]) },
     { id: 'kaeru', name: 'かえる', level: 3, color: '#3a9b5a', rot: 45, start: 'white',
       desc: '袋つぶしと花弁折りを4面ずつ。かえるの基本形から足を4本折り出す、手順の多い作品。',
-      steps: kaeru }
+      steps: kaeru },
+    { id: 'yuri', name: 'ゆり', level: 3, color: '#f2c84b', rot: 45, start: 'white',
+      desc: 'かえるの基本形から、小さな三角を4面とも折り下げて茎を細くし、花びらの先を外へ返す。', steps: flower.yuri },
+    { id: 'ayame', name: 'あやめ', level: 3, color: '#6a4bc4', rot: 45, start: 'white',
+      desc: 'かえるの基本形から、4枚の細い花びらを作って外へ折り下げる。手順の多い花。', steps: flower.ayame },
+    { id: 'kingyo', name: '金魚', level: 2, color: '#e2452f', rot: 0, start: 'white',
+      desc: 'ふうせんの表側を作ってから、裏の2枚を外へ開いて尾びれにする。最後にふくらませる。',
+      steps: [...kingyo, { kind: 'note', text: '下のとがった先の穴から息をふき込んでふくらませ、尾びれを広げたら完成です。' }] },
+    { id: 'usagi', name: 'うさぎ', level: 3, color: '#ef8fa5', rot: 0, start: 'white',
+      desc: 'ふうせんの表側を作ってから、裏の2枚を細くして耳にする。最後にふくらませる。',
+      steps: [...usagi, { kind: 'note', text: '下のとがった先の穴から息をふき込んでふくらませ、耳を立てたら完成です。' }] }
   ];
 
   const LEVELS = { 1: 'やさしい', 2: 'ふつう', 3: 'むずかしい' };

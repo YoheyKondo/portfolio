@@ -29,8 +29,8 @@ function shapeKey(st) {
     .join('|')
 }
 
-test('作品は 28 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 28)
+test('作品は 32 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 32)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -182,4 +182,45 @@ test('かえる: かえるの基本形は細長いひし形で、細くすると
   assert.ok(b.w > 0.35, '足が横へ広がる')
   const tips = [[0, 0], [1, 0], [1, 1], [0, 1]].map((p) => G.resolvePoint(fin, p))
   assert.equal(new Set(tips.map((p) => p.map((v) => v.toFixed(6)).join())).size, 4, '4本の足の先が別々の場所にある')
+})
+
+test('ゆりとあやめ: かえるの基本形から作り、紙の中心を通る縦の線で左右対称。ゆりは細長く、あやめは花びらが横へ広がる', () => {
+  for (const id of ['yuri', 'ayame']) {
+    const m = MODELS.find((x) => x.id === id)
+    assert.equal(m.level, 3, id)
+    assert.ok(m.steps.some((s) => s.text.includes('かえるの基本形')), id)
+    const { states } = G.build(m)
+    const fin = states[states.length - 1]
+    const b = G.bbox(fin)
+    const center = G.resolvePoint(fin, [0.5, 0.5])
+    assert.ok(Math.abs(b.cx - center[0]) < 1e-6, id + ' は左右対称')
+    assert.ok(Math.abs(center[1] - b.y1) < 1e-9, id + ' の紙の中心は下の端（茎の根もと）にある')
+    const tips = [[0, 0], [1, 0], [1, 1], [0, 1]].map((p) => G.resolvePoint(fin, p))
+    assert.equal(new Set(tips.map((p) => p.map((v) => v.toFixed(6)).join())).size, 4, id + ' の4枚の花びらの先は別々の場所')
+    for (const t of tips) assert.ok(t[1] < center[1] - 0.01, id + ' の花びらの先は茎の根もとより上')
+  }
+  const box = (id) => G.bbox(G.build(MODELS.find((x) => x.id === id)).states.at(-1))
+  assert.ok(box('yuri').h > 2 * box('yuri').w, 'ゆりは縦に細長いラッパの形')
+  assert.ok(box('ayame').w > 0.5, 'あやめは花びらが横へ広がる')
+})
+
+test('金魚とうさぎ: ふうせんの表側を作り、裏で上の角に集めた2枚の先を左右対称に外へ開く。うさぎは細くしてから開くので幅がせまい', () => {
+  const widths = {}
+  for (const id of ['kingyo', 'usagi']) {
+    const m = MODELS.find((x) => x.id === id)
+    const { states } = G.build(m)
+    const open = m.steps.findIndex((s) => s.text.includes('外へ開く'))
+    for (const p of [[0, 0], [0, 1]]) {
+      const q = G.resolvePoint(states[open], p)
+      assert.ok(Math.hypot(q[0] - 0.5, q[1] - 0.5) < 1e-9, id + ': 開くまえは2枚の先が上の角にある')
+    }
+    const fin = states[states.length - 1]
+    const r = G.resolvePoint(fin, [0, 0]), l = G.resolvePoint(fin, [0, 1])
+    assert.ok(l[0] < 0.5 && r[0] > 0.5, id + ': 先が左右へ開く')
+    assert.ok(Math.abs((0.5 - l[0]) - (r[0] - 0.5)) < 1e-9 && Math.abs(l[1] - r[1]) < 1e-9, id + ': 左右対称')
+    assert.match(m.steps[m.steps.length - 1].text, /ふくらませ/)
+    widths[id] = G.bbox(fin).w
+  }
+  assert.ok(Math.abs(widths.kingyo - 0.5) < 1e-9, '金魚は三角基本形と同じ 1/2 の幅')
+  assert.ok(Math.abs(widths.usagi - 0.25) < 1e-9, 'うさぎは 1/4 の幅に細くなる')
 })
