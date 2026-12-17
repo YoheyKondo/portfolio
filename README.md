@@ -103,7 +103,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [星屑飛行](https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/) | ドット絵の宇宙を飛ぶ横スクロールシューティング | [hoshikuzu-hiko/](hoshikuzu-hiko/) |
 | [こいよみ](https://yoheykondo.github.io/portfolio/koiyomi/) | 海辺の町で過ごす三十日の恋愛・育成シミュレーション | [koiyomi/](koiyomi/) |
 | [ふたり将棋](https://yoheykondo.github.io/portfolio/futari-shogi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに友だちと 2 人で将棋を指す（WebRTC） | [futari-shogi/](futari-shogi/) |
-| [おりかた](https://yoheykondo.github.io/portfolio/orikata/) | 鶴やかぶとなど伝承の折り紙 10 種の折り方を、一手ずつ動く折り図で見せる | [orikata/](orikata/) |
+| [おりかた](https://yoheykondo.github.io/portfolio/orikata/) | 鶴やかぶとなど伝承の折り紙の折り方を、一手ずつ動く折り図で見せる | [orikata/](orikata/) |
 
 ## About (English)
 
@@ -139,6 +139,7 @@ GitHub Pages で `master` のルートをそのまま公開しています。ビ
 - フォルダ名は小文字の英数字とハイフンにする（例: `koori-dandori`）。下書きのあいだは `_` で始まる名前にすると、トップの一覧に出ない
 - 置くファイルと手順は [.claude/skills/new-app/SKILL.md](.claude/skills/new-app/SKILL.md)、全体の規約は [AGENTS.md](AGENTS.md) にまとめている
 - 公開したら、この README の[作品一覧](#作品一覧)の合う分類の表に 1 行足し、公開ページのトップ（`index.html`）の `CATEGORY` にもフォルダ名と分類を 1 行足す（足すまではトップの「そのほか」に並ぶ）
+- 表の「内容」には、作品数・問題数のように作品を育てると変わる数を書かない（数は各作品のページと README に任せ、この表を直さずに済むようにする）
 
 ### 記事を足すとき
 
