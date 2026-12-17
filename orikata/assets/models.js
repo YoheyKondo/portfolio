@@ -518,6 +518,48 @@
   const A = [S2 / 2 - 0.5, 1.5 - S2];
   const B = 0.5 + S2 / 4;
   const HZ = 0.42; // へそひこうき: 上の三角を折り下げる線の高さ
+
+  // ---- ます（立体の箱） ----
+  // 座ぶとん折りの正方形（1 辺 1/√2）を 45 度回して、上下左右の辺を真ん中に合わせた折り筋を付ける
+  const MH = S2 / 8, MW = S2 / 4; // 折り筋の、真ん中からの距離と、正方形の辺までの距離
+  const hLine = (y) => ({ thru: [{ f: [0, y] }, { f: [1, y] }] });
+  const vLine = (x) => ({ thru: [{ f: [x, 0] }, { f: [x, 1] }] });
+  const masu = withText('masu', [
+    { kind: 'crease', line: { onto: [[0, 0], [1, 0]] } },
+    { kind: 'crease', line: { onto: [[0, 0], [0, 1]] } },
+    { folds: [
+      { line: { onto: [[0, 0], O] } },
+      { line: { onto: [[1, 0], O] } },
+      { line: { onto: [[1, 1], O] } },
+      { line: { onto: [[0, 1], O] } }
+    ] },
+    { kind: 'rotate', angle: 45 },
+    { kind: 'crease', line: hLine(0.5 - MH), move: { f: [0.5, 0.5 - MW + 0.02] } },
+    { kind: 'crease', line: hLine(0.5 + MH), move: { f: [0.5, 0.5 + MW - 0.02] } },
+    { kind: 'crease', line: vLine(0.5 - MH), move: { f: [0.5 - MW + 0.02, 0.5] } },
+    { kind: 'crease', line: vLine(0.5 + MH), move: { f: [0.5 + MW - 0.02, 0.5] } },
+    { line: vLine(0.5 - MW), move: { f: [0.5 - MW + 0.05, 0.5] }, pick: [{ f: [0.5 - MW + 0.05, 0.5], k: 0 }] },
+    { line: vLine(0.5 + MW), move: { f: [0.5 + MW - 0.05, 0.5] }, pick: [{ f: [0.5 + MW - 0.05, 0.5], k: 0 }] },
+    { folds: [
+      { line: hLine(0.5 - MH), move: { f: [0.5, 0.5 - MW + 0.02] } },
+      { line: hLine(0.5 + MH), move: { f: [0.5, 0.5 + MW - 0.02] } }
+    ] },
+    { kind: 'form' }
+  ], [
+    '色の面を下にして、左右に半分に折って折り目を付け、開きます。',
+    '上下にも半分に折って折り目を付け、開きます。',
+    '4つの角を、真ん中の点に合わせて折ります（座ぶとん折り）。',
+    '向きを変えて、四角を正面に向けます。',
+    '上の辺を真ん中の線に合わせて折り、折り目を付けてもどします。',
+    '下の辺も、真ん中の線に合わせて折り目を付けます。',
+    '左の辺も、真ん中の線に合わせて折り目を付けます。',
+    '右の辺も、真ん中の線に合わせて折り目を付けます。',
+    '左の三角を1枚だけ開きます。',
+    '右の三角も開きます。',
+    '上と下の辺を、折り目にそって真ん中に合わせて折ります。',
+    '上と下の部分を起こして壁にします。左右も折り目にそって起こし、開いた三角を内側へかぶせて底まで折り込んだら完成です。'
+  ]);
+
   const MODELS = [
     { id: 'dog', name: 'いぬ', level: 1, color: '#b5835a', rot: 45, start: 'white',
       desc: '三角から耳を折るだけ。はじめての一枚に。',
@@ -656,14 +698,14 @@
         '残りの1枚を、うしろへ折り上げたら完成です。'
       ]) },
     { id: 'balloon', name: 'ふうせん', level: 2, color: '#f2a33a', rot: 0, start: 'white',
-      desc: '最後に息をふき込んで、ふくらませます。',
+      desc: '最後に息をふき込んで、ふくらませます。できあがりは指で回して見られます。',
       steps: [
         ...withText('balloon', wbBase, wbText),
         ...withText('balloon', bSide, bSideText(false)),
         { kind: 'turn', text: '裏返します。' },
         ...withText('balloon', bSide, bSideText(true)),
-        { kind: 'note', text: '下のとがった先にある小さな穴から息をふき込んで、ふくらませたら完成です。' }
-      ] },
+        { kind: 'form', text: '下のとがった先にある小さな穴から息をふき込んで、ふくらませたら完成です。' }
+      ], solid: 'balloon' },
     { id: 'flap', name: 'はばたく鳥', level: 3, color: '#6b5bd3', rot: 45, start: 'white',
       desc: 'しっぽを引くと羽が動く、動く折り紙。',
       steps: flap },
@@ -983,7 +1025,10 @@
       steps: [...kingyo, { kind: 'note', text: '下のとがった先の穴から息をふき込んでふくらませ、尾びれを広げたら完成です。' }] },
     { id: 'usagi', name: 'うさぎ', level: 3, color: '#ef8fa5', rot: 0, start: 'white',
       desc: 'ふうせんの表側を作ってから、裏の2枚を細くして耳にする。最後にふくらませる。',
-      steps: [...usagi, { kind: 'note', text: '下のとがった先の穴から息をふき込んでふくらませ、耳を立てたら完成です。' }] }
+      steps: [...usagi, { kind: 'note', text: '下のとがった先の穴から息をふき込んでふくらませ、耳を立てたら完成です。' }] },
+    { id: 'masu', name: 'ます', level: 2, color: '#2f8f83', rot: 0, start: 'white', solid: 'masu',
+      desc: 'ふたのない四角い箱。できあがりは指で回して見られます。',
+      steps: masu }
   ];
 
   const LEVELS = { 1: 'やさしい', 2: 'ふつう', 3: 'むずかしい' };

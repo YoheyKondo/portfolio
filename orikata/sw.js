@@ -27,6 +27,7 @@ const PRECACHE = [
   'assets/geom.js',
   'assets/models.js',
   'assets/view.js',
+  'assets/solid.js',
   'assets/app.js',
   'assets/update.js',
   'icons/icon-192.png',

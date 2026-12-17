@@ -29,8 +29,8 @@ function shapeKey(st) {
     .join('|')
 }
 
-test('作品は 32 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 32)
+test('作品は 33 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 33)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -223,4 +223,27 @@ test('金魚とうさぎ: ふうせんの表側を作り、裏で上の角に集
   }
   assert.ok(Math.abs(widths.kingyo - 0.5) < 1e-9, '金魚は三角基本形と同じ 1/2 の幅')
   assert.ok(Math.abs(widths.usagi - 0.25) < 1e-9, 'うさぎは 1/4 の幅に細くなる')
+})
+
+test('立体にする手（form）は、立体の形を持つ作品の最後の手だけにあり、形は変えない', () => {
+  const S = require('../assets/solid.js')
+  for (const m of MODELS) {
+    const forms = m.steps.map((s, i) => (s.kind === 'form' ? i : -1)).filter((i) => i >= 0)
+    if (!m.solid) { assert.deepEqual(forms, [], m.id); continue }
+    assert.ok(S.SOLIDS[m.solid], m.id + ' の立体 ' + m.solid)
+    assert.deepEqual(forms, [m.steps.length - 1], m.id)
+    const { states } = G.build(m)
+    assert.equal(shapeKey(states.at(-1)), shapeKey(states.at(-2)), m.id)
+  }
+  assert.deepEqual(MODELS.filter((m) => m.solid).map((m) => m.id).sort(), ['balloon', 'masu'])
+})
+
+test('ます: 座ぶとん折りの正方形を、上下の辺を真ん中に合わせて細長くしてから立体にする', () => {
+  const masu = MODELS.find((m) => m.id === 'masu')
+  const { states } = G.build(masu)
+  const blintz = G.bbox(states[4])
+  assert.ok(Math.abs(blintz.w - Math.SQRT1_2) < 1e-9 && Math.abs(blintz.h - Math.SQRT1_2) < 1e-9, '座ぶとん折りを回すと 1 辺 1/√2 の正方形')
+  const last = G.bbox(states.at(-1))
+  assert.ok(Math.abs(last.h - Math.SQRT1_2 / 2) < 1e-9, '上下を真ん中に合わせると高さが半分')
+  assert.ok(Math.abs(last.w - Math.SQRT2) < 1e-9, '左右の三角を開くと横はもとの正方形の対角線の長さ')
 })
