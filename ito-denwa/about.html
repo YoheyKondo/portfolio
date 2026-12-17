@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b2118">
+<title>このサイトについて・プライバシーポリシー｜イトデンワ</title>
+<meta name="description" content="イトデンワのしくみ、通話の相手と STUN サーバーに伝わる情報（IPアドレスなど）、外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜イトデンワ">
+<meta property="og:description" content="映像と音声は相手のブラウザへ直接、暗号化して送ります。外部への送信は STUN サーバーへの問い合わせだけです。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/ito-denwa/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="./" aria-label="イトデンワ 最初の画面へ"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 5h9l-2 14H4z"/><path d="M38 5h-9l2 14h5z"/><path class="str" d="M10 11q10 9 20 0"/></svg>イトデンワ</a>
+  <a class="about-link" href="./">通話の画面へ</a>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<article>
+  <h1>このサイトについて</h1>
+  <p>イトデンワは、招待リンクと返事コードを交換するだけで、2 人のブラウザを直接つなぐ 1 対 1 の音声・ビデオ通話です。WebRTC の接続を、仲介のサーバー（シグナリングサーバー）なしで始められることを示すために個人が作った試作品で、無料で使えます。アカウント登録はありません。</p>
+
+  <h2>しくみ</h2>
+  <ol>
+    <li>かける人のブラウザが、通話の条件と経路の候補（SDP）をまとめて圧縮し、招待リンクの <code>#</code> より後ろに入れます。<code>#</code> より後ろはブラウザがサーバーに送らない部分なので、このサイトを配信している GitHub Pages には届きません。</li>
+    <li>受ける人のブラウザが招待リンクを読み、返事の条件と経路の候補を同じように「返事コード」にします。</li>
+    <li>かける人が返事コードを貼ると、2 人のブラウザが直接つながります。招待リンクと返事コードは、LINE やメールなど、お使いのアプリで受け渡してください。</li>
+  </ol>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>映像と音声</h3>
+  <p>映像と音声は、通話の相手のブラウザへ直接送ります。送る途中は暗号化（DTLS-SRTP）され、運営者のサーバーや第三者のサーバーを通りません。録画・録音もしません。</p>
+  <p>通話中の画面に出る「確認コード」は、2 人の暗号鍵から作った数字です。相手の画面と同じなら、招待リンクや返事コードが途中ですり替えられていない（間に誰も入っていない）ことが分かります。</p>
+  <h3>通話の相手に伝わること</h3>
+  <p>直接つなぐしくみのため、通話の相手には、あなたの IP アドレスとポート番号が伝わります。IP アドレスからは、おおよその地域や契約しているプロバイダが分かることがあります。招待リンクと返事コードにも同じ情報が入っているので、知っている人とだけ受け渡してください。</p>
+  <h3>端末に保存するもの</h3>
+  <p>何も保存しません（localStorage や Cookie も使いません）。ページを閉じると、招待リンクも返事コードも使えなくなります。招待リンクはブラウザの閲覧履歴に残ることがあります。</p>
+
+  <h3>外部送信について</h3>
+  <p>直接つなぐ経路を探すために、次の STUN サーバーに問い合わせます。映像・音声・招待リンクの中身は送りません。</p>
+  <table>
+    <thead><tr><th scope="col">送信先</th><th scope="col">送信される情報</th><th scope="col">目的</th></tr></thead>
+    <tbody>
+      <tr><td>Google LLC が運営する STUN サーバー（<code>stun.l.google.com</code>）</td><td>問い合わせの通信そのもの（あなたの IP アドレスとポート番号が送信先に伝わります）</td><td>インターネットから見たあなたの IP アドレスとポート番号を知り、相手と直接つながる経路の候補にするため</td></tr>
+    </tbody>
+  </table>
+  <p>問い合わせは「招待リンクを作る」「返事コードを作る」を押したときに行います。押さなければ送信されません。中継（TURN）サーバーは使いません。そのため、会社や学校など一部のネットワークでは直接の接続が通らず、つながらないことがあります。</p>
+  <p>ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。招待リンクの <code>#</code> より後ろは送られません。広告やアクセス解析は使っていません。</p>
+
+  <h2>免責事項</h2>
+  <p>試作品のため、すべてのブラウザ・ネットワークでつながることは保証しません。大切な連絡には使わないでください。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="./">通話の画面へ</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

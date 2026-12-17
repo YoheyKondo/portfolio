@@ -1,0 +1,296 @@
+@import url("../../fonts/zen-maru-gothic/font.css");
+@import url("../../fonts/jetbrains-mono/font.css");
+
+/* トーン：紙コップと赤い木綿糸の糸電話。クラフト紙の地に、墨の文字と朱の糸 */
+:root {
+  --paper: #f3ead8;
+  --paper-deep: #e8dbc0;
+  --card: #fbf6ec;
+  --card-bright: #fffdf8;
+  --ink: #2b2118;
+  --sub: #5e4e3e;
+  --line: #cdbb98;
+  --thread: #b2362a;
+  --thread-deep: #8f2a20;
+  --on-thread: #fff8ef;
+  --ok: #2e6b3a;
+  --warn-bg: #fbe7c6;
+  --warn-ink: #6b3f00;
+  --night: #1d1814;
+  --night-2: #2b241e;
+  --on-night: #f3ead8;
+  --on-night-sub: #cfc2ab;
+  --ok-night: #9fd8a8;
+  --warn-night: #ffc2a8;
+  --f-head: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --f-body: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.8;
+  /* クラフト紙の繊維：細い斜線を 2 方向に重ね、上から光が当たったような濃淡をのせる */
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgb(255 255 255 / 55%), transparent 60%),
+    repeating-linear-gradient(115deg, rgb(120 90 50 / 4%) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(25deg, rgb(120 90 50 / 3%) 0 1px, transparent 1px 11px);
+}
+
+main { flex: 1; }
+
+a { color: var(--thread-deep); }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+h1:focus-visible,
+h2:focus-visible { outline: 3px solid var(--thread); outline-offset: 3px; }
+
+h1:focus,
+h2:focus { outline: none; }
+
+.w { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+.w.narrow { max-width: 680px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.noscript { max-width: 680px; margin: 40px auto; padding: 0 20px; }
+
+/* ---------- 見出しと文字 ---------- */
+
+h1,
+h2 { font-family: var(--f-head); font-weight: 900; line-height: 1.3; margin: 0 0 .5em; letter-spacing: .01em; }
+
+h1 { font-size: clamp(34px, 7.4vw, 64px); }
+
+h2 { font-size: clamp(24px, 4.6vw, 32px); }
+
+h1 em,
+h2 em { font-style: normal; color: var(--thread); background: linear-gradient(transparent 72%, rgb(178 54 42 / 16%) 72%); }
+
+.kicker { font-family: var(--f-mono); font-size: 13px; letter-spacing: .08em; color: var(--sub); margin: 0 0 10px; }
+
+.lead { font-size: 18px; max-width: 34em; }
+
+.hint,
+.lbl small { color: var(--sub); font-size: 14px; }
+
+/* ---------- 上の帯と下の帯 ---------- */
+
+.bar { padding: 14px 0; border-bottom: 1px solid var(--line); }
+
+.bar .w { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--f-head); font-weight: 900; font-size: 22px; color: var(--ink); text-decoration: none; }
+
+.logo svg { width: 40px; height: 24px; fill: var(--ink); }
+
+.logo .str,
+.cups .str { fill: none; stroke: var(--thread); stroke-width: 2; stroke-linecap: round; }
+
+.about-link { font-size: 14px; }
+
+.foot { padding: 28px 0 36px; border-top: 1px solid var(--line); margin-top: 48px; font-size: 14px; }
+
+.foot .w { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+/* ---------- 最初の画面 ---------- */
+
+.view { padding: 36px 0 12px; }
+
+.hero { position: relative; }
+
+.cups { max-width: 420px; margin: 4px 0 20px; }
+
+.cups.small { max-width: 280px; }
+
+.cups svg { display: block; width: 100%; height: auto; }
+
+.cups .cup { fill: var(--card); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+
+.cups .str { stroke-width: 2.6; stroke-dasharray: 340; stroke-dashoffset: 0; }
+
+.steps { list-style: none; counter-reset: s; padding: 0; margin: 28px 0; display: grid; gap: 12px; }
+
+.steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 0 14px; align-items: baseline; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+
+.steps li::before { content: counter(s); grid-row: span 2; font-family: var(--f-head); font-weight: 900; font-size: 30px; line-height: 1; color: var(--thread); }
+
+.steps b { font-family: var(--f-head); font-weight: 900; font-size: 18px; }
+
+.steps span { color: var(--sub); }
+
+@media (width >= 860px) {
+  .steps { grid-template-columns: repeat(3, 1fr); }
+}
+
+.note { margin: 24px 0; padding: 14px 18px; border-left: 5px solid var(--thread); background: var(--card); border-radius: 0 12px 12px 0; }
+
+.note b { font-family: var(--f-head); font-weight: 900; }
+
+.note p { margin: 4px 0 0; }
+
+.go { display: grid; gap: 12px; justify-items: start; margin: 28px 0 8px; }
+
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+
+.check input { width: 22px; height: 22px; accent-color: var(--thread); }
+
+/* ---------- ボタン ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 24px;
+  border: 2px solid var(--thread-deep);
+  border-radius: 999px;
+  background: var(--thread);
+  color: var(--on-thread);
+  font: 900 17px/1.3 var(--f-head);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--thread-deep);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--thread-deep); }
+
+.btn:disabled { opacity: .55; cursor: default; }
+
+.btn.ghost { background: var(--card); color: var(--thread-deep); box-shadow: 0 3px 0 var(--line); border-color: var(--line); }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+
+/* ---------- コードの受け渡し ---------- */
+
+.lbl { display: block; font-weight: 700; margin: 18px 0 6px; }
+
+.code {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: 400 13px/1.55 var(--f-mono);
+  word-break: break-all;
+  resize: vertical;
+}
+
+.code[readonly] { background: var(--card-bright); }
+
+.step2 { margin-top: 40px; padding-top: 28px; border-top: 2px dashed var(--line); }
+
+.busy { padding: 16px 0; font-weight: 700; }
+
+.busy::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 50%; background: var(--thread); vertical-align: -1px; animation: beat 1s ease-in-out infinite; }
+
+@keyframes beat { 50% { transform: scale(.5); opacity: .4; } }
+
+.done { min-height: 1.8em; margin: 4px 0; color: var(--ok); font-weight: 700; }
+
+.err { min-height: 1.8em; margin: 8px 0; color: var(--thread-deep); font-weight: 700; }
+
+.warn { padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); }
+
+.keep { margin: 16px 0; }
+
+.wait-state { font-weight: 700; }
+
+/* ---------- 通話中 ---------- */
+
+body[data-view="v-call"] { background: var(--night); color: var(--on-night); }
+
+body[data-view="v-call"] .bar,
+body[data-view="v-call"] .foot { display: none; }
+
+.view.call { padding: 0; min-height: 100vh; display: flex; flex-direction: column; }
+
+.stage { position: relative; flex: 1; min-height: 60vh; background: var(--night-2); overflow: hidden; }
+
+#remoteV { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--night-2); }
+
+#localV { position: absolute; right: 12px; bottom: 12px; width: min(32%, 220px); aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid var(--on-night); border-radius: 12px; background: var(--night); transform: scaleX(-1); }
+
+#localV.off { opacity: .25; }
+
+.nocam { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--on-night-sub); font-family: var(--f-head); font-weight: 900; font-size: 22px; }
+
+.btn.tap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+.panel { padding: 14px 20px 24px; display: grid; gap: 10px; justify-items: center; text-align: center; }
+
+.state { margin: 0; font-weight: 700; }
+
+.state[data-tone="ok"] { color: var(--ok-night); }
+
+.state[data-tone="warn"],
+.state[data-tone="bad"] { color: var(--warn-night); }
+
+.safety { margin: 0; font-size: 14px; color: var(--on-night-sub); }
+
+.safety b { display: inline-block; margin: 0 8px; font: 700 22px/1.2 var(--f-mono); letter-spacing: .12em; color: var(--on-night); font-variant-numeric: tabular-nums; }
+
+.safety span { display: block; }
+
+.ctrl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+.call .btn.ghost { background: transparent; color: var(--on-night); border-color: var(--on-night-sub); box-shadow: none; }
+
+.btn.end { background: var(--thread); }
+
+/* ---------- このサイトについて ---------- */
+
+.doc h1 { font-size: clamp(30px, 6vw, 44px); }
+
+.doc h2 { font-size: 24px; margin-top: 1.6em; }
+
+.doc h3 { font-family: var(--f-head); font-weight: 900; font-size: 18px; margin: 1.4em 0 .3em; }
+
+.doc table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; background: var(--card); }
+
+.doc th,
+.doc td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+
+.doc code { font-family: var(--f-mono); font-size: .92em; word-break: break-all; }
+
+.sub { color: var(--sub); font-size: 14px; }
+
+/* ---------- 開いたときの動き（見出し → 本文 → ボタン） ---------- */
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@keyframes pull { from { stroke-dashoffset: 340; } }
+
+.view:not([hidden]) .cups .str { animation: pull .9s .1s ease-out both; }
+
+.view:not([hidden]) .kicker,
+.view:not([hidden]) h1 { animation: rise .5s ease-out both; }
+
+.view:not([hidden]) .lead,
+.view:not([hidden]) .steps { animation: rise .5s .12s ease-out both; }
+
+.view:not([hidden]) .note,
+.view:not([hidden]) .go { animation: rise .5s .24s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before { animation: none !important; transition: none !important; }
+}
