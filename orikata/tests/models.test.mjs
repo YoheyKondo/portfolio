@@ -8,8 +8,8 @@ const require = createRequire(import.meta.url)
 const G = require('../assets/geom.js')
 const { MODELS, LEVELS } = require('../assets/models.js')
 
-test('作品は 10 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 10)
+test('作品は 19 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 19)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -76,4 +76,22 @@ test('ふうせん: 三角基本形は外側がどこも同じ面で、できあ
   assert.equal(vis(wb)[1], false, 'はじめに下を向いていた色の面が外')
   const fin = G.bbox(states[states.length - 1])
   assert.ok(Math.abs(fin.w - 0.25) < 1e-9 && Math.abs(fin.h - 0.5) < 1e-9)
+})
+
+test('はくちょうとあひる: 左のとがった先を中割り折りで首にすると、左の端が短くなり、はくちょうの首は体より上に出る', () => {
+  const ends = {}
+  for (const id of ['hakucho', 'ahiru']) {
+    const { states } = G.build(MODELS.find((m) => m.id === id))
+    const body = G.bbox(states[4]) // 半分に折ったところ
+    const fin = G.bbox(states[states.length - 1])
+    assert.ok(fin.x0 > body.x0 + 0.2, id + ' の左の端が短くなる')
+    ends[id] = { body, fin }
+  }
+  assert.ok(ends.hakucho.fin.y0 < ends.hakucho.body.y0 - 0.05, 'はくちょうの首は体より上に出る')
+})
+
+test('パクパク: 座布団折りを2回して半分に折ると、紙の 1/2 × 1/4 の長方形になる', () => {
+  const { states } = G.build(MODELS.find((m) => m.id === 'pakupaku'))
+  const fin = G.bbox(states[states.length - 1])
+  assert.ok(Math.abs(fin.w - 0.5) < 1e-9 && Math.abs(fin.h - 0.25) < 1e-9)
 })
