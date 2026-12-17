@@ -230,6 +230,133 @@
     { line: thruF([0.5, 0.75], [0.75, 0.5]), move: F(0.52, 0.52), pick: [F(0.52, 0.52)] }
   ];
 
+  // ---- かえるの基本形とかえる ----
+  // 正方基本形の4つの袋をすべてつぶし、4つの面で花弁折りをして、下の半分を細くしてから足を折り出す。
+  // 点はすべて、正方基本形の中心線が x = cc にあるときの形の上の座標で書き、裏返して中心線がずれた後は dx だけずらす
+  const kaeru = (function () {
+    const h = S2 / 4;
+    const T = [cc, cc - h], Bt = [cc, cc + h], Lc = [cc - h, cc], Rc = [cc + h, cc];
+    const L = (a, b) => thruF(a, b);
+    const mx = (p) => [2 * cc - p[0], p[1]];
+    // X: 袋をつぶしたときの斜めの折り筋（上の角 T から、角の二等分線の向き）が下の辺と交わる点
+    const s = (S2 / 2) / (Math.cos(Math.PI / 8) + Math.sin(Math.PI / 8));
+    const X = [cc - s * Math.sin(Math.PI / 8), T[1] + s * Math.cos(Math.PI / 8)], Xr = mx(X);
+    // 袋をつぶす: 手前の1枚を中心線で立て、T-X と T-Xr の折り筋で左右へ開く
+    const squash = (sx) => [
+      { line: L(T, Bt), move: { f: [cc + sx * 0.15, cc], k: 0 }, pick: [{ f: [cc + sx * 0.15, cc], k: 0 }], barrier: [L(T, sx < 0 ? Lc : Rc)] },
+      { line: L(T, sx < 0 ? X : Xr), move: F(cc + sx * 0.3, cc), pick: [{ f: [cc + sx * 0.3, cc], k: 0 }] },
+      { line: L(T, sx < 0 ? Xr : X), move: F(cc - sx * 0.3, cc), pick: [{ f: [cc - sx * 0.3, cc], k: 0 }] }
+    ];
+    const pageToL = { line: L(T, Bt), move: { f: [cc + 0.05, cc], k: 0 }, pick: [{ f: [cc + 0.05, cc], k: 0 }] };
+    // 1枚めくって左から右へ。sp はそのときの中心線の x
+    const pageToR = (sp) => ({ line: { thru: [O, [0, 0]] }, move: { f: [sp - 0.03, 0.3], k: 0 }, pick: [{ f: [sp - 0.03, 0.3], k: 0 }] });
+    // 花弁折り: P-Pm が持ち上げる横の線。下の左右の辺（Bt-P、Bt-Pm）を内へ折り、まん中の三角を上へ返し、
+    // その両側は P-Mp、Pm-Mp で折り返して持ち上げた三角の下へ入れる。
+    // Why not 下の角を持ち上げる（鶴の花弁折り）: つぶした袋の下の角は、背中側の層と中心線でつながっていて、持ち上げると紙が破れる
+    const along = (p, d, a, b) => { // p + t d と直線 a-b の交点
+      const e = [b[0] - a[0], b[1] - a[1]], den = d[0] * e[1] - d[1] * e[0];
+      const t = ((a[0] - p[0]) * e[1] - (a[1] - p[1]) * e[0]) / den;
+      return [p[0] + t * d[0], p[1] + t * d[1]];
+    };
+    const P = along(Bt, [-Math.sin(Math.PI / 8), -Math.cos(Math.PI / 8)], T, X), Pm = mx(P);
+    const Mp = [cc, 2 * P[1] - X[1]], Xh = [X[0], 2 * P[1] - X[1]];
+    // 紙の点を中心のまわりに 90° ずつ回す。4つの面で同じ折りを、別の角の点で選ぶ
+    const turnP = (q) => (p) => { let [x, y] = p; for (let i = 0; i < q; i++) [x, y] = [1 - y, x]; return [x, y]; };
+    const shift = (o, dx) => JSON.parse(JSON.stringify(o), (k, v) => (k === 'f' ? [v[0] + dx, v[1]] : v));
+    const petalFold = (q, dx) => {
+      const R = turnP(q);
+      const c1 = R([0.95, 0.2]), c2 = R([0.95, 0.8]), cl = R([0.9, 0.45]), cr = R([0.9, 0.55]), al = R([0.96, 0.38]), ar = R([0.96, 0.62]);
+      return { folds: shift([
+        { line: L(Bt, P), move: c1, pick: [c1], barrier: [L(T, X), L(T, Bt)] },
+        { line: L(Bt, Pm), move: c2, pick: [c2], barrier: [L(T, Xr), L(T, Bt)] },
+        { line: L(P, Pm), move: cl, pick: [cl, cr], barrier: [L(T, X), L(T, Xr)] },
+        { line: L(P, Mp), move: al, pick: [al], barrier: [L(P, Xh), L(P, Pm)], under: cl },
+        { line: L(Pm, Mp), move: ar, pick: [ar], barrier: [L(Pm, mx(Xh)), L(P, Pm)], under: cr }
+      ], dx) };
+    };
+    // 細くする: 下の左右の辺（足の先の角から PL・PR へ）を中心線（足の先から中心 O へ）に重ねる。
+    // PL・PR はその面の横の線の両端にある紙の点で、どの面かで違う
+    const a = cc, b = S2 / 4, c = 1 - b, d = 1 - a;
+    const narrow = (q, PL, PR) => {
+      const R = turnP(q), pl = R([0.934, 0.189]), pr = R([0.934, 0.811]);
+      const barrier = [{ thru: [O, [0, 0]] }, L([0, cc], [1, cc])];
+      return { folds: [
+        { line: { bis: [[0, 0], PL, O] }, move: pl, pick: [pl], barrier },
+        { line: { bis: [[0, 0], PR, O] }, move: pr, pick: [pr], barrier }
+      ] };
+    };
+    // 裏返すと形が左右で非対称なので中心線がずれる。SP1 は花弁折りの途中、SP2 は細くした後（geom.js で計算した値）
+    const SP1 = (S2 - 1) / 2, SP2 = 0.25853;
+    const turn = { kind: 'turn' };
+    const base = [
+      { folds: squash(-1) }, pageToL, { folds: squash(1) }, turn,
+      { folds: squash(-1) }, pageToL, { folds: squash(1) },
+      petalFold(0, 0), turn, petalFold(2, 0), pageToR(cc), pageToR(cc), petalFold(1, 0), turn,
+      pageToR(SP1), pageToR(SP1), petalFold(3, SP1 - cc),
+      narrow(3, [b, a], [c, a]), turn, narrow(1, [c, d], [b, d]), pageToR(SP1), pageToR(SP1),
+      narrow(0, [d, b], [d, c]), turn, pageToR(SP2), pageToR(SP2), narrow(2, [a, c], [a, b])
+    ];
+    // 足: 下を向いた4本の足の先（紙の角）を、中割り折りで向きを変えていく
+    const add = (p, v, k) => [p[0] + v[0] * k, p[1] + v[1] * k];
+    const dirOf = (sx, deg) => [sx * Math.cos(rad(deg)), -Math.sin(rad(deg))];
+    // 向き d の先を d2 へ返す折り線。J は線が通る点（紙の点か、形の上の点）
+    const revLine = (J, at, d, d2) => ({ thru: [J, F(...add(at, unit([d[0] + d2[0], d[1] + d2[1]]), 1))] });
+    const legs = (sx, cpF, cpB) => {
+      // 足の付け根は中心線の上。その足の対角線（紙の角から中心へ）の点で指すと、ほかの足を折ったあとでもずれない
+      const onSpine = (y, cp) => { const t = (0.5 - y) / S2; return [cp[0] < 0.5 ? t : 1 - t, cp[1] < 0.5 ? t : 1 - t]; };
+      const down = [0, 1], dF = dirOf(sx, 60), dB = dirOf(sx, 8.6);
+      const yF = 0.19, yB = 0.23;
+      const lF = revLine(onSpine(yF, cpF), [SP2, yF], down, dF), lB = revLine(onSpine(yB, cpB), [SP2, yB], down, dB);
+      const K = add([SP2, yB], dB, 0.13), shin = unit([sx * 0.2, 1]);
+      const lK = revLine(F(...K), K, dB, shin);
+      const Ft = add(K, shin, 0.1), toe = unit([sx, 0.2]);
+      const Q = add([SP2, yF], dF, 0.24), hand = unit([sx, -0.3]);
+      return {
+        front: { line: lF, move: cpF, pick: [cpF], mode: 'in' },
+        back: { line: lB, move: cpB, pick: [cpB], mode: 'in' },
+        knee: { line: lK, move: F(...add(K, dB, 0.06)), pick: [cpB], mode: 'in', barrier: [lB] },
+        toe: { line: revLine(F(...Ft), Ft, shin, toe), move: F(...add(Ft, shin, 0.06)), pick: [cpB], mode: 'in', barrier: [lK] },
+        hand: { line: revLine(F(...Q), Q, dF, hand), move: F(...add(Q, dF, 0.06)), pick: [cpF], mode: 'in', barrier: [lF] }
+      };
+    };
+    const R = legs(1, [0.03, 0.05], [0.97, 0.05]), Lg = legs(-1, [0.03, 0.95], [0.97, 0.95]);
+    const legSteps = ['front', 'back', 'knee', 'toe', 'hand'].map((k) => ({ folds: [R[k], Lg[k]] }));
+    return [...prelim, ...withText('kaeru', [...base, ...legSteps], [
+      '左の1枚を立てて袋を開き、まん中の線で押しつぶします。',
+      '右の1枚を左へめくります。',
+      '出てきた1枚も、立てて袋を開き、つぶします。',
+      '裏返します。',
+      'こちら側も、左の1枚を立てて袋を開き、つぶします。',
+      '右の1枚を左へめくります。',
+      '出てきた1枚も袋を開いてつぶします。4つの袋をすべてつぶしました。',
+      '花弁折りをします。手前の面の下の左右の辺を、まん中の線に合わせて折りながら、まん中の三角を上へ持ち上げて平らにします。',
+      '裏返します。',
+      'こちらの面も、同じように花弁折りをします。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '出てきた面も花弁折りをします。',
+      '裏返します。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '最後の面も花弁折りをします。これを「かえるの基本形」といいます。',
+      '手前の面の下半分で、左右の辺をまん中の線に合わせて折り、細くします。',
+      '裏返します。',
+      'こちらの面も、下の左右の辺をまん中の線に合わせて折り、細くします。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '出てきた面も細く折ります。',
+      '裏返します。',
+      '左の1枚を右へめくります。',
+      'もう1枚、左から右へめくります。',
+      '最後の面も細く折ります。下に細い足が4本できました。',
+      '手前の2本の足を、中に割って斜め上へ折り上げます（中割り折り）。前足になります。',
+      '残りの2本の足を、中に割って横へ折り出します。後ろ足になります。',
+      '後ろ足のまん中を、中に割って下へ折り返し、ひざを作ります。',
+      '後ろ足の先を、中に割って外へ向け、足先にします。',
+      '前足の先も、中に割って外へ向けたら完成です。'
+    ])];
+  })();
+
   // ---- 作品の一覧 ----
   // start: 'white' は、はじめに見えている面が白（色の面は裏）。'color' はその逆
   // rot: はじめの紙の向き（45 で角が上下左右に来る）
@@ -695,6 +822,9 @@
         '首の先を、中に割って前へ折り、頭にします。',
         '右のとがった先も、中に割って上へ折り上げ、しっぽにしたら完成です。'
       ]) },
+    { id: 'kaeru', name: 'かえる', level: 3, color: '#3a9b5a', rot: 45, start: 'white',
+      desc: '袋つぶしと花弁折りを4面ずつ。かえるの基本形から足を4本折り出す、手順の多い作品。',
+      steps: kaeru }
   ];
 
   const LEVELS = { 1: 'やさしい', 2: 'ふつう', 3: 'むずかしい' };

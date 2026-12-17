@@ -29,8 +29,8 @@ function shapeKey(st) {
     .join('|')
 }
 
-test('作品は 27 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 27)
+test('作品は 28 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 28)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -161,4 +161,25 @@ test('いえ: 左右の袋をつぶすと、はば 1 × 高さ 1/2 で、屋根�
   assert.ok(Math.abs(b.w - 1) < 1e-9 && Math.abs(b.h - 0.5) < 1e-9)
   const top = worldPoints(fin).filter((p) => Math.abs(p[1] - b.y0) < 1e-9).map((p) => p[0])
   assert.ok(Math.abs(Math.min(...top) - 0.25) < 1e-9 && Math.abs(Math.max(...top) - 0.75) < 1e-9)
+})
+
+test('かえる: かえるの基本形は細長いひし形で、細くすると4つの角が足の先に集まり、足を折り出すと左右対称に広がる', () => {
+  const kaeru = MODELS.find((m) => m.id === 'kaeru')
+  assert.equal(kaeru.level, 3)
+  const { states } = G.build(kaeru)
+  const at = (word) => kaeru.steps.findIndex((s) => s.text.includes(word)) + 1
+  const base = G.bbox(states[at('かえるの基本形')])
+  assert.ok(Math.abs(base.h - Math.SQRT2 / 2) < 1e-9, '高さは紙の対角線の半分')
+  assert.ok(Math.abs(base.w - (1 - Math.SQRT2 / 2)) < 1e-9, '幅は正方基本形より細い')
+  const thin = states[at('足が4本')]
+  const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map((p) => G.resolvePoint(thin, p))
+  for (const p of corners) assert.ok(Math.hypot(p[0] - corners[0][0], p[1] - corners[0][1]) < 1e-9, '4つの角が1点に集まる')
+  assert.ok(G.bbox(thin).w < 0.2, '細くなる')
+  const fin = states[states.length - 1]
+  const spine = G.resolvePoint(fin, [0.5, 0.5])[0]
+  const b = G.bbox(fin)
+  assert.ok(Math.abs(b.cx - spine) < 1e-4, '頭の先を通る線で左右対称')
+  assert.ok(b.w > 0.35, '足が横へ広がる')
+  const tips = [[0, 0], [1, 0], [1, 1], [0, 1]].map((p) => G.resolvePoint(fin, p))
+  assert.equal(new Set(tips.map((p) => p.map((v) => v.toFixed(6)).join())).size, 4, '4本の足の先が別々の場所にある')
 })
