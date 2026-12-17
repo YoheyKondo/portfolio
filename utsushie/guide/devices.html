@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17130e">
+<title>ブラウザで画面を送れる端末・見られる端末｜ウツシエ</title>
+<meta name="description" content="ブラウザの画面共有（getDisplayMedia）で画面を送れるのはどの端末か。パソコン、iPhone・iPad、Android の対応の目安と、音を一緒に送れるブラウザ、見る側の条件。">
+<meta property="og:title" content="ブラウザで画面を送れる端末・見られる端末｜ウツシエ">
+<meta property="og:description" content="パソコン、iPhone・iPad、Android で、ブラウザから画面を送れるかの目安と、見る側の条件。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/utsushie/guide/devices.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="ウツシエ 最初の画面へ"><svg viewBox="0 0 40 24" aria-hidden="true"><path class="lamp" d="M2 9l12-5v16L2 15z"/><rect class="scr" x="18" y="2" width="20" height="20" rx="2"/></svg>ウツシエ</a>
+  <a class="about-link" href="../">共有の画面へ</a>
+</div></header>
+<main id="main"><div class="w narrow doc">
+<article>
+  <p class="kicker">読みもの</p>
+  <h1>ブラウザで画面を送れる端末・見られる端末</h1>
+  <p>ウツシエのように、アプリを入れずにブラウザだけで画面を共有するツールは、ブラウザの画面共有の機能（Screen Capture API の <code>getDisplayMedia()</code>）を使います。この機能に対応しているかどうかは、端末とブラウザによって違います。2026年12月時点の目安をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>画面を送る側</h2>
+  <table>
+    <thead><tr><th scope="col">端末</th><th scope="col">画面を送れるか（目安）</th></tr></thead>
+    <tbody>
+      <tr><td>パソコン（Windows・Mac・Linux）の Chrome・Edge・Firefox・Safari</td><td>送れる</td></tr>
+      <tr><td>iPhone・iPad の Safari</td><td>Safari 27 から対応と記録されている。それより前の版では送れない</td></tr>
+      <tr><td>Android の Chrome・Firefox・Samsung Internet</td><td>送れない。かつての版には機能自体はあったが、使おうとすると必ず断られていた</td></tr>
+    </tbody>
+  </table>
+  <p>ウツシエは端末の名前ではなく、ブラウザがこの機能を持っているかで判定し、持っていない端末では最初の画面で「この端末からは画面を送れません」と案内します。iPhone・iPad での送り出しは、作者はまだ実機で確かめていません。</p>
+  <p>Mac では、ブラウザに画面を収録する許可が必要です。初めて共有するときに許可を求められなかった、または断ってしまったときは、「システム設定」の「プライバシーとセキュリティ」にある画面収録の項目で、使っているブラウザを許可します。</p>
+
+  <h2>音も一緒に送れるか</h2>
+  <p>画面と一緒に音を送れるのは、主に Chrome と Edge です。Windows と ChromeOS では画面全体を共有するときにパソコン全体の音を、Linux と Mac ではタブの音だけを送れます。Firefox と Safari は音の送り出しに対応していません。</p>
+  <p>動画の音を送りたいときは、画面を選ぶ窓で音を流しているタブ（YouTube など）を選び、「タブの音声も共有する」をオンにします。ウィンドウを選ぶと、音が入らないことがほとんどです。ウツシエでは、選んだ画面に音が入っていないときに、見せる側の画面でそう伝えます。</p>
+
+  <h2>画面を見る側</h2>
+  <p>見る側は画面を送らないので、画面共有の機能はいりません。WebRTC で映像を受け取れる今のブラウザなら、パソコンでもスマートフォンでも見られます。カメラやマイクの許可もいりません。</p>
+  <ul>
+    <li>小さな画面で細かい文字を読むときは、「原寸で見る」に切り替えて指で広げると読みやすくなります。</li>
+    <li>「全画面」のボタンは、iPhone の Safari のように画面の一部を全画面にできないブラウザでは、映像だけを全画面にします。</li>
+  </ul>
+
+  <h2>つながらないとき</h2>
+  <p>ウツシエは、2 台のブラウザを中継のサーバーなしで直接つなぎます。会社や学校のネットワーク、一部のモバイル回線では直接の接続が通らず、つながらないことがあります。片方をスマートフォンのモバイル回線やテザリングに変えると、つながることがあります。</p>
+
+  <p class="sub">対応状況はブラウザの更新で変わります。ここに書いたのは目安です。</p>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src">
+    <li>MDN の互換性データ（mdn/browser-compat-data）の <code>api.MediaDevices.getDisplayMedia</code>（Safari on iOS 27、Chrome Android と Firefox Android の非対応と過去の版の注記、音の送り出しの対応）：https://github.com/mdn/browser-compat-data/blob/main/api/MediaDevices.json</li>
+    <li>MDN Web Docs「MediaDevices: getDisplayMedia() method」：https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia</li>
+    <li>Apple「Mac User Guide」画面と音の収録の許可（英語版。System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording）：https://support.apple.com/en-gb/guide/mac-help/mchl592e5686/mac</li>
+  </ul>
+  <p><a href="../">ウツシエで画面を見せる</a>　<a href="share-safely.html">画面共有で見せすぎないための準備</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">共有の画面へ</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>

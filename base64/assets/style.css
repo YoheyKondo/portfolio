@@ -1,0 +1,3 @@
+/* Base64変換だけの見た目（共通の見た目は ../devkit/devkit.css） */
+#in { min-height: 220px; }
+#out { min-height: 220px; max-height: 480px; overflow: auto; }

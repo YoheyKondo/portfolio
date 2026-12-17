@@ -1,0 +1,18 @@
+/* パスワード生成だけの見た目（共通の見た目は ../devkit/devkit.css） */
+.pg-inline { font-size: 14px; font-weight: 700; color: var(--sub); }
+#len, #count { width: 6em; }
+#len-range { flex: 1 1 160px; min-width: 0; min-height: 44px; accent-color: var(--copper); }
+.pg-sets { border: 0; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }
+.pg-sets legend { padding: 0; }
+.pg-strength { background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 12px; }
+.pg-bits { margin: 0; font-size: 18px; }
+.pg-meter { height: 8px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+.pg-meter span { display: block; height: 100%; width: 0; background: var(--ng); transition: width 0.2s ease-out; }
+.pg-meter span.lv2 { background: var(--warn); }
+.pg-meter span.lv3, .pg-meter span.lv4 { background: var(--ok); }
+.pg-list { margin: 12px 0 0; padding-left: 2em; display: grid; gap: 8px; }
+.pg-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pg-pw { flex: 1 1 12em; min-width: 0; font-size: 15px; padding: 6px 8px; word-break: break-all; overflow-wrap: anywhere; user-select: all; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-meter span { transition: none; }
+}

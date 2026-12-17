@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>正規表現チェッカー｜JavaScript と PHP の違いも分かる</title>
+<meta name="description" content="正規表現をその場で試せるツール。JavaScript と PHP（preg_match_all・preg_replace）を切り替えて、一致した位置・グループ・置換の結果を確かめられます。. や $ や \d の意味の違いと、もう一方での書き方も示します。入力はブラウザの中だけで処理します。">
+<meta property="og:title" content="正規表現チェッカー｜JavaScript と PHP の違いも分かる">
+<meta property="og:description" content="JavaScript と PHP の正規表現を切り替えて試し、一致・グループ・置換と、両者の書き方の違いを確かめるツール。入力は外部へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/regex-check/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>regex-check</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">正規表現チェッカー</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / REGEX-CHECK</p>
+    <h1>正規表現チェッカー</h1>
+    <p class="dk-lead">正規表現を書くと、テストする文字列のどこに一致したかを色で示し、グループの値と置換の結果を一覧にします。JavaScript と PHP（preg_match_all・preg_replace）を切り替えられ、同じに見える式でも意味がずれるところと、もう一方での書き方を示します。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="正規表現を試す">
+    <div class="dk-row">
+      <div class="dk-switch" id="flavor" role="group" aria-label="正規表現の種類">
+        <button data-value="js" aria-pressed="true">JavaScript</button>
+        <button data-value="php" aria-pressed="false">PHP（preg_*・PCRE2）</button>
+      </div>
+    </div>
+    <label class="dk-field"><span id="pat-label">正規表現</span>
+      <input type="text" id="pattern" class="dk-mono" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="4020">
+    </label>
+    <p class="dk-msg" id="pat-help"></p>
+    <div class="dk-row" id="js-flags" role="group" aria-label="JavaScript のフラグ">
+      <label class="dk-check"><input type="checkbox" data-flag="g">g（すべて）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="i">i（大文字小文字）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="m">m（行ごと）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="s">s（. が改行にも）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="u">u（Unicode）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="v">v（Unicode・集合）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="y">y（続きから）</label>
+      <label class="dk-check"><input type="checkbox" data-flag="d">d（位置）</label>
+    </div>
+    <p class="dk-msg" id="pat-msg" aria-live="polite"></p>
+
+    <div class="dk-grid two">
+      <div>
+        <label class="dk-field"><span>テストする文字列</span>
+          <textarea id="text" spellcheck="false" autocomplete="off" placeholder="ここに入力すると、すぐに一致を探します"></textarea>
+        </label>
+        <div class="dk-row">
+          <button class="dk-btn ghost small" id="sample" type="button">例を入れる</button>
+          <button class="dk-btn ghost small" id="clear" type="button">消す</button>
+          <span class="dk-msg" id="text-count"></span>
+        </div>
+      </div>
+      <div>
+        <span class="dk-label" id="hl-label">一致した部分</span>
+        <pre class="dk-out" id="hl" aria-live="polite"></pre>
+        <p class="dk-msg" id="run-msg" aria-live="polite"></p>
+        <ul class="rc-approx" id="approx" aria-live="polite"></ul>
+      </div>
+    </div>
+
+    <h2 class="rc-h">一致の一覧</h2>
+    <div class="dk-scroll">
+      <table class="dk-table" id="table">
+        <thead><tr><th scope="col">番号</th><th scope="col">位置</th><th scope="col">一致した文字列</th><th scope="col">グループ</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="dk-msg" id="table-msg"></p>
+
+    <h2 class="rc-h">置換</h2>
+    <label class="dk-field"><span id="rep-label">置換文字列</span>
+      <input type="text" id="replacement" class="dk-mono" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="2000">
+    </label>
+    <p class="dk-msg" id="rep-help"></p>
+    <span class="dk-label" id="replaced-label">置換した結果</span>
+    <pre class="dk-out" id="replaced" aria-live="polite"></pre>
+    <div class="dk-row">
+      <button class="dk-btn small" id="copy-replaced" type="button">結果をコピー</button>
+    </div>
+  </section>
+
+  <section class="dk-tool" id="diff" aria-labelledby="diff-h">
+    <h2 id="diff-h">JavaScript と PHP の違い</h2>
+    <p class="dk-msg" id="diff-lead"></p>
+    <ul class="rc-notes" id="diff-list"></ul>
+    <span class="dk-label" id="other-label">PHP で書くと</span>
+    <pre class="dk-out" id="other" aria-live="polite"></pre>
+    <p class="dk-msg" id="other-msg"></p>
+    <div class="dk-row">
+      <button class="dk-btn small" id="copy-other" type="button">式をコピー</button>
+      <button class="dk-btn ghost small" id="use-other" type="button">この式で試す</button>
+    </div>
+    <span class="dk-label" id="snippet-label">コードの例</span>
+    <pre class="dk-out" id="snippet"></pre>
+    <div class="dk-row">
+      <button class="dk-btn small" id="copy-snippet" type="button">コードをコピー</button>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="cheat-h">
+    <details class="rc-cheat">
+      <summary id="cheat-h">早見表：書き方の対応</summary>
+      <div class="dk-scroll">
+        <table class="dk-table">
+          <thead><tr><th scope="col">したいこと</th><th scope="col">JavaScript</th><th scope="col">PHP（u 修飾子つき）</th></tr></thead>
+          <tbody>
+            <tr><td>半角の数字だけ</td><td><code>\d</code></td><td><code>[0-9]</code>（<code>\d</code> は全角数字も）</td></tr>
+            <tr><td>全角も含む数字</td><td><code>\p{Nd}</code>（u）</td><td><code>\d</code></td></tr>
+            <tr><td>英数字と _</td><td><code>\w</code></td><td><code>[A-Za-z0-9_]</code>（<code>\w</code> はかな・漢字も）</td></tr>
+            <tr><td>改行以外の 1 文字</td><td><code>.</code>（\r も除く）</td><td><code>.</code>（\n だけ除く）</td></tr>
+            <tr><td>改行も含む 1 文字</td><td><code>[^]</code> か s フラグの <code>.</code></td><td>s 修飾子の <code>.</code></td></tr>
+            <tr><td>文字列の最後</td><td><code>$</code></td><td><code>\z</code>（<code>$</code> は最後の改行の前にも）</td></tr>
+            <tr><td>改行 1 つ（\r\n を分けない）</td><td><code>\r\n|\n|\r</code></td><td><code>\R</code>（\f や U+2028 なども改行とみなす）</td></tr>
+            <tr><td>名前付きグループ</td><td><code>(?&lt;year&gt;…)</code></td><td><code>(?&lt;year&gt;…)</code> か <code>(?P&lt;year&gt;…)</code></td></tr>
+            <tr><td>名前で後方参照</td><td><code>\k&lt;year&gt;</code></td><td><code>\k&lt;year&gt;</code> か <code>(?P=year)</code></td></tr>
+            <tr><td>文字コードで書く</td><td><code>あ</code> か <code>\u{1F600}</code>（u）</td><td><code>\x{3042}</code></td></tr>
+            <tr><td>ひらがな（ー も含む）</td><td><code>\p{scx=Hiragana}</code>（u）</td><td><code>\p{Hiragana}</code></td></tr>
+            <tr><td>置換で一致全体</td><td><code>$&amp;</code></td><td><code>$0</code></td></tr>
+            <tr><td>置換で 1 番のグループ</td><td><code>$1</code></td><td><code>$1</code>・<code>\1</code>・<code>${1}</code></td></tr>
+            <tr><td>置換で名前のグループ</td><td><code>$&lt;year&gt;</code></td><td>なし（番号で書く）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>JavaScript では、<code>/abc/gi</code> のように前後の <code>/</code> とフラグごと貼り付けても読めます。そのときは書いたフラグが優先され、チェックボックスは表示だけになります。</li>
+      <li>PHP では、<code>/abc/u</code> や <code>#abc#i</code> のように区切り文字と修飾子ごと書きます。<code>'/abc/u'</code> のような単一引用符の文字列のまま貼っても、中身を読み取ります。</li>
+      <li>PHP の式は、意味が同じになるように JavaScript の式に書き直して、このブラウザで動かしています。PHP 8.3（PCRE2 10.42）で実際に動かした結果と照らし合わせて確かめていますが、再現できない書き方（再帰・条件分岐・<code>\K</code> など）は動かさずにお知らせし、結果がずれるかもしれないときは一致の下に注意を出します。</li>
+      <li>一致は最大 1,000 件まで、テストする文字列は 100,000 文字まで扱います。1.5 秒たっても終わらない式（バックトラックが増えすぎる式など）は途中で止めます。</li>
+      <li>位置は 0 から数えた文字の番号です（UTF-16 の単位。絵文字などは 2 つ分）。PHP では、preg_match_all の PREG_OFFSET_CAPTURE が返すバイトの位置もあわせて示します。</li>
+      <li>入力した式や文字列は保存しません。端末に残すのは、JavaScript と PHP のどちらを選んだかと、フラグの選び方だけです。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/" aria-current="page">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

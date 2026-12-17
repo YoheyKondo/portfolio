@@ -64,8 +64,24 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [差分ドリル](https://yoheykondo.github.io/portfolio/sabun-drill/) | AI が書いたコードの差分を 1 日 1 問レビューして、業務システムのバグを見つける練習 | [sabun-drill/](sabun-drill/) |
 | [マノメモリ](https://yoheykondo.github.io/portfolio/mano-memori/) | スピーチ原稿の時間を見積もり、段落ごとの話す速さと間を測る | [mano-memori/](mano-memori/) |
 | [シェアガオ](https://yoheykondo.github.io/portfolio/share-gao/) | ブログやサービスのシェア画像を作り、横長・正方形・小さいサムネイルで文字が切れないかを確かめる | [share-gao/](share-gao/) |
+| [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [イトデンワ](https://yoheykondo.github.io/portfolio/ito-denwa/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに 1 対 1 の音声・ビデオ通話をつなぐ（WebRTC） | [ito-denwa/](ito-denwa/) |
+| [ウツシエ](https://yoheykondo.github.io/portfolio/utsushie/) | パソコンの画面・ウィンドウ・タブを、招待リンクと返事コードを交換するだけで、サーバーを通さずに相手のブラウザへ映す（WebRTC） | [utsushie/](utsushie/) |
+| [正規表現チェッカー](https://yoheykondo.github.io/portfolio/regex-check/) | 正規表現を試し、JavaScript と PHP（preg_*）の違いを切り替えて確かめる | [regex-check/](regex-check/) |
+| [CRON式メーカー](https://yoheykondo.github.io/portfolio/cron-builder/) | crontab（@reboot など）・EventBridge・GitHub Actions の CRON 式を切り替えて作り、次の実行時刻を見る | [cron-builder/](cron-builder/) |
+| [JSON整形](https://yoheykondo.github.io/portfolio/json-format/) | JSON を整形・圧縮し、誤りの行と理由を示す | [json-format/](json-format/) |
+| [Base64変換](https://yoheykondo.github.io/portfolio/base64/) | 日本語やファイルを Base64 にエンコード・デコードする | [base64/](base64/) |
+| [URLエンコード](https://yoheykondo.github.io/portfolio/url-encode/) | URL エンコードの方式の違いを比べ、URL とクエリを分解する | [url-encode/](url-encode/) |
+| [UNIX時間変換](https://yoheykondo.github.io/portfolio/unix-time/) | UNIX 時間と日本時間・UTC を相互に変換する | [unix-time/](unix-time/) |
+| [UUID生成](https://yoheykondo.github.io/portfolio/uuid-gen/) | UUID v4・v7 と ULID をまとめて作り、中身を読む | [uuid-gen/](uuid-gen/) |
+| [JWTデコード](https://yoheykondo.github.io/portfolio/jwt-decode/) | JWT の中身と有効期限を読み、署名をブラウザで検証する | [jwt-decode/](jwt-decode/) |
+| [テキスト差分](https://yoheykondo.github.io/portfolio/text-diff/) | 2つの文章の違いを行と文字で比べ、unified diff を出す | [text-diff/](text-diff/) |
+| [ハッシュ計算](https://yoheykondo.github.io/portfolio/hash-gen/) | 文字やファイルの SHA-256・MD5・CRC32・HMAC を計算する | [hash-gen/](hash-gen/) |
+| [サブネット計算](https://yoheykondo.github.io/portfolio/cidr-calc/) | CIDR からアドレスの範囲と数を出す（AWS VPC の予約にも対応） | [cidr-calc/](cidr-calc/) |
+| [パーミッション計算](https://yoheykondo.github.io/portfolio/chmod-calc/) | chmod の数字と rwx を相互に変換し、umask の結果を見る | [chmod-calc/](chmod-calc/) |
+| [文字数カウント](https://yoheykondo.github.io/portfolio/char-count/) | 文字数・バイト数・行数を数え、紛らわしい文字の場所を示す | [char-count/](char-count/) |
+| [パスワード生成](https://yoheykondo.github.io/portfolio/password-gen/) | 端末の中で偏りのない強いパスワードを作る | [password-gen/](password-gen/) |
 
 ### 暮らし
 
@@ -86,6 +102,8 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [影走り](https://yoheykondo.github.io/portfolio/kagebashiri/) | 忍者が夜の城下町を駆ける横スクロールアクション | [kagebashiri/](kagebashiri/) |
 | [星屑飛行](https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/) | ドット絵の宇宙を飛ぶ横スクロールシューティング | [hoshikuzu-hiko/](hoshikuzu-hiko/) |
 | [こいよみ](https://yoheykondo.github.io/portfolio/koiyomi/) | 海辺の町で過ごす三十日の恋愛・育成シミュレーション | [koiyomi/](koiyomi/) |
+| [ふたり将棋](https://yoheykondo.github.io/portfolio/futari-shogi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに友だちと 2 人で将棋を指す（WebRTC） | [futari-shogi/](futari-shogi/) |
+| [おりかた](https://yoheykondo.github.io/portfolio/orikata/) | 鶴やかぶとなど伝承の折り紙 10 種の折り方を、一手ずつ動く折り図で見せる | [orikata/](orikata/) |
 
 ## About (English)
 

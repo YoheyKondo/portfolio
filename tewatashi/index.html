@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>テワタシ｜サーバーを通さずにファイルと文字を直接送る（招待リンクと返事コード）</title>
+<meta name="description" content="招待リンクを送り、相手から返ってきた返事コードを貼るだけで、ブラウザ同士が直接つながり、ファイルや文字をやりとりできます。中身はこのサイトのサーバーを通りません。登録・費用なし。">
+<meta property="og:title" content="テワタシ｜サーバーを通さずにファイルと文字を直接送る">
+<meta property="og:description" content="招待リンクと返事コードを交換するだけで、ブラウザ同士が直接つながってファイルを受け渡せます。登録・費用なし。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tewatashi/">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d2f4f">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d2f4f'/%3E%3Cpath d='M8 12h16v12H8z' fill='%23f6f1e4'/%3E%3Cpath d='M12 12q4-7 8 0' fill='none' stroke='%23e3a72f' stroke-width='2.4'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <a class="logo" href="./" aria-label="テワタシ 最初の画面へ"><svg viewBox="0 0 28 24" aria-hidden="true"><path class="box" d="M3 9h22v13H3z"/><path class="knot" d="M9 9q5-9 10 0"/></svg>テワタシ</a>
+  <a class="about-link" href="about.html">このサイトについて</a>
+</div></header>
+
+<main id="main">
+<p class="noscript" id="noJs">このツールは JavaScript を使います。ブラウザの設定で JavaScript を有効にしてください。</p>
+
+<!-- 送る人：最初の画面 -->
+<section class="view" id="v-start" hidden aria-labelledby="h-start">
+  <div class="w hero">
+    <p class="kicker">招待リンク ＋ 返事コード</p>
+    <h1 id="h-start">サーバーに預けず、<br><em>手から手へ</em>渡す。</h1>
+    <p class="lead">招待リンクを送り、相手から返ってきた返事コードを貼ると、2人のブラウザが直接つながります。つながったら、ファイルや文字をどちらからでも送れます。</p>
+    <ol class="steps">
+      <li><b>招待リンクを作って送る</b><span>LINE やメールで、渡したい相手に送ります。</span></li>
+      <li><b>相手が開いて、返事コードを送り返す</b><span>相手の画面に出る長い文字列です。</span></li>
+      <li><b>返事コードをここに貼る</b><span>貼るとつながり、ファイルを選べるようになります。</span></li>
+    </ol>
+    <div class="notes">
+      <div class="note">
+        <b>中身はどこにも残りません</b>
+        <p>ファイルは暗号化されたまま相手のブラウザへ直接届き、このサイトのサーバーには届きません。送っている間は、2人ともこのページを開いたままにしてください。</p>
+      </div>
+      <div class="note warn-note">
+        <b>つながらないことがあります</b>
+        <p>中継のサーバーを置いていないので、会社・学校のネットワークや一部の携帯回線では直接つながらないことがあります。そのときは、片方をスマートフォンのモバイル回線や自宅の Wi-Fi に切り替えて試してください。</p>
+      </div>
+      <div class="note">
+        <b>知っている人とだけ使ってください</b>
+        <p>直接つながるしくみなので、相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。</p>
+      </div>
+    </div>
+    <div class="go">
+      <button type="button" class="btn" id="btnHost">招待リンクを作る</button>
+      <p class="err" id="errHost" role="alert"></p>
+      <p class="hint">目安は数百 MB まで。2 GB を超えるファイルは送れません。<a href="guide/large-files.html">大きなファイルを送るとき</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- 送る人：招待リンクを送って返事を待つ -->
+<section class="view" id="v-invite" hidden aria-labelledby="h-invite">
+  <div class="w narrow">
+    <p class="kicker">招待する側</p>
+    <h2 id="h-invite">① 招待リンクを相手に送る</h2>
+    <p class="busy" id="gatherHost" role="status">つなぐ経路を調べています…（数秒かかります）</p>
+    <div id="inviteBox" hidden>
+      <label for="inviteOut" class="lbl">招待リンク <small id="inviteLen"></small></label>
+      <textarea id="inviteOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyInvite">リンクをコピー</button>
+        <button type="button" class="btn ghost" id="btnShareInvite" hidden>ほかのアプリで送る</button>
+      </div>
+      <p class="done" id="copiedInvite" role="status" aria-live="polite"></p>
+      <p class="warn" id="localOnlyHost" hidden>外から見たあなたの住所を調べられませんでした。同じ Wi-Fi の中にいる相手としかつながらないかもしれません（会社や学校のネットワークでは止められていることがあります）。</p>
+      <p class="keep"><b>このページは開いたままにしてください。</b>閉じたり再読み込みしたりすると、この招待リンクは使えなくなります。</p>
+
+      <h2 class="step2">② 返ってきた返事コードを貼る</h2>
+      <label for="replyIn" class="lbl">返事コード</label>
+      <textarea id="replyIn" class="code" rows="4" placeholder="G1. で始まる文字列" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <p class="err" id="replyErr" role="alert"></p>
+      <button type="button" class="btn" id="btnConnect">つなぐ</button>
+      <p class="wait-state" id="hostState" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 受ける人：招待が届いた -->
+<section class="view" id="v-guest" hidden aria-labelledby="h-guest">
+  <div class="w narrow">
+    <p class="kicker">招待された側</p>
+    <h1 id="h-guest">受け渡しの招待が<br><em>届いています</em></h1>
+    <p class="lead">ボタンを押すと「返事コード」が出ます。それを、招待リンクを送ってくれた人に送り返すとつながります。つながったら、どちらからでもファイルを送れます。</p>
+    <div class="note">
+      <b>送ってくれた人を知っていますか</b>
+      <p>直接つながるしくみなので、相手にはあなたの IP アドレス（おおよその地域や契約しているプロバイダが分かることがあります）が見えます。知らない人からのリンクなら、ここで閉じてください。</p>
+    </div>
+    <div class="go">
+      <button type="button" class="btn" id="btnGuest">返事コードを作る</button>
+      <p class="err" id="errGuest" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 受ける人：返事コードを送って待つ -->
+<section class="view" id="v-reply" hidden aria-labelledby="h-reply">
+  <div class="w narrow">
+    <p class="kicker">招待された側</p>
+    <h2 id="h-reply">返事コードを送り返す</h2>
+    <p class="busy" id="gatherGuest" role="status">つなぐ経路を調べています…（数秒かかります）</p>
+    <div id="replyBox" hidden>
+      <label for="replyOut" class="lbl">返事コード <small id="replyLen"></small></label>
+      <textarea id="replyOut" class="code" rows="4" readonly></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="btnCopyReply">コードをコピー</button>
+        <button type="button" class="btn ghost" id="btnShareReply" hidden>ほかのアプリで送る</button>
+      </div>
+      <p class="done" id="copiedReply" role="status" aria-live="polite"></p>
+      <p class="warn" id="localOnlyGuest" hidden>外から見たあなたの住所を調べられませんでした。同じ Wi-Fi の中にいる相手としかつながらないかもしれません。</p>
+      <p class="keep"><b>送ったら、このページを開いたまま待ってください。</b>相手が貼るとすぐ受け渡しの画面に変わります。時間が空きすぎるとつながらないことがあるので、なるべくすぐ送ってください。</p>
+      <p class="wait-state" id="guestState" role="status" aria-live="polite"></p>
+      <button type="button" class="btn ghost" id="btnRemake" hidden>返事コードを作り直す</button>
+    </div>
+  </div>
+</section>
+
+<!-- つながった後（どちらも） -->
+<section class="view" id="v-room" hidden aria-labelledby="h-room">
+  <div class="w room">
+    <div class="room-head">
+      <h2 id="h-room">受け渡し中</h2>
+      <p class="state" id="roomState" role="status" aria-live="polite" data-tone="ok">つながっています</p>
+    </div>
+    <p class="safety" id="safetyBox" hidden>確認コード <b id="safetyCode"></b><span>相手の画面と同じ数字なら、途中で誰も割り込んでいません。</span></p>
+
+    <div class="panes">
+      <div class="pane send-pane">
+        <h3>ファイルを送る</h3>
+        <label class="drop" id="drop" for="fileIn">
+          <input type="file" id="fileIn" multiple>
+          <span class="drop-main">ファイルを選ぶ</span>
+          <span class="drop-sub">ここにドラッグしても送れます。選んだ順に1つずつ送ります。</span>
+        </label>
+        <p class="err" id="sendErr" role="alert"></p>
+
+        <h3>文字を送る</h3>
+        <label for="msgIn" class="lbl">メッセージ（URL やパスワードの受け渡しなどに）</label>
+        <textarea id="msgIn" rows="3" maxlength="4000" spellcheck="false"></textarea>
+        <div class="row"><button type="button" class="btn" id="btnMsg">送る</button><small class="count" id="msgCount">0 / 4,000字</small></div>
+      </div>
+
+      <div class="pane log-pane">
+        <h3>やりとり</h3>
+        <p class="empty" id="logEmpty">まだ何も送っていません。送ったものと届いたものが、ここに新しい順に並びます。</p>
+        <ul class="log" id="log" aria-live="polite"></ul>
+        <p class="hint" id="keepHint">送っている間と受け取っている間は、2人ともこの画面を閉じたり、スマートフォンを別のアプリに切り替えたりしないでください。止まることがあります。</p>
+      </div>
+    </div>
+
+    <div class="row end-row"><button type="button" class="btn end" id="btnBye">接続を終える</button></div>
+  </div>
+</section>
+
+<!-- 終わり・エラー -->
+<section class="view" id="v-end" hidden aria-labelledby="h-end">
+  <div class="w narrow">
+    <h2 id="h-end">接続を終えました</h2>
+    <p id="endText">受け取ったファイルで、まだ保存していないものは消えました。</p>
+    <a class="btn" href="./">最初の画面へ</a>
+  </div>
+</section>
+
+<section class="view" id="v-error" hidden aria-labelledby="h-error">
+  <div class="w narrow">
+    <h2 id="h-error">うまく始められませんでした</h2>
+    <p id="errText"></p>
+    <a class="btn" href="./" id="errBack">最初の画面へ</a>
+    <p class="hint"><a href="guide/cannot-connect.html">つながらないときに確かめること</a></p>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="w">
+  <a href="guide/cannot-connect.html">つながらないとき</a>
+  <a href="guide/large-files.html">大きなファイルを送るとき</a>
+  <a href="about.html">このサイトについて・プライバシー</a>
+  <a href="../">ほかのアプリ</a>
+</div></footer>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

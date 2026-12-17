@@ -229,6 +229,16 @@ test('壊れた保存値は捨てて、最初から遊べる状態に戻す', ()
   assert.deepEqual(s.run, good)
   assert.deepEqual(s.endings, ['solo'])
   assert.equal(s.name, 'みなと')
+  assert.deepEqual(s.look, C.DEFAULT_LOOK, '見た目を保存していない古いデータは既定の見た目')
+})
+
+test('主人公の見た目は、決まった選択肢だけを読み、知らない値は既定に戻す', () => {
+  const ids = Object.keys(S.ENDINGS)
+  const look = { hair: 'tied', hairColor: 'gin', skin: 's3', outfit: 'mori' }
+  assert.deepEqual(C.parseSave(JSON.stringify({ look }), ids).look, look)
+  const odd = C.parseSave(JSON.stringify({ look: { hair: 'long', hairColor: '<b>', skin: 7, outfit: null, extra: 'x' } }), ids).look
+  assert.deepEqual(odd, { ...C.DEFAULT_LOOK, hair: 'long' })
+  assert.deepEqual(C.cleanLook('long'), C.DEFAULT_LOOK)
 })
 
 test('日付と場面が合わない保存値は、つづきとして読まない', () => {
@@ -249,6 +259,7 @@ test('物語のデータがそろっている（三人分の出来事・会話�
   for (const ch of C.CHARS) {
     assert.ok(statKeys.has(S.CHARACTERS[ch].fav), ch)
     assert.equal(S.EVENTS[ch].length, 8, ch)
+    assert.equal(S.FILLERS[ch].length, 6, ch)
     let prevMin = -1
     for (const ev of [...S.EVENTS[ch], ...S.FILLERS[ch]]) {
       assert.ok(ev.lines.length > 0)

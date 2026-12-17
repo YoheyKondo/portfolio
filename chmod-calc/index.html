@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081a15">
+<title>パーミッション計算｜chmod の数字と rwx を相互に変換</title>
+<meta name="description" content="chmod のパーミッションを、チェックボックス・8進数（755・4755）・rwxr-xr-x・ls -l の形・chmod のコマンドで相互に変換するツール。setuid・setgid・sticky、ファイルとディレクトリでの意味、umask から新しいファイルのモードも計算します。入力はブラウザの中だけで処理します。">
+<meta property="og:title" content="パーミッション計算｜chmod の数字と rwx を相互に変換">
+<meta property="og:description" content="755 と rwxr-xr-x と chmod のコマンドを相互に変換。意味の説明と umask の計算つき。入力は外部へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/chmod-calc/">
+<link rel="stylesheet" href="../devkit/devkit.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">本文へ移動</a>
+<header class="dk-bar"><div class="dk-w">
+  <a class="dk-logo" href="../regex-check/" aria-label="開発小道具の一覧（正規表現チェッカー）へ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>開発小道具 <small>chmod-calc</small></a>
+  <nav aria-label="メイン"><a href="index.html" aria-current="page">パーミッション計算</a><a href="#notes">使い方</a><a href="#others">ほかの道具</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+<main id="main" class="dk-w">
+  <section class="dk-hero">
+    <p class="dk-eyebrow">DEV TOOLS / CHMOD-CALC</p>
+    <h1>パーミッション計算</h1>
+    <p class="dk-lead">chmod のパーミッションを、チェックボックス・8 進数（755）・rwxr-xr-x・chmod のコマンドで相互に変換します。setuid・setgid・sticky と、ファイルとディレクトリでの意味の違い、umask から新しいファイルのモードも出します。入力はこのブラウザの中だけで処理し、外へ送りません。</p>
+  </section>
+
+  <section class="dk-tool" aria-label="パーミッションの変換">
+    <div class="dk-row">
+      <div class="dk-switch" id="target" role="group" aria-label="対象">
+        <button data-value="file" aria-pressed="true">ファイル</button>
+        <button data-value="dir" aria-pressed="false">ディレクトリ</button>
+      </div>
+    </div>
+    <label class="dk-field"><span>どの形でも入力（644・0755・4755・rwxr-xr-x・drwxr-sr-x・u=rwx,g=rx,o=rx・chmod 755 file）</span>
+      <input type="text" id="in" class="dk-mono" spellcheck="false" autocomplete="off" autocapitalize="off" value="755" placeholder="755 / -rwxr-xr-x / u=rwx,g=rx,o=rx">
+    </label>
+    <p class="dk-msg" id="msg" aria-live="polite"></p>
+
+    <div class="dk-grid two">
+      <div>
+        <div class="dk-scroll">
+          <table class="dk-table cm-grid" aria-describedby="grid-cap">
+            <caption id="grid-cap" class="dk-sr">だれに何を許すか</caption>
+            <thead><tr><th scope="col">だれに</th><th scope="col">読み（r・4）</th><th scope="col">書き（w・2）</th><th scope="col">実行（x・1）</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">所有者（u）</th>
+                <td><label class="dk-check"><input type="checkbox" data-bit="256"><span class="dk-sr">所有者の読み</span></label></td>
+                <td><label class="dk-check"><input type="checkbox" data-bit="128"><span class="dk-sr">所有者の書き</span></label></td>
+                <td><label class="dk-check"><input type="checkbox" data-bit="64"><span class="dk-sr">所有者の実行</span></label></td></tr>
+              <tr><th scope="row">グループ（g）</th>
+                <td><label class="dk-check"><input type="checkbox" data-bit="32"><span class="dk-sr">グループの読み</span></label></td>
+                <td><label class="dk-check"><input type="checkbox" data-bit="16"><span class="dk-sr">グループの書き</span></label></td>
+                <td><label class="dk-check"><input type="checkbox" data-bit="8"><span class="dk-sr">グループの実行</span></label></td></tr>
+              <tr><th scope="row">その他（o）</th>
+                <td><label class="dk-check"><input type="checkbox" data-bit="4"><span class="dk-sr">その他の人の読み</span></label></td>
+                <td><label class="dk-check"><input type="checkbox" data-bit="2"><span class="dk-sr">その他の人の書き</span></label></td>
+                <td><label class="dk-check"><input type="checkbox" data-bit="1"><span class="dk-sr">その他の人の実行</span></label></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="dk-row cm-special">
+          <label class="dk-check"><input type="checkbox" data-bit="2048">setuid（4000）</label>
+          <label class="dk-check"><input type="checkbox" data-bit="1024">setgid（2000）</label>
+          <label class="dk-check"><input type="checkbox" data-bit="512">sticky（1000）</label>
+        </div>
+      </div>
+      <div aria-live="polite">
+        <div class="dk-scroll"><table class="dk-table" id="out"><tbody></tbody></table></div>
+      </div>
+    </div>
+
+    <h2 class="cm-h">意味</h2>
+    <div aria-live="polite">
+      <ul class="cm-explain" id="explain"></ul>
+      <ul class="cm-explain" id="explain-notes"></ul>
+      <p class="dk-msg warn" id="warn"></p>
+    </div>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="preset-h">
+    <h2 id="preset-h">よく使うモード</h2>
+    <ul class="cm-presets" id="presets"></ul>
+  </section>
+
+  <section class="dk-tool" aria-labelledby="umask-h">
+    <h2 id="umask-h">umask から新しいファイルのモード</h2>
+    <label class="dk-field cm-umask"><span>umask（8 進数）</span>
+      <input type="text" id="umask" class="dk-mono" spellcheck="false" autocomplete="off" inputmode="numeric" value="022">
+    </label>
+    <div class="dk-scroll" aria-live="polite"><table class="dk-table" id="umask-out"><tbody></tbody></table></div>
+    <p class="dk-msg" id="umask-msg"></p>
+  </section>
+
+  <section class="dk-notes" id="notes">
+    <h2>使い方メモ</h2>
+    <ul>
+      <li>数字は左から所有者・グループ・その他の人で、読み 4・書き 2・実行 1 の足し算です。755 は所有者が 7（4+2+1）、ほかが 5（4+1）です。4 桁のときは先頭が setuid 4・setgid 2・sticky 1 です。</li>
+      <li><code>ls -l</code> の <code>-rwsr-xr-x</code> のように s・t は「特別なビットと実行権の両方」、大文字の S・T は「特別なビットだけで実行権がない」ことを表します。行をそのまま貼ると、先頭のパーミッションだけを読みます。</li>
+      <li>ディレクトリの x は「中に入れる」ことです。r だけで x がないと、ファイル名の一覧は見えても中のファイルを開けません。w があってもファイルを作ったり消したりするには x も要ります。</li>
+      <li><code>a+x</code> や <code>g-w</code> のように足し引きする形は、元のモードに当てはめて計算します（いま表示しているモードが元になります）。u・g・o・a を省いた <code>+x</code> は、umask で立っているビットを変えません（GNU chmod の決まり）。</li>
+      <li>GNU chmod では、ディレクトリに <code>chmod 755</code> としても、すでに付いている setuid・setgid は消えません。消すには <code>chmod g-s</code> か <code>chmod 00755</code> のように書きます。</li>
+      <li><code>touch</code> や <code>mkdir</code> などはファイルを 666、ディレクトリを 777 で作ろうとし、そこから umask で立っているビットが引かれます。umask 022 なら 644 と 755 です。プログラムによっては 666 より狭いモードで作ります。</li>
+    </ul>
+  </section>
+
+  <nav class="dk-others" id="others" aria-labelledby="others-h">
+  <h2 id="others-h">ほかの道具</h2>
+  <!-- dk-tools:start -->
+  <ul>
+    <li><a href="../regex-check/">正規表現チェッカー<span>JavaScript と PHP を切り替えて試す</span></a></li>
+    <li><a href="../cron-builder/">CRON式メーカー<span>crontab と EventBridge の式と次回の実行</span></a></li>
+    <li><a href="../json-format/">JSON整形<span>整形・圧縮・エラーの位置</span></a></li>
+    <li><a href="../base64/">Base64変換<span>文字とファイルのエンコード・デコード</span></a></li>
+    <li><a href="../url-encode/">URLエンコード<span>エンコード・デコードとクエリの分解</span></a></li>
+    <li><a href="../unix-time/">UNIX時間変換<span>UNIX時間と日本時間・UTC</span></a></li>
+    <li><a href="../uuid-gen/">UUID生成<span>v4・v7 をまとめて作る・読む</span></a></li>
+    <li><a href="../jwt-decode/">JWTデコード<span>中身と有効期限を読む</span></a></li>
+    <li><a href="../text-diff/">テキスト差分<span>2つの文章の違いを行と文字で</span></a></li>
+    <li><a href="../hash-gen/">ハッシュ計算<span>SHA-256・MD5・HMAC</span></a></li>
+    <li><a href="../cidr-calc/">サブネット計算<span>CIDR からアドレスの範囲と数</span></a></li>
+    <li><a href="../chmod-calc/" aria-current="page">パーミッション計算<span>chmod の数字と rwx</span></a></li>
+    <li><a href="../char-count/">文字数カウント<span>文字数・バイト数・行数</span></a></li>
+    <li><a href="../password-gen/">パスワード生成<span>端末の中で強いパスワードを作る</span></a></li>
+  </ul>
+  <!-- dk-tools:end -->
+  </nav>
+</main>
+<footer class="dk-foot"><div class="dk-w"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="../devkit/devkit.js"></script>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

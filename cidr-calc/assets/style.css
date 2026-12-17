@@ -1,0 +1,11 @@
+/* サブネット計算だけの見た目（共通の見た目は ../devkit/devkit.css） */
+.cc-net { color: var(--copper); font-weight: 700; }
+.cc-host { color: var(--sub); }
+.cc-bin { word-break: break-all; }
+.cc-note { display: block; font-size: 13px; color: var(--sub); }
+.cc-gap { margin-top: 12px; }
+.cc-h { font-size: 18px; margin: 20px 0 8px; }
+.cc-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sub); }
+.cc-inline input { width: 8em; min-height: 44px; }
+#result th { width: 40%; }
+#split td:first-child { color: var(--sub); }
