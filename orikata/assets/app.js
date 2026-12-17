@@ -5,6 +5,7 @@
 
   const G = window.OrikataGeom;
   const V = window.OrikataView;
+  const S = window.OrikataSolid;
   const { MODELS, LEVELS } = window.OrikataModels;
 
   const PAPER_WHITE = '#fbf7ee';
@@ -50,7 +51,7 @@
       ctx.beginPath();
       f.pts.forEach((q, i) => { const p = tr(q); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
       ctx.closePath();
-      ctx.fillStyle = shadeHex(f.front ? colors.A : colors.B, f.shade);
+      ctx.fillStyle = shadeHex(f.color || (f.front ? colors.A : colors.B), f.shade);
       ctx.fill();
       ctx.stroke();
     }
@@ -94,6 +95,18 @@
     if (hollow) { ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2 * unit; ctx.stroke(); } else { ctx.fillStyle = color; ctx.fill(); }
   }
   function boundsOf(facets) { return V.bounds(facets.map((f) => f.pts)); }
+  // 立体の枠：どの向きに回しても大きさが変わらないように、形を囲む球から決める
+  const solids = new Map();
+  function solidOf(m) {
+    if (!solids.has(m.id)) {
+      const faces = S.solidOf(m.solid);
+      let r = 0;
+      for (const f of faces) for (const p of f.pts) r = Math.max(r, Math.hypot(p[0], p[1], p[2]));
+      r *= 1.12; // 手前に来た所は遠近で少し大きく描く
+      solids.set(m.id, { faces, box: { x0: -r, y0: -r, x1: r, y1: r } });
+    }
+    return solids.get(m.id);
+  }
   function guideBounds(b, guide) {
     const pts = [];
     for (const l of guide.lines) pts.push(l.a, l.b);
@@ -121,9 +134,16 @@
     c.style.width = size + 'px'; c.style.height = size + 'px';
     c.setAttribute('aria-hidden', 'true');
     const ctx = c.getContext('2d');
-    const b = getBuilt(m);
-    const facets = V.still(b.states[b.states.length - 1]);
-    const view = V.fit(boundsOf(facets), c.width, c.height, 0.1, Infinity);
+    let facets, view;
+    if (m.solid) {
+      const so = solidOf(m);
+      facets = S.project(so.faces, S.START);
+      view = V.fit(so.box, c.width, c.height, 0.04, Infinity);
+    } else {
+      const b = getBuilt(m);
+      facets = V.still(b.states[b.states.length - 1]);
+      view = V.fit(boundsOf(facets), c.width, c.height, 0.1, Infinity);
+    }
     drawFacets(ctx, facets, colorsOf(m), view, c.width, c.height, dpr);
     return c;
   }
@@ -197,6 +217,9 @@
   let data = null;
   let cur = 0;
   let anim = null; // { i, dir, start, dur, vb, vu, va }
+  let spin = { yaw: S.START.yaw, pitch: S.START.pitch }; // 立体を見る向き
+  // 立体の作品を折り終えたら、平らな形の代わりに立体を描き、指（マウス）で回せるようにする
+  const solidShown = () => !!(model && model.solid && !anim && cur >= model.steps.length);
   let W = 0, H = 0, DPR = 1;
 
   function resize() {
@@ -236,6 +259,12 @@
       requestAnimationFrame(draw);
       return;
     }
+    canvas.classList.toggle('is-solid', solidShown());
+    if (solidShown()) {
+      const so = solidOf(model);
+      drawFacets(ctx, S.project(so.faces, spin), colors, V.fit(so.box, W, H, MARGIN, Infinity), W, H, DPR);
+      return;
+    }
     const facets = V.still(data.states[cur]);
     const view = restView(cur);
     drawFacets(ctx, facets, colors, view, W, H, DPR);
@@ -244,7 +273,7 @@
 
   function startAnim(i, dir) {
     const a = data.anims[i];
-    if (a.kind === 'note' || reduced()) {
+    if (a.kind === 'note' || a.kind === 'form' || reduced()) {
       cur = dir > 0 ? i + 1 : i;
       afterStep();
       return;
@@ -267,7 +296,7 @@
     barEl.style.width = (100 * (moving && anim ? anim.i + (anim.dir > 0 ? 1 : 0) : cur) / n) + '%';
     const step = model.steps[showing];
     textEl.textContent = fin && !moving ? model.name + 'の完成です。' : step.text;
-    const badge = !fin || moving ? ({ turn: '裏返す', rotate: '向きを変える', note: '形はそのまま' })[step.kind] : null;
+    const badge = !fin || moving ? ({ turn: '裏返す', rotate: '向きを変える', note: '形はそのまま', form: '立体にする' })[step.kind] : (model.solid ? '指で回せます' : null);
     badgeEl.hidden = !badge;
     badgeEl.textContent = badge || '';
     prevBtn.disabled = cur === 0 && !moving;
@@ -275,7 +304,7 @@
     nextBtn.hidden = fin && !moving;
     controls.classList.toggle('is-done', fin && !moving);
     doneEl.hidden = !(fin && !moving);
-    canvas.setAttribute('aria-label', fin ? model.name + 'の完成した形' : '手順 ' + (cur + 1) + ' の折り図。' + step.text);
+    canvas.setAttribute('aria-label', fin ? model.name + 'の完成した形' + (model.solid ? '（立体。ドラッグか、上下の矢印キーとシフトキーを押しながらの左右の矢印キーで回せます）' : '') : '手順 ' + (cur + 1) + ' の折り図。' + step.text);
   }
   function afterStep() {
     if (cur >= model.steps.length) markDone(model.id);
@@ -305,11 +334,44 @@
   prevBtn.addEventListener('click', prev);
   againBtn.addEventListener('click', again);
   $('restart').addEventListener('click', restart);
-  canvas.addEventListener('click', next);
+  canvas.addEventListener('click', () => { if (dragged) { dragged = false; return; } next(); });
+  // 立体を回す：横に動かすと縦の軸まわり、縦に動かすと横の軸まわりに回る
+  let drag = null, dragged = false;
+  function turnBy(dyaw, dpitch) {
+    spin = { yaw: spin.yaw + dyaw, pitch: S.clampPitch(spin.pitch + dpitch) };
+    draw();
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    dragged = false;
+    if (!solidShown()) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    const k = 3.2 / Math.max(canvas.clientWidth, 1); // 画面の幅を動かすと約半周
+    turnBy(dx * k, dy * k);
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    dragged = drag.moved > 4;
+    drag = null;
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
   document.addEventListener('keydown', (e) => {
     if (foldView.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+    if (solidShown()) {
+      const step = 0.2;
+      if (e.key === 'ArrowUp') { e.preventDefault(); turnBy(0, -step); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); turnBy(0, step); return; }
+      if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); turnBy(e.key === 'ArrowLeft' ? -step : step, 0); return; }
+    }
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
   });
 
@@ -317,6 +379,7 @@
     model = m;
     data = getBuilt(m);
     anim = null;
+    spin = { yaw: S.START.yaw, pitch: S.START.pitch };
     const saved = parseInt(store.get('orikata:step:' + m.id) || '0', 10);
     cur = Number.isInteger(saved) && saved >= 0 && saved <= m.steps.length ? saved : 0;
     if (cur >= m.steps.length) cur = 0;

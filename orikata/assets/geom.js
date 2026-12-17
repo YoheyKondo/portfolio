@@ -338,7 +338,7 @@
   }
 
   // 一手を進める。返り値 { state, anim }。anim はアニメーションに使う、一手のまえとあとの面の対応
-  //   step.kind: 'fold'（既定）| 'crease'（折って戻す）| 'turn'（裏返す）| 'rotate'（向きを変える）| 'note'（形は変えない）
+  //   step.kind: 'fold'（既定）| 'crease'（折って戻す）| 'turn'（裏返す）| 'rotate'（向きを変える）| 'note'（形は変えない）| 'form'（平らな形はそのままで、ここから立体にする。立体は solid.js）
   //   step.folds: 同時に行う折り（スカッシュ・花弁折りなど）。一つなら step.line などをそのまま書いてよい
   function applyStep(state, step) {
     const st = cloneState(state);
@@ -368,7 +368,7 @@
       const R = rotation([b.cx, b.cy], (step.angle || 0) * Math.PI / 180);
       for (const f of st.facets) f.m = compose(R, f.m);
       pivot = [b.cx, b.cy];
-    } else if (kind !== 'note') throw new Error('kind が読めません: ' + kind);
+    } else if (kind !== 'note' && kind !== 'form') throw new Error('kind が読めません: ' + kind);
     const anim = {
       kind,
       angle: step.angle || 0,

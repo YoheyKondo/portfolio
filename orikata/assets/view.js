@@ -130,7 +130,7 @@
   // 次の一手の案内：折り線（動く面の上の部分だけ）と矢印
   function guide(anim) {
     const out = { lines: [], arrows: [], kind: anim.kind };
-    if (anim.kind === 'turn' || anim.kind === 'rotate' || anim.kind === 'note') return out;
+    if (anim.kind === 'turn' || anim.kind === 'rotate' || anim.kind === 'note' || anim.kind === 'form') return out;
     const moving = anim.facets.filter((f) => f.rots.length);
     if (!moving.length) return out;
     // 折り線（あとの折りは最初の形に戻して描く）
