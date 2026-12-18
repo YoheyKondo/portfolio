@@ -69,6 +69,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 |---|---|---|
 | [CSV検品台](https://yoheykondo.github.io/portfolio/csv-kenpindai/) | CSV を Excel で開く前に、先頭の 0 の消失・日付化・文字化け・列ずれを見つけて直す | [csv-kenpindai/](csv-kenpindai/) |
 | [ジョブ時刻表](https://yoheykondo.github.io/portfolio/job-jikokuhyo/) | 日本時間で定期実行の予定を決め、cron・GitHub Actions・EventBridge などの書式に書き出す | [job-jikokuhyo/](job-jikokuhyo/) |
+| [ギャクサン工程表](https://yoheykondo.github.io/portfolio/gyakusan-koteihyo/) | 工程ごとの営業日数と締め切り日から、土日・祝日・自社の休みを飛ばして着手日を逆算し、工程表と予定ファイルにする | [gyakusan-koteihyo/](gyakusan-koteihyo/) |
 | [権限ヨミトキ](https://yoheykondo.github.io/portfolio/kengen-yomitoki/) | AWS の IAM ポリシー（JSON）を日本語で読み下し、危ない書き方を示す | [kengen-yomitoki/](kengen-yomitoki/) |
 | [差分ドリル](https://yoheykondo.github.io/portfolio/sabun-drill/) | AI が書いたコードの差分を 1 日 1 問レビューして、業務システムのバグを見つける練習 | [sabun-drill/](sabun-drill/) |
 | [マノメモリ](https://yoheykondo.github.io/portfolio/mano-memori/) | スピーチ原稿の時間を見積もり、段落ごとの話す速さと間を測る | [mano-memori/](mano-memori/) |
