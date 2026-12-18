@@ -62,7 +62,7 @@ AI が作る UI は、統計的に無難な選択（Inter、白背景に紫の�
 | `shippori-mincho-b1` | Shippori Mincho B1 | 800 | 端正・編集物 | トップ・kengen-yomitoki |
 | `zen-maru-gothic` | Zen Maru Gothic | 900 | やわらかい・生活 | koori-dandori・sabun-drill |
 | `dela-gothic-one` | Dela Gothic One | 400 | 太く威勢がいい・品書き | itajikan・hashiri-motari |
-| `zen-kaku-gothic-new` | Zen Kaku Gothic New | 900 | 硬質・図面 | hizashi-danmen・csv-kenpindai |
+| `zen-kaku-gothic-new` | Zen Kaku Gothic New | 900 | 硬質・図面 | hizashi-danmen・csv-kenpindai・masume-sunpo |
 | `kaisei-opti` | Kaisei Opti | 700 | 静か・夜・原稿 | shizuku-yomi・mano-memori |
 | `murecho` | Murecho | 800 | 幾何学的・寸法 | hakobimichi |
 | `yuji-syuku` | Yuji Syuku | 400 | 筆・年中行事 | susuharai-cho |

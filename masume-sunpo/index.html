@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マスメ寸法｜印刷する二次元コードの大きさと余白を、読み取る距離から逆算する</title>
+<meta name="description" content="名刺・メニュー・ポスター・看板に載せる二次元コードを何mmで刷ればよいかを、中身の長さ・読み取る距離・誤り訂正レベル・印刷方法から計算します。コードの作成と実寸のSVG・PNGの保存、印刷前のチェックリストつき。入力は送信も保存もしません。">
+<meta property="og:title" content="マスメ寸法｜二次元コードを何mmで刷るかを逆算する">
+<meta property="og:description" content="読み取る距離と印刷方法から、二次元コードの大きさと余白の目安を出し、実寸のSVGで書き出します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/masume-sunpo/">
+<meta name="theme-color" content="#173f33">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23173f33'/%3E%3Cpath d='M6 6h9v9H6zM17 6h9v9h-9zM6 17h9v9H6z' fill='%23fbfaf5'/%3E%3Cpath d='M9 9h3v3H9zM20 9h3v3h-3zM9 20h3v3H9zM18 18h3v3h-3zM22 22h3v3h-3z' fill='%23173f33'/%3E%3Cpath d='M17 28h9' stroke='%23f4c430' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="index.html" aria-label="マスメ寸法 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4h10v10H4zM18 4h10v10H18zM4 18h10v10H4z" fill="#fbfaf5"/><path d="M7 7h4v4H7zM21 7h4v4h-4zM7 21h4v4H7zM18 18h4v4h-4zM23 23h5v5h-5z" fill="#173f33"/><path d="M18 30h10M18 28v4M28 28v4" stroke="#f4c430" stroke-width="1.6"/></svg>マスメ寸法</a>
+  <nav aria-label="メイン"><a href="#calc">寸法を出す</a><a href="#check">印刷前チェック</a><a href="#guides">用途別の解説</a></nav>
+</div></header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h-top"><div class="w">
+  <p class="kicker rise">PRINT SIZE FOR 2D CODES ／ 二次元コードの印刷寸法</p>
+  <h1 id="h-top" class="rise">そのコード、<br>何<em>ミリ</em>で刷れば<br>読めますか</h1>
+  <p class="lead rise">名刺・メニュー・ポスター・看板。読む人がどれくらい離れているか、どう刷るかで、必要な大きさと余白は変わります。中身と距離を入れると、刷る寸法の目安を逆算し、そのままの実寸で書き出せます。</p>
+  <div class="row rise"><a class="btn" href="#calc">寸法を出す</a><a class="btn ghost" href="#check">印刷前チェックを見る</a></div>
+  <ul class="facts rise">
+    <li><b>4マス</b><span>コードの周りに要る余白。寸法には必ず含めて出します。</span></li>
+    <li><b>距離 ÷ 300</b><span>1マスの大きさの目安。近くで読むものは、印刷の細かさで決まります。</span></li>
+    <li><b>送信 0件</b><span>中身の URL はこのブラウザの中だけで扱い、保存もしません。</span></li>
+  </ul>
+</div></section>
+
+<div class="w"><div class="ad-slot" data-ad="top"></div></div>
+
+<section id="calc" class="calc" aria-labelledby="h-calc"><div class="w">
+  <h2 id="h-calc">寸法を出す</h2>
+  <p class="noad">入力する画面なので、広告は置いていません。入力した中身は送信せず、ページを閉じると消えます。</p>
+  <div class="work">
+    <form id="f" class="card form" novalidate>
+      <fieldset>
+        <legend>どこに載せますか</legend>
+        <div class="uses" id="uses" role="radiogroup" aria-label="用途"></div>
+        <p class="hint">選ぶと、距離・置ける幅・印刷方法・誤り訂正レベルに目安を入れます。あとから変えられます。</p>
+      </fieldset>
+      <fieldset>
+        <legend>中身</legend>
+        <label for="tx">読み取ったときに開く URL など</label>
+        <textarea id="tx" rows="3" maxlength="3000" spellcheck="false" autocomplete="off" inputmode="url" placeholder="https://example.com/menu"></textarea>
+        <p class="count" id="txC" aria-live="polite"></p>
+        <p class="target" id="target" aria-live="polite"></p>
+      </fieldset>
+      <fieldset>
+        <legend>読み取りと印刷</legend>
+        <div class="two">
+          <div>
+            <label for="di">読み取る距離 <small>カメラから紙まで</small></label>
+            <div class="unit"><input type="number" id="di" min="5" max="3000" step="1" inputmode="decimal"><span>cm</span></div>
+          </div>
+          <div>
+            <label for="sp">置ける幅 <small>任意・余白を含む</small></label>
+            <div class="unit"><input type="number" id="sp" min="0" max="5000" step="1" inputmode="decimal" placeholder="なし"><span>mm</span></div>
+          </div>
+        </div>
+        <label for="me">印刷方法</label>
+        <select id="me"></select>
+        <span class="lbl" id="lvL">誤り訂正レベル <small>汚れや欠けをどこまで補えるか</small></span>
+        <div class="seg" id="lv" role="radiogroup" aria-labelledby="lvL">
+          <label><input type="radio" name="lv" value="L"><span><b>L</b><small>約7%</small></span></label>
+          <label><input type="radio" name="lv" value="M"><span><b>M</b><small>約15%</small></span></label>
+          <label><input type="radio" name="lv" value="Q"><span><b>Q</b><small>約25%</small></span></label>
+          <label><input type="radio" name="lv" value="H"><span><b>H</b><small>約30%</small></span></label>
+        </div>
+        <p class="hint">レベルを上げるほど欠けに強くなりますが、マスが増えて同じ大きさなら細かくなります。迷ったら M、屋外や手で触れる場所は Q を目安にしてください。</p>
+      </fieldset>
+      <fieldset>
+        <legend>色</legend>
+        <div class="colors">
+          <label>マスの色<input type="color" id="cDk"></label>
+          <label>背景の色<input type="color" id="cLt"></label>
+          <button type="button" class="btn small ghost" id="cReset">黒と白に戻す</button>
+        </div>
+        <p class="judge" id="colorMsg" aria-live="polite"></p>
+      </fieldset>
+    </form>
+
+    <div class="side">
+      <section class="card result" aria-labelledby="h-res">
+        <h3 id="h-res">刷る寸法の目安</h3>
+        <div id="resEmpty" class="empty">中身を入れると、ここに寸法が出ます。</div>
+        <div id="resBody" hidden>
+          <dl class="big">
+            <div class="main"><dt>おすすめ（余白込み）</dt><dd><span id="rTotal"></span><small>mm 四方</small></dd></div>
+            <div><dt>コードの幅</dt><dd><span id="rCode"></span><small>mm</small></dd></div>
+            <div><dt>余白（片側）</dt><dd><span id="rQuiet"></span><small>mm</small></dd></div>
+          </dl>
+          <p class="minline" id="rMin"></p>
+          <dl class="spec">
+            <div><dt>1マス</dt><dd id="rMod"></dd></div>
+            <div><dt>型番</dt><dd id="rVer"></dd></div>
+            <div><dt>中身</dt><dd id="rBytes"></dd></div>
+            <div><dt>大きさを決めたもの</dt><dd id="rBy"></dd></div>
+          </dl>
+          <ul class="notes" id="rNotes" aria-live="polite"></ul>
+        </div>
+        <div id="resLong" class="empty ng" hidden>中身が長すぎて、いちばん大きい型番（40）にも入りません。URL を短くするか、誤り訂正レベルを下げてください。</div>
+      </section>
+
+      <div class="card sheet" id="sheet" hidden>
+        <div class="stage">
+          <div class="dim dim-x" aria-hidden="true"><span id="dimX"></span></div>
+          <div class="dim dim-y" aria-hidden="true"><span id="dimY"></span></div>
+          <div class="code" id="code" role="img" aria-label="作成した二次元コード"></div>
+        </div>
+        <p class="cap">点線の内側までが余白です。余白にほかの文字や模様を置かないでください。</p>
+        <div class="row">
+          <button type="button" class="btn" id="dlSvg">実寸のSVGを保存</button>
+          <button type="button" class="btn ghost" id="dlPng">PNGを保存（600dpi）</button>
+        </div>
+        <p class="hint" id="dlInfo"></p>
+      </div>
+    </div>
+  </div>
+  <p class="disclaimer">ここで出す寸法は、このツールが決めた計算式による目安です。規格で決まった値ではなく、読み取れることを保証するものではありません。読み取りやすさはカメラ・アプリ・照明・紙の質や角度でも変わります。<b>刷る前に、印刷した実物を実際の距離から、いくつかの端末で読み取って確かめてください。</b></p>
+</div></section>
+
+<section id="check" class="check" aria-labelledby="h-check"><div class="w narrow">
+  <h2 id="h-check">印刷前チェックリスト</h2>
+  <p class="sub">入稿や印刷の前に、上から順に確かめてください。チェックは保存しません。</p>
+  <p class="progress" id="ckP" aria-live="polite"></p>
+  <div class="cklist" id="ck">
+    <section>
+      <h3>余白</h3>
+      <label><input type="checkbox">コードの四方に、1マスの4倍以上の何もない余白がある（トンボや断ち切りの線にもかかっていない）</label>
+      <label><input type="checkbox">余白の中に、ロゴ・文字・写真・地の模様が入り込んでいない</label>
+      <label><input type="checkbox">仕上がりの断ち落としや折り目から、余白込みで十分に離れている</label>
+    </section>
+    <section>
+      <h3>色</h3>
+      <label><input type="checkbox">マスが濃い色、背景が明るい色になっている（白黒反転にしていない）</label>
+      <label><input type="checkbox">写真やグラデーションの上ではなく、無地の上に置いている</label>
+      <label><input type="checkbox">光る紙・金や銀のインク・ラミネートの反射で、マスが白く飛ばない</label>
+    </section>
+    <section>
+      <h3>行き先の文字表記</h3>
+      <label><input type="checkbox">コードの近くに、行き先（URL かサイト名）を文字でも書いている</label>
+      <label><input type="checkbox">読み取って開く先が、書いた行き先と同じである</label>
+      <label><input type="checkbox">開く先は長く使えるページで、期限つきの短縮 URL やキャンペーンの一時ページではない</label>
+    </section>
+    <section>
+      <h3>貼り替え対策</h3>
+      <label><input type="checkbox">コードを地に直接刷り、上からシールで貼り替えられにくい形にしている</label>
+      <label><input type="checkbox">外に貼るものは、定期的に見回って、コードの上に別のシールが貼られていないか確かめる</label>
+      <label><input type="checkbox">支払いやログインの画面へ直接つなげていない（必要なら、サイトのトップから案内している）</label>
+    </section>
+    <section>
+      <h3>試し読み</h3>
+      <label><input type="checkbox">印刷した実物（校正刷り）を、実際に読む距離と角度から読み取った</label>
+      <label><input type="checkbox">機種の違う端末と、標準のカメラアプリ以外でも読み取った</label>
+      <label><input type="checkbox">貼る場所の明るさ（暗い店内・夜の屋外・逆光）でも読み取った</label>
+    </section>
+  </div>
+  <div class="ad-slot" data-ad="check-bottom"></div>
+</div></section>
+
+<section id="guides" class="guides" aria-labelledby="h-guides"><div class="w narrow">
+  <h2 id="h-guides">用途別の解説</h2>
+  <ul class="links">
+    <li><a href="guide/business-card.html">名刺・ショップカードに載せるとき<span>手元15cmで読む小さな紙。印刷の細かさと、中身の短さで大きさが決まります</span></a></li>
+    <li><a href="guide/menu.html">卓上メニュー・チラシに載せるとき<span>座ったまま読む距離。汚れ・折り目・ラミネートの反射への備え</span></a></li>
+    <li><a href="guide/poster.html">ポスターに載せるとき<span>立ち止まって読む1m前後。貼る高さと、通る人との距離</span></a></li>
+    <li><a href="guide/signboard.html">看板・のぼり・窓の貼り紙に載せるとき<span>数m先から読むもの。大きさの決め方と、屋外での貼り替えへの備え</span></a></li>
+  </ul>
+  <p class="tm">QRコードは株式会社デンソーウェーブの登録商標です。このツールは同社とは関係なく、仕様（JIS X 0510）に沿ったコードを自前の処理で作っています。</p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="w"><a href="guide/business-card.html">名刺</a><a href="guide/menu.html">メニュー</a><a href="guide/poster.html">ポスター</a><a href="guide/signboard.html">看板</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a><span>中身はこのブラウザの外へ送信せず、保存もしません</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/qr.js"></script>
+<script src="assets/sunpo.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
