@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ギャクサン工程表｜締め切りから営業日で逆算して工程表をつくる</title>
+<meta name="description" content="工程名と営業日数を並べて締め切り日を入れると、土日・祝日・年末年始・自社の休みを飛ばして各工程の開始日と終了日を逆算し、横棒の工程表にします。CSV と予定ファイル（ics）に書き出せます。登録不要・ブラウザの中だけで計算します。">
+<meta property="og:title" content="ギャクサン工程表｜締め切りから営業日で逆算する">
+<meta property="og:description" content="締め切り日と工程ごとの営業日数から、いつ着手すればよいかを逆算。土日・祝日・自社の休みを飛ばした工程表を、CSV と予定ファイルに書き出せます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/gyakusan-koteihyo/">
+<meta name="theme-color" content="#1d2733">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='4' fill='%231d2733'/%3E%3Cpath d='M7 11h10M11 16h10M15 21h8' stroke='%23f4f1e8' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M25 6v20' stroke='%23e0462f' stroke-width='2.6'/%3E%3C/svg%3E">
+</head>
+<body>
+<header><div class="col">
+  <a class="logo" href="#top" aria-label="ギャクサン工程表 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="4"/><path class="l-bar" d="M7 11h10M11 16h10M15 21h8"/><path class="l-dl" d="M25 6v20"/></svg>ギャクサン工程表</a>
+  <nav aria-label="メイン"><a href="#make">逆算する</a><a href="guide/eigyobi-kazoekata.html">営業日の数え方</a><a href="guide/kyujitsu-kimari.html">祝日のきまり</a><a href="about.html">このサイトについて</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="col">
+  <p class="eyebrow">締め切りから逆にたどる工程表</p>
+  <h1><span class="ph">締め切りから、</span><span class="ph">着手日を</span><span class="ph">逆算する。</span></h1>
+  <p class="lead">工程の名前と、それぞれにかかる営業日数を並べて、最後の締め切り日を入れるだけ。土日・祝日・年末年始・自社の休みを飛ばして、各工程をいつ始めていつ終えればよいかを横棒の工程表にします。</p>
+  <svg class="hero-fig" viewBox="0 0 640 210" role="img" aria-label="方眼の上に3本の横棒が階段状に並び、右端の赤い締め切り線から左へ矢印が伸びて、いちばん上の棒の左端に着手日の印がある図">
+    <defs><pattern id="hg" width="20" height="20" patternUnits="userSpaceOnUse"><path class="f-grid" d="M20 0H0V20"/></pattern></defs>
+    <rect class="f-paper" x="0" y="0" width="640" height="210" rx="6"/>
+    <rect x="0" y="0" width="640" height="210" fill="url(#hg)"/>
+    <rect class="f-off" x="200" y="0" width="40" height="210"/>
+    <rect class="f-off" x="340" y="0" width="40" height="210"/>
+    <rect class="f-bar" x="60" y="44" width="130" height="28" rx="3"/>
+    <rect class="f-bar" x="250" y="92" width="80" height="28" rx="3"/>
+    <rect class="f-bar f-last" x="390" y="140" width="160" height="28" rx="3"/>
+    <text class="f-lbl" x="70" y="63">構成</text>
+    <text class="f-lbl" x="260" y="111">制作</text>
+    <text class="f-lbl" x="400" y="159">確認・修正</text>
+    <path class="f-dl" d="M560 14V200"/>
+    <text class="f-dlt" x="566" y="30">締め切り</text>
+    <path class="f-arrow" d="M548 190H72m10-8l-10 8 10 8"/>
+    <circle class="f-start" cx="60" cy="58" r="7"/>
+    <text class="f-st" x="44" y="32">着手日</text>
+  </svg>
+  <div class="row"><a class="btn pri" href="#make">工程を入れて逆算する</a><a class="btn sec" href="guide/eigyobi-kazoekata.html">営業日の数え方を読む</a></div>
+</div></section>
+
+<section class="make" id="make"><div class="col">
+  <h2>逆算する</h2>
+  <div class="grid">
+    <form class="card" id="f" novalidate>
+      <div class="fields2">
+        <div><label class="lbl" for="dl">締め切り日</label><input id="dl" type="date" required></div>
+        <div><label class="lbl" for="fin">締め切り日の扱い</label>
+          <select id="fin"><option value="on">締め切り日に終える</option><option value="before">前の営業日までに終える</option></select></div>
+      </div>
+
+      <span class="lbl" id="tplL">ひな形から始める</span>
+      <div class="chips" role="group" aria-labelledby="tplL" id="tpl">
+        <button type="button" class="chip" data-tpl="print">印刷物</button>
+        <button type="button" class="chip" data-tpl="web">Webページ</button>
+        <button type="button" class="chip" data-tpl="doc">提案書・書類</button>
+      </div>
+
+      <span class="lbl" id="stL">工程（上から順に進める）</span>
+      <ol class="steps" id="steps" aria-labelledby="stL"></ol>
+      <button type="button" class="add" id="addStep">＋ 工程を足す</button>
+
+      <fieldset class="off">
+        <legend class="lbl">休み</legend>
+        <span class="sub" id="wdL">休む曜日</span>
+        <div class="chips" role="group" aria-labelledby="wdL" id="wd"></div>
+        <label class="ck"><input type="checkbox" id="hol" checked> 祝日・振替休日を休む</label>
+        <label class="ck"><input type="checkbox" id="ny" checked> 年末年始（12月29日〜1月3日）を休む</label>
+        <label class="lbl" for="extra">自社の休み（1行に1日か期間）</label>
+        <textarea id="extra" rows="3" maxlength="3000" spellcheck="false" placeholder="例）2027-08-12〜2027-08-16 夏季休業&#10;2027-05-06"></textarea>
+        <p class="sub" id="extraMsg" aria-live="polite"></p>
+      </fieldset>
+    </form>
+
+    <div class="card out" id="out" aria-live="polite">
+      <div id="err" class="err" hidden></div>
+      <div id="res">
+        <div class="kpi">
+          <div><span class="k">着手日</span><b class="v" id="kStart"></b></div>
+          <div class="dl"><span class="k">締め切り</span><b class="v" id="kDl"></b></div>
+        </div>
+        <p class="meta" id="kMeta"></p>
+        <p id="feas" class="feas"></p>
+        <ul class="notes" id="notes"></ul>
+        <div class="tbl"><table>
+          <caption class="sr">工程ごとの開始日と終了日</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">工程</th><th scope="col">開始</th><th scope="col">終了</th><th scope="col">営業日</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="exp">
+          <button type="button" class="sec" id="csv">CSV に書き出す</button>
+          <button type="button" class="sec" id="ics">予定ファイル（ics）</button>
+          <button type="button" class="sec" id="copy">文字でコピー</button>
+        </div>
+        <p class="sub" id="expMsg" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="gantt-wrap" id="ganttWrap">
+    <h3>工程表</h3>
+    <p class="sub legend"><span class="sw sw-off"></span>休み <span class="sw sw-today"></span>今日 <span class="sw sw-dl"></span>締め切り</p>
+    <div class="gantt" id="gantt"></div>
+  </div>
+  <div class="ad-slot" data-ad="result"></div>
+</div></section>
+
+<section class="more"><div class="col">
+  <h2>読みもの</h2>
+  <p><a href="guide/eigyobi-kazoekata.html">締め切りから営業日で逆算するときの数え方：当日を含むか、休みの扱い、余裕の取り方</a></p>
+  <p><a href="guide/kyujitsu-kimari.html">祝日・振替休日・国民の休日のきまり：工程表で休みを見落とさないために</a></p>
+  <div class="ad-slot" data-ad="bottom"></div>
+  <p class="sub">入力した内容は、この端末のブラウザの中だけで計算します。サーバーへは送らず、保存もしません（ページを閉じると消えます）。日付は目安で、正確さは保証できません。祝日は内閣府の公表をもとに2025〜2027年の分を入れています。</p>
+</div></section>
+</main>
+
+<footer><div class="col"><a href="guide/eigyobi-kazoekata.html">営業日の数え方</a><a href="guide/kyujitsu-kimari.html">祝日のきまり</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+<script src="assets/holidays.js"></script>
+<script src="assets/gyakusan.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
