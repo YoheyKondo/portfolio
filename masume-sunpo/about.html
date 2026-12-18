@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173f33">
+<title>このサイトについて・プライバシーポリシー｜マスメ寸法</title>
+<meta name="description" content="マスメ寸法の運営方針、入力した中身の扱い、外部送信、寸法の目安についての免責事項、商標について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜マスメ寸法">
+<meta property="og:description" content="入力した URL などの中身はブラウザの中だけで扱い、送信も保存もしません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/masume-sunpo/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="index.html" aria-label="マスメ寸法 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4h10v10H4zM18 4h10v10H18zM4 18h10v10H4z" fill="#fbfaf5"/><path d="M7 7h4v4H7zM21 7h4v4h-4zM7 21h4v4H7zM18 18h4v4h-4zM23 23h5v5h-5z" fill="#173f33"/><path d="M18 30h10M18 28v4M28 28v4" stroke="#f4c430" stroke-width="1.6"/></svg>マスメ寸法</a>
+  <nav aria-label="メイン"><a href="index.html#calc">寸法を出す</a><a href="index.html#check">印刷前チェック</a><a href="index.html#guides">用途別の解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<article class="doc">
+  <h1>このサイトについて</h1>
+  <p>マスメ寸法は、名刺・メニュー・ポスター・看板などに載せる二次元コードを、何mmで刷ればよいかの目安を出す無料の Web ツールです。中身の長さ・読み取る距離・誤り訂正レベル・印刷方法から寸法と余白を計算し、コードを作って実寸で書き出せます。個人が運営しています。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した中身の扱い</h3>
+  <p>入力した URL などの中身、距離・幅・色などの設定は、お使いのブラウザの中だけで扱います。寸法の計算とコードの作成もブラウザの中で行い、運営者のサーバーや外部のサービスに送ることはありません。アカウント登録もありません。</p>
+  <h3>端末に保存するもの</h3>
+  <p>何も保存しません。入力した内容とチェックリストのチェックは、ページを閉じたり再読み込みしたりすると消えます。書き出した SVG・PNG の画像は、お使いのブラウザのダウンロード先に保存されます。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。その場合も、中身を入力する画面には広告を置きません。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>寸法の目安について（免責事項）</h2>
+  <p>このツールが出す寸法は、次の計算式で決めた目安です。規格で決まった値ではなく、読み取れることを保証するものではありません。</p>
+  <ul>
+    <li>1マスの大きさは、読み取る距離のおよそ300分の1と、印刷方法ごとに決めた最小の大きさ（例：印刷会社 0.25mm、レーザープリンター 0.33mm）の、大きいほうを最小とします。</li>
+    <li>おすすめの大きさは、その1.25倍を0.05mm単位で切り上げたものです。感熱のラベルプリンターでは、1マスを印字のドットの整数倍にそろえます。</li>
+    <li>余白（クワイエットゾーン）は、コードの四方に4マス分としています。</li>
+  </ul>
+  <p>実際に読み取れるかどうかは、カメラ・読み取りアプリ・照明・紙やインクの質・読み取る角度などで変わります。刷る前に、印刷した実物を実際の距離から、いくつかの端末で読み取って確かめてください。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <h2>コードの作り方と商標</h2>
+  <p>コードは、二次元コードの規格（JIS X 0510 / ISO/IEC 18004）のモデル2に沿って、このサイトの中の処理（外部のライブラリを使わない、自前のプログラム）で作っています。中身は8ビットのバイトモードで、日本語は UTF-8 として入れます。</p>
+  <p>QRコードは株式会社デンソーウェーブの登録商標です。このサイトは同社とは関係ありません。</p>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="guide/business-card.html">名刺</a><a href="guide/menu.html">メニュー</a><a href="guide/poster.html">ポスター</a><a href="guide/signboard.html">看板</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>
