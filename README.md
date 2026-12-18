@@ -25,13 +25,22 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 
 ## 技術スタック
 
+実務の運用に加えて、いま開発している業務管理 SaaS（Web とスマホアプリ）と、Cloudflare 上で動かしているチーム向けのタスク管理ツールで使っている技術も載せています。
+
 | 分野 | 技術 |
 |---|---|
-| 言語 | PHP, JavaScript (Node.js), SQL |
+| 言語 | PHP, JavaScript (Node.js), TypeScript, SQL |
+| フレームワーク | NestJS, Hono, React, React Native (Expo), Prisma |
+| フロントエンド | TanStack Router / Query, Tailwind CSS, Vite, PWA (Service Worker) |
 | リアルタイム | WebSocket (Ratchet), Socket.IO, WebRTC (mediasoup) |
-| インフラ | AWS (EC2, ECS, ALB, CloudFront, Lambda, Lambda@Edge, RDS), Apache, Amazon Linux, Ubuntu |
-| データベース | MySQL |
-| ツール | Git, GitHub Actions, PM2, AWS SAM, New Relic |
+| インフラ (AWS) | EC2, ECS, ECR, ALB, CloudFront, WAF, Lambda, Lambda@Edge, RDS, Aurora, S3, SQS, SES, KMS, Secrets Manager |
+| インフラ (Cloudflare) | Workers, D1, R2 |
+| サーバー | Apache, Amazon Linux, Ubuntu, Docker |
+| データベース | MySQL, PostgreSQL (PostGIS), SQLite (D1) |
+| 認証 | パスキー (WebAuthn), TOTP の2段階認証, JWT |
+| テスト・品質 | Vitest, Rstest, Jest, Playwright, ESLint, Prettier |
+| セキュリティ検査 | Semgrep, gitleaks, cdk-nag |
+| ツール | Git, GitHub Actions, pnpm (モノレポ), AWS CDK, AWS SAM, Wrangler, PM2, New Relic, Sentry |
 
 ## 取り組んできたこと
 

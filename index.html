@@ -489,7 +489,7 @@
   <!-- 技術スタックの帯。内容は下の「技術スタック」と同じなので読み上げからは外す -->
   <div class="marquee" aria-hidden="true">
     <div class="marquee-track">
-      <span>PHP</span><span>Node.js</span><span>WebSocket</span><span>WebRTC</span><span>mediasoup</span><span>AWS</span><span>EC2</span><span>ECS</span><span>CloudFront</span><span>Lambda@Edge</span><span>MySQL</span><span>GitHub Actions</span>
+      <span>PHP</span><span>Node.js</span><span>WebSocket</span><span>WebRTC</span><span>mediasoup</span><span>AWS</span><span>EC2</span><span>ECS</span><span>CloudFront</span><span>Lambda@Edge</span><span>MySQL</span><span>TypeScript</span><span>NestJS</span><span>React</span><span>Cloudflare</span><span>GitHub Actions</span>
     </div>
   </div>
 
@@ -572,17 +572,32 @@
     <div class="wrap">
       <p class="eyebrow">Stack</p>
       <h2>技術スタック</h2>
+      <p class="section-lead">実務の運用に加えて、いま開発している業務管理 SaaS（Web とスマホアプリ）と、Cloudflare 上で動かしているチーム向けのタスク管理ツールで使っている技術も載せています。</p>
       <dl class="stack">
         <dt>言語</dt>
-        <dd><div class="tags"><span class="tag">PHP</span><span class="tag">JavaScript (Node.js)</span><span class="tag">SQL</span></div></dd>
+        <dd><div class="tags"><span class="tag">PHP</span><span class="tag">JavaScript (Node.js)</span><span class="tag">TypeScript</span><span class="tag">SQL</span></div></dd>
+        <dt>フレームワーク</dt>
+        <dd><div class="tags"><span class="tag">NestJS</span><span class="tag">Hono</span><span class="tag">React</span><span class="tag">React Native (Expo)</span><span class="tag">Prisma</span></div></dd>
+        <dt>フロントエンド</dt>
+        <dd><div class="tags"><span class="tag">TanStack Router / Query</span><span class="tag">Tailwind CSS</span><span class="tag">Vite</span><span class="tag">PWA (Service Worker)</span></div></dd>
         <dt>リアルタイム</dt>
         <dd><div class="tags"><span class="tag">WebSocket (Ratchet)</span><span class="tag">Socket.IO</span><span class="tag">WebRTC (mediasoup)</span></div></dd>
-        <dt>インフラ</dt>
-        <dd><div class="tags"><span class="tag">EC2</span><span class="tag">ECS</span><span class="tag">ALB</span><span class="tag">CloudFront</span><span class="tag">Lambda</span><span class="tag">Lambda@Edge</span><span class="tag">RDS</span><span class="tag">Apache</span><span class="tag">Amazon Linux</span><span class="tag">Ubuntu</span></div></dd>
+        <dt>インフラ (AWS)</dt>
+        <dd><div class="tags"><span class="tag">EC2</span><span class="tag">ECS</span><span class="tag">ECR</span><span class="tag">ALB</span><span class="tag">CloudFront</span><span class="tag">WAF</span><span class="tag">Lambda</span><span class="tag">Lambda@Edge</span><span class="tag">RDS</span><span class="tag">Aurora</span><span class="tag">S3</span><span class="tag">SQS</span><span class="tag">SES</span><span class="tag">KMS</span><span class="tag">Secrets Manager</span></div></dd>
+        <dt>インフラ (Cloudflare)</dt>
+        <dd><div class="tags"><span class="tag">Workers</span><span class="tag">D1</span><span class="tag">R2</span></div></dd>
+        <dt>サーバー</dt>
+        <dd><div class="tags"><span class="tag">Apache</span><span class="tag">Amazon Linux</span><span class="tag">Ubuntu</span><span class="tag">Docker</span></div></dd>
         <dt>データベース</dt>
-        <dd><div class="tags"><span class="tag">MySQL</span></div></dd>
+        <dd><div class="tags"><span class="tag">MySQL</span><span class="tag">PostgreSQL (PostGIS)</span><span class="tag">SQLite (D1)</span></div></dd>
+        <dt>認証</dt>
+        <dd><div class="tags"><span class="tag">パスキー (WebAuthn)</span><span class="tag">TOTP の2段階認証</span><span class="tag">JWT</span></div></dd>
+        <dt>テスト・品質</dt>
+        <dd><div class="tags"><span class="tag">Vitest</span><span class="tag">Rstest</span><span class="tag">Jest</span><span class="tag">Playwright</span><span class="tag">ESLint</span><span class="tag">Prettier</span></div></dd>
+        <dt>セキュリティ検査</dt>
+        <dd><div class="tags"><span class="tag">Semgrep</span><span class="tag">gitleaks</span><span class="tag">cdk-nag</span></div></dd>
         <dt>ツール</dt>
-        <dd><div class="tags"><span class="tag">Git</span><span class="tag">GitHub Actions</span><span class="tag">PM2</span><span class="tag">AWS SAM</span><span class="tag">New Relic</span></div></dd>
+        <dd><div class="tags"><span class="tag">Git</span><span class="tag">GitHub Actions</span><span class="tag">pnpm (モノレポ)</span><span class="tag">AWS CDK</span><span class="tag">AWS SAM</span><span class="tag">Wrangler</span><span class="tag">PM2</span><span class="tag">New Relic</span><span class="tag">Sentry</span></div></dd>
       </dl>
     </div>
   </section>
