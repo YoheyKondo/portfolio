@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ネツタンカ｜エアコン・灯油・ガス・電気ヒーターの暖房費を1時間と1か月でくらべる</title>
+<meta name="description" content="部屋の広さ・建物・外の寒さ・燃料の単価を入れると、エアコン、石油・ガスファンヒーター、オイルヒーター、電気ストーブ、こたつの1時間と1か月の暖房費の目安を横棒でくらべます。燃料を熱1kWhあたりの円にそろえて比較。登録不要・ブラウザの中だけで計算します。">
+<meta property="og:title" content="ネツタンカ｜暖房費を熱の単価でくらべる">
+<meta property="og:description" content="エアコンと灯油とガス、どれがいちばん安く部屋を暖めるか。部屋の広さと外の寒さ、手元の単価から、1時間と1か月の目安を横棒でくらべます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/netsu-tanka/">
+<meta name="theme-color" content="#23201c">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='5' fill='%2323201c'/%3E%3Cpath d='M16 6c4 5 7 8 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 3 2 4 4 4-1-4-1-7 0-10z' fill='%23e8572a'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#calc">計算へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="#top" aria-label="ネツタンカ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="5"/><path class="l-fl" d="M16 6c4 5 7 8 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 3 2 4 4 4-1-4-1-7 0-10z"/></svg>ネツタンカ</a>
+  <nav aria-label="メイン"><a href="#calc">くらべる</a><a href="#fuel">燃料の単価</a><a href="#combo">組み合わせ</a><a href="#guides">読みもの</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="col">
+  <p class="eyebrow">暖房費を、熱の単価でくらべる</p>
+  <h1><span class="ph">その暖房、</span><span class="ph">1時間いくら？</span></h1>
+  <p class="lead">部屋の広さと建物、外の寒さ、手元の電気・灯油・ガスの単価を入れるだけ。エアコン、石油ファンヒーター、ガスファンヒーター、オイルヒーター、電気ストーブ、こたつの1時間と1か月の費用の目安を、横棒で並べます。</p>
+  <div class="tag-fig" aria-hidden="true">
+    <div class="tag"><span class="tg-n">電気</span><span class="tg-v" id="hfElec">31.0</span><span class="tg-u">円/kWh</span></div>
+    <div class="tag is-low"><span class="tg-n">灯油</span><span class="tg-v" id="hfKero">11.8</span><span class="tg-u">円/kWh</span></div>
+    <div class="tag"><span class="tg-n">都市ガス</span><span class="tg-v" id="hfCity">13.6</span><span class="tg-u">円/kWh</span></div>
+    <div class="tag"><span class="tg-n">LPガス</span><span class="tg-v" id="hfLp">25.2</span><span class="tg-u">円/kWh</span></div>
+  </div>
+  <div class="row"><a class="btn pri" href="#calc">条件を入れてくらべる</a><a class="btn sec" href="guide/netsu-no-tanka.html">熱の単価とは</a></div>
+</div></section>
+<div class="col"><div class="ad-slot" data-ad="top"></div></div>
+
+<section class="calc" id="calc"><div class="col">
+  <h2>くらべる</h2>
+  <div class="grid">
+    <form class="card" id="f" novalidate>
+      <fieldset>
+        <legend class="lg">部屋と天気</legend>
+        <div class="fields2">
+          <div><label class="lbl" for="tatami">部屋の広さ（畳）</label><input id="tatami" type="number" inputmode="decimal" min="1" max="60" step="0.5"></div>
+          <div><label class="lbl" for="room">暖めたい室温（℃）</label><input id="room" type="number" inputmode="decimal" min="10" max="28" step="1"></div>
+        </div>
+        <label class="lbl" for="building">建物</label>
+        <select id="building"></select>
+        <label class="lbl" for="outdoor">外の気温の目安</label>
+        <select id="outdoor">
+          <option value="10">10℃（暖かめの日）</option>
+          <option value="5">5℃（よくある冬の日）</option>
+          <option value="0">0℃（冷え込む日）</option>
+          <option value="-5">−5℃（寒い日）</option>
+          <option value="-10">−10℃（とても寒い日）</option>
+        </select>
+        <div class="fields2">
+          <div><label class="lbl" for="hours">1日に使う時間</label><input id="hours" type="number" inputmode="decimal" min="0.5" max="24" step="0.5"></div>
+          <div><label class="lbl" for="days">1か月に使う日数</label><input id="days" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="lg">燃料の単価<span class="ex">初期値は例です。検針票やレシートの値に変えてください</span></legend>
+        <div class="fields2">
+          <div><label class="lbl" for="pElec">電気（円/kWh）</label><input id="pElec" type="number" inputmode="decimal" min="1" max="200" step="0.1"></div>
+          <div><label class="lbl" for="pKerosene">灯油（円/L）</label><input id="pKerosene" type="number" inputmode="decimal" min="1" max="1000" step="1"></div>
+          <div><label class="lbl" for="pCitygas">都市ガス（円/m³）</label><input id="pCitygas" type="number" inputmode="decimal" min="1" max="2000" step="1"></div>
+          <div><label class="lbl" for="pLpg">LPガス（円/m³）</label><input id="pLpg" type="number" inputmode="decimal" min="1" max="5000" step="1"></div>
+        </div>
+        <label class="lbl" for="gas">ガスファンヒーターのガス</label>
+        <select id="gas"><option value="citygas">都市ガス</option><option value="lpg">LPガス（プロパン）</option></select>
+        <p class="sub">電気の初期値 31円/kWh は、家電の広告で使う目安の単価（全国家庭電気製品公正取引協議会、税込）です。ガスは基本料金を除いた、1m³あたりの料金（従量料金）を入れます。</p>
+      </fieldset>
+
+      <details class="more-set">
+        <summary>くわしい設定</summary>
+        <div class="fields2">
+          <div><label class="lbl" for="cop">エアコンの効率（外が7℃のとき）</label><input id="cop" type="number" inputmode="decimal" min="1" max="8" step="0.1"></div>
+          <div><label class="lbl" for="fanW">ファンヒーターの送風の電気（W）</label><input id="fanW" type="number" inputmode="numeric" min="0" max="100" step="1"></div>
+          <div><label class="lbl" for="kotatsuW">こたつの平均の消費電力（W）</label><input id="kotatsuW" type="number" inputmode="numeric" min="10" max="600" step="10"></div>
+          <div><label class="lbl" for="mjCitygas">都市ガスの熱量（MJ/m³）</label><input id="mjCitygas" type="number" inputmode="decimal" min="10" max="70" step="0.01"></div>
+          <div><label class="lbl" for="mjLpg">LPガスの熱量（MJ/m³）</label><input id="mjLpg" type="number" inputmode="decimal" min="50" max="150" step="0.1"></div>
+        </div>
+        <p class="sub">エアコンの効率は、使った電気の何倍の熱を部屋に出せるかの目安です。都市ガスの熱量はガス会社ごとに違い、検針票や供給約款に書かれています。</p>
+        <button type="button" class="sec small" id="reset">すべて初期値に戻す</button>
+      </details>
+    </form>
+
+    <div class="card out" id="out">
+      <div class="kpi" aria-live="polite">
+        <div><span class="k">部屋に要る熱</span><b class="v" id="kNeed"></b></div>
+        <div><span class="k">いちばん安い</span><b class="v best" id="kBest"></b></div>
+      </div>
+      <p class="meta" id="kMeta"></p>
+      <ol class="bars" id="bars" aria-label="暖房ごとの1か月の費用の目安（安い順）"></ol>
+      <p class="sub" id="note"></p>
+      <div class="exp">
+        <button type="button" class="sec" id="share">条件つきのURLをコピー</button>
+      </div>
+      <p class="sub" id="shareMsg" aria-live="polite"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="fuel" id="fuel"><div class="col">
+  <h2>燃料を、熱1kWhあたりの円にそろえる</h2>
+  <p class="lead">灯油はリットル、ガスは立方メートル、電気はキロワット時。単位がばらばらな燃料を、同じ量の熱（1kWh）を出すのにいくらかかるかにそろえると、くらべられます。</p>
+  <div class="tbl"><table>
+    <caption class="sr">燃料ごとの熱1kWhあたりの円</caption>
+    <thead><tr><th scope="col">燃料</th><th scope="col">単価</th><th scope="col">1単位の熱</th><th scope="col">熱1kWhあたり</th></tr></thead>
+    <tbody id="fuelRows"></tbody>
+  </table></div>
+  <h3>部屋に出る熱1kWhあたり（暖房ごと）</h3>
+  <p class="sub">燃料の熱をどれだけ部屋の暖かさにできるかで割った値です。エアコンは外の気温によって変わります。</p>
+  <div class="tbl"><table>
+    <caption class="sr">暖房ごとの、部屋に出る熱1kWhあたりの円</caption>
+    <thead><tr><th scope="col">暖房</th><th scope="col">燃料</th><th scope="col">効率の目安</th><th scope="col">熱1kWhあたり</th></tr></thead>
+    <tbody id="heatRows"></tbody>
+  </table></div>
+</div></section>
+
+<section class="combo" id="combo"><div class="col">
+  <h2>組み合わせると、いくら？</h2>
+  <p class="lead">「エアコンを弱めにして、こたつを足す」のように、部屋の暖房の室温を下げたときの1か月の目安を、下げる前とくらべます。</p>
+  <div class="card combo-card">
+    <div class="fields3">
+      <div><label class="lbl" for="comboMain">部屋の暖房</label><select id="comboMain"></select></div>
+      <div><label class="lbl" for="comboRoom">下げた室温（℃）</label><input id="comboRoom" type="number" inputmode="decimal" min="10" max="28" step="1"></div>
+      <div class="ckw"><label class="ck"><input type="checkbox" id="comboKotatsu"> こたつを足す</label></div>
+    </div>
+    <div class="cmp" aria-live="polite">
+      <div class="cmp-col"><span class="k" id="cBaseL"></span><b class="v" id="cBase"></b></div>
+      <div class="cmp-col"><span class="k" id="cComboL"></span><b class="v" id="cCombo"></b></div>
+      <div class="cmp-col diff"><span class="k">差</span><b class="v" id="cDiff"></b></div>
+    </div>
+    <p class="sub" id="cNote"></p>
+  </div>
+  <div class="ad-slot" data-ad="combo-bottom"></div>
+</div></section>
+
+<section class="more" id="guides"><div class="col">
+  <h2>読みもの</h2>
+  <ul class="guides">
+    <li><a href="guide/netsu-no-tanka.html"><b>熱の単価で暖房をくらべる</b><span>1時間いくらかを出す式と、このツールの計算のしかた</span></a></li>
+    <li><a href="guide/nenryo-kansan.html"><b>灯油・ガス・電気の換算</b><span>1Lや1m³でどれだけの熱になるか。数字の出どころ</span></a></li>
+    <li><a href="guide/aircon-koritsu.html"><b>エアコンの効率と外の寒さ</b><span>寒い日に効率が落ちる理由と、霜取りの運転</span></a></li>
+    <li><a href="guide/kanki-chui.html"><b>燃やす暖房と換気の注意</b><span>石油・ガスのファンヒーターを使うときに気をつけること</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="bottom"></div>
+  <p class="sub">入力した条件は、この端末のブラウザの中だけで計算し、次に開いたときのためにこの端末に保存します。サーバーへは送りません。試算は目安で、実際の費用は機種・使い方・部屋の状態で変わります。燃やす暖房は、換気など説明書の注意を優先してください。</p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="col"><a href="guide/netsu-no-tanka.html">熱の単価</a><a href="guide/nenryo-kansan.html">燃料の換算</a><a href="guide/aircon-koritsu.html">エアコンの効率</a><a href="guide/kanki-chui.html">換気の注意</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/netsu.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

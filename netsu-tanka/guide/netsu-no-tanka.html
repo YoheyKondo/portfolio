@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#23201c">
+<title>熱の単価で暖房をくらべる：1時間いくらかを出す式と計算のしかた｜ネツタンカ</title>
+<meta name="description" content="エアコン・灯油・ガス・電気ヒーターの暖房費は「部屋に要る熱」と「熱1kWhあたりの円」の掛け算で目安が出せます。式の組み立てと、ネツタンカが置いている仮定、計算に入っていないことをまとめました。">
+<meta property="og:title" content="熱の単価で暖房をくらべる">
+<meta property="og:description" content="暖房費＝部屋に要る熱×熱1kWhあたりの円。式の組み立てと計算の仮定。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/netsu-tanka/guide/netsu-no-tanka.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="ネツタンカ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="5"/><path class="l-fl" d="M16 6c4 5 7 8 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 3 2 4 4 4-1-4-1-7 0-10z"/></svg>ネツタンカ</a>
+  <nav aria-label="メイン"><a href="../index.html#calc">くらべる</a><a href="netsu-no-tanka.html" aria-current="page">熱の単価</a><a href="nenryo-kansan.html">燃料の換算</a><a href="aircon-koritsu.html">エアコンの効率</a><a href="kanki-chui.html">換気の注意</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 熱の単価</p>
+<article class="doc">
+  <h1>熱の単価で暖房をくらべる</h1>
+  <p class="lead">エアコンは電気、ファンヒーターは灯油やガス。払うものが違う暖房の費用をくらべるには、「同じ量の熱を部屋に出すのにいくらかかるか」にそろえるのが近道です。ネツタンカはこの考え方で計算しています。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>暖房費は2つの掛け算</h2>
+  <p class="formula">1時間の暖房費 ＝ 部屋に要る熱（kW）× 部屋に出る熱1kWhあたりの円</p>
+  <p>前半は部屋の側で決まり、どの暖房を使っても同じです。後半は暖房と燃料の側で決まります。この2つを分けて考えると、「広い部屋だから高い」のか「燃料が高いから高い」のかが見分けやすくなります。</p>
+
+  <h2>部屋に要る熱</h2>
+  <p class="formula">部屋に要る熱 ＝ 熱の逃げやすさ × 床の広さ × （室温 − 外の気温）</p>
+  <p>暖めた部屋の熱は、窓・壁・床・天井から、そしてすきま風や換気で外へ逃げていきます。逃げる量は、室温と外の気温の差と、部屋の大きさに比例すると考えるのが基本です。室温を保つには、逃げるのと同じだけの熱を暖房で足し続けることになります。</p>
+  <p>ネツタンカは「熱の逃げやすさ」を、床1m²・温度差1℃あたり何Wかで、建物ごとに次のように置いています。窓や外壁のある部屋を、すきま風や換気も含めてざっくり見た<b>このツールの仮定</b>で、建物の断熱性能を表す公式の値ではありません。</p>
+  <ul>
+    <li>木造・断熱が少ない（古い一戸建てなど）：6.5</li>
+    <li>木造・断熱あり：4.5</li>
+    <li>鉄筋コンクリートの集合住宅：3.5</li>
+    <li>断熱のよい新しい家：2.2</li>
+  </ul>
+  <p>広さは畳で入れ、1畳を1.62m²として計算します（不動産の広告で1畳を1.62m²以上として表す決まりに合わせています）。</p>
+
+  <h2>部屋に出る熱1kWhあたりの円</h2>
+  <p class="formula">熱1kWhあたりの円 ＝ 燃料の単価 ÷ 1単位の熱（kWh）÷ 効率</p>
+  <p>燃料1単位の熱の量は<a href="nenryo-kansan.html">燃料の換算</a>に、エアコンの効率は<a href="aircon-koritsu.html">エアコンの効率と外の寒さ</a>にまとめています。電気ストーブやオイルヒーターは、使った電気がそのまま熱になるので効率は1です。石油・ガスのファンヒーターは、燃えてできた水蒸気が持っていく熱のぶん、部屋の温度になる熱が少し減ります（灯油で93%、都市ガスで90%、LPガスで92%として計算）。ファンヒーターは送風の電気も別に足します。</p>
+
+  <h2>計算の例</h2>
+  <p>8畳（約13m²）の木造・断熱ありの部屋を、外が5℃の日に20℃に保つ場合です。単価は電気31円/kWh、灯油120円/Lとします（灯油の値は例）。</p>
+  <ul>
+    <li>部屋に要る熱：4.5 × 12.96 × 15 ≒ 0.87kW</li>
+    <li>エアコン：外が5℃での効率を3.7とすると、電気は 0.87 ÷ 3.7 ≒ 0.24kWh。1時間 約7.4円</li>
+    <li>石油ファンヒーター：灯油の熱で 0.87 ÷ 0.93 ≒ 0.94kWh、灯油にして約0.09L。送風の電気と合わせて1時間 約11.6円</li>
+    <li>電気ストーブ：0.87kWhの電気で、1時間 約27円</li>
+  </ul>
+  <p>1日8時間・30日使うと、エアコンは月 約1,800円、石油ファンヒーターは月 約2,800円、電気ストーブは月 約6,500円の目安です。単価や外の気温を変えると順番が入れ替わることもあります。</p>
+
+  <h2>この計算に入っていないこと</h2>
+  <ul>
+    <li><b>立ち上がり</b>：冷えた部屋を暖め始めるときは、壁や家具も暖めるので、しばらくは保つときより多くの熱を使います。</li>
+    <li><b>日差しや人・家電の熱</b>：昼の日差しや、人の体、冷蔵庫・テレビなどの熱は、暖房の代わりに部屋を暖めます。</li>
+    <li><b>暖房の強弱</b>：機種によっては、弱く運転すると効率が上がったり下がったりします。</li>
+    <li><b>電気・ガスの基本料金</b>：使った量によらずかかる料金は入れていません。</li>
+  </ul>
+  <p>どれも暖房費を上下させるので、結果は「この条件ならこのくらい」という目安として見てください。毎月の検針票の使用量とくらべると、自分の家の傾向がつかめます。</p>
+
+  <p class="back"><a class="btn pri" href="../index.html#calc">条件を入れて暖房費をくらべる</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <p class="sub">この記事の数値は目安です。最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="../index.html">ネツタンカ</a><a href="netsu-no-tanka.html">熱の単価</a><a href="nenryo-kansan.html">燃料の換算</a><a href="aircon-koritsu.html">エアコンの効率</a><a href="kanki-chui.html">換気の注意</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>
