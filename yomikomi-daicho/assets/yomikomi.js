@@ -173,6 +173,7 @@
       var sc = scheme[1].toLowerCase();
       if (sc === 'data' || sc === 'blob') return { type: 'scheme', source: sc + ':' };
       if (sc === 'javascript') return { type: 'javascript' };
+      if (sc === 'about') return { type: 'empty' }; // about:blank の iframe などは読み込みではない
       if (sc !== 'http' && sc !== 'https') return { type: 'other', source: sc + ':' };
     }
     var against = ctx.docBase || ctx.page;

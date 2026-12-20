@@ -92,6 +92,8 @@ test('要素ごとに CSP の指令へ振り分け、JSON-LD などデータの 
     'form-action', 'form-action', 'img-src', 'script-src',
   ])
   assert.deepEqual(ex.notes.preconnect, [FONTS])
+  // about:blank の iframe は読み込みに数えない
+  assert.equal(Y.extract('<iframe src="about:blank"></iframe>', {}).items.length, 0)
   assert.equal(ex.inline.scripts.length, 0)
 })
 
