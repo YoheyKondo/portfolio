@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21392d">
+<title>外部送信の一覧の作り方：読み込み先の台帳から公表する表の下書きを作る｜ヨミコミ台帳</title>
+<meta name="description" content="ページが外部のホストから読み込むと、閲覧した人のブラウザがそのホストへ通信します。電気通信事業法の外部送信規律で公表を求められる事項（送信される情報・送信先・利用目的）と、ヨミコミ台帳の台帳から一覧の下書きを作る手順をまとめました。">
+<meta property="og:title" content="外部送信の一覧の作り方">
+<meta property="og:description" content="読み込み先の台帳から、外部送信の一覧（送信先・情報・目的）の下書きを作る。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yomikomi-daicho/guide/gaibu-soshin.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="ヨミコミ台帳 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="2" width="26" height="28" rx="3"/><path class="l-rule" d="M8 9h16M8 14h16M8 19h16M8 24h10"/><circle class="l-stamp" cx="23" cy="23" r="5"/></svg>ヨミコミ台帳</a>
+  <nav aria-label="メイン"><a href="../index.html#ledger">台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html" aria-current="page">外部送信の一覧</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 外部送信の一覧の作り方</p>
+<article class="doc">
+<h1>外部送信の一覧の作り方</h1>
+  <p class="lead">ページが外部のホストからスクリプトや画像を読み込むと、閲覧した人のブラウザがそのホストへ通信します。アクセス解析や広告のタグなら、閲覧した人に関する情報が送信先へ渡ります。ヨミコミ台帳の台帳は、そうした送信先を洗い出す手がかりになります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>外部送信規律とは</h2>
+  <p>2022年の電気通信事業法の改正で設けられ、2023年6月16日に施行されたルールです。総務省の説明では、対象はウェブサイトの運営者やアプリの提供者などのうち電気通信事業を営む者で、主な対象の役務として SNS、検索、ニュースやまとめなどの情報提供のサービスが挙げられています。自社の商品のオンライン販売や、企業・個人のホームページの運営は対象外とされています。</p>
+  <p>対象になる場合、利用者に関する情報を外部へ送らせるときは、次の3つを通知するか、利用者が容易に知り得る状態に置く（公表する）ことが求められます。</p>
+  <ol>
+    <li>送信される利用者に関する情報の内容</li>
+    <li>その情報を取り扱う者の氏名または名称（送信先）</li>
+    <li>その情報の利用目的</li>
+  </ol>
+  <p>日本語で、専門用語を避けて平易に書くことも求められています。サービスの提供に必要な情報（OS の情報や言語の設定など）や、オプトアウトの措置を設けている場合などには例外があります。自分のサイトが対象か、どの送信を載せるかは、総務省の資料で確かめてください。このページは法的な助言ではありません。</p>
+
+  <h2>台帳から下書きを作る</h2>
+  <ol>
+    <li><b>ページごとに台帳を作る</b>：サイトの主なページの HTML を<a href="../index.html#ledger">ヨミコミ台帳</a>に貼ります。タグマネージャーなどがあとから読み込むものは HTML に出ないので、開発者ツールのネットワークの一覧や、CSP の Report-Only の報告でも確かめます。</li>
+    <li><b>ホストごとに書きとめる</b>：「外部送信の一覧の下書き」に、送信先の事業者名・送信される情報・利用目的・オプトアウトの方法を書きます。送信される情報と利用目的は、送信先の事業者が公開している資料（プライバシーポリシーや、タグの説明）で確かめます。</li>
+    <li><b>CSV に書き出す</b>：書き出した CSV を表計算ソフトで整え、公表するページの表のもとにします。</li>
+    <li><b>読み込み先が変わったら直す</b>：タグを足したり外したりしたら、台帳を作り直して一覧と見比べます。</li>
+  </ol>
+
+  <h2>CSV の列</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">列</th><th scope="col">中身</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">送信先のホスト</th><td>台帳の外部のホスト（例 https://cdn.example.com）</td></tr>
+      <tr><th scope="row">種類</th><td>スクリプト・画像・iframe など、そのホストから読み込んでいるもの</td></tr>
+      <tr><th scope="row">件数</th><td>貼った HTML の中の読み込みの数</td></tr>
+      <tr><th scope="row">送信先の事業者名</th><td>書いた内容</td></tr>
+      <tr><th scope="row">送信される情報</th><td>書いた内容</td></tr>
+      <tr><th scope="row">利用目的</th><td>書いた内容</td></tr>
+      <tr><th scope="row">オプトアウトの方法</th><td>書いた内容</td></tr>
+      <tr><th scope="row">メモ</th><td>空欄（表計算ソフトで使う）</td></tr>
+    </tbody>
+  </table></div>
+  <p>CSV は Excel で開いても文字化けしないよう、先頭に BOM を付けた UTF-8 で書き出します。= や + で始まる値は、表計算ソフトが式として読まないように先頭に ' を付けます。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>出典</h2>
+  <ul class="cite">
+    <li><a href="https://www.soumu.go.jp/main_sosiki/joho_tsusin/d_syohi/gaibusoushin_kiritsu.html">総務省「外部送信規律」</a></li>
+  </ul>
+  <p class="sub">2026年12月に各ページを開いて確かめた内容です。仕様やサービスの資料は改められることがあるので、設定する前に出典を開いて確かめてください。</p>
+  <p class="back"><a class="btn sec" href="../index.html#ledger">台帳を作る</a></p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="../index.html">ヨミコミ台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>

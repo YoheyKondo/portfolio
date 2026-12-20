@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21392d">
+<title>CSP を Report-Only から始める：記録だけで試してから強制する手順｜ヨミコミ台帳</title>
+<meta name="description" content="CSP（コンテンツセキュリティポリシー）は、いきなり強制するとページの一部が動かなくなることがあります。違反を記録するだけの Content-Security-Policy-Report-Only で試し、違反がなくなってから強制する手順と、報告の受け取り方、インラインの script の扱いをまとめました。">
+<meta property="og:title" content="CSP を Report-Only から始める">
+<meta property="og:description" content="記録だけの Report-Only で試し、違反がなくなってから強制する。CSP の始め方。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yomikomi-daicho/guide/report-only.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="ヨミコミ台帳 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="2" width="26" height="28" rx="3"/><path class="l-rule" d="M8 9h16M8 14h16M8 19h16M8 24h10"/><circle class="l-stamp" cx="23" cy="23" r="5"/></svg>ヨミコミ台帳</a>
+  <nav aria-label="メイン"><a href="../index.html#ledger">台帳</a><a href="report-only.html" aria-current="page">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › CSP を Report-Only から始める</p>
+<article class="doc">
+<h1>CSP を Report-Only から始める</h1>
+  <p class="lead">CSP（Content Security Policy、コンテンツセキュリティポリシー）は、ページがどこからスクリプトや画像を読み込んでよいかをブラウザに伝える仕組みです。書き漏れがあると、その読み込みが止まってページの一部が動かなくなります。だから、最初は違反を記録するだけの <code>Content-Security-Policy-Report-Only</code> で試します。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>強制と Report-Only の違い</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">ヘッダー</th><th scope="col">違反した読み込み</th><th scope="col">meta タグ</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>Content-Security-Policy</code></th><td>止める</td><td>使える（一部の指令を除く）</td></tr>
+      <tr><th scope="row"><code>Content-Security-Policy-Report-Only</code></th><td>止めずに、違反を報告する</td><td>使えない</td></tr>
+    </tbody>
+  </table></div>
+  <p>Report-Only は HTTP のレスポンスヘッダーとしてしか使えません。meta タグに書いても効かないので、サーバーや CDN の設定で出します。</p>
+
+  <h2>始める手順</h2>
+  <ol>
+    <li><b>台帳を作る</b>：ページの HTML を<a href="../index.html#ledger">ヨミコミ台帳</a>に貼り、読み込み先のホストを洗い出します。サイトの主なページ（トップ・記事・問い合わせなど）ごとに貼ると漏れが減ります。</li>
+    <li><b>Report-Only で出す</b>：書き出した設定を、まずテスト環境に、次に本番に Report-Only のまま入れます。</li>
+    <li><b>違反を見る</b>：報告の送り先を用意していれば報告が届きます。なければ、ブラウザの開発者ツールのコンソールに出る違反のメッセージを、ページを操作しながら確かめます。</li>
+    <li><b>足りない出どころを足す</b>：JavaScript があとから読み込むものや、通信先（connect-src）は HTML からは分かりません。違反の報告を見て、必要なものだけを足します。</li>
+    <li><b>強制に切り替える</b>：違反が出なくなったら、ヘッダーの名前を <code>Content-Security-Policy</code> に変えます。</li>
+  </ol>
+
+  <h2>報告を受け取る</h2>
+  <p>報告の送り先は <code>report-to</code> 指令で、送り先の名前と URL の組を <code>Reporting-Endpoints</code> ヘッダーで決めます。古い <code>report-uri</code> 指令は非推奨ですが、<code>report-to</code> に対応していないブラウザもあるため、MDN の例では両方を書いています。ヨミコミ台帳も、送り先の URL を入れると両方を書き出します。</p>
+  <p class="code">Reporting-Endpoints: csp-endpoint="https://example.com/csp-reports"
+Content-Security-Policy-Report-Only: default-src 'self'; report-uri https://example.com/csp-reports; report-to csp-endpoint</p>
+  <p>MDN は、report-to を指定しないと報告は送られないとしています。送り先がないあいだは、開発者ツールで確かめてください。</p>
+
+  <h2>インラインの script と style</h2>
+  <p>CSP に <code>script-src</code>（または <code>default-src</code>）があると、HTML に直接書いた <code>&lt;script&gt;</code>、<code>onclick</code> などのイベント属性、<code>style</code> 属性は、そのままでは許されません。</p>
+  <ul>
+    <li><b>&lt;script&gt;・&lt;style&gt; の中身</b>：中身の hash（例 <code>'sha256-…'</code>）を script-src・style-src に足すと、その中身だけを許せます。中身を1文字でも変えると hash が変わります。</li>
+    <li><b>'unsafe-inline' との関係</b>：同じ指令に hash や nonce があると、ブラウザは <code>'unsafe-inline'</code> を無視します。</li>
+    <li><b>イベント属性</b>：hash で許すには <code>'unsafe-hashes'</code> が要り、MDN はこれを安全でないとしています。ヨミコミ台帳は許さずに知らせるだけにしているので、<code>addEventListener</code> で登録する形に移すのがおすすめです。</li>
+    <li><b>style 属性</b>：<code>style-src-attr</code> 指令で別に決められます。ヨミコミ台帳では「style 属性を許す」を選ぶと <code>style-src-attr 'unsafe-inline'</code> を足します。</li>
+  </ul>
+
+  <h2>default-src で決まらない指令</h2>
+  <p><code>default-src</code> は、script-src・style-src・img-src・font-src・connect-src・frame-src など、読み込みを決める指令が書かれていないときの代わりになります。MDN の一覧に <code>base-uri</code>・<code>form-action</code>・<code>frame-ancestors</code> は入っていないので、ヨミコミ台帳はこの3つを別に書き出します（frame-ancestors は meta タグでは使えないため、meta 向けでは省きます）。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>出典</h2>
+  <ul class="cite">
+    <li><a href="https://developer.mozilla.org/ja/docs/Web/HTTP/Headers/Content-Security-Policy-Report-Only">MDN「Content-Security-Policy-Report-Only」</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy">MDN「Content-Security-Policy」</a>（hash・nonce と 'unsafe-inline'、'unsafe-hashes'）</li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/default-src">MDN「default-src」</a>（default-src が代わりになる指令の一覧）</li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src-attr">MDN「style-src-attr」</a></li>
+    <li><a href="https://www.w3.org/TR/CSP3/">W3C「Content Security Policy Level 3」</a>（3.3 meta 要素での配信、1.3 Level 2 からの変更点）</li>
+  </ul>
+  <p class="sub">2026年12月に各ページを開いて確かめた内容です。仕様やサービスの資料は改められることがあるので、設定する前に出典を開いて確かめてください。</p>
+  <p class="back"><a class="btn sec" href="../index.html#ledger">台帳を作る</a></p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="../index.html">ヨミコミ台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>

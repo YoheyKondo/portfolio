@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ヨミコミ台帳｜HTMLの読み込み先を台帳にしてCSPをReport-Onlyで書き出す</title>
+<meta name="description" content="HTMLを貼ると、script・img・link・iframeなどの読み込み先のホストを台帳にまとめ、CSPをReport-Onlyから始められる形でnginx・Apache・Cloudflare Pages・CloudFront・metaタグ向けに書き出します。SRIのハッシュ計算と外部送信の一覧（CSV）の下書きつき。処理はすべてブラウザの中で行います。">
+<meta property="og:title" content="ヨミコミ台帳｜読み込み先の台帳とCSPの下書き">
+<meta property="og:description" content="そのページ、どこから読み込んでいる？ HTMLを貼るだけで読み込み先のホストを台帳にし、CSPをReport-Onlyから始める設定を書き出します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yomikomi-daicho/">
+<meta name="theme-color" content="#21392d">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='28' rx='3' fill='%2321392d'/%3E%3Cpath d='M8 9h16M8 14h16M8 19h16M8 24h10' stroke='%23e9eedf' stroke-width='2'/%3E%3Ccircle cx='23' cy='23' r='5' fill='%23c23b22'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#ledger">台帳へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="#top" aria-label="ヨミコミ台帳 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="2" width="26" height="28" rx="3"/><path class="l-rule" d="M8 9h16M8 14h16M8 19h16M8 24h10"/><circle class="l-stamp" cx="23" cy="23" r="5"/></svg>ヨミコミ台帳</a>
+  <nav aria-label="メイン"><a href="#ledger">台帳</a><a href="#csp">CSP</a><a href="#sri">SRI</a><a href="#gaibu">外部送信</a><a href="#guides">読みもの</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="col">
+  <p class="eyebrow">読み込み先の台帳と、CSP の下書き</p>
+  <h1><span class="ph">そのページ、</span><span class="ph">どこから</span><span class="ph">読み込んでいる？</span></h1>
+  <p class="lead">HTML を貼るだけで、script・img・link・iframe などの読み込み先をホストごとの台帳にまとめます。台帳から CSP（コンテンツセキュリティポリシー）を組み立て、まず違反を記録するだけの Report-Only で試せる形で、nginx・Apache・Cloudflare Pages・CloudFront・meta タグ向けに書き出します。</p>
+  <div class="book" aria-hidden="true">
+    <div class="book-head"><span>読み込み先</span><span>種類</span><span>件数</span></div>
+    <div class="book-row"><span class="h">cdn.example.com</span><span>スクリプト</span><span class="n">3</span></div>
+    <div class="book-row"><span class="h">fonts.example.net</span><span>フォント</span><span class="n">2</span></div>
+    <div class="book-row"><span class="h">video.example.org</span><span>iframe</span><span class="n">1</span></div>
+    <div class="book-row self"><span class="h">'self'</span><span>画像</span><span class="n">12</span></div>
+    <span class="book-stamp">試行</span>
+  </div>
+  <div class="row"><a class="btn pri" href="#ledger">HTML を貼って台帳にする</a><a class="btn sec" href="guide/report-only.html">Report-Only とは</a></div>
+  <p class="sub">貼った HTML は、このブラウザの中だけで読みます。サーバーへは送りません。</p>
+</div></section>
+<div class="col"><div class="ad-slot" data-ad="top"></div></div>
+
+<section class="sec-block" id="ledger"><div class="col">
+  <h2><span class="no">一</span>台帳にする</h2>
+  <div class="grid">
+    <div class="card">
+      <label class="lbl" for="html">ページの HTML</label>
+      <textarea id="html" rows="12" spellcheck="false" autocomplete="off" placeholder="&lt;!DOCTYPE html&gt; から &lt;/html&gt; までを貼ってください（ブラウザの「ページのソースを表示」の中身など）"></textarea>
+      <label class="lbl" for="pageUrl">そのページの URL（任意）</label>
+      <input id="pageUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.example.com/">
+      <p class="sub">入れると、同じオリジンの読み込みを 'self' として分けられます。空のときは、相対パスだけを 'self' とみなします。</p>
+      <div class="row"><button type="button" class="sec" id="sample">見本の HTML を入れる</button><button type="button" class="sec" id="clear">消す</button></div>
+      <p class="sub">貼った HTML はこの端末にも保存しません。ページを閉じると消えます。</p>
+    </div>
+    <div class="card out">
+      <div class="kpi" aria-live="polite">
+        <div><span class="k">外部のホスト</span><b class="v" id="kHosts">0</b></div>
+        <div><span class="k">読み込み</span><b class="v" id="kRefs">0</b></div>
+        <div><span class="k">インライン</span><b class="v" id="kInline">0</b></div>
+      </div>
+      <p class="meta" id="kMeta">HTML を貼ると、ここに台帳が出ます。</p>
+      <div class="tbl"><table>
+        <caption class="sr">読み込み先の台帳</caption>
+        <thead><tr><th scope="col">読み込み先</th><th scope="col">種類（CSP の指令）</th><th scope="col">件数</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <ul class="warns" id="warns" aria-label="気をつけること"></ul>
+    </div>
+  </div>
+  <p class="sub">HTML に書かれた読み込みだけを拾います。JavaScript があとから足す読み込み、外部の CSS がさらに読み込むフォントや画像、fetch・WebSocket などの通信（connect-src）は、HTML からは分かりません。Report-Only の報告や、ブラウザの開発者ツールで足りない分を確かめてください。</p>
+</div></section>
+
+<section class="sec-block" id="csp"><div class="col">
+  <h2><span class="no">二</span>CSP を書き出す</h2>
+  <div class="caution" role="note"><b>そのまま本番に入れないでください。</b>書き出した設定は台帳から組み立てた下書きです。まず <code>Content-Security-Policy-Report-Only</code>（違反を記録するだけで、読み込みは止めない）で出して、報告や開発者ツールで違反が出ないことを確かめてから、強制の <code>Content-Security-Policy</code> に切り替えてください。</div>
+  <div class="grid">
+    <div class="card">
+      <fieldset>
+        <legend class="lg">出し方</legend>
+        <label class="ck"><input type="radio" name="mode" value="report" id="modeReport"> Report-Only で試す（記録だけ。おすすめ）</label>
+        <label class="ck"><input type="radio" name="mode" value="enforce" id="modeEnforce"> 強制する（違反した読み込みを止める）</label>
+      </fieldset>
+      <label class="lbl" for="reportUrl">報告の送り先（任意・https）</label>
+      <input id="reportUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/csp-report">
+      <p class="sub" id="reportMsg">報告を受け取る URL を持っていれば入れてください。report-uri と report-to（Reporting-Endpoints ヘッダー）の両方を書き出します。</p>
+      <label class="ck"><input type="checkbox" id="allowStyleAttr"> style 属性を許す（style-src-attr 'unsafe-inline'）</label>
+      <p class="sub">インラインの &lt;script&gt;・&lt;style&gt; は、中身の sha256 の hash を足して許します。中身を1文字でも変えると hash が変わります。onclick などのイベント属性は許さず、気をつけることに出します。</p>
+    </div>
+    <div class="card out">
+      <div class="tabs" role="group" aria-label="書き出す先">
+        <button type="button" aria-pressed="false" id="tab-nginx" data-tab="nginx">nginx</button>
+        <button type="button" aria-pressed="false" id="tab-apache" data-tab="apache">Apache</button>
+        <button type="button" aria-pressed="false" id="tab-cloudflare" data-tab="cloudflare">Cloudflare Pages</button>
+        <button type="button" aria-pressed="false" id="tab-cloudfront" data-tab="cloudfront">CloudFront</button>
+        <button type="button" aria-pressed="false" id="tab-meta" data-tab="meta">meta タグ</button>
+      </div>
+      <div id="panel">
+        <p class="sub" id="where"></p>
+        <pre class="code" id="cfg" tabindex="0"></pre>
+        <div class="row"><button type="button" class="pri" id="copyCfg">設定をコピー</button><span class="sub" id="copyMsg" aria-live="polite"></span></div>
+        <ul class="notes" id="cfgNotes"></ul>
+      </div>
+      <details class="more-set">
+        <summary>指令ごとに見る</summary>
+        <dl class="dirs" id="dirs"></dl>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec-block" id="sri"><div class="col">
+  <h2><span class="no">三</span>SRI のハッシュを作る</h2>
+  <p class="lead">CDN などから読む script・CSS に <code>integrity</code> 属性を付けると、中身が書き換えられたときにブラウザが読み込みを止めます。手元にある、配信しているものと同じファイルを選ぶと、その場で値を計算します。</p>
+  <div class="card">
+    <div class="fields3">
+      <div><label class="lbl" for="sriFile">ファイル（.js・.css）</label><input id="sriFile" type="file" multiple accept=".js,.mjs,.css,text/javascript,text/css"></div>
+      <div><label class="lbl" for="sriAlg">ハッシュの種類</label><select id="sriAlg"><option value="sha384">sha384（よく使われる）</option><option value="sha256">sha256</option><option value="sha512">sha512</option></select></div>
+      <div><label class="lbl" for="sriBase">配信の URL の先頭（任意）</label><input id="sriBase" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://cdn.example.com/lib/1.2.3/"></div>
+    </div>
+    <p class="sub">ファイルはこのブラウザの中で読み、送信しません。配信しているファイルと1バイトでも違えば、ブラウザは読み込みを止めます。</p>
+    <ol class="sri-list" id="sriOut" aria-live="polite"></ol>
+  </div>
+</div></section>
+
+<section class="sec-block" id="gaibu"><div class="col">
+  <h2><span class="no">四</span>外部送信の一覧の下書き</h2>
+  <p class="lead">外部のホストからの読み込みでは、閲覧した人のブラウザがそのホストへ通信します。台帳の外部のホストごとに、送信先の事業者名・送信される情報・利用目的を書きとめ、CSV に書き出せます。<a href="guide/gaibu-soshin.html">外部送信の一覧の作り方</a></p>
+  <div class="card">
+    <p class="sub" id="gEmpty">台帳に外部のホストが出ると、ここに行が出ます。</p>
+    <div class="tbl" id="gWrap" hidden><table class="g-table">
+      <caption class="sr">外部送信の一覧の下書き</caption>
+      <thead><tr><th scope="col">送信先のホスト</th><th scope="col">事業者名</th><th scope="col">送信される情報</th><th scope="col">利用目的</th><th scope="col">オプトアウトの方法</th></tr></thead>
+      <tbody id="gRows"></tbody>
+    </table></div>
+    <div class="row"><button type="button" class="pri" id="csvBtn" disabled>CSV を書き出す</button><button type="button" class="sec small" id="gReset">書いたメモを消す</button></div>
+    <p class="sub">書いたメモは、ホストごとにこの端末の localStorage にだけ保存します。下書きなので、公表する前に送信先の事業者の資料で確かめてください。</p>
+  </div>
+</div></section>
+
+<section class="sec-block" id="guides"><div class="col">
+  <h2><span class="no">五</span>読みもの</h2>
+  <ul class="guides">
+    <li><a href="guide/report-only.html"><b>CSP を Report-Only から始める</b><span>記録だけのヘッダーで試し、違反がなくなってから強制する手順</span></a></li>
+    <li><a href="guide/server-settings.html"><b>サーバーごとの書き方</b><span>nginx・Apache・Cloudflare Pages・CloudFront・meta タグの落とし穴</span></a></li>
+    <li><a href="guide/sri.html"><b>SRI の値の作り方</b><span>integrity 属性と crossorigin、ハッシュの計算</span></a></li>
+    <li><a href="guide/gaibu-soshin.html"><b>外部送信の一覧の作り方</b><span>読み込み先の台帳から、公表する表の下書きを作る</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="bottom"></div>
+  <p class="sub">台帳と設定は、貼った HTML から機械的に組み立てた下書きです。ページの動きを保証するものではありません。本番に入れる前に、Report-Only とテスト環境で確かめてください。</p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="col"><a href="guide/report-only.html">Report-Only</a><a href="guide/server-settings.html">サーバーごとの書き方</a><a href="guide/sri.html">SRI</a><a href="guide/gaibu-soshin.html">外部送信の一覧</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/yomikomi.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

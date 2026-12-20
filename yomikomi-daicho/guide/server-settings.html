@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21392d">
+<title>CSP のヘッダーの書き方：nginx・Apache・Cloudflare Pages・CloudFront・meta タグ｜ヨミコミ台帳</title>
+<meta name="description" content="Content-Security-Policy-Report-Only などのヘッダーを、nginx の add_header、Apache の Header、Cloudflare Pages の _headers、CloudFront のレスポンスヘッダーポリシー、meta タグで出すときの書き方と、効かなくなる落とし穴をまとめました。">
+<meta property="og:title" content="サーバーごとの書き方">
+<meta property="og:description" content="nginx・Apache・Cloudflare Pages・CloudFront・meta タグで CSP を出すときの書き方と落とし穴。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yomikomi-daicho/guide/server-settings.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="ヨミコミ台帳 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="2" width="26" height="28" rx="3"/><path class="l-rule" d="M8 9h16M8 14h16M8 19h16M8 24h10"/><circle class="l-stamp" cx="23" cy="23" r="5"/></svg>ヨミコミ台帳</a>
+  <nav aria-label="メイン"><a href="../index.html#ledger">台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html" aria-current="page">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › サーバーごとの書き方</p>
+<article class="doc">
+<h1>サーバーごとの書き方</h1>
+  <p class="lead">同じ CSP でも、出す場所によって書き方と落とし穴が違います。ヨミコミ台帳が書き出す設定の置き場所と、気をつけることをまとめました。どれも、入れたあとに実際の応答のヘッダーを開発者ツールなどで確かめてください。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>nginx</h2>
+  <p class="code">add_header Content-Security-Policy-Report-Only "default-src 'self'; …" always;</p>
+  <ul>
+    <li><b>always</b>：付けないと、200・301・304 など決まった状態コードの応答にしかヘッダーが付きません。エラーのページにも付けるなら <code>always</code> を付けます。</li>
+    <li><b>引き継ぎ</b>：<code>add_header</code> は、そのブロックに <code>add_header</code> が1つもないときだけ、上のブロックから引き継がれます。location に別の add_header を書くと、server に書いた CSP がその location では出なくなります。</li>
+  </ul>
+
+  <h2>Apache</h2>
+  <p class="code">Header always set Content-Security-Policy-Report-Only "default-src 'self'; …"</p>
+  <ul>
+    <li>mod_headers が要ります。</li>
+    <li><b>always と onsuccess</b>：何も書かないと onsuccess になり、エラーの応答には付きません。<code>always</code> はエラーの応答や内部のリダイレクトにも付きます。PHP などのアプリがすでに同じヘッダーを出していると重なることがあるので、応答を確かめてください。</li>
+  </ul>
+
+  <h2>Cloudflare Pages</h2>
+  <p class="code">/*
+  Content-Security-Policy-Report-Only: default-src 'self'; …</p>
+  <ul>
+    <li>公開するフォルダ（ビルドの出力先）に、拡張子のない <code>_headers</code> というファイルを置きます。1行目に URL のパターン、次の行から字下げして「名前: 値」を書きます。</li>
+    <li>1行は 2,000 文字まで、規則は 100 個までです。</li>
+    <li>Pages Functions が返す応答には効きません。そちらは Functions のコードでヘッダーを付けます。</li>
+  </ul>
+
+  <h2>CloudFront</h2>
+  <ul>
+    <li>レスポンスヘッダーポリシーで出します。セキュリティヘッダーの項目にある Content-Security-Policy は、値が 1,783 文字までです。</li>
+    <li>セキュリティヘッダーの項目に Report-Only はありません。ヨミコミ台帳は、Report-Only をカスタムヘッダー（CustomHeadersConfig）として書き出します。開発者ガイドには Report-Only をカスタムヘッダーにできるかの記載が見当たらないため、入れたあとに応答のヘッダーを確かめてください。</li>
+    <li>オリジンが同じヘッダーを返すとき、Override が true ならポリシーの値が使われ、false ならオリジンの値が使われます。</li>
+  </ul>
+
+  <h2>meta タグ</h2>
+  <p class="code">&lt;meta http-equiv="Content-Security-Policy" content="default-src 'self'; …"&gt;</p>
+  <ul>
+    <li>サーバーの設定を変えられないとき（GitHub Pages など）の手段です。ただし Report-Only は使えず、置いたその時から読み込みを止めます。</li>
+    <li><code>report-uri</code>・<code>frame-ancestors</code>・<code>sandbox</code> は meta タグでは使えません。</li>
+    <li>meta タグの CSP は、それより前にある要素には効きません。<code>&lt;head&gt;</code> のできるだけ先頭に置きます。</li>
+    <li>まずテスト用のページで試し、開発者ツールで止まった読み込みがないか確かめてから本番に入れてください。</li>
+  </ul>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>出典</h2>
+  <ul class="cite">
+    <li><a href="https://nginx.org/en/docs/http/ngx_http_headers_module.html">nginx「Module ngx_http_headers_module」</a>（add_header）</li>
+    <li><a href="https://httpd.apache.org/docs/2.4/mod/mod_headers.html">Apache HTTP Server「mod_headers」</a>（Header、always と onsuccess）</li>
+    <li><a href="https://developers.cloudflare.com/pages/configuration/headers/">Cloudflare Docs「Headers」（Pages の _headers）</a></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-response-headers-policies.html">Amazon CloudFront 開発者ガイド「Understanding response headers policies」</a></li>
+    <li><a href="https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_CreateResponseHeadersPolicy.html">Amazon CloudFront API リファレンス「CreateResponseHeadersPolicy」</a></li>
+    <li><a href="https://www.w3.org/TR/CSP3/">W3C「Content Security Policy Level 3」</a>（3.3 meta 要素での配信、1.3 Level 2 からの変更点）</li>
+    <li><a href="https://developer.mozilla.org/ja/docs/Web/HTTP/Headers/Content-Security-Policy-Report-Only">MDN「Content-Security-Policy-Report-Only」</a></li>
+  </ul>
+  <p class="sub">2026年12月に各ページを開いて確かめた内容です。仕様やサービスの資料は改められることがあるので、設定する前に出典を開いて確かめてください。</p>
+  <p class="back"><a class="btn sec" href="../index.html#ledger">台帳を作る</a></p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="../index.html">ヨミコミ台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>

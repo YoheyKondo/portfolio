@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21392d">
+<title>SRI（Subresource Integrity）の値の作り方：integrity 属性と crossorigin｜ヨミコミ台帳</title>
+<meta name="description" content="CDN などから読み込む script や CSS に integrity 属性を付けると、中身が書き換えられたときにブラウザが読み込みを止めます。SRI の値の書き方、使えるハッシュ、別オリジンから読むときの crossorigin 属性、手元での計算のしかたをまとめました。">
+<meta property="og:title" content="SRI の値の作り方">
+<meta property="og:description" content="integrity 属性の値の作り方と、別オリジンから読むときの crossorigin。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yomikomi-daicho/guide/sri.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="ヨミコミ台帳 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="2" width="26" height="28" rx="3"/><path class="l-rule" d="M8 9h16M8 14h16M8 19h16M8 24h10"/><circle class="l-stamp" cx="23" cy="23" r="5"/></svg>ヨミコミ台帳</a>
+  <nav aria-label="メイン"><a href="../index.html#ledger">台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html" aria-current="page">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › SRI の値の作り方</p>
+<article class="doc">
+<h1>SRI の値の作り方</h1>
+  <p class="lead">SRI（Subresource Integrity）は、読み込むファイルのハッシュを HTML に書いておき、ブラウザが受け取った中身のハッシュと合わなければ使わない仕組みです。CDN のファイルが書き換えられても、知らないうちに違うスクリプトが動くのを防げます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>書き方</h2>
+  <p class="code">&lt;script src="https://cdn.example.com/lib.min.js"
+        integrity="sha384-…"
+        crossorigin="anonymous"&gt;&lt;/script&gt;</p>
+  <ul>
+    <li><b>値の形</b>：ハッシュの名前、<code>-</code>、ファイルの中身のハッシュを base64 にしたもの。空白で区切って複数書けます。</li>
+    <li><b>ハッシュの種類</b>：ブラウザは sha256・sha384・sha512 に対応していることが求められています。よく使われるのは sha384 です。</li>
+    <li><b>対象</b>：<code>&lt;script&gt;</code> と <code>&lt;link rel="stylesheet"&gt;</code> です。</li>
+  </ul>
+
+  <h2>別のオリジンから読むときは crossorigin</h2>
+  <p>SRI の確かめは、同じオリジンの応答か、CORS で読める別オリジンの応答にだけ働きます。CDN など別のオリジンから読むときは <code>crossorigin="anonymous"</code> を付け、配信側が CORS のヘッダー（Access-Control-Allow-Origin）を返している必要があります。返していないと、ブラウザは読み込みを止めます。</p>
+
+  <h2>値を作る</h2>
+  <p>配信しているものと同じファイルから計算します。1バイトでも違えば合いません（改行コードや、配信のときに書き換えられる場合も含みます）。</p>
+  <ul>
+    <li><a href="../index.html#sri">ヨミコミ台帳の「SRI のハッシュを作る」</a>：ファイルを選ぶと、ブラウザの中で計算してタグの形で出します。ファイルは送信しません。</li>
+    <li>コマンドで作る例（OpenSSL）：<code>openssl dgst -sha384 -binary lib.min.js | openssl base64 -A</code> の結果の前に <code>sha384-</code> を付けます。</li>
+  </ul>
+
+  <h2>CSP の hash との違い</h2>
+  <p>CSP の <code>'sha256-…'</code> は、HTML に直接書いた <code>&lt;script&gt;</code>・<code>&lt;style&gt;</code> の中身を許すためのものです。SRI は、外から読み込むファイルの中身が変わっていないかを確かめるためのもので、書く場所（CSP のヘッダーか、要素の integrity 属性か）が違います。どちらも「ハッシュの名前-base64」という同じ形です。</p>
+
+  <h2>気をつけること</h2>
+  <ul>
+    <li>ライブラリの版を上げたら、integrity の値も作り直します。バージョンを固定しない URL（最新版を指す URL）には向きません。</li>
+    <li>中身が合わないと読み込み自体が止まるので、まずテスト環境で確かめてください。</li>
+  </ul>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>出典</h2>
+  <ul class="cite">
+    <li><a href="https://www.w3.org/TR/sri-1/">W3C「Subresource Integrity」</a>（3.2 ハッシュ関数、3.5 integrity の書き方、3.8 対象の要素、5.3 別オリジンの読み込み）</li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity">MDN「Subresource Integrity」</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy">MDN「Content-Security-Policy」</a>（hash・nonce と 'unsafe-inline'、'unsafe-hashes'）</li>
+  </ul>
+  <p class="sub">2026年12月に各ページを開いて確かめた内容です。仕様やサービスの資料は改められることがあるので、設定する前に出典を開いて確かめてください。</p>
+  <p class="back"><a class="btn sec" href="../index.html#ledger">台帳を作る</a></p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="../index.html">ヨミコミ台帳</a><a href="report-only.html">Report-Only</a><a href="server-settings.html">サーバーごとの書き方</a><a href="sri.html">SRI</a><a href="gaibu-soshin.html">外部送信の一覧</a><a href="../../">ほかのアプリ</a></div></footer>
+</body>
+</html>
