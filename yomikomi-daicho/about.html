@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21392d">
+<title>このサイトについて・プライバシーポリシー｜ヨミコミ台帳</title>
+<meta name="description" content="ヨミコミ台帳の運営方針、貼った HTML・選んだファイル・設定の扱い、外部送信、書き出す設定が下書きであることについての免責事項。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ヨミコミ台帳">
+<meta property="og:description" content="貼った HTML と選んだファイルはブラウザの中だけで読み、送信も保存もしません。端末への保存と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yomikomi-daicho/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="index.html" aria-label="ヨミコミ台帳 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="2" width="26" height="28" rx="3"/><path class="l-rule" d="M8 9h16M8 14h16M8 19h16M8 24h10"/><circle class="l-stamp" cx="23" cy="23" r="5"/></svg>ヨミコミ台帳</a>
+  <nav aria-label="メイン"><a href="index.html#ledger">台帳</a><a href="index.html#csp">CSP</a><a href="index.html#sri">SRI</a><a href="index.html#gaibu">外部送信</a><a href="index.html#guides">読みもの</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<article class="doc">
+  <h1>このサイトについて</h1>
+  <p>ヨミコミ台帳は、ページの HTML から読み込み先のホストを台帳にまとめ、CSP（コンテンツセキュリティポリシー）の設定の下書きを書き出す無料の Web ツールです。個人が運営しています。特定の会社や製品とは関係ありません。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>貼った HTML と選んだファイルの扱い</h3>
+  <p>貼った HTML と、SRI の計算のために選んだファイルは、お使いのブラウザの中だけで読みます。運営者のサーバーや外部のサービスに送ることはありません。この端末にも保存しないため、ページを閉じると消えます。アカウント登録もありません。</p>
+  <h3>端末に保存するもの</h3>
+  <p>次に開いたときに同じ設定で始められるよう、次のものをお使いのブラウザの保存領域（localStorage）に保存します。保存した内容はこの端末の中にとどまり、送信されません。</p>
+  <ul>
+    <li>ページの URL、報告の送り先の URL、出し方（Report-Only か強制か）、選んだ書き出し先、ハッシュの種類、配信の URL の先頭などの設定</li>
+    <li>「外部送信の一覧の下書き」に書いたメモ（ホストごとの事業者名・送信される情報・利用目的・オプトアウトの方法）</li>
+  </ul>
+  <p>メモは「書いたメモを消す」で消せます。すべて消したいときは、ブラウザのサイトデータを削除してください。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>書き出す設定について（免責事項）</h2>
+  <p>このツールが書き出す台帳・CSP・SRI の値・外部送信の一覧は、貼った HTML や選んだファイルから機械的に組み立てた下書きです。次の点にご注意ください。</p>
+  <ul>
+    <li>HTML に書かれた読み込みだけを拾います。JavaScript があとから足す読み込み、外部の CSS がさらに読み込むもの、通信先（connect-src）は分かりません。</li>
+    <li>書き出した CSP をそのまま本番に入れると、ページの一部が動かなくなることがあります。まず Report-Only とテスト環境で違反が出ないことを確かめてから、強制に切り替えてください。</li>
+    <li>サーバーや CDN の書き方は、2026年12月に各サービスの公式の文書で確かめた内容にもとづきます。仕様やサービスの仕組みは変わることがあるため、入れたあとに実際の応答のヘッダーを確かめてください。</li>
+    <li>外部送信の一覧は下書きです。電気通信事業法の外部送信規律の対象になるか、どの送信を載せるかは、総務省の資料や専門家に確かめてください。このサイトの内容は法的な助言ではありません。</li>
+  </ul>
+  <p>このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <h2>出典</h2>
+  <p>CSP・SRI・各サーバーの書き方・外部送信規律の出典は、各解説ページの末尾に載せています。</p>
+  <ul>
+    <li><a href="guide/report-only.html">CSP を Report-Only から始める</a></li>
+    <li><a href="guide/server-settings.html">サーバーごとの書き方</a></li>
+    <li><a href="guide/sri.html">SRI の値の作り方</a></li>
+    <li><a href="guide/gaibu-soshin.html">外部送信の一覧の作り方</a></li>
+  </ul>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="guide/report-only.html">Report-Only</a><a href="guide/server-settings.html">サーバーごとの書き方</a><a href="guide/sri.html">SRI</a><a href="guide/gaibu-soshin.html">外部送信の一覧</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

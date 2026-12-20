@@ -75,6 +75,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [マノメモリ](https://yoheykondo.github.io/portfolio/mano-memori/) | スピーチ原稿の時間を見積もり、段落ごとの話す速さと間を測る | [mano-memori/](mano-memori/) |
 | [シェアガオ](https://yoheykondo.github.io/portfolio/share-gao/) | ブログやサービスのシェア画像を作り、横長・正方形・小さいサムネイルで文字が切れないかを確かめる | [share-gao/](share-gao/) |
 | [マスメ寸法](https://yoheykondo.github.io/portfolio/masume-sunpo/) | 名刺・メニュー・ポスター・看板に載せる二次元コードの大きさと余白を、読み取る距離と印刷方法から逆算し、実寸で書き出す | [masume-sunpo/](masume-sunpo/) |
+| [ヨミコミ台帳](https://yoheykondo.github.io/portfolio/yomikomi-daicho/) | ページの HTML から読み込み先のホストを台帳にし、CSP を Report-Only から始められる形で nginx・Apache・Cloudflare Pages・CloudFront・meta タグ向けに書き出す。SRI の値と外部送信の一覧の下書きも作る | [yomikomi-daicho/](yomikomi-daicho/) |
 | [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [イトデンワ](https://yoheykondo.github.io/portfolio/ito-denwa/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに 1 対 1 の音声・ビデオ通話をつなぐ（WebRTC） | [ito-denwa/](ito-denwa/) |

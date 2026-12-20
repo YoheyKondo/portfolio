@@ -18,6 +18,7 @@
 | `guide/server-settings.html` | 解説：nginx・Apache・Cloudflare Pages・CloudFront・meta タグの書き方 |
 | `guide/sri.html` | 解説：SRI の値の作り方 |
 | `guide/gaibu-soshin.html` | 解説：外部送信の一覧の作り方 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | ロジックの単体テスト |
 
