@@ -53,7 +53,7 @@ test('ページの URL と同じオリジンと相対パスは self、ほかの�
     '<script src="/js/app.js"></script>',
     '<img src="' + PAGE + 'logo.png">',
     '<img src="data:image/png;base64,AAAA">',
-    '<script src="//cdn.example.com/lib.js"></script>',
+    '<script src="' + '//cdn.example.com/lib.js"></script>',
   ].join('')
   const ex = Y.extract(html, { pageUrl: PAGE })
   assert.deepEqual(kinds(ex), [
@@ -235,7 +235,7 @@ test('SRI のタグの例は、別オリジンなら crossorigin を付け、CSS
 })
 
 test('壊れた入力や空の入力でも例外を出さない', () => {
-  for (const v of [null, undefined, '', '<', '<<<>>>', '<script', '<img src="', '<a href="http://[::1">', '<!--', '<style>@import', '<base href="javascript:x">']) {
+  for (const v of [null, undefined, '', '<', '<<<>>>', '<script', '<img src="', '<a href="http:' + '//[::1">', '<!--', '<style>@import', '<base href="javascript:x">']) {
     const ex = Y.extract(v, { pageUrl: 'not a url' })
     Y.ledger(ex)
     Y.policyString(Y.buildPolicy(ex))
