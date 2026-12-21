@@ -336,22 +336,41 @@ const EYE_SIDE = [
   'bbb..',
 ];
 
-function mouth(b, d, P, x, side) {
+function mouth(b, d, P, x) {
   if (d.mouth === 'open') {
     // 口を開けて笑う
-    const w = side ? 3 : 6, x0 = side ? x - 1 : x - 3;
-    b.rect(x0, 36, w, 2, '#8a2a32');
-    b.rect(x0 + 1, 36, w - 2, 1, '#ffffff');
-    b.rect(x0 + 1, 37, w - 2, 1, '#e8808a');
-    b.rect(x0 + 1, 38, w - 2, 1, '#8a2a32');
-    if (!side) { b.set(x0 - 1, 35, '#8a2a32'); b.set(x0 + w, 35, '#8a2a32'); }
+    b.rect(x - 3, 36, 6, 2, '#8a2a32');
+    b.rect(x - 2, 36, 4, 1, '#ffffff');
+    b.rect(x - 2, 37, 4, 1, '#e8808a');
+    b.rect(x - 2, 38, 4, 1, '#8a2a32');
+    b.set(x - 4, 35, '#8a2a32'); b.set(x + 3, 35, '#8a2a32');
   } else if (d.lip) {
     // 赤い口紅
-    b.rect(side ? x - 1 : x - 2, 37, side ? 3 : 5, 1, d.lip);
-    b.rect(side ? x - 1 : x - 1, 38, side ? 2 : 3, 1, tone(d.lip, 0.8));
+    b.rect(x - 2, 37, 5, 1, d.lip);
+    b.rect(x - 1, 38, 3, 1, tone(d.lip, 0.8));
   } else {
-    b.rect(side ? x : x - 1, 37, side ? 2 : 3, 1, P.mouth);
-    if (!side) { b.set(x - 2, 36, tone(P.mouth, 0.85)); b.set(x + 2, 36, tone(P.mouth, 0.85)); }
+    b.rect(x - 1, 37, 3, 1, P.mouth);
+    b.set(x - 2, 36, tone(P.mouth, 0.85)); b.set(x + 2, 36, tone(P.mouth, 0.85));
+  }
+}
+
+/* 横向きの口。顔の縁（あごの線）から 1 点内側に、前（右）へ開くように置く。
+   Why not 正面と同じ形を横にずらす: 横顔は口の所の幅が 2〜3 点しかなく、正面の形のままだと縁の線に重なって
+     赤い点のかたまりに見えた（本人の指摘、2026-12-21） */
+function mouthSide(b, d, P) {
+  const dark = '#8a2a32';
+  if (d.mouth === 'open') {
+    // 口角を後ろに上げ、開いた口の中を 1 点だけ見せる
+    b.set(38, 35, dark);
+    b.rect(39, 36, 3, 1, dark);
+    b.set(40, 37, '#e8808a'); b.set(39, 37, dark); b.set(41, 37, dark);
+    b.set(40, 38, dark);
+  } else if (d.lip) {
+    b.set(38, 36, tone(d.lip, 0.85));
+    b.rect(39, 37, 2, 1, d.lip);
+  } else {
+    b.set(38, 36, tone(P.mouth, 0.85));
+    b.rect(39, 37, 2, 1, P.mouth);
   }
 }
 
@@ -369,14 +388,14 @@ function face(b, d, P, dir) {
     b.ell(22, 34.5, 2.8, 1.2, P.blush);
     b.ell(42, 34.5, 2.8, 1.2, P.blush);
     b.set(32, 33, P.skinD);
-    mouth(b, d, P, 32, false);
+    mouth(b, d, P, 32);
   } else if (dir === 'r') {
     b.ell(33, 26, 13.5, 13.5, P.skin, null, { at: 0.9, dark: P.skinD });
     b.poly([20, 27, 46.5, 27, 46.5, 32, 44, 37, 39, 40.5, 33, 41.5, 27, 38], P.skin);
     b.line(40, 21, 45, 22, P.hairD, 1);
     b.stamp(39, 24, EYE_SIDE, pal);
-    b.ell(40, 34.5, 2.4, 1.2, P.blush);
-    mouth(b, d, P, 41, true);
+    b.rect(36, 33, 4, 1, P.blush); b.rect(37, 34, 2, 1, P.blush);
+    mouthSide(b, d, P);
   } else {
     b.ell(32, 26, 14.5, 13.5, P.skin);
   }

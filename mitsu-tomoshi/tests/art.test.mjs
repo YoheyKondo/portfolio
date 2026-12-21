@@ -75,6 +75,25 @@ test('歩きの 2 こまは立ちのこまと違い、左右の足が入れ替�
   assert.notDeepEqual([...a.d], [...b.d])
 })
 
+test('横向きの口は顔の縁から内側にあり、前（右）どなりは肌の色になる', () => {
+  for (const id of WD.HERO_IDS) {
+    const d = HA.DEFS[id]
+    const b = HA.build(id, 'r', 0)
+    const skin = PX.hex(d.skin)
+    const isMouth = (v) => [PX.hex('#8a2a32'), PX.hex('#e8808a'), PX.hex(d.lip || '#c8606a')].includes(v)
+    let n = 0
+    for (let y = 34; y <= 39; y++) {
+      for (let x = 30; x < 48; x++) {
+        if (!isMouth(b.get(x, y))) continue
+        n++
+        const right = b.get(x + 1, y)
+        assert.ok(right === skin || isMouth(right), `${id} の口 (${x}, ${y}) の右が肌か口`)
+      }
+    }
+    assert.ok(n >= 2, `${id} の横向きに口がある`)
+  }
+})
+
 test('どの区画の地形も、どのエリアの色でも 1 マス 64 点で、すき間なく塗られる', () => {
   for (const [id, room] of Object.entries(WD.ROOMS)) {
     const b = FA.room(room.rows, { lit: true, opened: false, gateG: false, gateB: id === 'yashiro' }, room.area, room.at[0] * WD.COLS, room.at[1] * WD.ROWS)
