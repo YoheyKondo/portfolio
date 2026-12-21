@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ミツトモシ｜灯りの消えた森を進む見下ろし型アクションRPG</title>
+<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。剣士・槍使い・術師の3人を切り替え、溜め攻撃とリング型メニューで、灯りの消えた森の灯籠を灯して社の主に挑みます。キーボード・ゲームパッド・スマホのタッチに対応。">
+<meta property="og:title" content="ミツトモシ｜見下ろし型アクションRPG">
+<meta property="og:description" content="剣士・槍使い・術師の3人で、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
+<meta name="theme-color" content="#0c1612">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ミツトモシ">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230c1612'/%3E%3Crect x='6' y='1' width='4' height='2' fill='%23716b5f'/%3E%3Crect x='3' y='3' width='10' height='2' fill='%23716b5f'/%3E%3Crect x='4' y='5' width='8' height='5' fill='%238a8577'/%3E%3Crect x='6' y='6' width='4' height='3' fill='%23ffd27a'/%3E%3Crect x='7' y='10' width='2' height='3' fill='%238a8577'/%3E%3Crect x='5' y='13' width='6' height='2' fill='%23716b5f'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./" aria-label="ミツトモシ トップへ"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#716b5f"/><rect x="3" y="3" width="10" height="2" fill="#716b5f"/><rect x="4" y="5" width="8" height="5" fill="#8a8577"/><rect x="6" y="6" width="4" height="3" fill="#ffd27a"/><rect x="7" y="10" width="2" height="3" fill="#8a8577"/><rect x="5" y="13" width="6" height="2" fill="#716b5f"/></svg>ミツトモシ</a>
+  <nav aria-label="メイン"><a href="#howto">遊び方</a><a href="../">ほかのアプリ</a></nav>
+</div></header>
+
+<main>
+<h1 class="vh">ミツトモシ ― 灯りの消えた森を進む見下ろし型アクションRPG</h1>
+
+<section class="stage" id="stage" aria-label="ゲーム">
+  <div class="frame">
+    <canvas id="screen" tabindex="0" aria-label="ゲーム画面。矢印キーで歩く、Z で攻撃（押したままで溜め攻撃）、X でリング型メニュー、Esc で一時停止"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="hp-box" id="hudP0" role="img" aria-label="">
+        <p class="hp-head"><span class="hp-name">剣士</span><span class="hp-lv">Lv1</span></p>
+        <p class="row"><small>HP</small><i class="gauge g-hp"></i><b class="num-hp">24/24</b></p>
+        <p class="row row-mp" hidden><small>MP</small><i class="gauge g-mp"></i><b class="num-mp">0/0</b></p>
+        <i class="gauge g-xp"></i>
+      </div>
+      <div class="hud-mid">
+        <span class="hud-room" id="hudRoom">森の入口</span>
+        <span class="hud-items"><span title="灯った灯籠">灯 <b id="hudLit">0/5</b></span><span title="回復の実">実 <b id="hudHerb">0</b></span><span title="霊薬">薬 <b id="hudEther">0</b></span></span>
+      </div>
+      <div class="hp-box hp-box-2" id="hudP1" role="img" aria-label="" hidden>
+        <p class="hp-head"><span class="hp-name">槍使い</span><span class="hp-lv">Lv1</span></p>
+        <p class="row"><small>HP</small><i class="gauge g-hp"></i><b class="num-hp">28/28</b></p>
+        <p class="row row-mp" hidden><small>MP</small><i class="gauge g-mp"></i><b class="num-mp">0/0</b></p>
+        <i class="gauge g-xp"></i>
+      </div>
+    </div>
+
+    <p class="hint" id="hint" role="status"></p>
+    <p class="ring-label" id="ringLabel" hidden></p>
+
+    <div class="ov ov-title" id="title">
+      <p class="ov-kicker">三つの灯りで、森をともす</p>
+      <p class="ov-logo">ミツトモシ</p>
+      <div class="ov-btns">
+        <button type="button" class="b b-hot" id="btnCont" hidden>つづきから<small id="contLabel">森の入口</small></button>
+        <button type="button" class="b" id="btnNew">はじめる</button>
+      </div>
+      <p class="ov-note">記録は灯籠を灯したときと泉で、この端末に残ります</p>
+    </div>
+
+    <div class="ov" id="select" hidden>
+      <p class="ov-head">誰で行く？</p>
+      <div class="heroes" id="heroCards"></div>
+      <p class="ov-note">あとからリング型メニューで交代できます</p>
+      <div class="ov-btns"><button type="button" class="b b-sm" id="btnSelectBack">もどる</button></div>
+    </div>
+
+    <div class="ov" id="pause" hidden>
+      <p class="ov-head">ひと休み</p>
+      <div class="ov-btns">
+        <button type="button" class="b b-hot" id="btnResume">つづける</button>
+        <button type="button" class="b" id="btnQuit">タイトルへ</button>
+      </div>
+      <p class="ov-note">タイトルへ戻ると、最後に灯した灯籠か泉から再開します</p>
+    </div>
+
+    <div class="ov" id="over" hidden>
+      <p class="ov-head">灯りが消えた</p>
+      <p class="ov-note">レベルと拾った物はそのまま、<b id="overRoom">森の入口</b>からやり直せます</p>
+      <div class="ov-btns">
+        <button type="button" class="b b-hot" id="btnRetry">灯りからやり直す</button>
+        <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
+      </div>
+    </div>
+
+    <div class="ov ov-end" id="clear" hidden>
+      <p class="ov-head">森に灯りが戻った</p>
+      <p class="ov-text">朽ち木の主は静かに土へ還り、社の奥に小さな芽が出た。<br>五つの灯籠の火は、もう風に揺れても消えない。</p>
+      <div class="ov-btns">
+        <button type="button" class="b b-hot" id="btnKeep">森を歩きつづける</button>
+        <button type="button" class="b" id="btnClearTitle">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <p class="keys"><kbd>←↑↓→</kbd> 歩く <kbd>Z</kbd> 攻撃（長押しで溜め） <kbd>X</kbd> リング <kbd>Esc</kbd> 一時停止</p>
+    <div class="tools">
+      <button type="button" class="t" id="btnPause" aria-label="一時停止">‖<span class="t-label">停止</span></button>
+      <button type="button" class="t" id="btnMute" aria-pressed="false" aria-label="音を消す">♪<span class="t-label">音あり</span></button>
+      <button type="button" class="t" id="btnFull" aria-label="全画面で遊ぶ">⛶<span class="t-label">全画面</span></button>
+    </div>
+  </div>
+
+  <div class="pad" aria-hidden="true">
+    <div class="stick" id="stick"><span class="stick-knob" id="stickKnob"></span></div>
+    <div class="acts">
+      <button type="button" tabindex="-1" data-act="menu">輪</button>
+      <button type="button" tabindex="-1" data-act="attack">攻</button>
+    </div>
+  </div>
+
+  <!-- 新しい版のお知らせ（assets/update.js）。遊んでいる間は隠し、重ねる画面が出ているときだけ見せる -->
+  <div class="upd" id="upd" role="status" hidden>
+    <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+    <button type="button" class="upd-go">読み込み直す</button>
+    <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+  </div>
+</section>
+
+<section class="howto" id="howto" aria-labelledby="howtoTitle">
+  <div class="wrap">
+    <h2 id="howtoTitle">遊び方</h2>
+    <p class="lead">灯りの消えた森を、部屋から部屋へ歩いて進みます。部屋の敵をすべて倒すと、その部屋の石灯籠に火が戻り、やられたときの戻り先になります。五つの灯籠がすべて灯ると、古い参道をふさぐ茨が消え、森の社へ入れます。社の奥にいる朽ち木の主を鎮めればクリアです。</p>
+
+    <div class="cols">
+      <div class="card">
+        <h3>操作</h3>
+        <table class="ops">
+          <thead><tr><th scope="col">動き</th><th scope="col">キーボード</th><th scope="col">スマホ</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">歩く</th><td><kbd>←↑↓→</kbd> / <kbd>WASD</kbd></td><td>左のスティック</td></tr>
+            <tr><th scope="row">攻撃</th><td><kbd>Z</kbd> / <kbd>J</kbd> / <kbd>Space</kbd></td><td>攻</td></tr>
+            <tr><th scope="row">溜め攻撃</th><td>攻撃を押したまま、輪が光ったら離す</td><td>攻を長押し</td></tr>
+            <tr><th scope="row">リング型メニュー</th><td><kbd>X</kbd> / <kbd>K</kbd>（<kbd>←</kbd><kbd>→</kbd>で回し、<kbd>Z</kbd>で決める）</td><td>輪</td></tr>
+            <tr><th scope="row">一時停止</th><td><kbd>Esc</kbd> / <kbd>P</kbd></td><td>停止</td></tr>
+          </tbody>
+        </table>
+        <p class="sub">ゲームパッドでも遊べます（左スティックか十字キーで歩く、A で攻撃、B か Y でメニュー、START で一時停止）。リング型メニューを開いている間は時間が止まります。</p>
+      </div>
+
+      <div class="card">
+        <h3>三人の旅人</h3>
+        <dl class="list">
+          <dt>剣士</dt><dd>振りが速い近接。溜めると周りをまとめて斬る回転斬り。</dd>
+          <dt>槍使い</dt><dd>遠くまで届くが振りは遅い。溜めると前へ突っ込む突進突き（突進中は攻撃を受けない）。</dd>
+          <dt>術師</dt><dd>光の玉を遠くへ飛ばす。溜めると周りの仲間ごと回復する輪（MP を 4 使う）。</dd>
+        </dl>
+        <p class="sub">リング型メニューの「交代」で、いつでも入れ替われます。経験値は控えの二人にも半分入ります。</p>
+      </div>
+
+      <div class="card">
+        <h3>森の住人と持ち物</h3>
+        <dl class="list">
+          <dt>苔玉</dt><dd>間を置いて、こちらへ跳ねてくる。</dd>
+          <dt>棘虫</dt><dd>縦か横に並ぶと一直線に突っ込む。壁にぶつかると目を回す。</dd>
+          <dt>胞子茸</dt><dd>動かずに胞子を飛ばす。剣や槍を振ると胞子を払える。</dd>
+          <dt>影狐</dt><dd>周りを回り、身をかがめてから飛びかかる。</dd>
+          <dt>回復の実</dt><dd>体力を半分戻す。</dd>
+          <dt>霊薬</dt><dd>MP を満たす。</dd>
+          <dt>泉</dt><dd>立っていると体力と MP が戻る。</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="sub">レベル・持ち物・灯した灯籠は、この端末のブラウザにだけ保存します。</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><a href="#howto">遊び方</a><a href="../">ほかのアプリ</a></div></footer>
+
+<script src="assets/world.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        // 初めて開いたときは、保存の仕組みが動く前に読み込みが終わるので、読んだファイル（フォントなど）を伝えて保存させる
+        const urls = performance.getEntriesByType('resource').map((e) => e.name);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      })
+      .catch(() => { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
