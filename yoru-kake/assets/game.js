@@ -919,7 +919,7 @@
         if (b.t === 20 || b.t === 46) S.sfx('step');
         if (run) {
           b.vx = b.facing * DASH.speed;
-          if (b.t % 3 === 0) L.fx.push({ kind: 'after', id: b.id, frame: 'dash', x: b.x + b.w / 2, y: b.y + b.h, facing: b.facing, t: 0, life: 10 });
+          if (b.t % 3 === 0) L.fx.push({ kind: 'after', id: b.id, frame: 'dash', x: b.x + b.w / 2, y: b.y + b.h, facing: b.facing, t: 0, life: 10, shadow: b.shadow });
           if (!b.hits.has(p) && R.overlap(b, p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
         } else b.vx *= 0.7;
         if (b.t >= 46 + DASH.dur + 10) bossSet(b, 'idle', Math.round(60 * fast));
