@@ -123,7 +123,7 @@ let running = false;
 function addFiles(list) {
   const files = Array.from(list || []);
   if (!files.length) return;
-  files.forEach((f) => rows.push({ id: ++rowSeq, file: f, name: f.name, size: f.size, status: 'wait', chans: null, result: null, error: '', note: '', open: false, force: false }));
+  files.forEach((f) => rows.push({ id: ++rowSeq, file: f, name: f.name, size: f.size, status: 'wait', chans: null, fs: FS, result: null, error: '', note: '', open: false, force: false }));
   setMsg($('#fileMsg'), files.length + ' 本を一覧に足しました。上から順に測ります。', false);
   render();
   run();
@@ -148,9 +148,9 @@ async function measureRow(r) {
     r.status = 'measure'; r.note = ab.numberOfChannels > 1 ? (c + 1) + '/' + ab.numberOfChannels : ''; render();
     chans.push(await analyze(ab, c));
   }
-  ab = null;
   r.chans = chans;
-  r.result = L.combine(chans, FS, { monoAsStereo: st.monoAsStereo });
+  r.fs = ab.sampleRate;
+  r.result = L.combine(chans, r.fs, { monoAsStereo: st.monoAsStereo });
   r.status = 'done'; r.note = '';
 }
 
@@ -179,7 +179,7 @@ async function run() {
 }
 
 function recombine() {
-  rows.forEach((r) => { if (r.chans) r.result = L.combine(r.chans, FS, { monoAsStereo: st.monoAsStereo }); });
+  rows.forEach((r) => { if (r.chans) r.result = L.combine(r.chans, r.fs, { monoAsStereo: st.monoAsStereo }); });
 }
 
 /* ---------- 目標 ---------- */
