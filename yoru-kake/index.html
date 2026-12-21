@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ヨルカケ｜2人で夜を駆けるスマホの横スクロールアクション</title>
+<meta name="description" content="スマホを縦に持って遊ぶ、ドット絵の横スクロールアクション。黒い服のツバキと白いもこもこのユキを途中で交代しながら、連続攻撃と技で夜の街・星の森・月の塔を抜け、影の分身に挑みます。">
+<meta property="og:title" content="ヨルカケ｜2人で夜を駆ける横スクロールアクション">
+<meta property="og:description" content="ツバキとユキを交代しながら、連続攻撃と技で夜を駆ける。スマホの縦持ちで遊ぶドット絵のアクション。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
+<meta name="theme-color" content="#1b1029">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ヨルカケ">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<h1 class="vh">ヨルカケ ― 2人で夜を駆ける横スクロールアクション</h1>
+
+<main class="app" id="app">
+  <!-- 上: 立ち絵（会話用。状態で表情が変わる）・体力・必殺のゲージ・相棒 -->
+  <header class="hud" aria-label="状態">
+    <div class="talk" id="talk" data-hero="tsubaki" role="img" aria-label="ツバキ"></div>
+    <div class="hud-main">
+      <p class="hud-row"><b class="hud-name" id="hudName">ツバキ</b><span class="hud-hp" id="hudHp" role="img" aria-label="体力 5 / 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></p>
+      <p class="hud-row"><span class="gauge" id="gauge"><small>必</small><i></i></span></p>
+      <p class="hud-row hud-sub"><span id="hudStage">よるの街</span><span class="hud-shard">✦<b id="hudShards">0</b></span><b class="hud-score" id="hudScore">0</b></p>
+    </div>
+    <div class="hud-side">
+      <div class="mate" id="mate" data-hero="yuki" role="img" aria-label="相棒"></div>
+      <div class="tools">
+        <button type="button" class="t" id="btnPause" aria-label="一時停止">‖</button>
+        <button type="button" class="t t-mute" id="btnMute" aria-pressed="false" aria-label="音を消す">音あり</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="frame" id="frame" aria-label="ゲーム">
+    <canvas id="screen" aria-label="ゲーム画面"></canvas>
+    <div class="boss-bar" id="bossBar" hidden><span id="bossName">影の分身</span><i id="bossFill"></i></div>
+    <p class="banner" id="banner" hidden><b id="bannerBig"></b><span id="bannerSmall"></span></p>
+    <p class="hint" id="hint" role="status"></p>
+  </section>
+
+  <!-- 下: タッチの操作盤。左手で移動、右手で跳ぶ・攻撃・技 -->
+  <div class="pad" aria-hidden="true">
+    <div class="dpad" id="dpad"><span class="d-l">◀</span><span class="d-r">▶</span><span class="d-d" id="dpadDown">▼</span></div>
+    <div class="acts">
+      <button type="button" tabindex="-1" class="a-swap" data-act="swap">替</button>
+      <button type="button" tabindex="-1" class="a-special" data-act="special">必</button>
+      <button type="button" tabindex="-1" class="a-skill" data-act="skill">技</button>
+      <button type="button" tabindex="-1" class="a-move" data-act="move">駆</button>
+      <button type="button" tabindex="-1" class="a-attack" data-act="attack">攻</button>
+      <button type="button" tabindex="-1" class="a-jump" data-act="jump">跳</button>
+    </div>
+  </div>
+
+  <!-- 重ねて出す画面 -->
+  <div class="ov" id="loading">
+    <p class="ov-logo">ヨルカケ</p>
+    <p class="ov-note" id="loadingText">読み込み中…</p>
+  </div>
+
+  <div class="ov ov-title" id="title" hidden>
+    <p class="ov-kicker">ふたりで夜を駆ける</p>
+    <p class="ov-logo">ヨルカケ</p>
+    <div class="picks" role="group" aria-label="はじめのキャラを選ぶ">
+      <button type="button" class="pick" data-hero-pick="tsubaki" aria-pressed="true">
+        <span class="pick-face" data-hero="tsubaki"></span>
+        <b>ツバキ</b><small>近い間合いで畳みかける</small>
+      </button>
+      <button type="button" class="pick" data-hero-pick="yuki" aria-pressed="false">
+        <span class="pick-face" data-hero="yuki"></span>
+        <b>ユキ</b><small>離れて撃ち、守って立て直す</small>
+      </button>
+    </div>
+    <p class="ov-note">途中でいつでも相棒と交代できます</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnStart">はじめから</button>
+      <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">ステージ2</span>）</button>
+    </div>
+    <div class="ov-links">
+      <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
+      <a class="b b-sm" href="../">ほかのアプリ</a>
+    </div>
+    <p class="ov-note">最高得点 <b id="titleBest">0</b><span id="titleCleared" hidden>・影の分身を倒した</span></p>
+  </div>
+
+  <div class="ov ov-doc" id="howto" hidden>
+    <p class="ov-head">遊び方</p>
+    <dl class="list">
+      <dt>◀ ▶ ▼</dt><dd>歩く。▼ を押しながら「跳」で足場から降りる</dd>
+      <dt>跳</dt><dd>跳ぶ。長く押すほど高く跳ぶ</dd>
+      <dt>攻</dt><dd>続けて押すと 4 段の連続攻撃。最後の一撃は強く、敵の弾も打ち消せる</dd>
+      <dt>技</dt><dd>ツバキはチェーンスラッシュ（前を鎖でなぎ払う）、ユキはハートショット（ハートを飛ばす）</dd>
+      <dt>駆</dt><dd>ツバキはバーストステップ（前へ抜ける）、ユキはハートジャンプ（高く跳んで蹴る）</dd>
+      <dt>必</dt><dd>ゲージが満ちたら。ツバキはオーバードライブ（まわりを吹き飛ばし、しばらく攻撃が倍）、ユキはハートフィールド（輪の中の敵を削り、体力を戻す）</dd>
+      <dt>替</dt><dd>相棒と交代。体力は 2 人で別々。片方が倒れたら、もう片方が出る。倒れた相棒は月の灯に触れると戻ってくる</dd>
+    </dl>
+    <p class="ov-note">ハートで体力が戻り、星のかけらでゲージが少したまります。得点と進んだステージは、この端末のブラウザにだけ保存します。</p>
+    <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>
+  </div>
+
+  <div class="ov" id="pause" hidden>
+    <p class="ov-head">一時停止</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnResume">つづける</button>
+      <button type="button" class="b" id="btnQuit">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov" id="over" hidden>
+    <p class="ov-head">ふたりとも倒れた</p>
+    <p class="ov-note">得点 <b id="overScore">0</b></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnRetry"><span id="retryLabel">月の灯</span>からやり直す</button>
+      <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-end" id="ending" hidden>
+    <div class="end-faces"><span class="pick-face end-face" data-hero="tsubaki"></span><span class="pick-face end-face" data-hero="yuki"></span></div>
+    <p class="ov-head">夜明け</p>
+    <p class="ov-text">影の分身は月の光にほどけて消えた。<br>ふたりは塔のてっぺんで、白みはじめた空を見ていた。</p>
+    <p class="ov-note">得点 <b id="endScore">0</b></p>
+    <div class="ov-btns"><button type="button" class="b b-hot" id="btnEndTitle">タイトルへ</button></div>
+  </div>
+
+  <!-- 新しい版のお知らせ（assets/update.js）。重ねる画面が出ているときだけ見せる -->
+  <div class="upd" id="upd" role="status" hidden>
+    <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+    <button type="button" class="upd-go">読み込み直す</button>
+    <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+  </div>
+</main>
+
+<!-- スマホを横にしたとき -->
+<div class="rotate" aria-hidden="true"><p><b>↻</b>スマホを縦にして遊んでください</p></div>
+
+<script src="assets/pixel.js"></script>
+<script src="assets/enemies.js"></script>
+<script src="assets/heroes.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/levels.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = performance.getEntriesByType('resource').map((e) => e.name);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      })
+      .catch(() => { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
