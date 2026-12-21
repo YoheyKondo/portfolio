@@ -183,7 +183,7 @@ const HEROES = {
     base: { hp: 22, atk: 3, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.25,
   },
   kaku: {
-    name: '格闘家', weapon: '拳', short: '拳',
+    name: '格闘家', weapon: 'グローブ', short: '拳',
     trait: '素早い拳の連打。溜めると連続突き。ダッシュを 2 回続けられる',
     base: { hp: 26, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.35, dashes: 2,
   },

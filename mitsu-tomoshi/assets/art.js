@@ -314,26 +314,26 @@ const HERO_SPRITES = {
       r: [['.....ll..ll.....', '.....bb..bb.....', '....bbb..bbb....'], ['......llll......', '.......bb.......', '......bbb.......']],
     },
   },
-  // 格闘家：明るい髪のボブに小さなお団子、白い上着とひだのスカート、両手首に鈴
+  // 格闘家：濃い茶色の短い髪（前髪で片目が隠れる）、白い T シャツと帯、黒いショートパンツ、白いグローブと運動靴
   kaku: {
-    pal: { h: '#d8a85a', g: '#a87a38', s: '#f3cfae', k: '#2a1a18', m: '#ee9a96', c: '#f6f3ee', e: '#c9c3ce', d: '#ece8ee', w: '#f0c23a', a: '#d8343a', b: '#f4f2f0', l: '#f3cfae' },
+    pal: { h: '#4a3020', s: '#f3cfae', k: '#2a1a18', m: '#ee9a96', c: '#f6f6f4', e: '#c9c9cf', a: '#eceef4', w: '#d6d6dc', d: '#34343e', b: '#f0f0f0', l: '#f3cfae' },
     d: [
-      '....gg....gg....', '...hhhhhhhhhh...', '...hhhhhhhhhh...',
-      '...hhhhhhhhhh...', '...hhsssssshh...', '...hskssssksh...',
-      '...hhmssssmhh...', '....hecccceh....', '....cccccccc....',
-      '..wsccccccccsa..', '....ssssssss....', '...dedededede...',
+      '................', '.....hhhhhh.....', '....hhhhhhhh....',
+      '....hhhhhhhh....', '....hhhssssh....', '....hhssssks....',
+      '....hhmssssm....', '.....ecccce.....', '....cccccccc....',
+      '..aaccccccccaa..', '..aawwwwwwwwaa..', '....dddddddd....',
     ],
     u: [
-      '....gg....gg....', '...hhhhhhhhhh...', '...hhhhhhhhhh...',
-      '...hhhhhhhhhh...', '...hhhhhhhhhh...', '...hhhhhhhhhh...',
-      '....hhhhhhhh....', '....hhcccchh....', '....cccccccc....',
-      '..asccccccccsw..', '....ssssssss....', '...dedededede...',
+      '................', '.....hhhhhh.....', '....hhhhhhhh....',
+      '....hhhhhhhh....', '....hhhhhhhh....', '....hhhhhhhh....',
+      '.....hhhhhh.....', '.....ecccce.....', '....cccccccc....',
+      '..aaccccccccaa..', '..aawwwwwwwwaa..', '....dddddddd....',
     ],
     r: [
-      '......gg........', '.....hhhhhh.....', '....hhhhhhhh....',
-      '....hhhhhhhhh...', '....hhhhsssss...', '....hhhssskss...',
-      '....hhhsssms....', '.....hecccc.....', '.....cccccc.....',
-      '.....ccccccsa...', '.....ssssss.....', '....dedededd....',
+      '................', '......hhhhh.....', '.....hhhhhhh....',
+      '.....hhhhhhhh...', '.....hhhhhsss...', '.....hhhssks....',
+      '......hssssm....', '......ecccc.....', '.....cccccc.....',
+      '.....ccccccaa...', '.....wwwwwwaa...', '.....dddddd.....',
     ],
     legs: {
       d: [['....ll....ll....', '....bb....bb....', '...bbb....bbb...'], ['.....ll..ll.....', '.....bb..bb.....', '.....bb..bb.....']],
@@ -411,15 +411,16 @@ function weapon(g, p, t) {
     const glow = cast ? '#fff6b8' : (t >> 3) % 2 ? '#9fe8ff' : '#7fd0f0';
     px(g, tx - 1, ty - 1, 3, 3, glow);
   } else if (p.atkKind === 'kaku' || p.atkKind === 'kaku2') {
-    // 拳：前へ突き出す。連続突きは左右の手を交互に出し、最後の一撃は大きく光る
+    // 拳（グローブ）：前へ突き出す。連続突きは左右の手を交互に出し、最後の一撃は大きく光る
     const k2 = p.atkKind === 'kaku2';
     const hitF = k2 ? [4, 9, 14, 20].find((h) => f >= h && f <= h + 4) : (f <= 6 ? 2 : undefined);
     if (hitF !== undefined) {
       const reach = 6 + Math.min(6, (f - hitF + 1) * 3);
       const side = k2 && [9, 20].includes(hitF) ? -1 : 1;
       const hx = x + dx * reach + dy * 3 * side, hy = y + 2 + dy * reach + dx * 3 * side;
-      px(g, Math.round(hx) - 1, Math.round(hy) - 1, 3, 3, '#f3cfae');
-      px(g, Math.round(hx) - 1, Math.round(hy) + 2, 3, 1, '#f0c23a');
+      // 白いグローブ（縁を少し暗く）
+      px(g, Math.round(hx) - 2, Math.round(hy) - 2, 5, 5, '#b9bcc6');
+      px(g, Math.round(hx) - 1, Math.round(hy) - 1, 3, 3, '#f6f7fb');
       if (k2 && hitF === 20) {
         g.strokeStyle = 'rgba(255,240,180,.8)'; g.lineWidth = 2;
         g.beginPath(); g.arc(hx + dx * 3, hy + dy * 3, 6 + (f - 20), 0, Math.PI * 2); g.stroke();
