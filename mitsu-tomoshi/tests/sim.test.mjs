@@ -203,10 +203,10 @@ test('1 人のときは体力が 0 になるとやられ、やり直すと戻り
   assert.equal(s.heroes.ken.hp, WD.heroStats('ken', lv).maxHp)
 })
 
-test('リング型メニュー：1 人のときだけ交代が出て、回復の実は減った体力にだけ使える', () => {
+test('メニュー：1 人のときだけ交代が出て、回復の実は減った体力にだけ使える', () => {
   const solo = lab(['ken'])
   const kinds = SIM.menuEntries(solo, 0).map((e) => e.k + (e.hero || e.item || ''))
-  assert.deepEqual(kinds, ['itemherb', 'itemether', 'swapyari', 'swapjutsu', 'close'])
+  assert.deepEqual(kinds, ['itemherb', 'itemether', 'swapyari', 'swapjutsu', 'swapbume', 'swapkaku', 'close'])
   assert.equal(SIM.applyAct(solo, 0, { k: 'item', item: 'herb' }), false, '満タンでも使えた')
   solo.heroes.ken.hp = 3
   const n = solo.inv.herb
@@ -308,4 +308,193 @@ test('同じ種と同じ入力なら、同じ進み方をする', () => {
     return JSON.stringify(SIM.snapshot(s))
   }
   assert.equal(play(), play())
+})
+
+test('歩くのをやめるとその刻みで止まり、振っている間は流れない', () => {
+  const s = lab(['ken'])
+  const p = s.players[0]
+  run(s, 10, { mx: 1 })
+  const x = p.x
+  run(s, 1, {})
+  assert.equal(p.x, x, '手を離した後も進んだ')
+  assert.equal(p.walk, 0)
+  run(s, 1, { mx: 1, atk: true })
+  const x2 = p.x
+  run(s, 8, { mx: 1, atk: true })
+  assert.equal(p.x, x2, '振っている間に流れた')
+})
+
+test('足の運びは進んだ距離で増える（速さに合わせて足が動く）', () => {
+  const s = lab(['ken'])
+  run(s, 10, { mx: 1 })
+  const w = s.players[0].walk
+  assert.ok(Math.abs(w - 10 * WD.heroStats('ken', 1).spd) < 0.01, String(w))
+})
+
+test('斜めに歩いても、今の向きが含まれていれば向きを変えない', () => {
+  const s = lab(['ken'])
+  const p = s.players[0]
+  run(s, 1, { mx: 1 })
+  assert.equal(p.dir, 'r')
+  run(s, 5, { mx: 0.7, my: -0.7 })
+  assert.equal(p.dir, 'r')
+  run(s, 1, { my: -1 })
+  assert.equal(p.dir, 'u')
+})
+
+test('壁の角に少しだけ掛かったときは、通れる側へ寄せて進める', () => {
+  const s = SIM.newState({ seed: 1 })
+  s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
+  // 左上だけが壁で、右・下・右下が通れる所を探す
+  let spot = null
+  for (const room of Object.keys(WD.ROOMS)) {
+    SIM.enterRoom(s, room, null)
+    s.enemies = []
+    const c = (x, y) => SIM.blocked(s, x * 16 + 8, y * 16 + 8, 7)
+    for (let tx = 1; tx < WD.COLS - 2 && !spot; tx++) {
+      for (let ty = 1; ty < WD.ROWS - 3 && !spot; ty++) {
+        if (c(tx, ty) && !c(tx + 1, ty) && !c(tx, ty + 1) && !c(tx + 1, ty + 1) && !c(tx + 1, ty - 1) && !c(tx + 1, ty + 2) && !c(tx, ty + 2)) spot = [tx, ty]
+      }
+    }
+    if (spot) break
+  }
+  assert.ok(spot, '確かめる場所が見つからなかった')
+  const p = s.players[0]
+  // 体の左の端が、壁のマスに 2 画素だけ掛かるように立つ
+  p.x = (spot[0] + 1) * 16 + SIM.BODY - 2
+  p.y = (spot[1] + 1) * 16 + 8
+  run(s, 12, { my: -1 })
+  assert.ok(p.y < (spot[1] + 1) * 16 + 2, '角に引っ掛かったまま進めなかった')
+})
+
+test('ダッシュは短く飛び出し、その間は攻撃を受けず、3 秒たつまで次は出ない', () => {
+  const s = lab(['ken'])
+  const p = s.players[0]
+  p.dir = 'r'
+  const x0 = p.x
+  run(s, 1, { dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  assert.ok(p.x > x0 + 25, `${p.x} - ${x0}`)
+  // 2 回目は出ない
+  const x1 = p.x
+  run(s, 1, { dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  assert.ok(Math.abs(p.x - x1) < 1, '続けて出た')
+  run(s, SIM.DASH_CD, {})
+  const x2 = p.x
+  run(s, 1, { dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  assert.ok(p.x > x2 + 25, '3 秒後にまた出なかった')
+})
+
+test('ダッシュ中は敵に触れても痛手を受けず、押したままでは続けて出ない', () => {
+  const s = lab(['ken'])
+  const p = s.players[0]
+  p.dir = 'r'
+  run(s, 1, { dash: true })
+  const hp = s.heroes.ken.hp
+  s.enemies.push({ id: 5, type: 'kitsune', x: p.x + 4, y: p.y, hp: 9, maxHp: 9, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
+  run(s, 2, { dash: true })
+  assert.equal(s.heroes.ken.hp, hp)
+  assert.equal(p.dleft, 0)
+})
+
+test('ダッシュは歩いている向きへ出る（止まっていれば向いている向き）', () => {
+  const s = lab(['ken'])
+  const p = s.players[0]
+  p.dir = 'r'
+  const y0 = p.y
+  run(s, 1, { my: -1, dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  assert.ok(p.y < y0 - 20, String(p.y))
+})
+
+test('格闘家はダッシュを 2 回続けられ、3 回目は 3 秒待つ', () => {
+  const s = lab(['kaku'])
+  const p = s.players[0]
+  p.dir = 'r'
+  const x0 = p.x
+  run(s, 1, { dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  run(s, 1, { dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  assert.ok(p.x > x0 + 55, `${p.x} - ${x0}`)
+  const x1 = p.x
+  run(s, 1, { dash: true })
+  run(s, SIM.DASH_FRAMES, {})
+  assert.ok(Math.abs(p.x - x1) < 1, '3 回目が出た')
+  run(s, SIM.DASH_CD, {})
+  assert.equal(p.dleft, 2)
+})
+
+test('ブーメランは前へ飛んで戻り、行きと帰りで同じ敵に 2 回当たる。飛んでいる間は次を投げない', () => {
+  const s = lab(['bume'], { enemy: 'koke', ex: 116, ey: 140 })
+  const p = s.players[0]
+  p.dir = 'r'
+  let hits = 0, last = enemy(s).hp
+  const count = (n, inp) => {
+    for (let i = 0; i < n; i++) {
+      run(s, 1, inp)
+      const e = enemy(s)
+      e.x = 116; e.y = 140; e.kx = e.ky = 0 // 押し戻されても同じ場所に置く
+      if (e.hp < last) { hits++; last = e.hp }
+    }
+  }
+  count(1, { atk: true })
+  count(6)
+  assert.equal(s.shots.filter((sh) => sh.k === 'boom').length, 1)
+  count(1, { atk: true }) // 飛んでいる間は投げない
+  count(3)
+  assert.equal(s.shots.filter((sh) => sh.k === 'boom').length, 1)
+  for (let i = 0; i < 150 && s.shots.length; i++) count(1)
+  assert.equal(s.shots.length, 0, '戻ってこなかった')
+  assert.equal(hits, 2)
+})
+
+test('ブーメラン使いの溜めは大きなブーメランで、飛んでくる胞子を払う', () => {
+  const s = lab(['bume'])
+  const p = s.players[0]
+  p.dir = 'r'
+  run(s, 1, { atk: true })
+  run(s, 20 + SIM.CHARGE_FULL, { atk: true })
+  run(s, 1, {})
+  run(s, 6)
+  const big = s.shots.find((sh) => sh.k === 'boom2')
+  assert.ok(big, '大きいブーメランが出なかった')
+  s.shots.push({ id: 1e6, k: 'spore', x: big.x + 2, y: big.y, vx: -1, vy: 0, t: 60, atk: 3, mine: false })
+  run(s, 1)
+  assert.ok(!s.shots.some((sh) => sh.k === 'spore'), '胞子を払えなかった')
+})
+
+test('格闘家の溜めは連続突きで、同じ敵に何度も当たる', () => {
+  const s = lab(['kaku'], { enemy: 'kitsune', ex: 93, ey: 140 })
+  const e = enemy(s)
+  e.hp = e.maxHp = 200
+  s.players[0].dir = 'r'
+  run(s, 1, { atk: true })
+  run(s, 12, { atk: true })
+  run(s, SIM.CHARGE_FULL, { atk: true })
+  const hp = e.hp
+  let hits = 0, last = hp
+  run(s, 1, {})
+  for (let i = 0; i < 30; i++) {
+    run(s, 1)
+    e.x = s.players[0].x + 13 // 押し戻されても前に置き続ける
+    e.kx = e.ky = 0
+    if (e.hp < last) { hits++; last = e.hp }
+  }
+  assert.ok(hits >= 4, String(hits))
+})
+
+test('前の版の保存値（主人公 3 人）を読むと、新しい 2 人はいちばん低いレベルで加わる', () => {
+  const sv = SIM.loadSave({ v: 1, heroes: { ken: { lv: 6, xp: 0 }, yari: { lv: 4, xp: 0 }, jutsu: { lv: 5, xp: 0 } }, inv: { herb: 1, ether: 0 }, lit: {}, opened: {}, checkpoint: 'iriguchi', beaten: false, hero: 'ken' })
+  assert.deepEqual(sv.heroes.bume, { lv: 4, xp: 0 })
+  assert.deepEqual(sv.heroes.kaku, { lv: 4, xp: 0 })
+})
+
+test('格闘家から剣士に交代すると、続けて出せるダッシュは 1 回までになる', () => {
+  const s = lab(['kaku'])
+  assert.equal(s.players[0].dleft, 2)
+  SIM.applyAct(s, 0, { k: 'swap', hero: 'ken' })
+  assert.equal(s.players[0].dleft, 1)
 })

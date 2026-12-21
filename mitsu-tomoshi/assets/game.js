@@ -60,7 +60,7 @@ const ring = { open: false, sel: 0, a: 0, entries: [] };
 const NET = {
   role: null, pc: null, dc: null, fast: null, id: '', inviteSdp: '', live: false,
   lobby: { host: '', guest: '' },
-  guestIn: { mx: 0, my: 0, atk: false, menu: false }, guestInAt: 0, acts: [],
+  guestIn: { mx: 0, my: 0, atk: false, dash: false, menu: false }, guestInAt: 0, acts: [], dashHold: 0,
   snapAt: 0, prevPos: null, sent: '', sendT: 0,
 };
 const SNAP_EVERY = 3;   // ホストは 3 刻み（1 秒 20 回）ごとに様子を送る
@@ -74,13 +74,17 @@ const KEYS = {
   KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
   KeyZ: 'attack', KeyJ: 'attack', Space: 'attack',
   KeyX: 'menu', KeyK: 'menu',
+  ShiftLeft: 'dash', ShiftRight: 'dash', KeyC: 'dash', KeyL: 'dash',
   Escape: 'pause', KeyP: 'pause',
 };
 const held = new Set();
 const tapped = new Set();       // 1 刻みより短い押下も取りこぼさない
-const touchBtn = new Map();     // pointerId → 'attack' | 'menu'
+const touchBtn = new Map();     // pointerId → 'attack' | 'dash' | 'menu'
 const stick = { id: null, x0: 0, y0: 0, mx: 0, my: 0 };
 let prev = {};
+let cursorDir = 0, cursorHold = 0;
+const CURSOR_DELAY = 18;  // 押したままのとき、続けて動き始めるまでの刻み
+const CURSOR_REPEAT = 6;  // 続けて動くときの間の刻み
 let atkLock = false;            // メニューを閉じた攻撃ボタンを、離すまで攻撃に使わない
 
 window.addEventListener('keydown', (e) => {
@@ -162,12 +166,12 @@ function bindTouch() {
 
 // 今の入力。mx, my は -1〜1。pressed は押した瞬間
 function readInput() {
-  const now = { mx: 0, my: 0, attack: false, menu: false, pause: false };
+  const now = { mx: 0, my: 0, attack: false, dash: false, menu: false, pause: false };
   if (held.has('left')) now.mx -= 1;
   if (held.has('right')) now.mx += 1;
   if (held.has('up')) now.my -= 1;
   if (held.has('down')) now.my += 1;
-  for (const a of ['attack', 'menu', 'pause']) if (held.has(a)) now[a] = true;
+  for (const a of ['attack', 'dash', 'menu', 'pause']) if (held.has(a)) now[a] = true;
   for (const a of touchBtn.values()) now[a] = true;
   if (stick.id !== null) { now.mx = stick.mx; now.my = stick.my; }
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -182,19 +186,25 @@ function readInput() {
     if (b(13)) now.my = 1;
     if (b(0) || b(2)) now.attack = true;
     if (b(1) || b(3)) now.menu = true;
+    if (b(4) || b(5) || b(6) || b(7)) now.dash = true;
     if (b(9)) now.pause = true;
   }
   const pressed = {};
-  for (const a of ['attack', 'menu', 'pause']) pressed[a] = (now[a] && !prev[a]) || tapped.has(a);
-  // 左右の倒し始めも「押した」とみなす（リング型メニューを回すため）
-  pressed.left = (now.mx < -0.5 && !(prev.mx < -0.5)) || tapped.has('left');
-  pressed.right = (now.mx > 0.5 && !(prev.mx > 0.5)) || tapped.has('right');
+  for (const a of ['attack', 'dash', 'menu', 'pause']) pressed[a] = (now[a] && !prev[a]) || tapped.has(a);
+  // メニューの選ぶ所を動かす向き。左か上で前へ、右か下で次へ。押したままだと、少し待ってから続けて動く
+  const back = now.mx < -0.5 || now.my < -0.5, fwd = now.mx > 0.5 || now.my > 0.5;
+  const dirNow = back && !fwd ? -1 : fwd && !back ? 1 : 0;
+  cursorHold = dirNow && dirNow === cursorDir ? cursorHold + 1 : 0;
+  pressed.step = (dirNow && dirNow !== cursorDir) || tapped.has('left') || tapped.has('up') ? dirNow || -1 : 0;
+  if (!pressed.step && (tapped.has('right') || tapped.has('down'))) pressed.step = 1;
+  if (cursorHold >= CURSOR_DELAY && (cursorHold - CURSOR_DELAY) % CURSOR_REPEAT === 0) pressed.step = dirNow;
+  cursorDir = dirNow;
   tapped.clear();
   prev = now;
   return { now, pressed };
 }
 
-/* ---------- リング型メニュー ---------- */
+/* ---------- メニュー（主人公のまわりに輪の形で並べる） ---------- */
 
 // メニューの中身は、ホストと 1 人のときは自分の進みから、ゲストは届いた様子から作る（どちらも同じ形）
 const ringSource = () => (NET.role === 'guest' ? view : S);
@@ -216,8 +226,7 @@ function closeRing() {
 function ringInput(inp) {
   ring.entries = SIM.menuEntries(ringSource(), me());
   const n = ring.entries.length;
-  if (inp.pressed.left) { ring.sel = (ring.sel + n - 1) % n; AU.sfx('move'); }
-  if (inp.pressed.right) { ring.sel = (ring.sel + 1) % n; AU.sfx('move'); }
+  if (inp.pressed.step) { ring.sel = (ring.sel + n + inp.pressed.step) % n; AU.sfx('move'); }
   if (inp.pressed.menu || inp.pressed.pause) { closeRing(); return null; }
   if (inp.pressed.attack) {
     const en = ring.entries[ring.sel];
@@ -235,15 +244,17 @@ function ringInput(inp) {
 // 自分の入力を、進みに渡す形にする。重ねる画面が出ている間は歩かず、2 人のときはメニューを開いている扱いにする（進みが止まる）
 function localInput() {
   const inp = readInput();
-  if (overlay) return { mx: 0, my: 0, atk: false, menu: overlay === 'pause', act: null };
-  if (inp.pressed.pause && !ring.open) { openPause(); return { mx: 0, my: 0, atk: false, menu: true, act: null }; }
+  if (overlay) return { mx: 0, my: 0, atk: false, dash: false, menu: overlay === 'pause', act: null };
+  if (inp.pressed.pause && !ring.open) { openPause(); return { mx: 0, my: 0, atk: false, dash: false, menu: true, act: null }; }
   let act = null;
   const state = ringSource();
   if (ring.open) act = ringInput(inp);
   else if (inp.pressed.menu && state && state.mode === 'play') openRing();
   if (atkLock && !inp.now.attack) atkLock = false;
   const atk = inp.now.attack && !ring.open && !atkLock;
-  return { mx: ring.open ? 0 : inp.now.mx, my: ring.open ? 0 : inp.now.my, atk, menu: ring.open, act };
+  // ダッシュは短く押しただけでも 1 刻みは押した扱いにする（刻みの間に離しても取りこぼさない）
+  const dash = (inp.now.dash || inp.pressed.dash) && !ring.open;
+  return { mx: ring.open ? 0 : inp.now.mx, my: ring.open ? 0 : inp.now.my, atk, dash, menu: ring.open, act };
 }
 
 function tick() {
@@ -253,8 +264,8 @@ function tick() {
   if (NET.role === 'host') {
     // ゲストの入力が 0.5 秒届かなければ、手を離したとみなす（押しっぱなしで歩き続けないように）
     const fresh = performance.now() - NET.guestInAt < 500;
-    const gi = fresh ? NET.guestIn : { mx: 0, my: 0, atk: false, menu: false };
-    inputs.push({ mx: gi.mx, my: gi.my, atk: gi.atk, menu: gi.menu, act: NET.acts.shift() || null });
+    const gi = fresh ? NET.guestIn : { mx: 0, my: 0, atk: false, dash: false, menu: false };
+    inputs.push({ mx: gi.mx, my: gi.my, atk: gi.atk, dash: gi.dash, menu: gi.menu, act: NET.acts.shift() || null });
   }
   SIM.step(S, inputs);
   if (NET.role === 'host' && S.tick % SNAP_EVERY === 0) sendSnapshot();
@@ -273,7 +284,10 @@ function tickGuest() {
   const mine = localInput();
   if (mine.act) sendMain({ t: 'act', k: mine.act.k, item: mine.act.item });
   NET.sendT++;
-  const msg = { t: 'in', mx: Math.round(mine.mx * 100) / 100, my: Math.round(mine.my * 100) / 100, atk: mine.atk, menu: mine.menu };
+  // ダッシュの押下は、届かなかった分を送り直さない通り道でも落ちないように、3 刻みは押したままとして送る
+  // （ホスト側は押し始めだけを見るので、長く送っても 1 回しか出ない）
+  NET.dashHold = mine.dash ? 3 : Math.max(0, NET.dashHold - 1);
+  const msg = { t: 'in', mx: Math.round(mine.mx * 100) / 100, my: Math.round(mine.my * 100) / 100, atk: mine.atk, dash: NET.dashHold > 0, menu: mine.menu };
   const text = JSON.stringify(msg);
   // 変わったときと、2 刻みごとに送る（届かなかった分は次で埋まる通り道を使うので、送り続ける）
   if (text !== NET.sent || NET.sendT % 2 === 0) { sendFast(text); NET.sent = text; }
@@ -389,7 +403,8 @@ function updateHud() {
   const parts = view.players.map((p) => {
     const h = view.heroes[p.hero];
     const st = WD.heroStats(p.hero, h.lv);
-    return [p.hero, h.lv, h.hp, st.maxHp, h.mp, st.maxMp, h.xp, WD.xpToNext(h.lv), p.down];
+    // ダッシュの溜まり具合は 10 刻みごとに更新する（毎刻み書き換えないように）
+    return [p.hero, h.lv, h.hp, st.maxHp, h.mp, st.maxMp, h.xp, WD.xpToNext(h.lv), p.down, p.dleft || 0, Math.ceil((p.dcd || 0) / 10), st.dashes];
   });
   const litN = WD.LANTERN_ROOMS.filter((id) => view.lit.includes(id)).length;
   const key = JSON.stringify([parts, view.inv, litN, view.msg, view.room]);
@@ -398,7 +413,7 @@ function updateHud() {
   parts.forEach((pt, i) => {
     const box = $('#hudP' + i);
     box.hidden = false;
-    const [hero, lv, hp, maxHp, mp, maxMp, xp, next, down] = pt;
+    const [hero, lv, hp, maxHp, mp, maxMp, xp, next, down, dleft, dcd10, dashes] = pt;
     box.querySelector('.hp-name').textContent = (view.coop ? (i + 1) + 'P ' : '') + WD.HEROES[hero].name;
     box.querySelector('.hp-lv').textContent = 'Lv' + lv;
     box.querySelector('.g-hp').style.setProperty('--v', (hp / maxHp).toFixed(3));
@@ -410,6 +425,9 @@ function updateHud() {
       box.querySelector('.num-mp').textContent = mp + '/' + maxMp;
     }
     box.querySelector('.g-xp').style.setProperty('--v', (xp / next).toFixed(3));
+    const fill = dleft >= dashes ? 1 : (dleft + Math.max(0, 1 - (dcd10 * 10) / SIM.DASH_CD)) / dashes;
+    box.querySelector('.g-dash').style.setProperty('--v', fill.toFixed(3));
+    box.querySelector('.num-dash').textContent = '●'.repeat(dleft) + '○'.repeat(Math.max(0, dashes - dleft));
     box.setAttribute('aria-label', (view.coop ? (i + 1) + 'P ' : '') + WD.HEROES[hero].name + ' レベル' + lv + ' 体力' + hp + '/' + maxHp + (maxMp ? ' MP' + mp + '/' + maxMp : ''));
   });
   for (let i = parts.length; i < 2; i++) $('#hudP' + i).hidden = true;
