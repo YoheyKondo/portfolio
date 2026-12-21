@@ -7,10 +7,6 @@ const require = createRequire(import.meta.url)
 const V = require('../assets/vehicles.js')
 const P = require('../assets/pictures.js')
 const S = require('../assets/sounds.js')
-const F = require('../assets/photos.js')
-import { existsSync, statSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-const appDir = fileURLToPath(new URL('..', import.meta.url))
 
 const ids = V.VEHICLES.map((v) => v.id)
 
@@ -77,16 +73,30 @@ test('音の問題の正解にする乗り物は、音の種類ごとにちょ�
   assert.equal(V.isSoundLead('ladder'), false)
 })
 
-test('描いた絵はどれも図鑑の乗り物のもので、viewBox つきの SVG になる', () => {
-  for (const id of P.ids) {
-    assert.ok(ids.includes(id), id)
-    const s = P.svg(id)
-    assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'), id)
-    assert.ok(s.includes(`viewBox="0 0 ${P.W} ${P.H}"`), id)
+test('どの乗り物にも、よこから・はたらく場面・アップの3枚のイラストがあり、viewBox つきの SVG になる', () => {
+  assert.deepEqual([...P.ids].sort(), [...ids].sort())
+  assert.equal(P.VIEWS.length, 3)
+  for (const id of ids) {
+    for (const view of [0, 1, 2]) {
+      const s = P.svg(id, '', view)
+      assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'), `${id} ${view}`)
+      assert.match(s, /viewBox="[\d.-]+ [\d.-]+ [\d.]+ [\d.]+"/, `${id} ${view}`)
+    }
+    assert.notEqual(P.svg(id, '', 1), P.svg(id, '', 0), `${id} のはたらく場面は、よこからと違う絵`)
   }
 })
 
-test('どの仲間にも、写真も絵もない乗り物のための目印がある', () => {
+test('アップの切り取り範囲は絵の中に収まり、背景の場面は用意したものから選ぶ', () => {
+  for (const id of ids) {
+    const m = P.meta[id]
+    const [x, y, w] = m.crop
+    const h = w * P.H / P.W
+    assert.ok(x >= 0 && y >= 0 && x + w <= P.W && y + h <= P.H + 0.5 && w >= 60, `${id} の切り取り ${m.crop}`)
+    assert.ok(P.scenes.includes(m.scene), `${id} の場面 ${m.scene}`)
+  }
+})
+
+test('どの仲間にも、仲間の目印の絵がある', () => {
   for (const g of V.GROUPS) assert.ok(P.emblem(g.id).startsWith('<svg'), g.id)
   assert.equal(P.emblem('ufo'), '')
 })
@@ -98,23 +108,8 @@ test('絵は名前を渡すと読み上げ用の名前になり、渡さない�
   assert.equal(P.svg('ufo'), '')
 })
 
-test('クイズの絵の問題で答えがばれないよう、絵の中に乗り物の名前の文字を描かない', () => {
-  for (const v of V.VEHICLES) assert.ok(!P.svg(v.id).includes(v.name), v.id)
-})
-
-test('写真は図鑑の乗り物のもので、ファイルがあり、作者・ライセンス・元のページがそろっている', () => {
-  assert.deepEqual(F.photosOf('ufo'), [])
-  for (const [id, list] of Object.entries(F.PHOTOS)) {
-    assert.ok(ids.includes(id), id)
-    for (const ph of list) {
-      assert.match(ph.file, /^photos\/[a-z0-9-]+\.(webp|jpg)$/, ph.file)
-      assert.ok(existsSync(appDir + ph.file), ph.file)
-      assert.ok(statSync(appDir + ph.file).size <= 120 * 1024, `${ph.file} は120KB以下`)
-      assert.ok(F.licenseOf(ph), `${ph.file} のライセンス ${ph.license}`)
-      assert.ok(ph.author, `${ph.file} の作者`)
-      assert.match(ph.source, /^https:\/\//, `${ph.file} の元のページ`)
-    }
-  }
+test('クイズの絵の問題で答えがばれないよう、どの絵の中にも乗り物の名前の文字を描かない', () => {
+  for (const v of V.VEHICLES) for (const view of [0, 1, 2]) assert.ok(!P.svg(v.id, '', view).includes(v.name), `${v.id} ${view}`)
 })
 
 test('どの音の種類にも楽譜があり、長さは1秒から5秒のあいだ', () => {

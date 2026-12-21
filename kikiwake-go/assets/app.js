@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var V = window.KikiVehicles, P = window.KikiPictures, S = window.KikiSounds, Q = window.KikiQuiz, F = window.KikiPhotos;
+  var V = window.KikiVehicles, P = window.KikiPictures, S = window.KikiSounds, Q = window.KikiQuiz;
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, cls, text) {
@@ -17,44 +17,11 @@
     w.innerHTML = html;
     return w;
   }
-  function photoImg(photo, alt) {
-    var w = el('span', 'pic-wrap is-photo'), img = el('img', 'photo');
-    img.src = photo.file;
-    img.alt = alt || '';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    w.appendChild(img);
-    return w;
-  }
-  function hasPicture(id) { return F.photosOf(id).length > 0 || P.ids.indexOf(id) >= 0; }
-  /* 乗り物の見た目: 写真があれば1枚目（which で番号を選べる）、なければ描いた絵、それもなければ仲間の目印 */
-  function pic(id, label, which) {
-    var photos = F.photosOf(id), v = V.byId(id);
-    if (photos.length) return photoImg(photos[(which || 0) % photos.length], label || '');
-    if (P.ids.indexOf(id) >= 0) return svgWrap(P.svg(id, label));
+  /* 乗り物のイラスト。view は 0 よこから・1 はたらく場面・2 アップ */
+  function pic(id, label, view) {
+    if (P.ids.indexOf(id) >= 0) return svgWrap(P.svg(id, label, view || 0));
+    var v = V.byId(id);
     return svgWrap(P.emblem(v ? v.group : ''));
-  }
-  function credit(photo) {
-    var lic = F.licenseOf(photo), p = el('p', 'credit');
-    p.appendChild(document.createTextNode('写真: ' + (photo.author || '作者不明') + ' / '));
-    if (lic && lic.url) {
-      var a = el('a', '', lic.name);
-      a.href = lic.url;
-      a.rel = 'license noopener';
-      a.target = '_blank';
-      p.appendChild(a);
-    } else {
-      p.appendChild(document.createTextNode(lic ? lic.name : photo.license || ''));
-    }
-    if (photo.source) {
-      p.appendChild(document.createTextNode(' / '));
-      var s = el('a', '', '元の写真');
-      s.href = photo.source;
-      s.rel = 'noopener';
-      s.target = '_blank';
-      p.appendChild(s);
-    }
-    return p;
   }
 
   /* ---------- 音のボタン ---------- */
@@ -140,19 +107,14 @@
     var v = V.byId(id);
     if (!v) return;
     stopAll();
-    var box = $('dPic'), photos = F.photosOf(v.id);
+    var box = $('dPic');
     box.textContent = '';
-    box.classList.toggle('is-gallery', photos.length > 1);
-    if (photos.length) {
-      photos.forEach(function (ph, i) {
-        var fig = el('figure', 'd-photo');
-        fig.appendChild(photoImg(ph, v.name + 'の写真 ' + (i + 1) + '枚目'));
-        fig.appendChild(credit(ph));
-        box.appendChild(fig);
-      });
-    } else {
-      box.appendChild(pic(v.id));
-    }
+    P.VIEWS.forEach(function (name, i) {
+      var fig = el('figure', 'd-shot');
+      fig.appendChild(pic(v.id, v.name + '（' + name + '）', i));
+      fig.appendChild(el('figcaption', '', name));
+      box.appendChild(fig);
+    });
     var g = V.groupOf(v.id);
     $('dGroup').textContent = g ? g.name : '';
     $('dName').textContent = v.name;
@@ -226,11 +188,11 @@
     ask(true);
   }
 
-  /* 音の問題は音の種類ごとに1台だけを正解にし、同じ音の乗り物を選択肢に並べない。絵の問題は写真か絵のある乗り物だけ */
+  /* 音の問題は音の種類ごとに1台だけを正解にし、同じ音の乗り物を選択肢に並べない。絵の問題はイラストのある乗り物だけ */
   var RULES = {
     canAsk: function (kind, v) {
       if (kind === 'sound') return V.isSoundLead(v.id);
-      if (kind === 'picture') return hasPicture(v.id);
+      if (kind === 'picture') return P.ids.indexOf(v.id) >= 0;
       return true;
     },
     clash: function (kind, answer, other) { return kind === 'sound' && other.sound === answer.sound; }
@@ -255,7 +217,7 @@
       soundBtn = playButton(v.id, '音を聞く', 'huge');
       stim.appendChild(soundBtn);
     } else if (q.kind === 'picture') {
-      stim.appendChild(pic(v.id, 'どの乗り物かを当てる写真または絵', Math.floor(Math.random() * 3)));
+      stim.appendChild(pic(v.id, 'どの乗り物かを当てる絵', Math.floor(Math.random() * P.VIEWS.length)));
     } else {
       stim.appendChild(el('p', 'q-hint', v.hint));
     }
