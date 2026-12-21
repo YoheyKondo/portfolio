@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モジケズリ｜日本語Webフォントを使う字だけに削って軽くする</title>
+<meta name="description" content="TTF・OTF・WOFF のフォントを選び、ページの文章や「JIS第1水準」などから残す字を選ぶと、その字だけが入った軽いフォント（WOFF）と、unicode-range つきの @font-face の CSS を書き出します。フォントも文章も送信せず、ブラウザの中だけで削ります。">
+<meta property="og:title" content="モジケズリ｜日本語Webフォントを使う字だけに削る">
+<meta property="og:description" content="数MBの日本語フォントを、ページで使う字だけの数十KBに。フォントも文章もどこにも送らず、ブラウザの中で削ります。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/moji-kezuri/">
+<meta name="theme-color" content="#2a2d31">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='3' fill='%232a2d31'/%3E%3Cpath d='M2 12h28M2 21h28M12 2v28M21 2v28' stroke='%23565b61' stroke-width='1.5'/%3E%3Crect x='13.5' y='13.5' width='6' height='6' fill='%23d2401f'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#font">フォントを選ぶへ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="#top" aria-label="モジケズリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="3"/><path class="l-rule" d="M2 12h28M2 21h28M12 2v28M21 2v28"/><rect class="l-pick" x="13.5" y="13.5" width="6" height="6"/></svg>モジケズリ</a>
+  <nav aria-label="メイン"><a href="#font">フォント</a><a href="#chars">残す字</a><a href="#out">書き出す</a><a href="#guides">読みもの</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="col">
+  <p class="eyebrow">日本語 Web フォントの文選箱</p>
+  <h1><span class="ph">使う字だけ、</span><span class="ph">拾ってくる。</span></h1>
+  <p class="lead">日本語のフォントは、1つで数 MB あります。ページで使うのが数百字なら、その字だけを残したフォントにすると数十 KB で済みます。フォントを選び、残す字を選ぶと、軽いフォント（WOFF）と、そのまま貼れる <code>@font-face</code> の CSS を書き出します。</p>
+  <div class="case" aria-hidden="true" id="case">
+    <span>永</span><span class="pk">使</span><span>東</span><span>鳥</span><span class="pk">う</span><span>雨</span><span>波</span><span>森</span>
+    <span>空</span><span>海</span><span class="pk">字</span><span>風</span><span>花</span><span class="pk">だ</span><span>雪</span><span>月</span>
+    <span>星</span><span class="pk">け</span><span>川</span><span>山</span><span>石</span><span>木</span><span class="pk">残</span><span>火</span>
+    <span>金</span><span>土</span><span>水</span><span class="pk">す</span><span>竹</span><span>糸</span><span>貝</span><span>虫</span>
+  </div>
+  <div class="row"><a class="btn pri" href="#font">フォントを選んで削る</a><a class="btn sec" href="guide/subset.html">サブセット化とは</a></div>
+  <p class="sub">フォントも文章も、このブラウザの中だけで読みます。サーバーへは送りません。</p>
+</div></section>
+<div class="col"><div class="ad-slot" data-ad="top"></div></div>
+
+<section class="sec-block" id="font"><div class="col">
+  <h2><span class="no">一</span>フォントを選ぶ</h2>
+  <div class="grid">
+    <div class="card">
+      <label class="drop" id="drop">
+        <b>ここにフォントを置く</b>
+        <span>または押して選ぶ（.ttf・.otf・.woff）</span>
+        <input id="fontFile" class="sr" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff,application/font-woff">
+      </label>
+      <p class="sub">使えるのは、1つのフォントが入った TrueType・OpenType（CFF）と WOFF です。WOFF2・まとめたファイル（.ttc）・可変フォントは読めません。</p>
+      <p class="msg" id="fontMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card out" id="infoCard">
+      <p class="meta" id="infoEmpty">フォントを選ぶと、名前・グリフの数・ライセンスの表示がここに出ます。</p>
+      <div id="info" hidden>
+        <p class="fam" id="iFamily"></p>
+        <dl class="facts">
+          <div><dt>大きさ</dt><dd id="iSize"></dd></div>
+          <div><dt>グリフ</dt><dd id="iGlyphs"></dd></div>
+          <div><dt>字の数</dt><dd id="iChars"></dd></div>
+          <div><dt>輪郭の形</dt><dd id="iOutline"></dd></div>
+        </dl>
+        <ul class="warns" id="iWarns" aria-label="ライセンスと注意"></ul>
+        <details class="more-set">
+          <summary>フォントに書かれた著作権とライセンス</summary>
+          <dl class="lic" id="iLicense"></dl>
+        </details>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec-block" id="chars"><div class="col">
+  <h2><span class="no">二</span>残す字を選ぶ</h2>
+  <div class="grid">
+    <div class="card">
+      <fieldset>
+        <legend class="lg">ひな形から選ぶ</legend>
+        <label class="ck"><input type="checkbox" data-preset="ascii"> 半角の英数字・記号<span class="cnt" data-count="ascii"></span></label>
+        <label class="ck"><input type="checkbox" data-preset="kana"> ひらがな・カタカナ・和文の記号<span class="cnt" data-count="kana"></span></label>
+        <label class="ck"><input type="checkbox" data-preset="zenkaku"> 全角の英数字・記号<span class="cnt" data-count="zenkaku"></span></label>
+        <label class="ck"><input type="checkbox" data-preset="hankana"> 半角カナ<span class="cnt" data-count="hankana"></span></label>
+        <label class="ck"><input type="checkbox" data-preset="jisSym"> JIS の非漢字（記号・ギリシャ文字・罫線など）<span class="cnt" data-count="jisSym"></span></label>
+        <label class="ck"><input type="checkbox" data-preset="jis1"> JIS 第1水準の漢字<span class="cnt" data-count="jis1"></span></label>
+        <label class="ck"><input type="checkbox" data-preset="jis2"> JIS 第2水準の漢字<span class="cnt" data-count="jis2"></span></label>
+      </fieldset>
+      <p class="sub">見出しだけに使うなら、文章からだけ選ぶのがいちばん軽くなります。本文に使うなら、第1水準まで入れておくと、あとで文章を足しても字が抜けにくくなります。</p>
+    </div>
+    <div class="card">
+      <label class="lbl" for="text">ページの文章（ここにある字を残します）</label>
+      <textarea id="text" rows="9" spellcheck="false" placeholder="見出しやロゴ、ページの本文を貼ってください。同じ字は1つに数えます。"></textarea>
+      <div class="row">
+        <label class="btn sec small">テキスト・HTML のファイルから読む<input id="textFile" class="sr" type="file" multiple accept=".txt,.html,.htm,.md,.csv,.json,.xml,.svg,text/*"></label>
+        <button type="button" class="sec small" id="sample">見本の文章を入れる</button>
+        <button type="button" class="sec small" id="clearText">消す</button>
+      </div>
+      <p class="sub" id="fileMsg" aria-live="polite">貼った文章と読んだファイルは、この端末にも保存しません。</p>
+      <div class="total" aria-live="polite"><span class="k">残す字</span><b class="v" id="charCount">0</b><span class="sub" id="charNote">半角の空白はいつも入れます。</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec-block" id="out"><div class="col">
+  <h2><span class="no">三</span>削って書き出す</h2>
+  <div class="grid">
+    <div class="card">
+      <fieldset>
+        <legend class="lg">書き出す形</legend>
+        <label class="ck"><input type="radio" name="format" value="woff" id="fmtWoff"> WOFF（Web 用に縮めた形。おすすめ）</label>
+        <label class="ck"><input type="radio" name="format" value="sfnt" id="fmtSfnt"> 元の形（.ttf・.otf）</label>
+      </fieldset>
+      <label class="ck"><input type="checkbox" id="keepLayout"> 字形の差し替えと詰めの情報（GSUB・GPOS）を残す</label>
+      <p class="sub">残すと、プロポーショナルの詰め（palt）や合字が使えますが、大きくなります。差し替え先の字（縦書き用の字形など）は残さないので、横書きの見出しや本文なら外したままで困りません。</p>
+      <label class="ck"><input type="checkbox" id="renameOn"> フォントの名前を変える</label>
+      <div id="renameBox" hidden>
+        <label class="lbl" for="renameName">新しいファミリー名</label>
+        <input id="renameName" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="例：My Site Heading">
+      </div>
+      <p class="sub" id="renameHint">SIL Open Font License で「予約フォント名（Reserved Font Name）」があるフォントは、削ったものを元の名前のまま配れません。<a href="guide/license.html">削ってよいフォントの見分け方</a></p>
+      <label class="lbl" for="urlPrefix">CSS に書くフォントの置き場所</label>
+      <input id="urlPrefix" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="fonts/">
+      <div class="row"><button type="button" class="pri" id="run" disabled>削る</button><span class="sub" id="runMsg" role="status" aria-live="polite">フォントと残す字を選ぶと押せます。</span></div>
+    </div>
+    <div class="card out" id="result">
+      <div class="kpi" aria-live="polite">
+        <div><span class="k">元の大きさ</span><b class="v" id="kBefore">—</b></div>
+        <div><span class="k">削ったあと</span><b class="v" id="kAfter">—</b></div>
+        <div><span class="k">減った割合</span><b class="v" id="kRate">—</b></div>
+      </div>
+      <div class="bars" aria-hidden="true"><span class="bar-a"></span><span class="bar-b" id="barB"></span></div>
+      <p class="meta" id="kMeta">削ると、ここに結果と CSS が出ます。</p>
+      <div id="done" hidden>
+        <div class="row"><a class="btn pri" id="download" href="#out" download>フォントを保存</a><span class="sub fname" id="outName"></span></div>
+        <p class="lbl" id="cssLbl">@font-face の CSS</p>
+        <pre class="code" id="css" tabindex="0" aria-labelledby="cssLbl"></pre>
+        <div class="row"><button type="button" class="sec small" id="copyCss">CSS をコピー</button><span class="sub" id="copyMsg" aria-live="polite"></span></div>
+        <label class="lbl" for="preview">削ったフォントで見る（書き換えて試せます）</label>
+        <textarea id="preview" class="preview" rows="3" spellcheck="false"></textarea>
+        <p class="sub" id="previewMsg" aria-live="polite"></p>
+        <ul class="warns" id="outWarns" aria-label="気をつけること"></ul>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec-block" id="guides"><div class="col">
+  <h2><span class="no">四</span>読みもの</h2>
+  <ul class="guides">
+    <li><a href="guide/subset.html"><b>日本語フォントを軽くする</b><span>サブセット化の考え方と、どの字を残すかの決め方</span></a></li>
+    <li><a href="guide/unicode-range.html"><b>@font-face と unicode-range</b><span>削ったフォントの読み込ませ方と、字が抜けたときの見え方</span></a></li>
+    <li><a href="guide/license.html"><b>削ってよいフォントの見分け方</b><span>fsType・SIL Open Font License・予約フォント名</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="bottom"></div>
+  <p class="sub">削ったフォントは、選んだ字を機械的に残したものです。表示を保証するものではありません。公開する前に、使うブラウザで表示を確かめてください。フォントを削ってよいかは、そのフォントのライセンスに従ってください。</p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="col"><a href="guide/subset.html">サブセット化</a><a href="guide/unicode-range.html">unicode-range</a><a href="guide/license.html">削ってよいフォント</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/jis.js"></script>
+<script src="assets/kezuri.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

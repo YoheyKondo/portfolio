@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2a2d31">
+<title>削ってよいフォントの見分け方：fsType・SIL Open Font License・予約フォント名｜モジケズリ</title>
+<meta name="description" content="フォントを削って（サブセット化して）Webで配ってよいかは、フォントのライセンスで決まります。フォントの中の fsType（埋め込みの許可）、SIL Open Font License の予約フォント名（Reserved Font Name）、商用フォントの使用許諾で見るところをまとめました。">
+<meta property="og:title" content="削ってよいフォントの見分け方">
+<meta property="og:description" content="fsType・OFL の予約フォント名・使用許諾で、削って配ってよいかを確かめる。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/moji-kezuri/guide/license.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="モジケズリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="3"/><path class="l-rule" d="M2 12h28M2 21h28M12 2v28M21 2v28"/><rect class="l-pick" x="13.5" y="13.5" width="6" height="6"/></svg>モジケズリ</a>
+  <nav aria-label="メイン"><a href="../index.html#font">削る</a><a href="subset.html">サブセット化</a><a href="unicode-range.html">unicode-range</a><a href="license.html" aria-current="page">削ってよいフォント</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 削ってよいフォントの見分け方</p>
+<article class="doc">
+<h1>削ってよいフォントの見分け方</h1>
+  <p class="lead">フォントを削って Web で配ることは、フォントを変更して配ることにあたります。してよいかは、そのフォントのライセンスで決まります。モジケズリはフォントの中の表示を読んで注意を出しますが、最後は配布元のライセンス本文で確かめてください。このページは法的な助言ではありません。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>フォントの中の fsType</h2>
+  <p>OpenType のフォントには、OS/2 という表に <b>fsType</b>（埋め込みの許可）という値があります。モジケズリは次のように扱います。</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">値</th><th scope="col">仕様での意味</th><th scope="col">モジケズリ</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">0x0100</th><td>No subsetting：埋め込む前にサブセット化してはいけない</td><td>削りません</td></tr>
+      <tr><th scope="row">使い方の値 2</th><td>Restricted License embedding：権利者の明示の許可なく、変更・埋め込み・交換をしてはいけない</td><td>削れますが、注意を出します</td></tr>
+      <tr><th scope="row">0x0200</th><td>Bitmap embedding only：ビットマップだけを埋め込める</td><td>削れますが、注意を出します</td></tr>
+      <tr><th scope="row">使い方の値 0・4・8</th><td>インストール可・プレビューと印刷・編集可の埋め込み</td><td>そのまま削ります</td></tr>
+    </tbody>
+  </table></div>
+  <p>fsType は文書への埋め込みのための値で、Web での配布を許すかどうかまでは表しません。値が 0 でも、ライセンスで Web での利用を禁じているフォントがあります。</p>
+
+  <h2>SIL Open Font License と予約フォント名</h2>
+  <p>Google Fonts などで無料で配られている日本語フォントの多くは、SIL Open Font License（OFL）です。OFL のフォントは変更して配れますが、<b>予約フォント名（Reserved Font Name）</b>が決められているフォントは、変更したものにその名前を使えません。</p>
+  <p>OFL の公式サイトの解説は、あらかじめ字を選んで作ったサブセットを「変更版（Modified Version）」として扱い、予約フォント名の制限がかかるとしています。予約フォント名があるかは、フォントに付いている OFL.txt や著作権の表示（「with Reserved Font Name ...」）で確かめられます。</p>
+  <ul>
+    <li>予約フォント名がある：削ったフォントの名前を変えてください。モジケズリの「フォントの名前を変える」で、フォントの中の名前（ファミリー名・PostScript 名）を付け替えられます。CSS の <code>font-family</code> も、新しい名前で書きます。</li>
+    <li>予約フォント名がない：名前を変えずに配れます。著作権の表示とライセンスは、そのまま残します（モジケズリは消しません）。</li>
+  </ul>
+
+  <h2>商用フォント・OS に付いているフォント</h2>
+  <ul>
+    <li>買ったフォントは、使用許諾（EULA）で Web フォントとしての利用やサブセット化を別の契約にしていることがあります。デスクトップ用の契約のまま、削って Web に置かないでください。</li>
+    <li>パソコンや OS に付いてきたフォントは、その OS の中で使うための許諾がほとんどです。Web で配る前に許諾を確かめてください。</li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <ol class="cite">
+    <li>Microsoft「OS/2 — OS/2 and Windows metrics table」（OpenType specification）：https://learn.microsoft.com/typography/opentype/spec/os2</li>
+    <li>SIL「Webfonts and Reserved Font Names」：https://openfontlicense.org/webfonts-and-reserved-font-names/</li>
+  </ol>
+</article>
+<p class="back"><a class="btn pri" href="../index.html#font">フォントを削る</a></p>
+</div></main>
+<footer class="foot"><div class="col"><a href="subset.html">サブセット化</a><a href="unicode-range.html">unicode-range</a><a href="license.html">削ってよいフォント</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>
