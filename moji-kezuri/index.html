@@ -40,11 +40,11 @@
   <h2><span class="no">一</span>フォントを選ぶ</h2>
   <div class="grid">
     <div class="card">
-      <label class="drop" id="drop" for="fontFile">
+      <label class="drop" id="drop">
         <b>ここにフォントを置く</b>
         <span>または押して選ぶ（.ttf・.otf・.woff）</span>
+        <input id="fontFile" class="sr" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff,application/font-woff">
       </label>
-      <input id="fontFile" class="sr" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff,application/font-woff">
       <p class="sub">使えるのは、1つのフォントが入った TrueType・OpenType（CFF）と WOFF です。WOFF2・まとめたファイル（.ttc）・可変フォントは読めません。</p>
       <p class="msg" id="fontMsg" role="status" aria-live="polite"></p>
     </div>
@@ -88,8 +88,7 @@
       <label class="lbl" for="text">ページの文章（ここにある字を残します）</label>
       <textarea id="text" rows="9" spellcheck="false" placeholder="見出しやロゴ、ページの本文を貼ってください。同じ字は1つに数えます。"></textarea>
       <div class="row">
-        <label class="btn sec small" for="textFile">テキスト・HTML のファイルから読む</label>
-        <input id="textFile" class="sr" type="file" multiple accept=".txt,.html,.htm,.md,.csv,.json,.xml,.svg,text/*">
+        <label class="btn sec small">テキスト・HTML のファイルから読む<input id="textFile" class="sr" type="file" multiple accept=".txt,.html,.htm,.md,.csv,.json,.xml,.svg,text/*"></label>
         <button type="button" class="sec small" id="sample">見本の文章を入れる</button>
         <button type="button" class="sec small" id="clearText">消す</button>
       </div>
