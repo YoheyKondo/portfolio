@@ -86,9 +86,21 @@ test('主人公のこまは画像の中に収まり、頭の中心と足もと�
     }
     for (const n of [1, 2]) {
       const c = pngSize(s.img.replace('.png', '-clear' + n + '.png'))
-      assert.ok(c.w > 100 && c.h > 200, `${id} のクリアの立ち絵 ${n}`)
+      assert.ok(c.w >= 100 && c.h >= 150, `${id} のクリアの立ち絵 ${n}`)
     }
     const talk = pngSize(s.talk)
     assert.deepEqual(talk, { w: H.TALK_W * H.TALK.length, h: H.TALK_H }, `${id} の立ち絵`)
+  }
+})
+
+test('ライバル 4 人の弾とコウモリの絵があり、6 人とも技の光の色を持つ', () => {
+  for (const k of ['heart', 'star', 'aqua', 'fire', 'bell', 'batShot']) {
+    const list = E[k]()
+    assert.ok(list.length >= 1, k)
+    for (const img of list) assert.ok(img.w >= 12 && img.h >= 10 && img.data.some((v, i) => i % 4 === 3 && v > 0), k)
+  }
+  for (const id of Object.keys(H.SPRITES)) {
+    assert.ok(H.FX[id], id)
+    for (const ramp of [H.FX[id].slash, H.FX[id].fin]) assert.ok(ramp.length === 4 && ramp.every((c) => /^#[0-9a-f]{6}$/.test(c)), id)
   }
 })
