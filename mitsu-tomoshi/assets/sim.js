@@ -1,0 +1,968 @@
+/* ミツトモシ：ゲームの進み（動き・当たり判定・攻撃・敵とボスの動き・レベル・部屋の移動・保存の形）。
+   画面にも通信にも触らない。1 人のときは自分の端末が、2 人のときは招待した側（ホスト）の端末だけがこれを動かし、
+   招待された側（ゲスト）は送られてきた様子（snapshot）を描くだけにする。
+   ブラウザでは window.MASim、Node では module.exports として使う */
+(function (root, factory) {
+  'use strict';
+  const world = root.MAWorld || (typeof require === 'function' ? require('./world.js') : null);
+  const api = factory(world);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MASim = api;
+})(typeof self !== 'undefined' ? self : this, function (WD) {
+'use strict';
+
+const { TILE, W, H, ROOMS, HEROES, HERO_IDS, ENEMIES, LANTERN_ROOMS } = WD;
+
+const CHARGE_FULL = 45;  // 溜め攻撃に要る刻み（0.75 秒）
+const INV_FRAMES = 60;   // やられた後の無敵の刻み
+const REVIVE_FRAMES = 90;
+const ITEM_MAX = 9;
+const HEAL_MP = 4;
+const BODY = 5;          // 主人公の当たりの半径（四角の半分の幅）
+const FX_LIFE = 45;
+
+/* ---------- 乱数 ----------
+   状態の中に種を持つ（保存・送信しても続きから同じ並びになる）。Math.random を使わないのは、テストで結果を決められるように */
+function rand(s) {
+  s.seed = (s.seed * 1664525 + 1013904223) >>> 0;
+  return s.seed / 4294967296;
+}
+
+/* ---------- 地形 ---------- */
+
+function allLit(s) {
+  return LANTERN_ROOMS.every((id) => s.lit[id]);
+}
+
+function tile(s, room, tx, ty) {
+  return WD.tileAt(room, tx, ty);
+}
+
+function solidTile(s, ch) {
+  if (ch === 'G') return !allLit(s);
+  if (ch === 'C') return true;
+  return WD.SOLID.has(ch);
+}
+
+// 中心 (x, y)、半径 r の四角が地形にぶつかるか
+function blocked(s, x, y, r) {
+  const x0 = Math.floor((x - r) / TILE);
+  const x1 = Math.floor((x + r - 0.01) / TILE);
+  const y0 = Math.floor((y - r) / TILE);
+  const y1 = Math.floor((y + r - 0.01) / TILE);
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
+      // 画面の外は出口のある辺だけ通れる（部屋を移る判定は moveRoom で行う）
+      if (tx < 0 || tx >= WD.COLS || ty < 0 || ty >= WD.ROWS) {
+        const side = tx < 0 ? 'w' : tx >= WD.COLS ? 'e' : ty < 0 ? 'n' : 's';
+        if (!ROOMS[s.room].exits[side]) return true;
+        continue;
+      }
+      if (solidTile(s, tile(s, s.room, tx, ty))) return true;
+    }
+  }
+  return false;
+}
+
+// 横 → 縦の順に動かし、ぶつかる向きだけ止める（壁に沿って滑れるように）
+function moveBody(s, b, dx, dy, r) {
+  let hit = false;
+  if (dx) {
+    if (!blocked(s, b.x + dx, b.y, r)) b.x += dx;
+    else hit = true;
+  }
+  if (dy) {
+    if (!blocked(s, b.x, b.y + dy, r)) b.y += dy;
+    else hit = true;
+  }
+  return hit;
+}
+
+/* ---------- 主人公 ---------- */
+
+function newHeroRecord(id) {
+  const st = WD.heroStats(id, 1);
+  return { lv: 1, xp: 0, hp: st.maxHp, mp: st.maxMp };
+}
+
+function statsOf(s, p) {
+  return WD.heroStats(p.hero, s.heroes[p.hero].lv);
+}
+
+function newPlayer(i, hero, x, y) {
+  return {
+    i, hero, x, y, dir: 'd', walk: 0,
+    held: false, cd: 0, atk: 0, atkKind: '', atkId: 0, charge: 0,
+    inv: 0, kx: 0, ky: 0, down: false, revive: 0, dash: 0, hurt: 0,
+  };
+}
+
+const DIRV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+
+/* ---------- 状態を作る・保存の形 ---------- */
+
+// save は loadSave で確かめた物。coop のときは heroes に 2 人分の主人公を渡す
+function newState(opts) {
+  const o = opts || {};
+  const save = o.save || null;
+  const heroes = {};
+  for (const id of HERO_IDS) {
+    const rec = save && save.heroes[id];
+    const st = WD.heroStats(id, rec ? rec.lv : 1);
+    heroes[id] = rec ? { lv: rec.lv, xp: rec.xp, hp: st.maxHp, mp: st.maxMp } : newHeroRecord(id);
+  }
+  const picks = (o.heroes && o.heroes.length ? o.heroes : [save ? save.hero : 'ken']).slice(0, 2);
+  const s = {
+    v: 1, tick: 0, seed: (o.seed >>> 0) || 12345, mode: 'play', coop: picks.length > 1,
+    room: save ? save.checkpoint : WD.START_ROOM,
+    players: [], heroes,
+    inv: save ? { herb: save.inv.herb, ether: save.inv.ether } : { herb: 2, ether: 1 },
+    lit: save ? Object.assign({}, save.lit) : {},
+    opened: save ? Object.assign({}, save.opened) : {},
+    checkpoint: save ? save.checkpoint : WD.START_ROOM,
+    beaten: save ? save.beaten : false,
+    enemies: [], shots: [], pickups: [], fx: [], nextId: 1,
+    paused: false, msg: '', msgT: 0, endT: 0, saveNow: false,
+  };
+  picks.forEach((hero, i) => s.players.push(newPlayer(i, hero, 0, 0)));
+  enterRoom(s, s.room, null);
+  return s;
+}
+
+const SAVE_KEYS_OK = (o) => o && typeof o === 'object' && !Array.isArray(o);
+const bool = (v) => v === true;
+
+// 端末に保存する物。体力は保存しない（読み込んだら満タンで始める）
+function saveData(s) {
+  const heroes = {};
+  for (const id of HERO_IDS) heroes[id] = { lv: s.heroes[id].lv, xp: s.heroes[id].xp };
+  return {
+    v: 1, heroes, inv: { herb: s.inv.herb, ether: s.inv.ether },
+    lit: Object.assign({}, s.lit), opened: Object.assign({}, s.opened),
+    checkpoint: s.checkpoint, beaten: s.beaten, hero: s.players[0].hero,
+  };
+}
+
+// 保存値の形を確かめる。形が違う所は既定値に戻す（壊れた保存値でもゲームが始まるように）
+function loadSave(raw) {
+  if (!SAVE_KEYS_OK(raw) || raw.v !== 1) return null;
+  const out = { v: 1, heroes: {}, inv: { herb: 2, ether: 1 }, lit: {}, opened: {}, checkpoint: WD.START_ROOM, beaten: false, hero: 'ken' };
+  const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+  for (const id of HERO_IDS) {
+    const h = SAVE_KEYS_OK(raw.heroes) && raw.heroes[id];
+    out.heroes[id] = h && nat(h.lv, WD.MAX_LV) && h.lv >= 1 && nat(h.xp, 1e6) ? { lv: h.lv, xp: Math.min(h.xp, WD.xpToNext(h.lv) - 1) } : { lv: 1, xp: 0 };
+  }
+  if (SAVE_KEYS_OK(raw.inv)) {
+    if (nat(raw.inv.herb, ITEM_MAX)) out.inv.herb = raw.inv.herb;
+    if (nat(raw.inv.ether, ITEM_MAX)) out.inv.ether = raw.inv.ether;
+  }
+  if (SAVE_KEYS_OK(raw.lit)) for (const id of LANTERN_ROOMS) if (bool(raw.lit[id])) out.lit[id] = true;
+  if (SAVE_KEYS_OK(raw.opened)) for (const id of Object.keys(ROOMS)) if (bool(raw.opened[id])) out.opened[id] = true;
+  // 戻り先は灯った灯籠か泉の部屋だけ（敵の残る部屋から始まらないように）
+  const cp = raw.checkpoint;
+  if (typeof cp === 'string' && ROOMS[cp] && (out.lit[cp] || ROOMS[cp].spring)) out.checkpoint = cp;
+  out.beaten = bool(raw.beaten);
+  if (HERO_IDS.includes(raw.hero)) out.hero = raw.hero;
+  return out;
+}
+
+/* ---------- 部屋 ---------- */
+
+function spawnEnemy(s, type, x, y) {
+  const d = ENEMIES[type];
+  const scale = s.coop ? 1.4 : 1;
+  const hp = Math.round(d.hp * scale);
+  const e = { id: s.nextId++, type, x, y, hp, maxHp: hp, dir: 'd', st: 'idle', t: 30 + Math.floor(rand(s) * 60), kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 };
+  s.enemies.push(e);
+  return e;
+}
+
+// 部屋に入る。from は来た向き（'n' なら北から入る＝新しい部屋の北の端に立つ）。null は戻り先に立つとき
+function enterRoom(s, room, from, keep) {
+  s.room = room;
+  s.enemies = [];
+  s.shots = [];
+  s.pickups = [];
+  const def = ROOMS[room];
+  if (!s.lit[room]) for (const [type, tx, ty] of def.enemies) spawnEnemy(s, type, tx * TILE + 8, ty * TILE + 8);
+  if (def.boss && !s.beaten) {
+    const b = spawnEnemy(s, 'nushi', W / 2, 4 * TILE);
+    if (s.coop) b.hp = b.maxHp = Math.round(ENEMIES.nushi.hp * 1.6);
+    b.st = 'wake';
+    b.t = 70;
+  }
+  s.players.forEach((p, idx) => {
+    let x = keep ? keep[idx].x : WD.START_POS.x;
+    let y = keep ? keep[idx].y : WD.START_POS.y;
+    if (from === 'w') x = 10;
+    if (from === 'e') x = W - 10;
+    if (from === 'n') y = 10;
+    if (from === 's') y = H - 10;
+    if (!from) {
+      const spot = startSpot(room);
+      x = spot.x; y = spot.y;
+    }
+    // 2 人目は少しずらす（重なると見分けにくい）。ずらした先が壁なら同じ場所に立つ
+    if (idx === 1) {
+      const ox = from === 'n' || from === 's' ? 14 : 0;
+      const oy = from === 'w' || from === 'e' ? 14 : from ? 0 : 14;
+      if (!blocked(s, x + ox, y + oy, BODY)) { x += ox; y += oy; }
+    }
+    p.x = x; p.y = y;
+    p.atk = 0; p.charge = 0; p.dash = 0; p.kx = 0; p.ky = 0;
+    p.dir = from === 'n' ? 'd' : from === 's' ? 'u' : from === 'w' ? 'r' : from === 'e' ? 'l' : 'd';
+  });
+  if (def.spring) setCheckpoint(s, room);
+  if (def.boss && !s.beaten) say(s, '朽ち木の主が目を覚ました');
+  else if (from) say(s, def.name);
+}
+
+// 戻り先・始めに立つ場所：泉なら泉の前、灯籠の部屋なら灯籠の前、ほかは部屋の真ん中の通れるマス
+function startSpot(room) {
+  if (room === WD.START_ROOM) return { x: WD.START_POS.x, y: WD.START_POS.y };
+  const def = ROOMS[room];
+  const want = def.spring ? 'S' : 'L';
+  for (let ty = 0; ty < WD.ROWS; ty++) {
+    const tx = def.rows[ty].indexOf(want);
+    if (tx < 0) continue;
+    if (want === 'S') return { x: (tx + 2.5) * TILE, y: (ty + 3) * TILE - 4 };
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      const c = def.rows[ty + dy] && def.rows[ty + dy][tx + dx];
+      if (c && !WD.SOLID.has(c)) return { x: (tx + dx) * TILE + 8, y: (ty + dy) * TILE + 8 };
+    }
+  }
+  return { x: W / 2, y: H / 2 };
+}
+
+function setCheckpoint(s, room) {
+  if (s.checkpoint !== room) s.saveNow = true;
+  s.checkpoint = room;
+}
+
+function say(s, text) {
+  s.msg = text;
+  s.msgT = 150;
+}
+
+function fx(s, k, x, y, v) {
+  s.fx.push({ id: s.nextId++, k, x: Math.round(x), y: Math.round(y), v: v === undefined ? 0 : v, t: 0 });
+}
+const snd = (s, name) => fx(s, 'snd', 0, 0, name);
+
+/* ---------- 経験値 ---------- */
+
+function gainXp(s, amount) {
+  const active = s.players.map((p) => p.hero);
+  for (const id of HERO_IDS) {
+    // 1 人のときに控えにいる主人公にも半分入れる（交代したときに置いていかれないように）
+    const amt = active.includes(id) ? amount : Math.floor(amount / 2);
+    if (!amt) continue;
+    const h = s.heroes[id];
+    if (h.lv >= WD.MAX_LV) continue;
+    h.xp += amt;
+    while (h.lv < WD.MAX_LV && h.xp >= WD.xpToNext(h.lv)) {
+      h.xp -= WD.xpToNext(h.lv);
+      const before = WD.heroStats(id, h.lv);
+      h.lv++;
+      const after = WD.heroStats(id, h.lv);
+      h.hp += after.maxHp - before.maxHp;
+      h.mp += after.maxMp - before.maxMp;
+      const p = s.players.find((q) => q.hero === id);
+      if (p) {
+        fx(s, 'lvup', p.x, p.y - 14, h.lv);
+        snd(s, 'lvup');
+      }
+      s.saveNow = true;
+    }
+    if (h.lv >= WD.MAX_LV) h.xp = 0;
+  }
+}
+
+/* ---------- 攻撃 ---------- */
+
+// 攻撃の当たり：{ x, y, r }（中心と半径。四角として扱う）か { x, y, w, h }
+function attackBoxes(p) {
+  const [fx_, fy] = DIRV[p.dir];
+  const f = p.atkFrame;
+  switch (p.atkKind) {
+    case 'ken':
+      if (f >= 3 && f <= 9) return [{ x: p.x + fx_ * 13, y: p.y + fy * 13, w: fy ? 24 : 18, h: fy ? 18 : 24, mult: 1 }];
+      return [];
+    case 'ken2':
+      if (f >= 4 && f <= 22) return [{ x: p.x, y: p.y, w: 54, h: 54, mult: 2.5 }];
+      return [];
+    case 'yari':
+      if (f >= 5 && f <= 12) return [{ x: p.x + fx_ * 22, y: p.y + fy * 22, w: fy ? 8 : 30, h: fy ? 30 : 8, mult: 1 }];
+      return [];
+    case 'yari2':
+      if (f >= 2 && f <= 18) return [{ x: p.x + fx_ * 10, y: p.y + fy * 10, w: 22, h: 22, mult: 2.2 }];
+      return [];
+    default:
+      return [];
+  }
+}
+
+const ATK_LEN = { ken: 14, ken2: 26, yari: 18, yari2: 20, jutsu: 16, jutsu2: 22 };
+const ATK_CD = { ken: 4, ken2: 12, yari: 8, yari2: 14, jutsu: 8, jutsu2: 16 };
+
+function startAttack(s, p, kind) {
+  p.atkKind = kind;
+  p.atk = ATK_LEN[kind];
+  p.atkFrame = 0;
+  p.atkId = s.nextId++;
+  if (kind === 'yari2') { p.dash = 18; snd(s, 'dash'); }
+  else if (kind === 'ken2') snd(s, 'spin');
+  else if (kind === 'jutsu2') snd(s, 'heal');
+  else if (kind === 'jutsu') snd(s, 'bolt');
+  else snd(s, 'swing');
+}
+
+function overlap(a, bx, by, br) {
+  const aw = (a.w !== undefined ? a.w / 2 : a.r);
+  const ah = (a.h !== undefined ? a.h / 2 : a.r);
+  return Math.abs(a.x - bx) < aw + br && Math.abs(a.y - by) < ah + br;
+}
+
+function damageEnemy(s, e, atk, mult, fromX, fromY, atkId) {
+  if (e.hp <= 0) return;
+  if (atkId && e.hitBy.includes(atkId)) return;
+  if (atkId) { e.hitBy.push(atkId); if (e.hitBy.length > 8) e.hitBy.shift(); }
+  const d = ENEMIES[e.type];
+  let dmg = Math.max(1, Math.round(atk * mult + rand(s) * 1.5) - d.def);
+  if (e.type === 'nushi' && e.st === 'tired') dmg *= 2;
+  e.hp -= dmg;
+  e.hurt = 10;
+  fx(s, 'num', e.x, e.y - d.r - 4, dmg);
+  snd(s, 'hit');
+  if (e.type !== 'nushi') {
+    const dx = e.x - fromX, dy = e.y - fromY;
+    const len = Math.hypot(dx, dy) || 1;
+    e.kx = (dx / len) * 3;
+    e.ky = (dy / len) * 3;
+  }
+  if (e.hp <= 0) killEnemy(s, e);
+}
+
+function killEnemy(s, e) {
+  const d = ENEMIES[e.type];
+  e.hp = 0;
+  fx(s, 'poof', e.x, e.y, e.type === 'nushi' ? 2 : 1);
+  snd(s, e.type === 'nushi' ? 'bossdown' : 'down');
+  gainXp(s, d.xp);
+  if (e.type === 'nushi') {
+    s.beaten = true;
+    s.endT = 150;
+    s.saveNow = true;
+    s.enemies.forEach((o) => { if (o !== e && o.hp > 0) { o.hp = 0; fx(s, 'poof', o.x, o.y, 1); } });
+    s.shots = [];
+  } else if (rand(s) < 0.14) {
+    s.pickups.push({ id: s.nextId++, k: rand(s) < 0.75 ? 'herb' : 'ether', x: e.x, y: e.y, t: 600 });
+  }
+}
+
+function hurtPlayer(s, p, atk, fromX, fromY) {
+  if (p.down || p.inv > 0 || p.dash > 0 || s.mode !== 'play') return;
+  const st = statsOf(s, p);
+  const h = s.heroes[p.hero];
+  const dmg = Math.max(1, atk - st.def);
+  h.hp = Math.max(0, h.hp - dmg);
+  p.inv = INV_FRAMES;
+  p.hurt = 12;
+  p.charge = 0;
+  const dx = p.x - fromX, dy = p.y - fromY;
+  const len = Math.hypot(dx, dy) || 1;
+  p.kx = (dx / len) * 3.5;
+  p.ky = (dy / len) * 3.5;
+  fx(s, 'num', p.x, p.y - 14, -dmg);
+  snd(s, 'hurt');
+  if (h.hp <= 0) {
+    p.down = true;
+    p.revive = 0;
+    p.atk = 0;
+    snd(s, 'fall');
+    if (s.players.every((q) => q.down)) {
+      s.mode = 'over';
+      s.endT = 0;
+    } else {
+      say(s, HEROES[p.hero].name + 'が倒れた。そばに立つと起こせる');
+    }
+  }
+}
+
+/* ---------- アイテム・メニュー ---------- */
+
+// リング型メニューに並べる物。i は開いた人。coop では交代を出さない（2 人がそれぞれ別の主人公を受け持つため）
+function menuEntries(s, i) {
+  const p = s.players[i];
+  if (!p) return [];
+  const h = s.heroes[p.hero];
+  const st = statsOf(s, p);
+  const list = [
+    { k: 'item', item: 'herb', label: '回復の実', count: s.inv.herb, ok: s.inv.herb > 0 && !p.down && h.hp < st.maxHp },
+    { k: 'item', item: 'ether', label: '霊薬', count: s.inv.ether, ok: s.inv.ether > 0 && !p.down && h.mp < st.maxMp },
+  ];
+  if (!s.coop) {
+    for (const id of HERO_IDS) if (id !== p.hero) list.push({ k: 'swap', hero: id, label: HEROES[id].name + 'に交代', ok: true });
+  }
+  list.push({ k: 'close', label: 'とじる', ok: true });
+  return list;
+}
+
+function applyAct(s, i, act) {
+  const p = s.players[i];
+  if (!p || !act || s.mode !== 'play') return false;
+  const entry = menuEntries(s, i).find((e) => e.k === act.k && (e.item === act.item || e.hero === act.hero));
+  if (!entry || !entry.ok) return false;
+  const h = s.heroes[p.hero];
+  const st = statsOf(s, p);
+  if (act.k === 'item' && act.item === 'herb') {
+    s.inv.herb--;
+    const v = Math.min(st.maxHp - h.hp, Math.ceil(st.maxHp * 0.5));
+    h.hp += v;
+    fx(s, 'heal', p.x, p.y - 14, v);
+    snd(s, 'heal');
+    s.saveNow = true;
+  } else if (act.k === 'item' && act.item === 'ether') {
+    s.inv.ether--;
+    h.mp = st.maxMp;
+    fx(s, 'heal', p.x, p.y - 14, 0);
+    snd(s, 'heal');
+    s.saveNow = true;
+  } else if (act.k === 'swap') {
+    p.hero = act.hero;
+    p.atk = 0; p.charge = 0; p.cd = 10;
+    fx(s, 'swap', p.x, p.y, 0);
+    snd(s, 'swap');
+    s.saveNow = true;
+  }
+  return true;
+}
+
+/* ---------- 1 刻み進める ----------
+   inputs[i] = { mx, my（-1〜1）, atk（攻撃ボタンを押している）, menu（メニューか一時停止を開いている）, act（メニューで選んだ物） } */
+function step(s, inputs) {
+  inputs = inputs || [];
+  for (let i = 0; i < s.players.length; i++) {
+    const inp = inputs[i];
+    if (inp && inp.act) applyAct(s, i, inp.act);
+  }
+  s.paused = s.players.some((p, i) => inputs[i] && inputs[i].menu);
+  if (s.paused) return s;
+  s.tick++;
+  if (s.msgT > 0) s.msgT--;
+  for (const f of s.fx) f.t++;
+  s.fx = s.fx.filter((f) => f.t < FX_LIFE);
+  if (s.mode === 'over') return s;
+  if (s.endT > 0 && s.beaten) {
+    s.endT--;
+    if (s.endT === 0) s.mode = 'clear';
+  }
+
+  for (let i = 0; i < s.players.length; i++) updatePlayer(s, s.players[i], inputs[i] || {});
+  for (const e of s.enemies) updateEnemy(s, e);
+  s.enemies = s.enemies.filter((e) => e.hp > 0);
+  updateShots(s);
+  updatePickups(s);
+  updateRoomState(s);
+  checkExits(s);
+  return s;
+}
+
+function updatePlayer(s, p, inp) {
+  const h = s.heroes[p.hero];
+  const st = statsOf(s, p);
+  if (p.inv > 0) p.inv--;
+  if (p.hurt > 0) p.hurt--;
+  if (p.down) {
+    p.held = !!inp.atk;
+    // 起きている仲間がそばに立っていると起き上がる
+    const near = s.players.some((q) => q !== p && !q.down && Math.abs(q.x - p.x) < 22 && Math.abs(q.y - p.y) < 22);
+    p.revive = near ? p.revive + 1 : Math.max(0, p.revive - 2);
+    if (p.revive >= REVIVE_FRAMES) reviveP(s, p, 0.3);
+    return;
+  }
+  if (p.cd > 0) p.cd--;
+
+  // 押し戻し
+  if (p.kx || p.ky) {
+    moveBody(s, p, p.kx, p.ky, BODY);
+    p.kx *= 0.7; p.ky *= 0.7;
+    if (Math.abs(p.kx) < 0.1) p.kx = 0;
+    if (Math.abs(p.ky) < 0.1) p.ky = 0;
+  }
+
+  let mx = Number(inp.mx) || 0, my = Number(inp.my) || 0;
+  const len = Math.hypot(mx, my);
+  if (len > 1) { mx /= len; my /= len; }
+  if (len < 0.2) { mx = 0; my = 0; }
+
+  // 攻撃中は向きを変えない
+  if (!p.atk && (mx || my)) {
+    if (Math.abs(mx) > Math.abs(my) + 0.05) p.dir = mx > 0 ? 'r' : 'l';
+    else if (my) p.dir = my > 0 ? 'd' : 'u';
+    else p.dir = mx > 0 ? 'r' : 'l';
+  }
+
+  if (p.dash > 0) {
+    p.dash--;
+    const [dx, dy] = DIRV[p.dir];
+    moveBody(s, p, dx * 3.2, dy * 3.2, BODY);
+  } else {
+    let spd = st.spd;
+    if (p.atk) spd *= 0.25;
+    else if (p.charge > 0) spd *= 0.6;
+    if (mx || my) {
+      moveBody(s, p, mx * spd, my * spd, BODY);
+      p.walk++;
+    } else {
+      p.walk = 0;
+    }
+  }
+
+  const pressed = inp.atk && !p.held;
+  const released = !inp.atk && p.held;
+  p.held = !!inp.atk;
+
+  if (p.atk > 0) {
+    p.atkFrame++;
+    p.atk--;
+    if (p.atkKind === 'jutsu' && p.atkFrame === 5) shootBolt(s, p, st, 1, 0);
+    if (p.atkKind === 'jutsu2' && p.atkFrame === 6) healRing(s, p);
+    for (const box of attackBoxes(p)) {
+      for (const e of s.enemies) {
+        if (overlap(box, e.x, e.y, ENEMIES[e.type].r)) damageEnemy(s, e, st.atk, box.mult, p.x, p.y, p.atkId);
+      }
+    }
+    if (p.atk === 0) { p.cd = ATK_CD[p.atkKind]; p.atkKind = ''; }
+  } else if (pressed && p.cd <= 0) {
+    startAttack(s, p, p.hero);
+    p.charge = 0;
+  } else if (p.held && p.cd <= 0) {
+    // 押したままにすると溜まる。溜まりきった瞬間に知らせる
+    if (p.charge < CHARGE_FULL) {
+      p.charge++;
+      if (p.charge === CHARGE_FULL) snd(s, 'ready');
+    }
+  } else if (released) {
+    if (p.charge >= CHARGE_FULL) {
+      if (p.hero === 'jutsu' && h.mp < HEAL_MP) {
+        say(s, 'MP が足りない（霊薬で戻る）');
+        startAttack(s, p, 'jutsu');
+      } else {
+        if (p.hero === 'jutsu') h.mp -= HEAL_MP;
+        startAttack(s, p, p.hero + '2');
+      }
+    }
+    p.charge = 0;
+  } else if (!p.held) {
+    p.charge = 0;
+  }
+
+  // 泉に立つと少しずつ回復する
+  if (tile(s, s.room, Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'S' && s.tick % 6 === 0) {
+    if (h.hp < st.maxHp) h.hp++;
+    if (h.mp < st.maxMp && s.tick % 18 === 0) h.mp++;
+    if (s.tick % 60 === 0) fx(s, 'sparkle', p.x, p.y - 10, 0);
+  }
+
+  // 宝箱に触れると開く
+  const chest = adjacentTile(s, p, 'C');
+  if (chest && !s.opened[s.room]) {
+    s.opened[s.room] = true;
+    s.inv.herb = Math.min(ITEM_MAX, s.inv.herb + 2);
+    s.inv.ether = Math.min(ITEM_MAX, s.inv.ether + 1);
+    fx(s, 'chest', chest.x, chest.y, 0);
+    snd(s, 'chest');
+    say(s, '宝箱から 回復の実 2 つと 霊薬 1 つ');
+    s.saveNow = true;
+  }
+}
+
+function adjacentTile(s, p, ch) {
+  for (const [dx, dy] of [[BODY + 2, 0], [-BODY - 2, 0], [0, BODY + 2], [0, -BODY - 2]]) {
+    const tx = Math.floor((p.x + dx) / TILE), ty = Math.floor((p.y + dy) / TILE);
+    if (tile(s, s.room, tx, ty) === ch) return { x: tx * TILE + 8, y: ty * TILE + 8 };
+  }
+  return null;
+}
+
+function reviveP(s, p, ratio) {
+  const st = statsOf(s, p);
+  p.down = false;
+  p.revive = 0;
+  p.inv = 90;
+  s.heroes[p.hero].hp = Math.max(1, Math.ceil(st.maxHp * ratio));
+  fx(s, 'heal', p.x, p.y - 14, s.heroes[p.hero].hp);
+  snd(s, 'revive');
+}
+
+function shootBolt(s, p, st, mult, spread) {
+  const [dx, dy] = DIRV[p.dir];
+  s.shots.push({ id: s.nextId++, k: 'bolt', x: p.x + dx * 8, y: p.y + dy * 8 - 2, vx: dx * 3.4 + spread * dy, vy: dy * 3.4 + spread * dx, t: 55, atk: st.atk, mult, mine: true, owner: p.i });
+}
+
+function healRing(s, p) {
+  fx(s, 'ring', p.x, p.y, 0);
+  for (const q of s.players) {
+    if (Math.abs(q.x - p.x) > 60 || Math.abs(q.y - p.y) > 60) continue;
+    const st = statsOf(s, q);
+    if (q.down) { reviveP(s, q, 0.4); continue; }
+    const h = s.heroes[q.hero];
+    const v = Math.min(st.maxHp - h.hp, Math.ceil(st.maxHp * 0.35));
+    if (v > 0) { h.hp += v; fx(s, 'heal', q.x, q.y - 14, v); }
+  }
+}
+
+/* ---------- 敵 ---------- */
+
+function nearestPlayer(s, e) {
+  let best = null, bd = Infinity;
+  for (const p of s.players) {
+    if (p.down) continue;
+    const d = Math.hypot(p.x - e.x, p.y - e.y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best ? { p: best, d: bd } : null;
+}
+
+function faceToward(e, dx, dy) {
+  e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u');
+}
+
+function updateEnemy(s, e) {
+  const d = ENEMIES[e.type];
+  if (e.hurt > 0) e.hurt--;
+  if (e.kx || e.ky) {
+    moveBody(s, e, e.kx, e.ky, d.r);
+    e.kx *= 0.75; e.ky *= 0.75;
+    if (Math.abs(e.kx) < 0.1) e.kx = 0;
+    if (Math.abs(e.ky) < 0.1) e.ky = 0;
+  }
+  const near = nearestPlayer(s, e);
+  if (e.t > 0) e.t--;
+  if (e.type === 'koke') koke(s, e, near);
+  else if (e.type === 'toge') toge(s, e, near);
+  else if (e.type === 'kinoko') kinoko(s, e, near);
+  else if (e.type === 'kitsune') kitsune(s, e, near);
+  else if (e.type === 'nushi') nushi(s, e, near);
+  // ぶつかると痛い（ボスは体の四角で判定する）
+  for (const p of s.players) {
+    const r = e.type === 'nushi' ? 16 : d.r - 1;
+    if (e.hp > 0 && overlap({ x: e.x, y: e.y + (e.type === 'nushi' ? 2 : 0), r }, p.x, p.y, BODY)) hurtPlayer(s, p, d.atk, e.x, e.y);
+  }
+}
+
+// 苔玉：間を置いて、近い主人公へ向かって跳ねる
+function koke(s, e, near) {
+  if (e.st === 'hop') {
+    e.z = Math.sin((1 - e.t / 24) * Math.PI) * 6;
+    moveBody(s, e, e.vx, e.vy, ENEMIES.koke.r);
+    if (e.t <= 0) { e.st = 'idle'; e.z = 0; e.t = 30 + Math.floor(rand(s) * 40); }
+    return;
+  }
+  if (e.t <= 0) {
+    let ang = rand(s) * Math.PI * 2;
+    if (near && near.d < 110) ang = Math.atan2(near.p.y - e.y, near.p.x - e.x) + (rand(s) - 0.5) * 0.6;
+    e.vx = Math.cos(ang) * 0.9;
+    e.vy = Math.sin(ang) * 0.9;
+    faceToward(e, e.vx, e.vy);
+    e.st = 'hop';
+    e.t = 24;
+  }
+}
+
+// 棘虫：うろつき、縦か横に並ぶと一直線に突っ込む（壁にぶつかると目を回す）
+function toge(s, e, near) {
+  const r = ENEMIES.toge.r;
+  if (e.st === 'rush') {
+    if (moveBody(s, e, e.vx, e.vy, r) || e.t <= 0) { e.st = 'dizzy'; e.t = 50; }
+    return;
+  }
+  if (e.st === 'aim') {
+    if (e.t <= 0) { e.st = 'rush'; e.t = 60; snd(s, 'rush'); }
+    return;
+  }
+  if (e.st === 'dizzy') {
+    if (e.t <= 0) { e.st = 'idle'; e.t = 20; }
+    return;
+  }
+  if (near && near.d < 140 && (Math.abs(near.p.x - e.x) < 8 || Math.abs(near.p.y - e.y) < 8)) {
+    const dx = near.p.x - e.x, dy = near.p.y - e.y;
+    faceToward(e, dx, dy);
+    const [vx, vy] = DIRV[e.dir];
+    e.vx = vx * 2.6; e.vy = vy * 2.6;
+    e.st = 'aim';
+    e.t = 22;
+    return;
+  }
+  if (e.t <= 0) {
+    const dirs = ['u', 'd', 'l', 'r'];
+    e.dir = dirs[Math.floor(rand(s) * 4)];
+    e.t = 40 + Math.floor(rand(s) * 50);
+  }
+  const [vx, vy] = DIRV[e.dir];
+  if (moveBody(s, e, vx * 0.5, vy * 0.5, r)) e.t = 0;
+}
+
+// 胞子茸：その場から動かず、近い主人公へ胞子を飛ばす
+function kinoko(s, e, near) {
+  if (!near || near.d > 150) return;
+  faceToward(e, near.p.x - e.x, near.p.y - e.y);
+  if (e.st === 'puff') {
+    if (e.t <= 0) {
+      const ang = Math.atan2(near.p.y - e.y, near.p.x - e.x);
+      s.shots.push({ id: s.nextId++, k: 'spore', x: e.x, y: e.y - 3, vx: Math.cos(ang) * 1.4, vy: Math.sin(ang) * 1.4, t: 120, atk: ENEMIES.kinoko.atk, mine: false });
+      snd(s, 'puff');
+      e.st = 'idle';
+      e.t = 90 + Math.floor(rand(s) * 40);
+    }
+    return;
+  }
+  if (e.t <= 0) { e.st = 'puff'; e.t = 24; }
+}
+
+// 影狐：素早く回り込み、間を置いて飛びかかる
+function kitsune(s, e, near) {
+  const r = ENEMIES.kitsune.r;
+  if (!near) return;
+  const dx = near.p.x - e.x, dy = near.p.y - e.y;
+  if (e.st === 'lunge') {
+    moveBody(s, e, e.vx, e.vy, r);
+    e.vx *= 0.94; e.vy *= 0.94;
+    if (e.t <= 0) { e.st = 'idle'; e.t = 40 + Math.floor(rand(s) * 30); }
+    return;
+  }
+  if (e.st === 'crouch') {
+    if (e.t <= 0) {
+      const len = Math.hypot(dx, dy) || 1;
+      e.vx = (dx / len) * 3.6; e.vy = (dy / len) * 3.6;
+      e.st = 'lunge'; e.t = 26;
+      snd(s, 'rush');
+    }
+    return;
+  }
+  faceToward(e, dx, dy);
+  // 相手の周りを、間合い 40px ほどで回る
+  const ang = Math.atan2(-dy, -dx) + 0.04;
+  const tx = near.p.x + Math.cos(ang) * 42, ty = near.p.y + Math.sin(ang) * 42;
+  const mx = tx - e.x, my = ty - e.y;
+  const ml = Math.hypot(mx, my) || 1;
+  moveBody(s, e, (mx / ml) * Math.min(1.3, ml), (my / ml) * Math.min(1.3, ml), r);
+  if (e.t <= 0 && near.d < 70) { e.st = 'crouch'; e.t = 26; }
+}
+
+// 朽ち木の主：種をばらまく → 根を突き上げる → 苔玉を呼ぶ、を順に繰り返す。大技の後に疲れて（目が暗くなり）よく効く
+function nushi(s, e, near) {
+  const half = e.hp < e.maxHp / 2;
+  e.sway = Math.sin(s.tick / 40) * 24;
+  e.x = W / 2 + e.sway;
+  if (e.st === 'wake') {
+    if (e.t <= 0) { e.st = 'idle'; e.t = 40; snd(s, 'roar'); }
+    return;
+  }
+  if (e.st === 'tired') {
+    if (e.t <= 0) { e.st = 'idle'; e.t = half ? 30 : 50; }
+    return;
+  }
+  if (e.st === 'seeds') {
+    if (e.t === 20 && near) {
+      const base = Math.atan2(near.p.y - e.y, near.p.x - e.x);
+      const n = half ? 7 : 5;
+      for (let k = 0; k < n; k++) {
+        const ang = base + (k - (n - 1) / 2) * 0.28;
+        s.shots.push({ id: s.nextId++, k: 'seed', x: e.x, y: e.y + 8, vx: Math.cos(ang) * 1.9, vy: Math.sin(ang) * 1.9, t: 140, atk: ENEMIES.nushi.atk - 1, mine: false });
+      }
+      snd(s, 'puff');
+    }
+    if (e.t <= 0) { e.st = 'tired'; e.t = 60; }
+    return;
+  }
+  if (e.st === 'roots') {
+    // 予告の輪が出た 40 刻み後に、輪の場所から根が突き上がる
+    if (e.t === 40) {
+      e.marks = s.players.filter((p) => !p.down).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
+      for (const m of e.marks) fx(s, 'mark', m.x, m.y, 40);
+      if (half) for (let k = 0; k < 2; k++) {
+        const m = { x: Math.round(40 + rand(s) * (W - 80)), y: Math.round(56 + rand(s) * 64) };
+        e.marks.push(m);
+        fx(s, 'mark', m.x, m.y, 40);
+      }
+    }
+    if (e.t === 1 && e.marks) {
+      for (const m of e.marks) {
+        fx(s, 'root', m.x, m.y, 0);
+        for (const p of s.players) if (Math.abs(p.x - m.x) < 13 && Math.abs(p.y - m.y) < 13) hurtPlayer(s, p, ENEMIES.nushi.atk + 1, m.x, m.y - 10);
+      }
+      snd(s, 'root');
+      e.marks = null;
+    }
+    if (e.t <= 0) { e.st = 'tired'; e.t = 70; }
+    return;
+  }
+  if (e.st === 'summon') {
+    if (e.t === 10) {
+      const kids = s.enemies.filter((o) => o.type === 'koke' && o.hp > 0).length;
+      for (let k = 0; k < 2 && kids + k < 4; k++) {
+        const c = spawnEnemy(s, 'koke', e.x + (k ? 26 : -26), e.y + 24);
+        c.t = 20;
+        fx(s, 'poof', c.x, c.y, 1);
+      }
+      snd(s, 'roar');
+    }
+    if (e.t <= 0) { e.st = 'idle'; e.t = 40; }
+    return;
+  }
+  if (e.t <= 0) {
+    const order = ['seeds', 'roots', 'seeds', 'summon'];
+    e.n = ((e.n || 0) + 1) % order.length;
+    e.st = order[e.n];
+    e.t = e.st === 'roots' ? 60 : e.st === 'summon' ? 30 : 40;
+  }
+}
+
+/* ---------- 飛び道具・拾い物 ---------- */
+
+function updateShots(s) {
+  for (const sh of s.shots) {
+    sh.x += sh.vx;
+    sh.y += sh.vy;
+    sh.t--;
+    const ch = tile(s, s.room, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE));
+    if (WD.SHOT_SOLID.has(ch) && !(ch === 'G' && allLit(s))) sh.t = 0;
+    if (sh.x < -8 || sh.x > W + 8 || sh.y < -8 || sh.y > H + 8) sh.t = 0;
+    if (sh.t <= 0) continue;
+    if (sh.mine) {
+      for (const e of s.enemies) {
+        if (e.hp > 0 && overlap({ x: sh.x, y: sh.y, r: 3 }, e.x, e.y, ENEMIES[e.type].r)) {
+          damageEnemy(s, e, sh.atk, sh.mult, sh.x - sh.vx * 4, sh.y - sh.vy * 4, 0);
+          sh.t = 0;
+          fx(s, 'spark', sh.x, sh.y, 0);
+          break;
+        }
+      }
+    } else {
+      for (const p of s.players) {
+        if (!p.down && overlap({ x: sh.x, y: sh.y, r: 2 }, p.x, p.y, BODY)) {
+          // 剣・槍の振りが当たると、飛んでくる物を払える
+          const parried = attackBoxes(p).some((b) => overlap(b, sh.x, sh.y, 2));
+          if (!parried) hurtPlayer(s, p, sh.atk, sh.x - sh.vx * 4, sh.y - sh.vy * 4);
+          sh.t = 0;
+          fx(s, 'spark', sh.x, sh.y, 0);
+          break;
+        }
+      }
+      for (const p of s.players) {
+        if (sh.t > 0 && !p.down && attackBoxes(p).some((b) => overlap(b, sh.x, sh.y, 3))) {
+          sh.t = 0;
+          fx(s, 'spark', sh.x, sh.y, 0);
+          snd(s, 'parry');
+        }
+      }
+    }
+  }
+  s.shots = s.shots.filter((sh) => sh.t > 0);
+}
+
+function updatePickups(s) {
+  for (const it of s.pickups) {
+    it.t--;
+    for (const p of s.players) {
+      if (it.t > 0 && !p.down && Math.abs(p.x - it.x) < 10 && Math.abs(p.y - it.y) < 10) {
+        s.inv[it.k] = Math.min(ITEM_MAX, s.inv[it.k] + 1);
+        it.t = 0;
+        fx(s, 'pick', it.x, it.y, 0);
+        snd(s, 'pick');
+        say(s, (it.k === 'herb' ? '回復の実' : '霊薬') + 'を拾った');
+        s.saveNow = true;
+      }
+    }
+  }
+  s.pickups = s.pickups.filter((it) => it.t > 0);
+}
+
+function updateRoomState(s) {
+  const def = ROOMS[s.room];
+  // 敵を全部倒すと灯籠が灯り、戻り先になる
+  if (!s.lit[s.room] && LANTERN_ROOMS.includes(s.room) && s.enemies.length === 0) {
+    s.lit[s.room] = true;
+    setCheckpoint(s, s.room);
+    s.saveNow = true;
+    const spot = lanternSpot(def);
+    fx(s, 'lit', spot.x, spot.y, 0);
+    snd(s, 'lit');
+    const left = LANTERN_ROOMS.filter((id) => !s.lit[id]).length;
+    say(s, left ? '灯籠が灯った（残り ' + left + ' つ）' : 'すべての灯籠が灯った。参道の茨が消えていく');
+  }
+}
+
+function lanternSpot(def) {
+  for (let ty = 0; ty < WD.ROWS; ty++) {
+    const tx = def.rows[ty].indexOf('L');
+    if (tx >= 0) return { x: tx * TILE + 8, y: ty * TILE + 8 };
+  }
+  return { x: W / 2, y: H / 2 };
+}
+
+// 起きている誰かが出口から出ると、全員で隣の部屋へ移る
+function checkExits(s) {
+  if (s.mode !== 'play') return;
+  const def = ROOMS[s.room];
+  for (const p of s.players) {
+    if (p.down) continue;
+    let side = null;
+    if (p.x < 2) side = 'w';
+    else if (p.x > W - 2) side = 'e';
+    else if (p.y < 2) side = 'n';
+    else if (p.y > H - 2) side = 's';
+    if (side && def.exits[side]) {
+      const from = { w: 'e', e: 'w', n: 's', s: 'n' }[side];
+      const keep = s.players.map((q) => ({ x: p.x, y: p.y, down: q.down }));
+      // 倒れていた仲間は、部屋を移ると少しの体力で起き上がる
+      for (const q of s.players) if (q.down) reviveP(s, q, 0.2);
+      enterRoom(s, def.exits[side], from, keep);
+      return;
+    }
+  }
+}
+
+// やられた後：戻り先の部屋から、全員の体力と MP を満たして始め直す。レベルと拾った物はそのまま
+function retry(s) {
+  for (const id of HERO_IDS) {
+    const st = WD.heroStats(id, s.heroes[id].lv);
+    s.heroes[id].hp = st.maxHp;
+    s.heroes[id].mp = st.maxMp;
+  }
+  for (const p of s.players) { p.down = false; p.revive = 0; p.inv = 60; p.held = true; }
+  s.mode = 'play';
+  s.fx = [];
+  enterRoom(s, s.checkpoint, null);
+}
+
+/* ---------- 画面に送る様子 ----------
+   描く側（ゲストの端末も含む）が使う物だけを、丸めた数で取り出す */
+const r1 = (v) => Math.round(v * 10) / 10;
+
+function snapshot(s) {
+  return {
+    v: 1, tick: s.tick, mode: s.mode, room: s.room, coop: s.coop, paused: s.paused,
+    msg: s.msgT > 0 ? s.msg : '', beaten: s.beaten, checkpoint: s.checkpoint,
+    inv: { herb: s.inv.herb, ether: s.inv.ether },
+    lit: Object.keys(s.lit).filter((k) => s.lit[k]),
+    opened: Object.keys(s.opened).filter((k) => s.opened[k]),
+    heroes: Object.fromEntries(HERO_IDS.map((id) => [id, { lv: s.heroes[id].lv, xp: s.heroes[id].xp, hp: s.heroes[id].hp, mp: s.heroes[id].mp }])),
+    players: s.players.map((p) => ({
+      hero: p.hero, x: r1(p.x), y: r1(p.y), dir: p.dir, walk: p.walk, atk: p.atk, atkKind: p.atkKind, atkFrame: p.atkFrame || 0,
+      charge: p.charge, inv: p.inv, down: p.down, revive: p.revive, hurt: p.hurt,
+    })),
+    enemies: s.enemies.map((e) => ({ id: e.id, type: e.type, x: r1(e.x), y: r1(e.y), z: r1(e.z || 0), hp: e.hp, maxHp: e.maxHp, dir: e.dir, st: e.st, t: e.t, hurt: e.hurt })),
+    shots: s.shots.map((sh) => ({ k: sh.k, x: r1(sh.x), y: r1(sh.y) })),
+    pickups: s.pickups.map((it) => ({ k: it.k, x: r1(it.x), y: r1(it.y), t: it.t })),
+    fx: s.fx.map((f) => ({ id: f.id, k: f.k, x: f.x, y: f.y, v: f.v, t: f.t })),
+  };
+}
+
+return {
+  CHARGE_FULL, ITEM_MAX, HEAL_MP, BODY, REVIVE_FRAMES,
+  newState, step, snapshot, saveData, loadSave, menuEntries, applyAct, retry, allLit, blocked, enterRoom, gainXp, attackBoxes,
+};
+});
