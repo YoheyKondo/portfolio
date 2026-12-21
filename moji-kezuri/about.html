@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2a2d31">
+<title>このサイトについて・プライバシーポリシー｜モジケズリ</title>
+<meta name="description" content="モジケズリの運営方針、選んだフォント・貼った文章・設定の扱い、外部送信、削ったフォントとフォントのライセンスについての免責事項。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜モジケズリ">
+<meta property="og:description" content="選んだフォントと貼った文章はブラウザの中だけで読み、送信も保存もしません。端末への保存と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/moji-kezuri/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="index.html" aria-label="モジケズリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="3"/><path class="l-rule" d="M2 12h28M2 21h28M12 2v28M21 2v28"/><rect class="l-pick" x="13.5" y="13.5" width="6" height="6"/></svg>モジケズリ</a>
+  <nav aria-label="メイン"><a href="index.html#font">フォント</a><a href="index.html#chars">残す字</a><a href="index.html#out">書き出す</a><a href="index.html#guides">読みもの</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<article class="doc">
+  <h1>このサイトについて</h1>
+  <p>モジケズリは、日本語の Web フォントをページで使う字だけに削り、軽いフォントと <code>@font-face</code> の CSS を書き出す無料の Web ツールです。個人が運営しています。特定の会社や製品、フォントの制作者とは関係ありません。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>選んだフォントと貼った文章の扱い</h3>
+  <p>選んだフォントのファイル、貼った文章、読み込んだテキストや HTML のファイルは、お使いのブラウザの中だけで読み、削ります。運営者のサーバーや外部のサービスに送ることはありません。この端末にも保存しないため、ページを閉じると消えます。削ったフォントは、「フォントを保存」を押したときに、お使いの端末に保存されるだけです。アカウント登録もありません。</p>
+  <h3>端末に保存するもの</h3>
+  <p>次に開いたときに同じ設定で始められるよう、次のものをお使いのブラウザの保存領域（localStorage）に保存します。保存した内容はこの端末の中にとどまり、送信されません。</p>
+  <ul>
+    <li>選んだ字のひな形（半角の英数字・ひらがな・JIS 第1水準など）</li>
+    <li>書き出す形（WOFF か元の形）、字形の差し替えと詰めの情報を残すかどうか、CSS に書くフォントの置き場所</li>
+  </ul>
+  <p>すべて消したいときは、ブラウザのサイトデータを削除してください。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>削ったフォントについて（免責事項）</h2>
+  <ul>
+    <li>削ったフォントは、選んだ字の形と字の対応表を機械的に残したものです。すべてのブラウザ・環境での表示を保証するものではありません。公開する前に、使うブラウザで表示を確かめてください。</li>
+    <li>字形の差し替え（縦書き用の字形など）、異体字セレクタ、可変フォントの情報は残りません。</li>
+    <li>フォントを削ってよいか、削ったフォントを配ってよいかは、そのフォントのライセンスで決まります。このツールはフォントの中の表示（fsType・著作権の表示）を読んで注意を出しますが、ライセンスの確認はご自身で行ってください。このサイトの内容は法的な助言ではありません。</li>
+  </ul>
+  <p>このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <h2>出典</h2>
+  <p>フォントの形式・CSS・ライセンスについての出典は、各解説ページの末尾に載せています。</p>
+  <ul>
+    <li><a href="guide/subset.html">日本語 Web フォントを軽くする</a></li>
+    <li><a href="guide/unicode-range.html">@font-face と unicode-range</a></li>
+    <li><a href="guide/license.html">削ってよいフォントの見分け方</a></li>
+  </ul>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer class="foot"><div class="col"><a href="guide/subset.html">サブセット化</a><a href="guide/unicode-range.html">unicode-range</a><a href="guide/license.html">削ってよいフォント</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

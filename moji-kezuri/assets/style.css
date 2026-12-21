@@ -121,7 +121,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;margi
 .is-warn{color:var(--shu-ink)}
 
 /* ---------- フォントを置く場所 ---------- */
-.drop{position:relative;display:grid;place-items:center;text-align:center;gap:4px;min-height:180px;padding:20px;border:2.5px dashed var(--lead2);border-radius:4px;cursor:pointer;
+.drop{position:relative;display:grid;place-items:center;align-content:center;text-align:center;gap:4px;min-height:180px;padding:20px;border:2.5px dashed var(--lead2);border-radius:4px;cursor:pointer;
   background:repeating-linear-gradient(90deg,transparent 0 23px,var(--cell) 23px 24px),repeating-linear-gradient(180deg,transparent 0 23px,var(--cell) 23px 24px),#fff}
 .drop b{font:800 22px/1.4 var(--f-head)}
 .drop span{font-size:14px;color:var(--sub)}
