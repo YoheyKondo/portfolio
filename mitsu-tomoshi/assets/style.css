@@ -140,7 +140,7 @@ header nav a:hover{color:var(--ink)}
   .heroes{gap:4px;flex-wrap:nowrap}
   .hero{width:calc(20% - 4px);min-width:0;padding:.35em .1em .4em}
   .hero span,.hero small{display:none}
-  .hero b{font-size:clamp(9px,2.4cqi,13px);letter-spacing:-.04em}
+  .hero b{font-size:clamp(9px,2.4cqi,13px);letter-spacing:-.04em;word-break:break-all}
 }
 .hero{position:relative}
 .hero:disabled{opacity:.45;cursor:not-allowed}
