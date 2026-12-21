@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1612">
+<title>このサイトについて・プライバシーポリシー｜ミツトモシ</title>
+<meta name="description" content="ミツトモシの運営方針、端末に保存するデータ、2 人で遊ぶときに相手に伝わること、STUN サーバーへの外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ミツトモシ">
+<meta property="og:description" content="記録はブラウザの中だけに保存します。2 人で遊ぶときは相手のブラウザと直接つながり、運営者のサーバーを通りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/about.html">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html" aria-label="ミツトモシ トップへ"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#716b5f"/><rect x="3" y="3" width="10" height="2" fill="#716b5f"/><rect x="4" y="5" width="8" height="5" fill="#8a8577"/><rect x="6" y="6" width="4" height="3" fill="#ffd27a"/><rect x="7" y="10" width="2" height="3" fill="#8a8577"/><rect x="5" y="13" width="6" height="2" fill="#716b5f"/></svg>ミツトモシ</a>
+  <nav aria-label="メイン"><a href="index.html">遊ぶ</a><a href="index.html#howto">遊び方</a><a href="../">ほかのアプリ</a></nav>
+</div></header>
+<main class="doc">
+<article>
+  <h1>このサイトについて</h1>
+  <p>ミツトモシは、ブラウザで遊べる無料の見下ろし型アクションRPGです。剣士・槍使い・術師の 3 人で、灯りの消えた森の灯籠を灯し、森の社の主に挑みます。招待リンクを送れば、2 人で協力して遊べます。個人が運営しています。アカウントの登録はありません。</p>
+  <p>登場する人物・敵・森の地図は、このゲームのために作ったものです。絵と音は画像ファイルや音声ファイルを使わず、プログラムで描画・合成しています。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>保存するデータ</h3>
+  <p>主人公のレベルと経験値、持ち物、灯した灯籠、開けた宝箱、やられたときの戻り先、選んだ主人公、消音の設定を、お使いの端末のブラウザ（localStorage）にだけ保存します。運営者のサーバーに送ることはありません。ブラウザの閲覧データを消去すると、保存した内容も消えます。</p>
+  <h3>2 人で遊ぶときに相手に伝わること</h3>
+  <p>2 人で遊ぶときは、招待した人のブラウザがゲームの進み（敵の動きや当たり判定）を受け持ち、招待された人のブラウザは操作（歩く向き・ボタンを押したか・選んだアイテム）を送ります。招待した人のブラウザからは、画面に出す様子（主人公の位置や体力、敵、持ち物など）を送ります。これらは 2 人のブラウザの間で直接やりとりし、送る途中は暗号化（DTLS）され、運営者のサーバーや第三者のサーバーを通りません。2 人で遊んだ記録は、招待した人の端末にだけ保存します。</p>
+  <p>招待リンクと返事コードには、2 人のブラウザが直接つながるための情報（IP アドレスとポート番号の候補を含みます）が入っています。信頼できる相手にだけ送ってください。</p>
+  <h3>外部送信について</h3>
+  <p>2 人で遊ぶときに、直接つなぐ経路を探すために、次の STUN サーバーに問い合わせます。ゲームの操作や様子・招待リンクの中身は送りません。</p>
+  <table>
+    <thead><tr><th scope="col">送信先</th><th scope="col">送信される情報</th><th scope="col">目的</th></tr></thead>
+    <tbody>
+      <tr><td>Google LLC が運営する STUN サーバー（<code>stun.l.google.com</code>）</td><td>問い合わせの通信そのもの（あなたの IP アドレスとポート番号が送信先に伝わります）</td><td>インターネットから見たあなたの IP アドレスとポート番号を知り、相手と直接つながる経路の候補にするため</td></tr>
+    </tbody>
+  </table>
+  <p>問い合わせは「招待リンクを作る」「返事コードを作る」を押したときだけ行います。1 人で遊ぶときは送信しません。中継（TURN）サーバーは使いません。そのため、会社や学校など一部のネットワークでは直接の接続が通らず、つながらないことがあります。</p>
+  <p>ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。招待リンクの <code>#</code> より後ろは送られません。広告やアクセス解析は使っていません。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>ゲームの動作は、ブラウザの種類や端末の性能・ネットワークによって異なる場合があります。すべてのブラウザ・ネットワークで 2 人でつながることは保証しません。画面の点滅があるため、長時間の連続プレイは控え、体調に気をつけてお楽しみください。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="sub">最終更新：2026年12月</p>
+</article>
+</main>
+<footer><div class="wrap"><a href="index.html">遊ぶ</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

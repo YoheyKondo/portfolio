@@ -95,7 +95,7 @@ header nav a:hover{color:var(--ink)}
   box-shadow:3px 3px 0 var(--stone);transition:opacity .2s,transform .2s}
 .hint.show{opacity:1;transform:translate(-50%,0)}
 /* リング型メニューで選んでいる物の名前（キャンバスの字は数字だけなので、日本語はここに出す） */
-.ring-label{position:absolute;left:50%;bottom:6%;margin:0;transform:translateX(-50%);padding:.25em .9em;pointer-events:none;white-space:nowrap;
+.ring-label{position:absolute;left:50%;top:17%;margin:0;transform:translateX(-50%);padding:.25em .9em;pointer-events:none;white-space:nowrap;
   font:clamp(11px,2.2cqi,17px)/1.4 var(--f-dot);color:var(--amber);background:var(--veil);border:1px solid var(--amber-deep)}
 .ring-label[hidden]{display:none}
 
@@ -132,6 +132,30 @@ header nav a:hover{color:var(--ink)}
 .hero b{font:700 clamp(14px,2.6cqi,22px)/1.2 var(--f-head);color:var(--amber)}
 .hero small{font:clamp(10px,1.7cqi,13px)/1.2 var(--f-dot);color:var(--sub)}
 .hero span{color:var(--sub)}
+.hero{position:relative}
+.hero:disabled{opacity:.45;cursor:not-allowed}
+.hero.is-mine{background:var(--moss2);border-color:var(--amber);border-top-color:var(--amber)}
+.hero-tag{position:absolute;top:.3em;right:.4em;font:normal clamp(10px,1.6cqi,12px)/1 var(--f-dot);color:var(--amber)}
+.ov-err{font:700 clamp(11px,2cqi,15px)/1.5 var(--f-body);color:#ffb39a;max-width:40em}
+.ov-err:empty,.ov-err[hidden]{display:none}
+
+/* 2 人で遊ぶ：つなぎ方の画面。枠の中に収まらない狭い画面では、画面いっぱいに出す */
+.ov-net{justify-content:flex-start;padding-top:max(4%,12px)}
+.net-steps{margin:0;padding-left:1.4em;text-align:left;max-width:40em;font-size:clamp(11px,2cqi,15px);line-height:1.7}
+.net-box{display:flex;flex-direction:column;gap:6px;width:min(100%,40em);text-align:left}
+.net-box label{font:700 clamp(11px,2cqi,15px)/1.4 var(--f-body);color:var(--amber)}
+.net-box textarea{width:100%;min-height:3.4em;resize:vertical;padding:.4em .6em;border:1px solid var(--moss3);border-radius:0;background:var(--night);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.net-box .ov-btns{justify-content:flex-start}
+@media (max-width:760px){
+  .ov-net{position:fixed;inset:0;z-index:55;background:var(--night);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .ov-net .ov-head{font-size:30px}
+  .ov-net .ov-note,.ov-net .net-steps{font-size:14px}
+  .ov-net .hero{width:calc(33% - 8px);font-size:12px}
+}
+.stale{position:absolute;left:50%;top:22%;margin:0;transform:translateX(-50%);padding:.4em .9em;max-width:88%;pointer-events:none;
+  font:clamp(11px,2cqi,15px)/1.5 var(--f-body);font-weight:700;color:var(--paper-ink);background:var(--paper);border-left:.35em solid var(--ember)}
+.stale[hidden]{display:none}
+.sub-top{margin:0 0 10px}
 
 /* 画面の下の帯（操作のヒントと道具） */
 .bar{display:flex;align-items:center;gap:12px;width:min(100%,calc((100svh - 170px) * 1.818));min-width:min(100%,320px);margin:12px auto 0}
