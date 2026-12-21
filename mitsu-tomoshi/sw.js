@@ -16,6 +16,7 @@ const PREFIX = 'pwa:' + SCOPE + 'v'; // キャッシュは同じドメインの�
 const CACHE = PREFIX + VERSION;
 const NETWORK_TIMEOUT = 4000;
 
+// 描いた主人公の絵（assets/heroes/*.png）は、まだ無い主人公もいるのでここには書かない（一度読めたときに下の fetch で保存される）。
 // 最初に保存するファイル。フォントの分割ファイルは数が多いので、ページが実際に読んだ物だけを
 // ページからのメッセージ（cache-urls）で保存する
 const PRECACHE = [
@@ -31,6 +32,7 @@ const PRECACHE = [
   'assets/pix.js',
   'assets/heroes-art.js',
   'assets/field-art.js',
+  'assets/hero-sheet.js',
   'assets/art.js',
   'assets/game.js',
   'assets/update.js',
