@@ -68,6 +68,7 @@
 
   const SFX = {
     jump: () => tone(392, 0.12, 'square', 0.08, 700),
+    jump2: () => tone(587, 0.12, 'square', 0.08, 1047),
     swing: () => { noise(0.08, 0.16, 3400); tone(820, 0.06, 'triangle', 0.08, 420); },
     fin: () => { noise(0.2, 0.26, 2200); tone(520, 0.18, 'sawtooth', 0.07, 160); },
     hit: () => { tone(220, 0.08, 'square', 0.1, 110); noise(0.06, 0.18, 1600); },
