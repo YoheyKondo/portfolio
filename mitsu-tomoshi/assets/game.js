@@ -304,11 +304,7 @@ function frame(ts) {
   }
   if (S) view = SIM.snapshot(S);
   else if (NET.role === 'guest' && NET.latest) view = guestView();
-  if (NET.role === 'guest' && mode === 'play') {
-    // ホストの画面が止まると様子が届かなくなる（裏に回した・閉じた など）
-    const stale = performance.now() - NET.snapAt > 1500;
-    $('#stale').hidden = !stale;
-  }
+  if (NET.role && mode === 'play') showWaitNote();
   render();
 }
 
@@ -523,6 +519,22 @@ function showClear() {
   showOverlay('clear');
 }
 
+// 2 人のとき、相手の都合で止まっていることを知らせる（自分が止めているときは出さない）
+let waitText = '';
+function showWaitNote() {
+  let text = '';
+  if (NET.role === 'guest' && performance.now() - NET.snapAt > 1500) {
+    // ホストの画面が止まると様子が届かなくなる（裏に回した・閉じた など）
+    text = '相手の画面が止まっています（裏に回したか、つながりが弱いようです）';
+  } else if (view && view.paused && !ring.open && !overlay) {
+    text = '相手がメニューを開いています（時間が止まっています）';
+  }
+  if (text === waitText) return;
+  waitText = text;
+  $('#stale').textContent = text;
+  $('#stale').hidden = !text;
+}
+
 /* ---------- 2 人で遊ぶ：送る・受ける ---------- */
 
 function sendMain(msg) {
@@ -667,6 +679,7 @@ function leaveNet() {
   NET.prevPos = null;
   NET.lobby = { host: '', guest: '' };
   $('#stale').hidden = true;
+  waitText = '';
 }
 
 // 招待する側：招待リンクを作り、返事コードを待つ
