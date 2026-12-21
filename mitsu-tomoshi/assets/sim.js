@@ -138,7 +138,8 @@ function facing(cur, mx, my) {
 
 /* ---------- 状態を作る・保存の形 ---------- */
 
-// save は loadSave で確かめた物。coop のときは heroes に 2 人分の主人公を渡す
+// save は loadSave で確かめた物。coop のときは heroes に 2 人分の主人公を渡す。
+// helper は 1 人のときに連れて行く、コンピューターが動かす仲間（ヘルプ）の主人公。自分と同じ主人公は連れて行けない
 function newState(opts) {
   const o = opts || {};
   const save = o.save || null;
@@ -149,8 +150,10 @@ function newState(opts) {
     heroes[id] = rec ? { lv: rec.lv, xp: rec.xp, hp: st.maxHp, mp: st.maxMp } : newHeroRecord(id);
   }
   const picks = (o.heroes && o.heroes.length ? o.heroes : [save ? save.hero : 'ken']).slice(0, 2);
+  const helper = picks.length === 1 && HERO_IDS.includes(o.helper) && o.helper !== picks[0] ? o.helper : '';
+  if (helper) picks.push(helper);
   const s = {
-    v: 1, tick: 0, seed: (o.seed >>> 0) || 12345, mode: 'play', coop: picks.length > 1,
+    v: 1, tick: 0, seed: (o.seed >>> 0) || 12345, mode: 'play', coop: picks.length > 1 && !helper, helper: !!helper,
     room: save ? save.checkpoint : WD.START_ROOM,
     players: [], heroes,
     inv: save ? { herb: save.inv.herb, ether: save.inv.ether } : { herb: 2, ether: 1 },
@@ -339,6 +342,18 @@ function attackBoxes(p) {
     case 'yari2':
       if (f >= 2 && f <= 18) return [{ x: p.x + fx_ * 10, y: p.y + fy * 10, w: 22, h: 22, mult: 2.2 }];
       return [];
+    case 'tsume':
+      if (f >= 2 && f <= 5) return [{ x: p.x + fx_ * 10, y: p.y + fy * 10, w: 22, h: 22, mult: 0.85 }];
+      return [];
+    case 'tsume2':
+      if (f >= 1 && f <= 13) return [{ x: p.x + fx_ * 6, y: p.y + fy * 6, w: 22, h: 22, mult: 2 }];
+      return [];
+    case 'muchi':
+      if (f >= 7 && f <= 10) return [{ x: p.x + fx_ * 28, y: p.y + fy * 28, w: fy ? 8 : 36, h: fy ? 36 : 8, mult: 1.2 }];
+      return [];
+    case 'muchi2':
+      if (f >= 6 && f <= 24) return [{ x: p.x, y: p.y, w: 64, h: 64, mult: 1.5 }];
+      return [];
     case 'kaku':
       if (f >= 2 && f <= 5) return [{ x: p.x + fx_ * 11, y: p.y + fy * 11, w: 14, h: 14, mult: 0.8 }];
       return [];
@@ -354,8 +369,14 @@ function attackBoxes(p) {
 
 const KAKU2_HITS = [4, 9, 14];
 const KAKU2_LAST = 20;
-const ATK_LEN = { ken: 14, ken2: 26, yari: 18, yari2: 20, jutsu: 16, jutsu2: 22, bume: 12, bume2: 16, kaku: 9, kaku2: 30 };
-const ATK_CD = { ken: 4, ken2: 12, yari: 8, yari2: 14, jutsu: 8, jutsu2: 16, bume: 6, bume2: 10, kaku: 2, kaku2: 12 };
+const ATK_LEN = {
+  ken: 14, ken2: 26, yari: 18, yari2: 20, jutsu: 16, jutsu2: 22, bume: 12, bume2: 16, kaku: 9, kaku2: 30,
+  yumi: 14, yumi2: 18, tsume: 10, tsume2: 16, muchi: 18, muchi2: 28,
+};
+const ATK_CD = {
+  ken: 4, ken2: 12, yari: 8, yari2: 14, jutsu: 8, jutsu2: 16, bume: 6, bume2: 10, kaku: 2, kaku2: 12,
+  yumi: 8, yumi2: 14, tsume: 3, tsume2: 12, muchi: 8, muchi2: 14,
+};
 
 function startAttack(s, p, kind) {
   p.atkKind = kind;
@@ -366,7 +387,13 @@ function startAttack(s, p, kind) {
     const [dx, dy] = DIRV[p.dir];
     p.dash = 18; p.dvx = dx * 3.2; p.dvy = dy * 3.2;
     snd(s, 'dash');
+  } else if (kind === 'tsume2') {
+    // 爪使いの溜め：向いている方へ飛びかかる（その間は攻撃を受けない）
+    const [dx, dy] = DIRV[p.dir];
+    p.dash = 12; p.dvx = dx * 3.6; p.dvy = dy * 3.6;
+    snd(s, 'dash');
   } else if (kind === 'kaku' || kind === 'kaku2') snd(s, 'punch');
+  else if (kind === 'muchi2') snd(s, 'spin');
   else if (kind === 'ken2') snd(s, 'spin');
   else if (kind === 'jutsu2') snd(s, 'heal');
   else if (kind === 'jutsu') snd(s, 'bolt');
@@ -447,7 +474,7 @@ function hurtPlayer(s, p, atk, fromX, fromY) {
 
 /* ---------- アイテム・メニュー ---------- */
 
-// メニューに並べる物。i は開いた人。coop では交代を出さない（2 人がそれぞれ別の主人公を受け持つため）
+// メニューに並べる物。i は開いた人。coop では交代を出さない（2 人がそれぞれ別の主人公を受け持つ。ヘルプの主人公にも交代しないため）
 function menuEntries(s, i) {
   const p = s.players[i];
   if (!p) return [];
@@ -458,7 +485,7 @@ function menuEntries(s, i) {
     { k: 'item', item: 'ether', label: '霊薬', count: s.inv.ether, ok: s.inv.ether > 0 && !p.down && h.mp < st.maxMp },
   ];
   if (!s.coop) {
-    for (const id of HERO_IDS) if (id !== p.hero) list.push({ k: 'swap', hero: id, label: HEROES[id].name + 'に交代', ok: true });
+    for (const id of HERO_IDS) if (!s.players.some((q) => q.hero === id)) list.push({ k: 'swap', hero: id, label: HEROES[id].name + 'に交代', ok: true });
   }
   list.push({ k: 'close', label: 'とじる', ok: true });
   return list;
@@ -515,6 +542,8 @@ function step(s, inputs) {
     if (s.endT === 0) s.mode = 'clear';
   }
 
+  // ヘルプの仲間は、ここで入力を作る（進みの中で決めるので、2 人のときのずれやテストの結果が変わらない）
+  if (s.helper && s.players[1]) inputs = [inputs[0], helperInput(s, s.players[1])];
   for (let i = 0; i < s.players.length; i++) updatePlayer(s, s.players[i], inputs[i] || {});
   for (const e of s.enemies) updateEnemy(s, e);
   s.enemies = s.enemies.filter((e) => e.hp > 0);
@@ -601,6 +630,8 @@ function updatePlayer(s, p, inp) {
     if (p.atkKind === 'jutsu' && p.atkFrame === 5) shootBolt(s, p, st, 1, 0);
     if (p.atkKind === 'jutsu2' && p.atkFrame === 6) healRing(s, p);
     if (p.atkKind === 'bume' && p.atkFrame === 4) throwBoom(s, p, st, false);
+    if (p.atkKind === 'yumi' && p.atkFrame === 6) shootArrow(s, p, st, 0);
+    if (p.atkKind === 'yumi2' && p.atkFrame === 6) for (const a of [-0.28, 0, 0.28]) shootArrow(s, p, st, a);
     if (p.atkKind === 'bume2' && p.atkFrame === 5) throwBoom(s, p, st, true);
     // 連続突きは 1 発ごとに別の攻撃として当てる（同じ敵に何度も当たるように）
     if (p.atkKind === 'kaku2' && (KAKU2_HITS.includes(p.atkFrame) || p.atkFrame === KAKU2_LAST)) {
@@ -676,6 +707,14 @@ function reviveP(s, p, ratio) {
   snd(s, 'revive');
 }
 
+// 矢：速く、まっすぐ飛ぶ。a は向いている向きからずらす角度（溜めると 3 本を広げて放つ）
+function shootArrow(s, p, st, a) {
+  const [dx, dy] = DIRV[p.dir];
+  const ang = Math.atan2(dy, dx) + a;
+  const vx = Math.cos(ang) * 4.6, vy = Math.sin(ang) * 4.6;
+  s.shots.push({ id: s.nextId++, k: 'arrow', x: p.x + dx * 8, y: p.y + dy * 8 - 2, vx, vy, t: 50, atk: st.atk, mult: 1.1, mine: true, owner: p.i });
+}
+
 function shootBolt(s, p, st, mult, spread) {
   const [dx, dy] = DIRV[p.dir];
   s.shots.push({ id: s.nextId++, k: 'bolt', x: p.x + dx * 8, y: p.y + dy * 8 - 2, vx: dx * 3.4 + spread * dy, vy: dy * 3.4 + spread * dx, t: 55, atk: st.atk, mult, mine: true, owner: p.i });
@@ -740,6 +779,74 @@ function healRing(s, p) {
     const v = Math.min(st.maxHp - h.hp, Math.ceil(st.maxHp * 0.35));
     if (v > 0) { h.hp += v; fx(s, 'heal', q.x, q.y - 14, v); }
   }
+}
+
+/* ---------- ヘルプの仲間（コンピューターが動かす） ----------
+   倒れた仲間がいれば起こしに行き、敵がいれば縦か横に並んで届く距離から攻撃し、いなければ自分の後ろについて歩く。
+   攻撃は 4 方向なので、斜めから近づかずに縦か横へそろえてから打つ */
+const REACH = { ken: 14, yari: 24, jutsu: 70, bume: 50, kaku: 12, yumi: 80, tsume: 13, muchi: 30 };
+
+function helperInput(s, p) {
+  const ai = p.ai || (p.ai = { atkT: 0, stuck: 0, alt: 0, lx: p.x, ly: p.y });
+  const lead = s.players[0];
+  const inp = { mx: 0, my: 0, atk: false, dash: false, menu: false };
+  if (p.down) return inp;
+  const go = (tx, ty, near) => {
+    const dx = tx - p.x, dy = ty - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= near) return false;
+    inp.mx = dx / d; inp.my = dy / d;
+    return true;
+  };
+  if (lead.down) {
+    go(lead.x + 8, lead.y, 6);
+  } else {
+    let best = null, bd = 140;
+    for (const e of s.enemies) {
+      if (e.hp <= 0) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    if (best) {
+      const reach = REACH[p.hero] || 14;
+      const dx = best.x - p.x, dy = best.y - p.y;
+      // 縦か横の近い方にそろえる
+      const alongX = Math.abs(dx) >= Math.abs(dy);
+      const off = alongX ? dy : dx;
+      const dist = alongX ? Math.abs(dx) : Math.abs(dy);
+      if (Math.abs(off) > 4) {
+        if (alongX) inp.my = Math.sign(off); else inp.mx = Math.sign(off);
+      } else if (dist > reach) {
+        if (alongX) inp.mx = Math.sign(dx); else inp.my = Math.sign(dy);
+      } else if (dist < reach * 0.5 && reach > 20) {
+        // 飛び道具や長い武器は、少し離れて打つ
+        if (alongX) inp.mx = -Math.sign(dx); else inp.my = -Math.sign(dy);
+      } else {
+        // 敵の方を向いて、押して離すを繰り返す（押した瞬間に攻撃が出る）
+        p.dir = alongX ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u');
+        ai.atkT++;
+        inp.atk = ai.atkT % 2 === 1;
+      }
+    } else if (Math.hypot(lead.x - p.x, lead.y - p.y) > 70 && p.dleft > 0) {
+      // 遅れたらダッシュで追いつく
+      go(lead.x, lead.y, 20);
+      inp.dash = !p.dashHeld;
+    } else {
+      go(lead.x - DIRV[lead.dir][0] * 18, lead.y - DIRV[lead.dir][1] * 18, 14);
+    }
+  }
+  // 歩こうとして 20 刻み進めなければ、しばらく横へよける
+  const moving = inp.mx || inp.my;
+  if (moving && Math.hypot(p.x - ai.lx, p.y - ai.ly) < 0.3) ai.stuck++;
+  else ai.stuck = Math.max(0, ai.stuck - 1);
+  ai.lx = p.x; ai.ly = p.y;
+  if (ai.stuck > 20) { ai.alt = 24; ai.stuck = 0; }
+  if (ai.alt > 0) {
+    ai.alt--;
+    const mx = inp.mx;
+    inp.mx = -inp.my || 0.7; inp.my = mx || 0.7;
+  }
+  return inp;
 }
 
 /* ---------- 敵 ---------- */
@@ -1044,7 +1151,8 @@ function checkExits(s) {
   if (s.mode !== 'play') return;
   const def = ROOMS[s.room];
   for (const p of s.players) {
-    if (p.down) continue;
+    // ヘルプの仲間が先に出口へ出ても、部屋は移らない（移るのは自分が出たとき）
+    if (p.down || (s.helper && p.i === 1)) continue;
     let side = null;
     if (p.x < 2) side = 'w';
     else if (p.x > W - 2) side = 'e';
@@ -1080,7 +1188,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 
 function snapshot(s) {
   return {
-    v: 1, tick: s.tick, mode: s.mode, room: s.room, coop: s.coop, paused: s.paused,
+    v: 1, tick: s.tick, mode: s.mode, room: s.room, coop: s.coop, helper: !!s.helper, paused: s.paused,
     msg: s.msgT > 0 ? s.msg : '', beaten: s.beaten, checkpoint: s.checkpoint,
     inv: { herb: s.inv.herb, ether: s.inv.ether },
     lit: Object.keys(s.lit).filter((k) => s.lit[k]),
@@ -1092,7 +1200,8 @@ function snapshot(s) {
       dash: p.dash, dcd: p.dcd, dleft: p.dleft, boomOut: boomOut(s, p),
     })),
     enemies: s.enemies.map((e) => ({ id: e.id, type: e.type, x: r1(e.x), y: r1(e.y), z: r1(e.z || 0), hp: e.hp, maxHp: e.maxHp, dir: e.dir, st: e.st, t: e.t, hurt: e.hurt })),
-    shots: s.shots.map((sh) => ({ k: sh.k, x: r1(sh.x), y: r1(sh.y) })),
+    // a は飛ぶ向き（矢の絵の向きに使う）
+    shots: s.shots.map((sh) => ({ k: sh.k, x: r1(sh.x), y: r1(sh.y), a: r1(Math.atan2(sh.vy || 0, sh.vx || 0)) })),
     pickups: s.pickups.map((it) => ({ k: it.k, x: r1(it.x), y: r1(it.y), t: it.t })),
     fx: s.fx.map((f) => ({ id: f.id, k: f.k, x: f.x, y: f.y, v: f.v, t: f.t })),
   };

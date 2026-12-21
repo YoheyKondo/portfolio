@@ -206,7 +206,7 @@ test('1 人のときは体力が 0 になるとやられ、やり直すと戻り
 test('メニュー：1 人のときだけ交代が出て、回復の実は減った体力にだけ使える', () => {
   const solo = lab(['ken'])
   const kinds = SIM.menuEntries(solo, 0).map((e) => e.k + (e.hero || e.item || ''))
-  assert.deepEqual(kinds, ['itemherb', 'itemether', 'swapyari', 'swapjutsu', 'swapbume', 'swapkaku', 'close'])
+  assert.deepEqual(kinds, ['itemherb', 'itemether', 'swapyari', 'swapjutsu', 'swapbume', 'swapkaku', 'swapyumi', 'swaptsume', 'swapmuchi', 'close'])
   assert.equal(SIM.applyAct(solo, 0, { k: 'item', item: 'herb' }), false, '満タンでも使えた')
   solo.heroes.ken.hp = 3
   const n = solo.inv.herb
@@ -497,4 +497,94 @@ test('格闘家から剣士に交代すると、続けて出せるダッシュ�
   assert.equal(s.players[0].dleft, 2)
   SIM.applyAct(s, 0, { k: 'swap', hero: 'ken' })
   assert.equal(s.players[0].dleft, 1)
+})
+
+test('弓使いは矢をまっすぐ射り、溜めると 3 本を広げて放つ', () => {
+  const s = lab(['yumi'], { enemy: 'koke', ex: 150, ey: 140 })
+  s.players[0].dir = 'r'
+  run(s, 1, { atk: true })
+  run(s, 7)
+  assert.equal(s.shots.filter((sh) => sh.k === 'arrow').length, 1)
+  run(s, 20)
+  assert.ok(enemy(s).hp < 50, '矢が当たらなかった')
+  run(s, 1, { atk: true })
+  run(s, 25 + SIM.CHARGE_FULL, { atk: true })
+  s.shots = []
+  run(s, 1, {})
+  run(s, 6)
+  assert.equal(s.shots.filter((sh) => sh.k === 'arrow').length, 3)
+})
+
+test('爪使いの溜めは前へ飛びかかり、その間は攻撃を受けない', () => {
+  const s = lab(['tsume'])
+  const p = s.players[0]
+  p.dir = 'r'
+  run(s, 1, { atk: true })
+  run(s, 15 + SIM.CHARGE_FULL, { atk: true })
+  const x0 = p.x
+  run(s, 1, {})
+  run(s, 2)
+  const hp = s.heroes.tsume.hp
+  s.enemies.push({ id: 5, type: 'kitsune', x: p.x, y: p.y, hp: 99, maxHp: 99, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
+  run(s, 3)
+  assert.equal(s.heroes.tsume.hp, hp)
+  run(s, 10)
+  assert.ok(p.x > x0 + 25, `${p.x} - ${x0}`)
+})
+
+test('鞭使いの鞭は槍より遠く（約 45 画素先）まで届く', () => {
+  const s = lab(['muchi'], { enemy: 'koke', ex: 80 + 47, ey: 140 })
+  s.players[0].dir = 'r'
+  run(s, 1, { atk: true })
+  run(s, 18)
+  assert.ok(enemy(s).hp < 50)
+  const y = lab(['yari'], { enemy: 'koke', ex: 80 + 47, ey: 140 })
+  y.players[0].dir = 'r'
+  run(y, 1, { atk: true })
+  run(y, 18)
+  assert.equal(enemy(y).hp, 50, '槍が届いた')
+})
+
+test('1 人のとき、ヘルプの仲間を連れて行ける。自分と同じ主人公は連れて行かない', () => {
+  const s = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'yumi' })
+  assert.deepEqual(s.players.map((p) => p.hero), ['ken', 'yumi'])
+  assert.equal(s.helper, true)
+  assert.equal(s.coop, false, '2 人で遊ぶ扱いになった')
+  assert.equal(SIM.newState({ seed: 1, heroes: ['ken'], helper: 'ken' }).players.length, 1)
+  assert.equal(SIM.newState({ seed: 1, heroes: ['ken'], helper: 'nope' }).players.length, 1)
+  // メニューの交代に、仲間の主人公は出さない
+  assert.ok(!SIM.menuEntries(s, 0).some((e) => e.hero === 'yumi'))
+  assert.ok(SIM.menuEntries(s, 0).some((e) => e.hero === 'tsume'))
+})
+
+test('ヘルプの仲間は、近くの敵に向かって攻撃して倒す', () => {
+  const s = lab(['ken'])
+  const t = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'yari' })
+  t.lit = s.lit
+  SIM.enterRoom(t, 'izumi', null)
+  t.players[0].x = 40; t.players[0].y = 140
+  t.players[1].x = 120; t.players[1].y = 140
+  t.enemies.push({ id: 999, type: 'koke', x: 150, y: 120, hp: 8, maxHp: 8, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
+  run(t, 240)
+  assert.ok(!t.enemies.some((e) => e.id === 999), '仲間が敵を倒さなかった')
+})
+
+test('ヘルプの仲間は、倒れた自分のそばへ来て起こす', () => {
+  const s = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'jutsu' })
+  s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
+  SIM.enterRoom(s, 'izumi', null)
+  const [me, pal] = s.players
+  me.x = 60; me.y = 140; pal.x = 140; pal.y = 140
+  me.down = true; s.heroes.ken.hp = 0
+  run(s, 300)
+  assert.equal(me.down, false, '起こしに来なかった')
+})
+
+test('ヘルプの仲間が先に出口へ出ても、部屋は移らない', () => {
+  const s = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'kaku' })
+  s.enemies = []
+  const pal = s.players[1]
+  pal.x = WD.W - 1; pal.y = 5 * 16 + 8
+  SIM.step(s, [{}])
+  assert.equal(s.room, WD.START_ROOM)
 })

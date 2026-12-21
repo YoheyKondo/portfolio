@@ -127,19 +127,20 @@ header nav a:hover{color:var(--ink)}
 .b-sm{min-width:5em;font-size:clamp(13px,2cqi,16px)}
 
 /* 主人公を選ぶ札 */
-.heroes{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.6cqi,14px)}
-.hero{width:clamp(62px,17.6cqi,170px);min-height:44px;padding:.5em .4em .6em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
+.heroes{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(4px,1cqi,10px)}
+.hero{width:clamp(54px,10.6cqi,118px);min-height:44px;padding:.45em .3em .5em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
   border:1px solid var(--moss3);border-top:3px solid var(--amber-deep);border-radius:0;background:var(--moss);color:var(--ink);font:400 clamp(10px,1.8cqi,14px)/1.45 var(--f-body);text-align:center}
 .hero:hover,.hero:focus-visible{background:var(--moss2);border-top-color:var(--amber)}
 .hero-pic{width:clamp(32px,8cqi,64px);height:auto;image-rendering:pixelated}
-.hero b{font:700 clamp(12px,2.2cqi,19px)/1.2 var(--f-head);color:var(--amber);word-break:keep-all}
-.hero small{font:clamp(10px,1.7cqi,13px)/1.2 var(--f-dot);color:var(--sub)}
-.hero span{color:var(--sub);font-size:.9em;line-height:1.35}
-/* 5 人の札が枠に収まらない狭い枠では、説明を隠して名前と武器だけにする */
+.hero b{font:700 clamp(11px,1.8cqi,17px)/1.2 var(--f-head);color:var(--amber);word-break:break-all}
+.hero small{font:clamp(9px,1.4cqi,12px)/1.2 var(--f-dot);color:var(--sub)}
+/* 特徴は札の下の 1 行に出す（8 人の札が枠に収まるように） */
+.hero span{display:none}
+.hero-desc{margin:0;min-height:2.9em;max-width:40em;font:clamp(10px,1.8cqi,14px)/1.45 var(--f-body);color:var(--sub);text-align:center}
 @container (max-width:620px){
-  .heroes{gap:4px;flex-wrap:nowrap}
-  .hero{width:calc(20% - 4px);min-width:0;padding:.35em .1em .4em}
-  .hero span,.hero small{display:none}
+  .heroes{gap:4px}
+  .hero{width:calc(25% - 4px);min-width:0;padding:.3em .1em .35em}
+  .hero small{display:none}
   .hero b{font-size:clamp(9px,2.4cqi,13px);letter-spacing:-.04em;word-break:break-all}
 }
 .hero{position:relative}
@@ -171,10 +172,10 @@ header nav a:hover{color:var(--ink)}
 .bar{display:flex;align-items:center;gap:12px;width:min(100%,calc((100svh - 170px) * 1.818));min-width:min(100%,320px);margin:12px auto 0}
 .keys{margin:0;font-size:13px;color:var(--sub);line-height:2}
 kbd{display:inline-block;min-width:1.8em;padding:0 .4em;margin:0 .15em;text-align:center;font:12px/1.6 var(--f-dot);color:var(--paper-ink);background:var(--paper);box-shadow:0 2px 0 var(--amber-deep)}
-.tools{margin-left:auto;display:flex;gap:6px}
+.tools{margin-left:auto;display:flex;gap:6px;flex:none}
 .t{display:inline-flex;align-items:center;gap:.4em;min-height:44px;min-width:44px;padding:0 .8em;border:1px solid var(--moss2);background:var(--moss);color:var(--ink);cursor:pointer;font:15px/1 var(--f-dot)}
 .t:hover{border-color:var(--amber-deep)}
-.t-label{font-size:12px;color:var(--sub)}
+.t-label{font-size:12px;color:var(--sub);white-space:nowrap}
 
 /* タッチの操作盤（タッチ端末のときだけ出す）。左に触れた所を中心にするスティック、右にダッシュ・メニュー・攻撃 */
 .pad{display:none}

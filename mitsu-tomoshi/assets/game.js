@@ -16,12 +16,14 @@ const STEP_MS = 1000 / 60;
 const STORE_KEY = 'mitsu-tomoshi-v1';
 
 function loadStore() {
-  const base = { game: null, muted: false };
+  // helper は 1 人のときに連れて行く仲間（'' は連れて行かない）
+  const base = { game: null, muted: false, helper: '' };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
       base.game = SIM.loadSave(raw.game);
       base.muted = raw.muted === true;
+      if (WD.HERO_IDS.includes(raw.helper)) base.helper = raw.helper;
     }
   } catch (e) {}
   return base;
@@ -346,7 +348,7 @@ function render() {
   for (const e of view.enemies) list.push({ y: e.type === 'nushi' ? e.y + 12 : e.y, k: 'e', o: e });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
-    if (it.k === 'p') ART.drawHero(g, it.o, t, view.coop ? it.i : undefined);
+    if (it.k === 'p') ART.drawHero(g, it.o, t, view.coop || view.helper ? it.i : undefined);
     else ART.drawEnemy(g, it.o, t);
   }
   for (const sh of view.shots) ART.drawShot(g, sh, t);
@@ -414,7 +416,8 @@ function updateHud() {
     const box = $('#hudP' + i);
     box.hidden = false;
     const [hero, lv, hp, maxHp, mp, maxMp, xp, next, down, dleft, dcd10, dashes] = pt;
-    box.querySelector('.hp-name').textContent = (view.coop ? (i + 1) + 'P ' : '') + WD.HEROES[hero].name;
+    const tag = view.coop ? (i + 1) + 'P ' : view.helper && i === 1 ? '仲間 ' : '';
+    box.querySelector('.hp-name').textContent = tag + WD.HEROES[hero].name;
     box.querySelector('.hp-lv').textContent = 'Lv' + lv;
     box.querySelector('.g-hp').style.setProperty('--v', (hp / maxHp).toFixed(3));
     box.querySelector('.num-hp').textContent = down ? '倒れた' : hp + '/' + maxHp;
@@ -428,7 +431,7 @@ function updateHud() {
     const fill = dleft >= dashes ? 1 : (dleft + Math.max(0, 1 - (dcd10 * 10) / SIM.DASH_CD)) / dashes;
     box.querySelector('.g-dash').style.setProperty('--v', fill.toFixed(3));
     box.querySelector('.num-dash').textContent = '●'.repeat(dleft) + '○'.repeat(Math.max(0, dashes - dleft));
-    box.setAttribute('aria-label', (view.coop ? (i + 1) + 'P ' : '') + WD.HEROES[hero].name + ' レベル' + lv + ' 体力' + hp + '/' + maxHp + (maxMp ? ' MP' + mp + '/' + maxMp : ''));
+    box.setAttribute('aria-label', tag + WD.HEROES[hero].name + ' レベル' + lv + ' 体力' + hp + '/' + maxHp + (maxMp ? ' MP' + mp + '/' + maxMp : ''));
   });
   for (let i = parts.length; i < 2; i++) $('#hudP' + i).hidden = true;
   $('#hudHerb').textContent = view.inv.herb;
@@ -491,10 +494,37 @@ function openSelect() {
   showOverlay('select');
 }
 
+// 仲間（ヘルプ）を選ぶ画面。'start' は主人公を選んだ続き、'settings' はタイトルの「仲間の設定」から
+let helperMode = 'start';
+let chosenHero = 'ken';
+function openHelper(kind) {
+  helperMode = kind;
+  const self = kind === 'start' ? chosenHero : (store.game && store.game.hero) || '';
+  for (const b of document.querySelectorAll('#helperCards .hero')) {
+    const id = b.dataset.hero;
+    b.disabled = id === self;
+    b.classList.toggle('is-mine', id === store.helper && id !== self);
+    b.setAttribute('aria-pressed', String(id === store.helper && id !== self));
+    b.querySelector('.hero-tag').textContent = id === self ? 'あなた' : id === store.helper ? '仲間' : '';
+  }
+  $('#btnHelperBack').textContent = kind === 'start' ? 'もどる' : 'タイトルへ';
+  showOverlay('helper');
+}
+
+function pickHelper(id) {
+  store.helper = id;
+  saveStore();
+  if (helperMode === 'start') begin(null, chosenHero);
+  else toTitle();
+}
+
 function begin(save, hero) {
   AU.init();
   const sv = save ? Object.assign({}, save, { hero: hero || save.hero }) : null;
-  S = SIM.newState({ save: sv, heroes: [hero || (sv && sv.hero) || 'ken'], seed: (Date.now() & 0x7fffffff) || 1 });
+  const me1 = hero || (sv && sv.hero) || 'ken';
+  // 仲間が自分と同じ主人公なら連れて行かない（同じ人が 2 人にならないように）
+  const helper = store.helper && store.helper !== me1 ? store.helper : '';
+  S = SIM.newState({ save: sv, heroes: [me1], helper, seed: (Date.now() & 0x7fffffff) || 1 });
   lastFx = S.nextId;
   store.game = SIM.saveData(S);
   saveStore();
@@ -970,8 +1000,9 @@ function setMuteButton() {
   b.querySelector('.t-label').textContent = store.muted ? '消音中' : '音あり';
 }
 
-// 主人公の札を並べる（1 人のときの主人公選びと、2 人のときの主人公選びで使う）
-function buildCards(wrap, onPick, tagged) {
+// 主人公の札を並べる（1 人のときの主人公選び・仲間選びと、2 人のときの主人公選びで使う）。
+// 札には絵と名前と武器だけを出し、特徴は札に触れたときに下の desc に出す（8 人の札が枠に収まるように）
+function buildCards(wrap, onPick, tagged, desc) {
   for (const id of WD.HERO_IDS) {
     const h = WD.HEROES[id];
     const b = document.createElement('button');
@@ -996,6 +1027,11 @@ function buildCards(wrap, onPick, tagged) {
       b.append(tag);
     }
     b.addEventListener('click', () => onPick(id));
+    if (desc) {
+      const show = () => { desc.textContent = h.name + '：' + h.trait; };
+      b.addEventListener('focus', show);
+      b.addEventListener('mouseenter', show);
+    }
     wrap.append(b);
   }
 }
@@ -1006,8 +1042,12 @@ function init() {
   bindTouch();
   bindFull();
   // 「はじめから」なので、前の記録は消して始める
-  buildCards($('#heroCards'), (id) => begin(null, id), false);
-  buildCards($('#lobbyCards'), pickLobby, true);
+  buildCards($('#heroCards'), (id) => { chosenHero = id; openHelper('start'); }, false, $('#heroDesc'));
+  buildCards($('#helperCards'), pickHelper, true, $('#helperDesc'));
+  buildCards($('#lobbyCards'), pickLobby, true, $('#lobbyDesc'));
+  $('#btnAlone').addEventListener('click', () => pickHelper(''));
+  $('#btnHelperBack').addEventListener('click', () => (helperMode === 'start' ? openSelect() : toTitle()));
+  $('#btnHelperSet').addEventListener('click', () => openHelper('settings'));
   $('#btnDuo').addEventListener('click', () => {
     if (typeof RTCPeerConnection === 'undefined' || typeof CompressionStream === 'undefined') {
       $('#duoErr').textContent = 'このブラウザは 2 人で遊ぶ仕組み（WebRTC）に対応していません。新しい Chrome・Edge・Safari・Firefox で開いてください。';

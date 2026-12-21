@@ -183,9 +183,24 @@ const HEROES = {
     base: { hp: 22, atk: 3, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.25,
   },
   kaku: {
-    name: '格闘家', weapon: '拳', short: '拳',
+    name: '格闘家', weapon: 'グローブ', short: '拳',
     trait: '素早い拳の連打。溜めると連続突き。ダッシュを 2 回続けられる',
     base: { hp: 26, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.35, dashes: 2,
+  },
+  yumi: {
+    name: '弓使い', weapon: '弓', short: '弓',
+    trait: '速い矢で遠くの敵を射る。溜めると 3 本の矢を広げて放つ',
+    base: { hp: 20, atk: 3, def: 0, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.25, mp: 0 }, spd: 1.25,
+  },
+  tsume: {
+    name: '爪使い', weapon: '鉤爪', short: '爪',
+    trait: '左右の爪で素早く引っかく。溜めると前へ飛びかかる（その間は攻撃を受けない）',
+    base: { hp: 22, atk: 4, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.4,
+  },
+  muchi: {
+    name: '鞭使い', weapon: '鞭', short: '鞭',
+    trait: '誰よりも遠くまで届く鞭。溜めると鞭を振り回して周りを打つ',
+    base: { hp: 24, atk: 4, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.2,
   },
 };
 const HERO_IDS = Object.keys(HEROES);
