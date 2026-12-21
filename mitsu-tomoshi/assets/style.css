@@ -171,10 +171,10 @@ header nav a:hover{color:var(--ink)}
 .bar{display:flex;align-items:center;gap:12px;width:min(100%,calc((100svh - 170px) * 1.818));min-width:min(100%,320px);margin:12px auto 0}
 .keys{margin:0;font-size:13px;color:var(--sub);line-height:2}
 kbd{display:inline-block;min-width:1.8em;padding:0 .4em;margin:0 .15em;text-align:center;font:12px/1.6 var(--f-dot);color:var(--paper-ink);background:var(--paper);box-shadow:0 2px 0 var(--amber-deep)}
-.tools{margin-left:auto;display:flex;gap:6px}
+.tools{margin-left:auto;display:flex;gap:6px;flex:none}
 .t{display:inline-flex;align-items:center;gap:.4em;min-height:44px;min-width:44px;padding:0 .8em;border:1px solid var(--moss2);background:var(--moss);color:var(--ink);cursor:pointer;font:15px/1 var(--f-dot)}
 .t:hover{border-color:var(--amber-deep)}
-.t-label{font-size:12px;color:var(--sub)}
+.t-label{font-size:12px;color:var(--sub);white-space:nowrap}
 
 /* タッチの操作盤（タッチ端末のときだけ出す）。左に触れた所を中心にするスティック、右にダッシュ・メニュー・攻撃 */
 .pad{display:none}
