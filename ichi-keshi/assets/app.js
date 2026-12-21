@@ -199,7 +199,6 @@ function renderItem(it) {
       div.appendChild(el('dt', '', x.label));
       const dd = el('dd');
       const v = el('span', 'val', x.value);
-      if (gone) v.setAttribute('aria-label', '消しました：' + x.value);
       dd.appendChild(v);
       if (it.out) dd.appendChild(el('span', 'tag', gone ? '消す' : '残す'));
       div.appendChild(dd);
