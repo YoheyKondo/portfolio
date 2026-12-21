@@ -95,23 +95,23 @@ function decode(buf) {
 /* 長さだけを先に読む（読めなければ NaN。そのまま測りに進む） */
 function probeDuration(file) {
   return new Promise((resolve) => {
-    const el = document.createElement(/^video\//.test(file.type) ? 'video' : 'audio');
+    const media = document.createElement(/^video\//.test(file.type) ? 'video' : 'audio');
     const url = URL.createObjectURL(file);
     let done = false;
     const fin = (v) => {
       if (done) return;
       done = true;
       URL.revokeObjectURL(url);
-      el.removeAttribute('src');
-      try { el.load(); } catch (e) { /* 片付けに失敗しても構わない */ }
+      media.removeAttribute('src');
+      try { media.load(); } catch (e) { /* 片付けに失敗しても構わない */ }
       resolve(Number.isFinite(v) && v > 0 ? v : NaN);
     };
-    el.preload = 'metadata';
-    el.muted = true;
-    el.onloadedmetadata = () => fin(el.duration);
-    el.onerror = () => fin(NaN);
+    media.preload = 'metadata';
+    media.muted = true;
+    media.onloadedmetadata = () => fin(media.duration);
+    media.onerror = () => fin(NaN);
     setTimeout(() => fin(NaN), 8000);
-    el.src = url;
+    media.src = url;
   });
 }
 
@@ -175,6 +175,7 @@ async function run() {
   }
   const done = rows.filter((x) => x.status === 'done').length;
   if (rows.length) setMsg($('#fileMsg'), done + ' 本を測りました。', false);
+  render();  // 測っている間は押せなかった「一覧を空にする」を戻す
 }
 
 function recombine() {
@@ -190,9 +191,9 @@ function targetValue() {
 const doneResults = () => rows.filter((r) => r.status === 'done' && r.result).map((r) => r.result);
 
 /* ---------- 表示 ---------- */
-function setMsg(el, text, warn) {
-  el.textContent = text;
-  el.classList.toggle('is-warn', !!warn);
+function setMsg(box, text, warn) {
+  box.textContent = text;
+  box.classList.toggle('is-warn', !!warn);
 }
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -346,7 +347,7 @@ function trendChart(res, target, name) {
 }
 function niceTimeStep(dur) {
   const steps = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
-  for (const st of steps) if (dur / st <= 6) return st;
+  for (const step of steps) if (dur / step <= 6) return step;
   return 7200;
 }
 
@@ -374,8 +375,8 @@ function renderSpread(list, target, ceiling) {
   const lanes = Math.max.apply(null, placed.map((p) => p.lane)) + 1;
   const top = 22, H = top + lanes * rowH + 34;
   const sum = L.summarize(items.map((o) => o.r.result));
-  const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'plot', role: 'img', 'aria-labelledby': 'spreadLbl',
-    'aria-description': items.length + ' 本。' + fmt(sum.min) + ' から ' + fmt(sum.max) + ' LUFS まで、中央値 ' + fmt(sum.median) + ' LUFS' });
+  const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'plot', role: 'img',
+    'aria-label': 'ファイルごとの統合ラウドネス。' + items.length + ' 本、' + fmt(sum.min) + ' から ' + fmt(sum.max) + ' LUFS まで、中央値 ' + fmt(sum.median) + ' LUFS' });
   s.appendChild(svg('rect', { x: x(sum.min), y: top - 6, width: Math.max(2, x(sum.max) - x(sum.min)), height: lanes * rowH + 8, class: 'band' }));
   const axisY = top + lanes * rowH + 8;
   s.appendChild(svg('line', { x1: padL, x2: W - padR, y1: axisY, y2: axisY, class: 'ax-strong' }));
