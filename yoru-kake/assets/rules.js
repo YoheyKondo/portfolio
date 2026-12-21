@@ -28,12 +28,15 @@
   const PARTNER = { tsubaki: 'yuki', yuki: 'tsubaki' };
 
   // 通常攻撃の 4 段（シートの「通常攻撃 1〜3」と「コンボフィニッシュ」）。
-  // dur は動きの長さ、act は当たりが出ている間（刻み）、next はこの刻みから次の段を受け付ける
+  // dur は動きの長さ、act は当たりが出ている間（刻み）、next はこの刻みから次の段を受け付ける。
+  // reach と h は当たりの幅と高さ（px）。シートの攻撃の絵の、拳や足の先から伸びる弧のエフェクトが届く所まで取る
+  // （体の前 40〜60px。2026-12-21 ユーザー決定「元のデザイン画くらいの範囲に」）。
+  // launch はフィニッシュで敵を浮かせる強さ
   const COMBO = [
-    { frame: 'atk1', dur: 15, act: [4, 9], next: 6, dmg: 1, reach: 24, kb: 1.4 },
-    { frame: 'atk2', dur: 16, act: [5, 10], next: 7, dmg: 1, reach: 28, kb: 1.4 },
-    { frame: 'atk3', dur: 18, act: [6, 12], next: 8, dmg: 1, reach: 32, kb: 1.8 },
-    { frame: 'fin', dur: 28, act: [8, 16], next: 99, dmg: 3, reach: 36, kb: 4.2 },
+    { frame: 'atk1', dur: 14, act: [3, 9], next: 5, dmg: 1, reach: 40, h: 36, kb: 1.6, launch: 0 },
+    { frame: 'atk2', dur: 15, act: [4, 10], next: 6, dmg: 1, reach: 46, h: 40, kb: 1.8, launch: 0 },
+    { frame: 'atk3', dur: 17, act: [5, 12], next: 7, dmg: 1, reach: 50, h: 44, kb: 2.2, launch: 0 },
+    { frame: 'fin', dur: 28, act: [7, 16], next: 99, dmg: 3, reach: 60, h: 52, kb: 5.6, launch: 4.2 },
   ];
   // 段の受付が切れるまでの刻み。これを過ぎて押すと 1 段目からやり直す
   const COMBO_GRACE = 12;
@@ -106,12 +109,49 @@
   }
 
   // 攻撃の当たりの矩形。facing は 1（右）か -1（左）。体の前に reach だけ伸ばす
+  // 背中側の 8px も含める（重なるほど近い敵に当たらないことがないように）。h が体より高いときは上に伸ばす
   function hitBox(p, reach, h = 30, dy = 6) {
-    const x = p.facing > 0 ? p.x + p.w - 4 : p.x - reach + 4;
-    return { x, y: p.y + dy, w: reach, h };
+    const x = p.facing > 0 ? p.x + p.w - 8 : p.x - reach + 8;
+    const y = h > p.h - dy ? p.y + p.h - h : p.y + dy;
+    return { x, y, w: reach, h };
   }
 
-  const api = { HEROES, PARTNER, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave, overlap, hitBox };
+  // ツバキの技の楕円の軌道。中心から、前向きを 0、下向きを正とした角度 a の点
+  function ellipsePoint(cx, cy, rx, ry, a, facing) {
+    return { x: cx + Math.cos(a) * rx * facing, y: cy + Math.sin(a) * ry };
+  }
+  // 点 (x, y) が、中心 (cx, cy)・半径 rx, ry の楕円の、角度 a0 から a1 まで掃いた扇の中にあるか（inner より内側は除く）
+  function inSweep(x, y, cx, cy, rx, ry, a0, a1, facing, inner = 0) {
+    const u = ((x - cx) * facing) / rx;
+    const v = (y - cy) / ry;
+    const r = Math.hypot(u, v);
+    if (r > 1 || r < inner) return false;
+    const a = Math.atan2(v, u);
+    return a >= Math.min(a0, a1) && a <= Math.max(a0, a1);
+  }
+  // バーストステップの弧: 経過の割合 t（0〜1）で、地面から浮く高さ（上が負）
+  function hopOffset(t, height) {
+    const k = Math.max(0, Math.min(1, t));
+    return -Math.sin(k * Math.PI) * height;
+  }
+
+  // クリアしたときのひとこと（シート左の大きな立ち絵と一緒に出す。絵は 2 枚のどちらか）
+  const CLEAR_LINES = {
+    tsubaki: ['よし、次。夜はまだ長いよ', 'ふふ、ちょろいね', 'ユキ、ちゃんとついてきてる？', 'この調子で塔まで行こう'],
+    yuki: ['やったー！ハートで大勝利！', 'ツバキちゃん、見てた見てた？', 'えへへ、次もいっくよー！', 'もこもこパワー、全開だよ！'],
+  };
+  const CLEAR_ARTS = 2;
+  // rnd は 0 以上 1 未満の数（Math.random）。絵の番号（1 か 2）とひとことを選ぶ
+  function pickClear(hero, rnd) {
+    const lines = CLEAR_LINES[hero] || CLEAR_LINES.tsubaki;
+    const r = Number.isFinite(rnd) ? Math.max(0, Math.min(0.999999, rnd)) : 0;
+    return { art: 1 + Math.floor(r * CLEAR_ARTS), line: lines[Math.floor(((r * CLEAR_ARTS) % 1) * lines.length)] };
+  }
+
+  const api = {
+    HEROES, PARTNER, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
+    overlap, hitBox, ellipsePoint, inSweep, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
+  };
   root.Yoru = root.Yoru || {};
   root.Yoru.Rules = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

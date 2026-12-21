@@ -108,6 +108,21 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
   font:700 13px/1.6 var(--f-body);color:var(--outline);background:var(--lav);border:2px solid var(--outline);border-radius:10px;box-shadow:3px 3px 0 var(--tab);transition:opacity .2s,transform .2s}
 .hint.show{opacity:1;transform:translate(-50%,0)}
 
+/* クリアしたときの立ち絵とひとこと。シートの立ち絵カードの形で左下に出し、ひとことは吹き出しに */
+.clear-card{position:absolute;left:3%;right:3%;bottom:3%;display:flex;align-items:flex-end;gap:3%;pointer-events:none}
+.clear-card[hidden]{display:none}
+.clear-card img{display:block;flex:none;width:38%;height:auto;aspect-ratio:auto;border:3px solid var(--outline);border-radius:12px;box-shadow:0 0 0 3px var(--crimson),0 10px 24px var(--shadow);image-rendering:pixelated;background:var(--panel)}
+.clear-card[data-hero=yuki] img{box-shadow:0 0 0 3px var(--pink),0 10px 24px var(--shadow)}
+.clear-say{position:relative;flex:1;margin:0 0 16%;padding:10px 12px;border:2px solid var(--outline);border-radius:14px;background:var(--lav);color:var(--outline);
+  font:700 clamp(13px,4.6cqi,17px)/1.6 var(--f-body);box-shadow:3px 3px 0 var(--tab)}
+.clear-say::before{content:"";position:absolute;left:-10px;bottom:16px;border:8px solid transparent;border-right-color:var(--outline);border-left:0}
+.clear-say b{display:block;font:900 clamp(12px,4cqi,15px)/1.4 var(--f-head);color:var(--crimson-deep)}
+.clear-card[data-hero=yuki] .clear-say b{color:#c23f8e}
+.clear-card.show img{animation:slide-in .5s cubic-bezier(.2,.7,.2,1) both}
+.clear-card.show .clear-say{animation:rise .5s .35s cubic-bezier(.2,.7,.2,1) both}
+/* 立ち絵を出している間は、ステージ名を上に寄せて重ならないようにする */
+.frame:has(.clear-card:not([hidden])) .banner{justify-content:flex-start;padding-top:10%;background:none}
+
 /* ---------- 下の操作盤 ---------- */
 .pad{flex:1;min-height:var(--pad-h);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom) * .2);touch-action:none;
   background:linear-gradient(180deg,var(--night2),var(--night));border-top:2px solid var(--line)}
@@ -199,6 +214,7 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .upd-go:disabled{cursor:progress}
 .upd-close{flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;font:400 22px/1 var(--f-body);color:var(--outline)}
 
+@keyframes slide-in{from{opacity:0;transform:translateX(-30%)}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes shine{to{background-position:-200% 0}}
 @keyframes pulse{50%{filter:brightness(1.25)}}

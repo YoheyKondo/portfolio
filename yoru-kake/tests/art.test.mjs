@@ -84,6 +84,10 @@ test('主人公のこまは画像の中に収まり、頭の中心と足もと�
       assert.ok(x >= 0 && y >= 0 && x + w <= size.w && y + h <= size.h, `${id} ${name} が画像の外`)
       assert.ok(ax >= 0 && ax <= w && ay === h, `${id} ${name} の基準点`)
     }
+    for (const n of [1, 2]) {
+      const c = pngSize(s.img.replace('.png', '-clear' + n + '.png'))
+      assert.ok(c.w > 100 && c.h > 200, `${id} のクリアの立ち絵 ${n}`)
+    }
     const talk = pngSize(s.talk)
     assert.deepEqual(talk, { w: H.TALK_W * H.TALK.length, h: H.TALK_H }, `${id} の立ち絵`)
   }

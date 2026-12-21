@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="1">
+<meta name="app-version" content="2">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -48,6 +48,11 @@
     <div class="boss-bar" id="bossBar" hidden><span id="bossName">影の分身</span><i id="bossFill"></i></div>
     <p class="banner" id="banner" hidden><b id="bannerBig"></b><span id="bannerSmall"></span></p>
     <p class="hint" id="hint" role="status"></p>
+    <!-- クリアしたとき: シート左の大きな立ち絵（2 枚のどちらか）と、キャラのひとこと -->
+    <div class="clear-card" id="clearCard" data-hero="tsubaki" hidden>
+      <img id="clearArt" src="assets/heroes/tsubaki-clear1.png" alt="" width="146" height="273">
+      <p class="clear-say" role="status"><b id="clearName">ツバキ</b><span id="clearLine"></span></p>
+    </div>
   </section>
 
   <!-- 下: タッチの操作盤。左手で移動、右手で跳ぶ・攻撃・技 -->

@@ -68,9 +68,11 @@ test('保存が壊れていても既定値に戻し、知らないキャラ名�
 test('攻撃の当たりは、向いている側に伸びる', () => {
   const p = { x: 100, y: 50, w: 16, h: 44, facing: 1 }
   const r = R.hitBox(p, 30)
-  assert.ok(r.x >= p.x + p.w - 4 && r.w === 30)
+  assert.ok(r.x >= p.x + p.w - 8 && r.w === 30)
   const l = R.hitBox({ ...p, facing: -1 }, 30)
-  assert.ok(l.x + l.w <= p.x + 4)
+  assert.ok(l.x + l.w <= p.x + 8)
+  const tall = R.hitBox(p, 50, 60, 4)
+  assert.equal(tall.y + tall.h, p.y + p.h, '体より高い当たりは足もとから上へ伸ばす')
   assert.ok(R.overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 9, y: 9, w: 5, h: 5 }))
   assert.ok(!R.overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 5, h: 5 }))
 })
@@ -83,4 +85,49 @@ test('2 人とも技を 3 つずつ持ち、絵のこまはシートの「スキ
     assert.deepEqual(frames, ['sk1', 'sk2', 'sk3'], id)
     assert.equal(R.PARTNER[R.PARTNER[id]], id)
   }
+})
+
+test('通常攻撃は、シートの弧のエフェクトが届くくらい（体の前 40px 以上）まで当たる', () => {
+  for (const c of R.COMBO) assert.ok(c.reach >= 40 && c.h >= 36, c.frame)
+  assert.ok(R.COMBO[3].launch > 0, 'フィニッシュは敵を浮かせる')
+})
+
+test('楕円の軌道: 角度 0 は前、正は下。左向きでは左右が逆になる', () => {
+  const r = R.ellipsePoint(100, 50, 40, 20, 0, 1)
+  assert.deepEqual([r.x, r.y], [140, 50])
+  const l = R.ellipsePoint(100, 50, 40, 20, 0, -1)
+  assert.deepEqual([l.x, l.y], [60, 50])
+  const down = R.ellipsePoint(100, 50, 40, 20, Math.PI / 2, 1)
+  assert.ok(Math.abs(down.x - 100) < 1e-9 && Math.abs(down.y - 70) < 1e-9)
+})
+
+test('鎖の扇の判定: 掃いた角度の中で、楕円の内側だけに当たる', () => {
+  // 前（右）を向き、上から前まで掃いた
+  assert.ok(R.inSweep(130, 50, 100, 50, 40, 20, -2, 0.1, 1))
+  assert.ok(!R.inSweep(150, 50, 100, 50, 40, 20, -2, 0.1, 1), '楕円の外')
+  assert.ok(!R.inSweep(100, 69, 100, 50, 40, 20, -2, 0.1, 1), 'まだ掃いていない下側')
+  assert.ok(!R.inSweep(70, 50, 100, 50, 40, 20, -2, 0.1, 1), '背中側')
+  assert.ok(R.inSweep(70, 50, 100, 50, 40, 20, -2, 0.1, -1), '左向きなら左が前')
+  assert.ok(!R.inSweep(101, 50, 100, 50, 40, 20, -2, 0.1, 1, 0.2), '内側の除く所')
+})
+
+test('バーストステップの弧は、始めと終わりが地面で、真ん中がいちばん高い', () => {
+  assert.equal(R.hopOffset(0, 26), -0)
+  assert.ok(Math.abs(R.hopOffset(1, 26)) < 1e-9)
+  assert.ok(Math.abs(R.hopOffset(0.5, 26) + 26) < 1e-9)
+  assert.ok(R.hopOffset(0.25, 26) > R.hopOffset(0.5, 26))
+  assert.ok(Math.abs(R.hopOffset(2, 26)) < 1e-9, '範囲の外は地面')
+})
+
+test('クリアの立ち絵は 2 枚のどちらかで、ひとことはそのキャラの台詞から選ぶ', () => {
+  const seen = new Set()
+  for (let i = 0; i < 100; i++) {
+    const c = R.pickClear('yuki', i / 100)
+    assert.ok(c.art === 1 || c.art === 2)
+    assert.ok(R.CLEAR_LINES.yuki.includes(c.line))
+    seen.add(c.art + c.line)
+  }
+  assert.equal(seen.size, R.CLEAR_ARTS * R.CLEAR_LINES.yuki.length, 'どの組み合わせも出る')
+  assert.ok(R.CLEAR_LINES.tsubaki.includes(R.pickClear('tsubaki', NaN).line))
+  assert.ok(R.CLEAR_LINES.tsubaki.includes(R.pickClear('x', 0.3).line), '知らない名前はツバキ')
 })
