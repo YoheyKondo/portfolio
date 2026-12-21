@@ -1,4 +1,4 @@
-/* キキワケ号の乗り物の絵。横から見た姿を、四角・円・折れ線だけの SVG で描く（すべてこのアプリ用の描きおろし）。
+/* キキワケ号の乗り物の絵（はじめの12台ぶん）と、仲間の目印。横から見た姿を、四角・円・折れ線だけの SVG で描く（すべてこのアプリ用の描きおろし）。
    色は class 名だけを付け、実際の色は style.css の :root の変数で決める。
    白い車体（k-body）は細い縁取りを付ける。背景の生成りの紙と白が近く、縁がないと形が消えるため。
    画面からは window.KikiPictures、テストからは require で使う。
@@ -154,6 +154,36 @@
     }
   };
 
+  /* 仲間の目印（写真も絵もない乗り物に出す）。サイレン灯・標識・三角コーン・線路・波の形 */
+  var EMBLEM = {
+    kinkyu: function () {
+      return rect(70, 108, 100, 14, 'k-dark', 4) + path('M84 108 V84 Q84 52 120 52 Q156 52 156 84 V108 Z', 'k-light') +
+        path('M100 92 Q100 68 118 66', 's-shine') + line(120, 24, 120, 38, 's-ray') + line(70, 42, 80, 52, 's-ray') + line(170, 42, 160, 52, 's-ray');
+    },
+    machi: function () {
+      return rect(116, 70, 8, 60, 'k-steel') + circle(120, 56, 34, 'k-blue') + path('M104 62 H136 L128 50 H112 Z', 'k-white') +
+        circle(110, 66, 5, 'k-white') + circle(130, 66, 5, 'k-white');
+    },
+    koji: function () {
+      return rect(70, 118, 100, 10, 'k-orange', 3) + path('M106 30 H134 L156 118 H84 Z', 'k-orange') +
+        path('M100 54 H140 L145 74 H95 Z', 'k-white') + path('M91 90 H149 L154 108 H86 Z', 'k-white');
+    },
+    senro: function () {
+      return [40, 66, 92, 118, 144, 170, 196].map(function (x) { return rect(x - 4, 50, 12, 76, 'k-wood', 2); }).join('') +
+        rect(20, 66, 200, 7, 'k-steel') + rect(20, 104, 200, 7, 'k-steel');
+    },
+    soraumi: function () {
+      return '<ellipse cx="150" cy="44" rx="40" ry="14" class="k-cloud"/>' + circle(70, 44, 16, 'k-yellow') +
+        rect(0, 92, W, 58, 'k-sea') + path('M0 96 Q20 86 40 96 T80 96 T120 96 T160 96 T200 96 T240 96', 's-wave');
+    }
+  };
+
+  function emblem(groupId) {
+    var draw = EMBLEM[groupId];
+    if (!draw) return '';
+    return '<svg class="pic emblem" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + draw() + '</svg>';
+  }
+
   /* id の乗り物の SVG。label を渡すと読み上げ用の名前になり、渡さないと飾りの絵として読み上げない */
   function svg(id, label) {
     var draw = DRAW[id];
@@ -162,7 +192,7 @@
     return '<svg class="pic" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg"' + a11y + ' focusable="false">' + draw() + '</svg>';
   }
 
-  var api = { W: W, H: H, ids: Object.keys(DRAW), svg: svg };
+  var api = { W: W, H: H, ids: Object.keys(DRAW), groups: Object.keys(EMBLEM), svg: svg, emblem: emblem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KikiPictures = api;
 })(typeof window !== 'undefined' ? window : this);

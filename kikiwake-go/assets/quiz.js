@@ -40,11 +40,12 @@
     return MODES[0];
   }
 
-  /* 正解でない選択肢を n 個。同じ仲間（例: きんきゅう車）から1つ入れて、聞き分けがいのある問題にする */
-  function distractors(answer, vehicles, n, rng) {
+  /* 正解でない選択肢を n 個。同じ仲間（例: きんきゅう車）から1つ入れて、聞き分けがいのある問題にする。
+     clash(other) が true の乗り物（音の問題で同じ音の乗り物など）は選ばない */
+  function distractors(answer, vehicles, n, rng, clash) {
     var same = [], other = [];
     vehicles.forEach(function (v) {
-      if (v.id === answer.id) return;
+      if (v.id === answer.id || (clash && clash(v))) return;
       (v.group === answer.group ? same : other).push(v.id);
     });
     same = shuffle(same, rng);
@@ -61,15 +62,31 @@
     return shuffle(plan, rng);
   }
 
-  /* 1回分の問題。正解の乗り物は回の中で重ならない（乗り物が足りなければ count を減らす） */
-  function makeRound(vehicles, mode, rng, count) {
+  /* 1回分の問題。正解の乗り物は回の中で重ならない。
+     rules.canAsk(kind, v): その種類の問題の正解にしてよいか（音の問題は音の種類ごとに1台、絵の問題は絵のある乗り物）
+     rules.clash(kind, answer, other): その問題の選択肢に other を並べると答えが2つになるか
+     ある種類で出せる乗り物が足りなくなったら、その問題は「使われ方」で出す */
+  function makeRound(vehicles, mode, rng, count, rules) {
+    rules = rules || {};
+    var canAsk = rules.canAsk || function () { return true; };
+    var clash = rules.clash || function () { return false; };
     count = Math.min(count || COUNT, vehicles.length);
-    var answers = shuffle(vehicles, rng).slice(0, count);
+    var order = shuffle(vehicles, rng), used = {}, out = [];
     var plan = kindPlan(mode, count, rng);
-    return answers.map(function (v, i) {
-      var options = shuffle([v.id].concat(distractors(v, vehicles, CHOICES - 1, rng)), rng);
-      return { answer: v.id, kind: plan[i], options: options };
+    plan.forEach(function (kind) {
+      var v = null, k = kind;
+      [kind, 'usage'].some(function (tryKind) {
+        for (var i = 0; i < order.length; i++) {
+          if (!used[order[i].id] && canAsk(tryKind, order[i])) { v = order[i]; k = tryKind; return true; }
+        }
+        return false;
+      });
+      if (!v) return;
+      used[v.id] = true;
+      var opts = [v.id].concat(distractors(v, vehicles, CHOICES - 1, rng, function (o) { return clash(k, v, o); }));
+      out.push({ answer: v.id, kind: k, options: shuffle(opts, rng) });
     });
+    return out;
   }
 
   function isCorrect(question, chosen) { return !!question && question.answer === chosen; }

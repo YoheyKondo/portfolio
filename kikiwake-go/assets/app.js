@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var V = window.KikiVehicles, P = window.KikiPictures, S = window.KikiSounds, Q = window.KikiQuiz;
+  var V = window.KikiVehicles, P = window.KikiPictures, S = window.KikiSounds, Q = window.KikiQuiz, F = window.KikiPhotos;
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, cls, text) {
@@ -12,10 +12,49 @@
     return n;
   }
   /* pictures.js の SVG は自前の固定の文字列だけでできていて、利用者の入力を含まない */
-  function pic(id, label) {
+  function svgWrap(html) {
     var w = el('span', 'pic-wrap');
-    w.innerHTML = P.svg(id, label);
+    w.innerHTML = html;
     return w;
+  }
+  function photoImg(photo, alt) {
+    var w = el('span', 'pic-wrap is-photo'), img = el('img', 'photo');
+    img.src = photo.file;
+    img.alt = alt || '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    w.appendChild(img);
+    return w;
+  }
+  function hasPicture(id) { return F.photosOf(id).length > 0 || P.ids.indexOf(id) >= 0; }
+  /* 乗り物の見た目: 写真があれば1枚目（which で番号を選べる）、なければ描いた絵、それもなければ仲間の目印 */
+  function pic(id, label, which) {
+    var photos = F.photosOf(id), v = V.byId(id);
+    if (photos.length) return photoImg(photos[(which || 0) % photos.length], label || '');
+    if (P.ids.indexOf(id) >= 0) return svgWrap(P.svg(id, label));
+    return svgWrap(P.emblem(v ? v.group : ''));
+  }
+  function credit(photo) {
+    var lic = F.licenseOf(photo), p = el('p', 'credit');
+    p.appendChild(document.createTextNode('写真: ' + (photo.author || '作者不明') + ' / '));
+    if (lic && lic.url) {
+      var a = el('a', '', lic.name);
+      a.href = lic.url;
+      a.rel = 'license noopener';
+      a.target = '_blank';
+      p.appendChild(a);
+    } else {
+      p.appendChild(document.createTextNode(lic ? lic.name : photo.license || ''));
+    }
+    if (photo.source) {
+      p.appendChild(document.createTextNode(' / '));
+      var s = el('a', '', '元の写真');
+      s.href = photo.source;
+      s.rel = 'noopener';
+      s.target = '_blank';
+      p.appendChild(s);
+    }
+    return p;
   }
 
   /* ---------- 音のボタン ---------- */
@@ -34,7 +73,8 @@
     playingBtn = null;
     S.stop();
     setBtn(prev, false);
-    var ok = S.play(id, function () { if (playingBtn === btn) { setBtn(btn, false); playingBtn = null; } });
+    var v = V.byId(id);
+    var ok = S.play(v ? v.sound : id, function () { if (playingBtn === btn) { setBtn(btn, false); playingBtn = null; } });
     if (!ok) { btn.title = 'このブラウザでは音を鳴らせません'; return; }
     playingBtn = btn;
     setBtn(btn, true);
@@ -86,7 +126,7 @@
       open.addEventListener('click', function () { openDetail(v.id); });
       li.appendChild(open);
       var foot = el('div', 'card-foot');
-      foot.appendChild(el('span', 'card-word', v.sound));
+      foot.appendChild(el('span', 'card-word', V.soundOf(v.id).word));
       var pb = playButton(v.id, '', 'mini');
       pb.setAttribute('aria-label', v.name + 'の音を聞く');
       foot.appendChild(pb);
@@ -100,15 +140,27 @@
     var v = V.byId(id);
     if (!v) return;
     stopAll();
-    $('dPic').textContent = '';
-    $('dPic').appendChild(pic(v.id));
+    var box = $('dPic'), photos = F.photosOf(v.id);
+    box.textContent = '';
+    box.classList.toggle('is-gallery', photos.length > 1);
+    if (photos.length) {
+      photos.forEach(function (ph, i) {
+        var fig = el('figure', 'd-photo');
+        fig.appendChild(photoImg(ph, v.name + 'の写真 ' + (i + 1) + '枚目'));
+        fig.appendChild(credit(ph));
+        box.appendChild(fig);
+      });
+    } else {
+      box.appendChild(pic(v.id));
+    }
     var g = V.groupOf(v.id);
     $('dGroup').textContent = g ? g.name : '';
     $('dName').textContent = v.name;
     $('dYomi').textContent = v.yomi;
     $('dIntro').textContent = v.intro;
-    $('dWord').textContent = v.sound;
-    $('dNote').textContent = v.soundNote;
+    var snd = V.soundOf(v.id);
+    $('dWord').textContent = snd.word;
+    $('dNote').textContent = snd.note;
     var ul = $('dUsage');
     ul.textContent = '';
     v.usage.forEach(function (u) { ul.appendChild(el('li', '', u)); });
@@ -166,13 +218,23 @@
   function start() {
     stopAll();
     var seed = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
-    round = Q.makeRound(V.VEHICLES, mode, Q.seeded(seed), Q.COUNT);
+    round = Q.makeRound(V.VEHICLES, mode, Q.seeded(seed), Q.COUNT, RULES);
     at = 0;
     results = [];
     $('qTotal').textContent = String(round.length);
     show('quizPlay');
     ask(true);
   }
+
+  /* 音の問題は音の種類ごとに1台だけを正解にし、同じ音の乗り物を選択肢に並べない。絵の問題は写真か絵のある乗り物だけ */
+  var RULES = {
+    canAsk: function (kind, v) {
+      if (kind === 'sound') return V.isSoundLead(v.id);
+      if (kind === 'picture') return hasPicture(v.id);
+      return true;
+    },
+    clash: function (kind, answer, other) { return kind === 'sound' && other.sound === answer.sound; }
+  };
 
   var PROMPTS = { sound: 'この音は、どの乗り物？', picture: 'この乗り物の名前は？', usage: 'この使われ方をするのは、どの乗り物？' };
 
@@ -193,7 +255,7 @@
       soundBtn = playButton(v.id, '音を聞く', 'huge');
       stim.appendChild(soundBtn);
     } else if (q.kind === 'picture') {
-      stim.appendChild(pic(v.id, 'どの乗り物かを当てる絵'));
+      stim.appendChild(pic(v.id, 'どの乗り物かを当てる写真または絵', Math.floor(Math.random() * 3)));
     } else {
       stim.appendChild(el('p', 'q-hint', v.hint));
     }
@@ -235,9 +297,9 @@
     fb.className = 'q-fb ' + (ok ? 'ok' : 'ng');
     fb.appendChild(el('p', 'fb-head', ok ? 'せいかい！ ' + v.name : 'ざんねん。正解は ' + v.name));
     var line = el('div', 'fb-line');
-    line.appendChild(playButton(v.id, v.sound, 'mini wide'));
+    line.appendChild(playButton(v.id, V.soundOf(v.id).word, 'mini wide'));
     fb.appendChild(line);
-    fb.appendChild(el('p', 'fb-note', q.kind === 'usage' ? v.soundNote : v.hint));
+    fb.appendChild(el('p', 'fb-note', q.kind === 'usage' ? V.soundOf(v.id).note : v.hint));
     var next = $('qNext');
     next.textContent = at + 1 < round.length ? '次の問題' : '結果を見る';
     next.hidden = false;

@@ -132,7 +132,8 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .card { position: relative; display: flex; flex-direction: column; background: var(--paper); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; }
 .card::before { content: ""; height: 8px; background: var(--g, var(--blue)); }
 .card.g-kinkyu { --g: var(--red); }
-.card.g-michi { --g: var(--blue); }
+.card.g-machi { --g: var(--blue); }
+.card.g-koji { --g: var(--v-orange); }
 .card.g-senro { --g: var(--ok); }
 .card.g-soraumi { --g: var(--v-sea); }
 .card-open { display: grid; justify-items: center; gap: 0; padding: 10px 12px 4px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: center; }
@@ -144,6 +145,12 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 
 .pic-wrap { display: block; width: 100%; }
 .pic { display: block; width: 100%; height: auto; transition: transform 0.2s; }
+.pic-wrap.is-photo { aspect-ratio: 8 / 5; overflow: hidden; border-radius: 12px; background: var(--line); }
+.photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pic.emblem { opacity: 0.75; }
+.d-pic.is-gallery { display: flex; gap: 10px; max-width: none; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+.d-photo { flex: 0 0 86%; margin: 0; scroll-snap-align: center; }
+.credit { margin: 4px 0 0; font-size: 0.75rem; line-height: 1.5; color: var(--sub); overflow-wrap: anywhere; }
 
 /* 再生ボタン */
 .play {
@@ -283,6 +290,8 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .s-spoke { stroke: var(--v-steel); stroke-width: 1.2; }
 .s-frame { fill: none; stroke: var(--v-red); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
 .s-wave { fill: none; stroke: var(--v-white); stroke-width: 2; opacity: 0.6; }
+.s-shine { fill: none; stroke: var(--v-white); stroke-width: 5; stroke-linecap: round; opacity: 0.6; }
+.s-ray { stroke: var(--v-light); stroke-width: 5; stroke-linecap: round; }
 .s-skid { fill: none; stroke: var(--v-dark); stroke-width: 4; stroke-linecap: round; }
 
 /* ---- 開いたときの動き（1回だけ） ---- */

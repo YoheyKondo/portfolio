@@ -44,7 +44,7 @@ test('どの問題も選択肢は4つで重ならず、正解が1つだけ入っ
 
 test('選択肢には、正解と同じ仲間の乗り物が1つ以上まざる', () => {
   for (let seed = 0; seed < 30; seed++) {
-    for (const q of Q.makeRound(V.VEHICLES, 'sound', Q.seeded(seed))) {
+    for (const q of Q.makeRound(V.VEHICLES, 'sound', Q.seeded(seed), 10, RULES)) {
       const g = V.byId(q.answer).group
       const same = q.options.filter((o) => o !== q.answer && V.byId(o).group === g)
       assert.ok(same.length >= 1)
@@ -110,4 +110,31 @@ test('最高点は、前より多いときだけ更新する', () => {
   assert.equal(b.improved, false)
   assert.equal(b.best.mix, 7)
   assert.equal(Q.updateBest({}, 'sound', 0).improved, false)
+})
+
+const RULES = {
+  canAsk: (kind, v) => (kind === 'sound' ? V.isSoundLead(v.id) : kind === 'picture' ? ['car', 'truck', 'ship'].includes(v.id) : true),
+  clash: (kind, a, o) => kind === 'sound' && o.sound === a.sound,
+}
+
+test('音の問題の正解は音の種類ごとの1台で、選択肢に同じ音の乗り物は並ばない', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    for (const q of Q.makeRound(V.VEHICLES, 'sound', Q.seeded(seed), 10, RULES)) {
+      assert.equal(q.kind, 'sound')
+      assert.ok(V.isSoundLead(q.answer))
+      const snd = V.byId(q.answer).sound
+      assert.equal(q.options.filter((o) => V.byId(o).sound === snd).length, 1)
+      assert.equal(new Set(q.options).size, 4)
+    }
+  }
+})
+
+test('出せる乗り物が足りない種類の問題は、「使われ方」の問題にして10問そろえる', () => {
+  const r = Q.makeRound(V.VEHICLES, 'picture', Q.seeded(5), 10, RULES)
+  assert.equal(r.length, 10)
+  const pics = r.filter((q) => q.kind === 'picture')
+  assert.equal(pics.length, 3)
+  for (const q of pics) assert.ok(['car', 'truck', 'ship'].includes(q.answer))
+  assert.ok(r.filter((q) => q.kind !== 'picture').every((q) => q.kind === 'usage'))
+  assert.equal(new Set(r.map((q) => q.answer)).size, 10)
 })
