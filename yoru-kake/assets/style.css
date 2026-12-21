@@ -190,7 +190,7 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .pick[aria-pressed=true] .pick-face{--x:14.2857%}
 .pick[hidden]{display:none}
 .pick-role{font-style:normal;font-size:12px;font-weight:700;min-height:1.4em;color:var(--lav)}
-.pick.mate{border-color:var(--lav2)}
+.pick.is-mate{border-color:var(--lav2)}
 .picks.many{flex-wrap:wrap;justify-content:center;gap:8px;max-width:330px}
 .picks.many .pick{width:100px;padding:6px 4px 8px}
 .picks.many .pick .pick-face{width:66px;height:88px}
