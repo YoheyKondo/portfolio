@@ -160,7 +160,7 @@ const START_POS = { x: 5 * TILE + 8, y: 5 * TILE + 8 };
 const LANTERN_ROOMS = Object.keys(ROOMS).filter((id) => ROOMS[id].rows.some((r) => r.includes('L')));
 
 /* ---------- 主人公 ----------
-   spd は 1 刻み（1/60 秒）に進む画素。grow は 1 レベルごとの伸び */
+   spd は 1 刻み（1/60 秒）に進む画素。grow は 1 レベルごとの伸び。dashes は続けてダッシュできる回数（書かなければ 1） */
 const HEROES = {
   ken: {
     name: '剣士', weapon: '剣', short: '剣',
@@ -177,6 +177,16 @@ const HEROES = {
     trait: '光の玉を飛ばす。溜めると仲間ごと回復（MP 4）',
     base: { hp: 18, atk: 3, def: 0, mp: 12 }, grow: { hp: 3, atk: 1, def: 0.25, mp: 2 }, spd: 1.2,
   },
+  bume: {
+    name: 'ブーメラン使い', weapon: 'ブーメラン', short: '投',
+    trait: '弧を描いて戻るブーメランを投げ、行きと帰りで当てる。溜めると大きく遠くへ',
+    base: { hp: 22, atk: 3, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.25,
+  },
+  kaku: {
+    name: '格闘家', weapon: '拳', short: '拳',
+    trait: '素早い拳の連打。溜めると連続突き。ダッシュを 2 回続けられる',
+    base: { hp: 26, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.35, dashes: 2,
+  },
 };
 const HERO_IDS = Object.keys(HEROES);
 const MAX_LV = 20;
@@ -190,6 +200,7 @@ function heroStats(id, lv) {
     def: Math.floor(h.base.def + h.grow.def * n),
     maxMp: h.base.mp + h.grow.mp * n,
     spd: h.spd,
+    dashes: h.dashes || 1,
   };
 }
 

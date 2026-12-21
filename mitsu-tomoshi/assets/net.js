@@ -21,9 +21,9 @@ const GATHER_TIMEOUT_MS = 5000;
 
 /* ---------- コードの形 ---------- */
 
-// 招待は I、返事は R で始める。ふたり将棋（S1）・イトデンワ（1）のコードと貼り間違えたときに気づけるよう、版を T1 にする
+// 招待は I、返事は R で始める。ふたり将棋（S1）・イトデンワ（1）のコードと貼り間違えたときに気づけるよう、版を T で始める（T1 → 送り合う形を変えた T2）
 const KINDS = { invite: 'I', reply: 'R' };
-const VERSION = 'T1';
+const VERSION = 'T2';
 const MAX_TEXT = 64 * 1024;
 const ID_RE = /^[a-z0-9]{6}$/;
 
@@ -169,12 +169,12 @@ const HERO_IDS = WD.HERO_IDS;
 const ROOM_IDS = Object.keys(WD.ROOMS);
 const ENEMY_IDS = Object.keys(WD.ENEMIES);
 const DIRS = ['u', 'd', 'l', 'r'];
-const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2'];
+const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2', 'bume', 'bume2', 'kaku', 'kaku2'];
 const ENEMY_ST = ['idle', 'hop', 'rush', 'aim', 'dizzy', 'puff', 'lunge', 'crouch', 'wake', 'tired', 'seeds', 'roots', 'summon'];
-const SHOT_KINDS = ['bolt', 'spore', 'seed'];
+const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2'];
 const PICK_KINDS = ['herb', 'ether'];
 const FX_KINDS = ['num', 'heal', 'lvup', 'poof', 'spark', 'lit', 'chest', 'pick', 'sparkle', 'ring', 'mark', 'root', 'swap', 'snd'];
-const SOUNDS = ['swing', 'spin', 'dash', 'bolt', 'hit', 'parry', 'down', 'hurt', 'fall', 'ready', 'heal', 'revive', 'lvup', 'lit', 'chest', 'pick', 'swap', 'rush', 'puff', 'root', 'roar', 'bossdown'];
+const SOUNDS = ['swing', 'spin', 'dash', 'bolt', 'hit', 'parry', 'down', 'hurt', 'fall', 'ready', 'heal', 'revive', 'lvup', 'lit', 'chest', 'pick', 'swap', 'rush', 'puff', 'root', 'roar', 'bossdown', 'punch'];
 const MODES = ['play', 'over', 'clear'];
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -188,14 +188,14 @@ function parse(raw) {
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
-// ゲストからの入力：歩く向き（-1〜1）・攻撃ボタン・メニューを開いているか
+// ゲストからの入力：歩く向き（-1〜1）・攻撃ボタン・ダッシュボタン・メニューを開いているか
 function cleanInput(m) {
   const mx = num(m.mx, -1, 1), my = num(m.my, -1, 1);
   if (mx === null || my === null) return null;
-  return { t: 'in', mx, my, atk: m.atk === true, menu: m.menu === true };
+  return { t: 'in', mx, my, atk: m.atk === true, dash: m.dash === true, menu: m.menu === true };
 }
 
-// リング型メニューで選んだ物
+// メニューで選んだ物
 function cleanAct(m) {
   if (m.k === 'item' && PICK_KINDS.includes(m.item)) return { t: 'act', k: 'item', item: m.item };
   return null;
@@ -208,8 +208,9 @@ function cleanPlayer(p) {
   if (!hero || x === null || y === null || !dir || kind === null) return null;
   return {
     hero, x, y, dir, atkKind: kind,
-    walk: int(p.walk, 0, 1e7) || 0, atk: int(p.atk, 0, 60) || 0, atkFrame: int(p.atkFrame, 0, 60) || 0,
+    walk: num(p.walk, 0, 1e7) || 0, atk: int(p.atk, 0, 60) || 0, atkFrame: int(p.atkFrame, 0, 60) || 0,
     charge: int(p.charge, 0, 60) || 0, inv: int(p.inv, 0, 120) || 0, down: p.down === true, revive: int(p.revive, 0, 200) || 0, hurt: int(p.hurt, 0, 30) || 0,
+    dash: int(p.dash, 0, 30) || 0, dcd: int(p.dcd, 0, 600) || 0, dleft: int(p.dleft, 0, 3) || 0, boomOut: p.boomOut === true,
   };
 }
 

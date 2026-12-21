@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ミツトモシ｜灯りの消えた森を進む見下ろし型アクションRPG</title>
-<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。剣士・槍使い・術師の3人で、溜め攻撃とリング型メニューを使い、灯りの消えた森の灯籠を灯して社の主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
+<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。剣士・槍使い・術師・ブーメラン使い・格闘家の5人から選び、溜め攻撃とダッシュを使い、灯りの消えた森の灯籠を灯して社の主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
 <meta property="og:title" content="ミツトモシ｜見下ろし型アクションRPG">
-<meta property="og:description" content="剣士・槍使い・術師の3人で、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
+<meta property="og:description" content="5人の旅人から選んで、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
 <meta name="theme-color" content="#0c1612">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -33,13 +33,14 @@
 
 <section class="stage" id="stage" aria-label="ゲーム">
   <div class="frame">
-    <canvas id="screen" tabindex="0" aria-label="ゲーム画面。矢印キーで歩く、Z で攻撃（押したままで溜め攻撃）、X でリング型メニュー、Esc で一時停止"></canvas>
+    <canvas id="screen" tabindex="0" aria-label="ゲーム画面。矢印キーで歩く、Z で攻撃（押したままで溜め攻撃）、Shift でダッシュ、X でメニュー、Esc で一時停止"></canvas>
 
     <div class="hud" id="hud" hidden>
       <div class="hp-box" id="hudP0" role="img" aria-label="">
         <p class="hp-head"><span class="hp-name">剣士</span><span class="hp-lv">Lv1</span></p>
         <p class="row"><small>HP</small><i class="gauge g-hp"></i><b class="num-hp">24/24</b></p>
         <p class="row row-mp" hidden><small>MP</small><i class="gauge g-mp"></i><b class="num-mp">0/0</b></p>
+        <p class="row row-dash"><small>走</small><i class="gauge g-dash"></i><b class="num-dash">●</b></p>
         <i class="gauge g-xp"></i>
       </div>
       <div class="hud-mid">
@@ -50,6 +51,7 @@
         <p class="hp-head"><span class="hp-name">槍使い</span><span class="hp-lv">Lv1</span></p>
         <p class="row"><small>HP</small><i class="gauge g-hp"></i><b class="num-hp">28/28</b></p>
         <p class="row row-mp" hidden><small>MP</small><i class="gauge g-mp"></i><b class="num-mp">0/0</b></p>
+        <p class="row row-dash"><small>走</small><i class="gauge g-dash"></i><b class="num-dash">●</b></p>
         <i class="gauge g-xp"></i>
       </div>
     </div>
@@ -73,7 +75,7 @@
     <div class="ov" id="select" hidden>
       <p class="ov-head">誰で行く？</p>
       <div class="heroes" id="heroCards"></div>
-      <p class="ov-note">あとからリング型メニューで交代できます</p>
+      <p class="ov-note">あとからメニューで交代できます</p>
       <div class="ov-btns"><button type="button" class="b b-sm" id="btnSelectBack">もどる</button></div>
     </div>
 
@@ -190,7 +192,7 @@
   </div>
 
   <div class="bar">
-    <p class="keys"><kbd>←↑↓→</kbd> 歩く <kbd>Z</kbd> 攻撃（長押しで溜め） <kbd>X</kbd> リング <kbd>Esc</kbd> 一時停止</p>
+    <p class="keys"><kbd>←↑↓→</kbd> 歩く <kbd>Z</kbd> 攻撃（長押しで溜め） <kbd>Shift</kbd> ダッシュ <kbd>X</kbd> メニュー <kbd>Esc</kbd> 一時停止</p>
     <div class="tools">
       <button type="button" class="t" id="btnPause" aria-label="一時停止">‖<span class="t-label">停止</span></button>
       <button type="button" class="t" id="btnMute" aria-pressed="false" aria-label="音を消す">♪<span class="t-label">音あり</span></button>
@@ -201,8 +203,9 @@
   <div class="pad" aria-hidden="true">
     <div class="stick" id="stick"><span class="stick-knob" id="stickKnob"></span></div>
     <div class="acts">
-      <button type="button" tabindex="-1" data-act="menu">輪</button>
-      <button type="button" tabindex="-1" data-act="attack">攻</button>
+      <button type="button" tabindex="-1" data-act="dash">ダッシュ</button>
+      <button type="button" tabindex="-1" data-act="menu">メニュー</button>
+      <button type="button" tabindex="-1" data-act="attack">攻撃</button>
     </div>
   </div>
 
@@ -226,23 +229,26 @@
           <thead><tr><th scope="col">動き</th><th scope="col">キーボード</th><th scope="col">スマホ</th></tr></thead>
           <tbody>
             <tr><th scope="row">歩く</th><td><kbd>←↑↓→</kbd> / <kbd>WASD</kbd></td><td>左のスティック</td></tr>
-            <tr><th scope="row">攻撃</th><td><kbd>Z</kbd> / <kbd>J</kbd> / <kbd>Space</kbd></td><td>攻</td></tr>
-            <tr><th scope="row">溜め攻撃</th><td>攻撃を押したまま、輪が光ったら離す</td><td>攻を長押し</td></tr>
-            <tr><th scope="row">リング型メニュー</th><td><kbd>X</kbd> / <kbd>K</kbd>（<kbd>←</kbd><kbd>→</kbd>で回し、<kbd>Z</kbd>で決める）</td><td>輪</td></tr>
+            <tr><th scope="row">攻撃</th><td><kbd>Z</kbd> / <kbd>J</kbd> / <kbd>Space</kbd></td><td>攻撃</td></tr>
+            <tr><th scope="row">溜め攻撃</th><td>攻撃を押したまま、足もとの円が光ったら離す</td><td>攻撃を長押し</td></tr>
+            <tr><th scope="row">ダッシュ</th><td><kbd>Shift</kbd> / <kbd>C</kbd> / <kbd>L</kbd>（3 秒ごとに使える）</td><td>ダッシュ</td></tr>
+            <tr><th scope="row">メニュー</th><td><kbd>X</kbd> / <kbd>K</kbd>（矢印キーで選び、<kbd>Z</kbd>で決める）</td><td>メニュー</td></tr>
             <tr><th scope="row">一時停止</th><td><kbd>Esc</kbd> / <kbd>P</kbd></td><td>停止</td></tr>
           </tbody>
         </table>
-        <p class="sub">ゲームパッドでも遊べます（左スティックか十字キーで歩く、A で攻撃、B か Y でメニュー、START で一時停止）。リング型メニューを開いている間は時間が止まります。</p>
+        <p class="sub">ゲームパッドでも遊べます（左スティックか十字キーで歩く、A で攻撃、肩のボタンでダッシュ、B か Y でメニュー、START で一時停止）。メニューを開いている間は時間が止まります。ダッシュの間は攻撃を受けません。</p>
       </div>
 
       <div class="card">
-        <h3>三人の旅人</h3>
+        <h3>五人の旅人</h3>
         <dl class="list">
           <dt>剣士</dt><dd>振りが速い近接。溜めると周りをまとめて斬る回転斬り。</dd>
           <dt>槍使い</dt><dd>遠くまで届くが振りは遅い。溜めると前へ突っ込む突進突き（突進中は攻撃を受けない）。</dd>
-          <dt>術師</dt><dd>光の玉を遠くへ飛ばす。溜めると周りの仲間ごと回復する輪（MP を 4 使う）。</dd>
+          <dt>術師</dt><dd>光の玉を遠くへ飛ばす。溜めると周りの仲間ごと回復する光（MP を 4 使う）。</dd>
+          <dt>ブーメラン使い</dt><dd>弧を描いて戻るブーメランで、行きと帰りに当てる。溜めると大きなブーメランを遠くへ投げ、飛んでくる物も払う。</dd>
+          <dt>格闘家</dt><dd>素早い拳の連打。溜めると連続突きから強い一撃。ダッシュを 2 回続けられる。</dd>
         </dl>
-        <p class="sub">リング型メニューの「交代」で、いつでも入れ替われます。経験値は控えの二人にも半分入ります。</p>
+        <p class="sub">メニューの「交代」で、いつでも入れ替われます。経験値は控えの仲間にも半分入ります。</p>
       </div>
 
       <div class="card">
@@ -251,7 +257,7 @@
         <dl class="list">
           <dt>主人公</dt><dd>2 人で別々の主人公を選びます。交代はできません。</dd>
           <dt>記録</dt><dd>招待した人の記録の続きから遊び、その人の端末にだけ残ります。</dd>
-          <dt>倒れたとき</dt><dd>仲間がそばに立つと起き上がります。術師の回復の輪でも起きます。2 人とも倒れると灯りからやり直し。</dd>
+          <dt>倒れたとき</dt><dd>仲間がそばに立つと起き上がります。術師の回復の光でも起きます。2 人とも倒れると灯りからやり直し。</dd>
           <dt>敵</dt><dd>2 人のときは、敵が少し打たれ強くなります。</dd>
         </dl>
       </div>

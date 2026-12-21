@@ -70,6 +70,7 @@ const seq = (notes, gap, type, vol) => notes.forEach((n, i) => tone(hz(n), gap *
 const SFX = {
   swing: () => noise(0.09, 0.16, 3600),
   spin: () => { noise(0.25, 0.2, 2600); tone(500, 0.25, 'sawtooth', 0.05, 1200); },
+  punch: () => { noise(0.06, 0.16, 900, 'lowpass'); tone(160, 0.07, 'square', 0.05, 90); },
   dash: () => { noise(0.2, 0.18, 1800, 'highpass'); tone(300, 0.2, 'square', 0.06, 700); },
   bolt: () => tone(880, 0.12, 'triangle', 0.12, 1500),
   hit: () => { tone(220, 0.07, 'square', 0.1, 120); noise(0.05, 0.15, 2400); },

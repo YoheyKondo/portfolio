@@ -20,6 +20,10 @@ const ITEM_MAX = 9;
 const HEAL_MP = 4;
 const BODY = 5;          // 主人公の当たりの半径（四角の半分の幅）
 const FX_LIFE = 45;
+const DASH_FRAMES = 10;  // ダッシュの長さ（この間は攻撃を受けない）
+const DASH_SPEED = 3.3;  // ダッシュ中に 1 刻みで進む画素（10 刻みで約 2 マス）
+const DASH_CD = 180;     // 使い切ってから、また使えるまでの刻み（3 秒）。回数の上限はない
+const KNOCK = 2.6;       // やられたときに押し戻される強さ
 
 /* ---------- 乱数 ----------
    状態の中に種を持つ（保存・送信しても続きから同じ並びになる）。Math.random を使わないのは、テストで結果を決められるように */
@@ -64,6 +68,27 @@ function blocked(s, x, y, r) {
   return false;
 }
 
+// 主人公を動かす。縦か横の一方へ歩いて壁の角に少しだけ掛かったときは、通れる側へ寄せる
+// （角に引っ掛かって止まるのを防ぐ。大きくずれているときは寄せない）
+const ASSIST = 5;
+function movePlayer(s, p, dx, dy) {
+  const hit = moveBody(s, p, dx, dy, BODY);
+  if (!hit || (dx && dy)) return hit;
+  const step = Math.max(Math.abs(dx), Math.abs(dy));
+  for (let o = 1; o <= ASSIST; o++) {
+    for (const sgn of [1, -1]) {
+      const ox = dy ? sgn * o : 0, oy = dx ? sgn * o : 0;
+      if (blocked(s, p.x + ox, p.y + oy, BODY)) continue;
+      if (blocked(s, p.x + ox + dx, p.y + oy + dy, BODY)) continue;
+      // 1 刻みで寄せるのは歩く速さまで（瞬間移動に見えないように）
+      p.x += Math.sign(ox) * Math.min(step, o);
+      p.y += Math.sign(oy) * Math.min(step, o);
+      return hit;
+    }
+  }
+  return hit;
+}
+
 // 横 → 縦の順に動かし、ぶつかる向きだけ止める（壁に沿って滑れるように）
 function moveBody(s, b, dx, dy, r) {
   let hit = false;
@@ -93,11 +118,23 @@ function newPlayer(i, hero, x, y) {
   return {
     i, hero, x, y, dir: 'd', walk: 0,
     held: false, cd: 0, atk: 0, atkKind: '', atkId: 0, charge: 0,
-    inv: 0, kx: 0, ky: 0, down: false, revive: 0, dash: 0, hurt: 0,
+    inv: 0, kx: 0, ky: 0, down: false, revive: 0, dash: 0, dvx: 0, dvy: 0, hurt: 0,
+    dashHeld: false, dcd: 0, dleft: WD.heroStats(hero, 1).dashes,
   };
 }
 
 const DIRV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+
+// 歩く向きから、向く向きを決める。斜めのときは今の向きが含まれていれば変えない
+function facing(cur, mx, my) {
+  const h = mx > 0 ? 'r' : mx < 0 ? 'l' : '';
+  const v = my > 0 ? 'd' : my < 0 ? 'u' : '';
+  if (h && v && Math.min(Math.abs(mx), Math.abs(my)) > 0.35) {
+    if (cur === h || cur === v) return cur;
+  }
+  if (Math.abs(mx) > Math.abs(my)) return h;
+  return v || h || cur;
+}
 
 /* ---------- 状態を作る・保存の形 ---------- */
 
@@ -148,10 +185,15 @@ function loadSave(raw) {
   if (!SAVE_KEYS_OK(raw) || raw.v !== 1) return null;
   const out = { v: 1, heroes: {}, inv: { herb: 2, ether: 1 }, lit: {}, opened: {}, checkpoint: WD.START_ROOM, beaten: false, hero: 'ken' };
   const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+  const missing = [];
   for (const id of HERO_IDS) {
     const h = SAVE_KEYS_OK(raw.heroes) && raw.heroes[id];
+    if (!h) missing.push(id);
     out.heroes[id] = h && nat(h.lv, WD.MAX_LV) && h.lv >= 1 && nat(h.xp, 1e6) ? { lv: h.lv, xp: Math.min(h.xp, WD.xpToNext(h.lv) - 1) } : { lv: 1, xp: 0 };
   }
+  // 後から加わった主人公は、前からいる仲間のいちばん低いレベルで迎える（交代してすぐ足手まといにならないように）
+  const known = HERO_IDS.filter((id) => !missing.includes(id)).map((id) => out.heroes[id].lv);
+  if (missing.length && known.length) for (const id of missing) out.heroes[id] = { lv: Math.min(...known), xp: 0 };
   if (SAVE_KEYS_OK(raw.inv)) {
     if (nat(raw.inv.herb, ITEM_MAX)) out.inv.herb = raw.inv.herb;
     if (nat(raw.inv.ether, ITEM_MAX)) out.inv.ether = raw.inv.ether;
@@ -297,20 +339,34 @@ function attackBoxes(p) {
     case 'yari2':
       if (f >= 2 && f <= 18) return [{ x: p.x + fx_ * 10, y: p.y + fy * 10, w: 22, h: 22, mult: 2.2 }];
       return [];
+    case 'kaku':
+      if (f >= 2 && f <= 5) return [{ x: p.x + fx_ * 11, y: p.y + fy * 11, w: 14, h: 14, mult: 0.8 }];
+      return [];
+    case 'kaku2':
+      // 3 回の突きのあとに、強い一撃
+      if (KAKU2_HITS.some((h) => f >= h && f <= h + 2)) return [{ x: p.x + fx_ * 12, y: p.y + fy * 12, w: 16, h: 16, mult: 0.9 }];
+      if (f >= KAKU2_LAST && f <= KAKU2_LAST + 4) return [{ x: p.x + fx_ * 13, y: p.y + fy * 13, w: 22, h: 22, mult: 1.8 }];
+      return [];
     default:
       return [];
   }
 }
 
-const ATK_LEN = { ken: 14, ken2: 26, yari: 18, yari2: 20, jutsu: 16, jutsu2: 22 };
-const ATK_CD = { ken: 4, ken2: 12, yari: 8, yari2: 14, jutsu: 8, jutsu2: 16 };
+const KAKU2_HITS = [4, 9, 14];
+const KAKU2_LAST = 20;
+const ATK_LEN = { ken: 14, ken2: 26, yari: 18, yari2: 20, jutsu: 16, jutsu2: 22, bume: 12, bume2: 16, kaku: 9, kaku2: 30 };
+const ATK_CD = { ken: 4, ken2: 12, yari: 8, yari2: 14, jutsu: 8, jutsu2: 16, bume: 6, bume2: 10, kaku: 2, kaku2: 12 };
 
 function startAttack(s, p, kind) {
   p.atkKind = kind;
   p.atk = ATK_LEN[kind];
   p.atkFrame = 0;
   p.atkId = s.nextId++;
-  if (kind === 'yari2') { p.dash = 18; snd(s, 'dash'); }
+  if (kind === 'yari2') {
+    const [dx, dy] = DIRV[p.dir];
+    p.dash = 18; p.dvx = dx * 3.2; p.dvy = dy * 3.2;
+    snd(s, 'dash');
+  } else if (kind === 'kaku' || kind === 'kaku2') snd(s, 'punch');
   else if (kind === 'ken2') snd(s, 'spin');
   else if (kind === 'jutsu2') snd(s, 'heal');
   else if (kind === 'jutsu') snd(s, 'bolt');
@@ -371,8 +427,8 @@ function hurtPlayer(s, p, atk, fromX, fromY) {
   p.charge = 0;
   const dx = p.x - fromX, dy = p.y - fromY;
   const len = Math.hypot(dx, dy) || 1;
-  p.kx = (dx / len) * 3.5;
-  p.ky = (dy / len) * 3.5;
+  p.kx = (dx / len) * KNOCK;
+  p.ky = (dy / len) * KNOCK;
   fx(s, 'num', p.x, p.y - 14, -dmg);
   snd(s, 'hurt');
   if (h.hp <= 0) {
@@ -391,7 +447,7 @@ function hurtPlayer(s, p, atk, fromX, fromY) {
 
 /* ---------- アイテム・メニュー ---------- */
 
-// リング型メニューに並べる物。i は開いた人。coop では交代を出さない（2 人がそれぞれ別の主人公を受け持つため）
+// メニューに並べる物。i は開いた人。coop では交代を出さない（2 人がそれぞれ別の主人公を受け持つため）
 function menuEntries(s, i) {
   const p = s.players[i];
   if (!p) return [];
@@ -431,6 +487,7 @@ function applyAct(s, i, act) {
   } else if (act.k === 'swap') {
     p.hero = act.hero;
     p.atk = 0; p.charge = 0; p.cd = 10;
+    p.dleft = Math.min(p.dleft, WD.heroStats(p.hero, 1).dashes);
     fx(s, 'swap', p.x, p.y, 0);
     snd(s, 'swap');
     s.saveNow = true;
@@ -439,7 +496,7 @@ function applyAct(s, i, act) {
 }
 
 /* ---------- 1 刻み進める ----------
-   inputs[i] = { mx, my（-1〜1）, atk（攻撃ボタンを押している）, menu（メニューか一時停止を開いている）, act（メニューで選んだ物） } */
+   inputs[i] = { mx, my（-1〜1）, atk（攻撃ボタンを押している）, dash（ダッシュボタンを押している）, menu（メニューか一時停止を開いている）, act（メニューで選んだ物） } */
 function step(s, inputs) {
   inputs = inputs || [];
   for (let i = 0; i < s.players.length; i++) {
@@ -486,7 +543,7 @@ function updatePlayer(s, p, inp) {
   // 押し戻し
   if (p.kx || p.ky) {
     moveBody(s, p, p.kx, p.ky, BODY);
-    p.kx *= 0.7; p.ky *= 0.7;
+    p.kx *= 0.6; p.ky *= 0.6;
     if (Math.abs(p.kx) < 0.1) p.kx = 0;
     if (Math.abs(p.ky) < 0.1) p.ky = 0;
   }
@@ -496,28 +553,43 @@ function updatePlayer(s, p, inp) {
   if (len > 1) { mx /= len; my /= len; }
   if (len < 0.2) { mx = 0; my = 0; }
 
-  // 攻撃中は向きを変えない
-  if (!p.atk && (mx || my)) {
-    if (Math.abs(mx) > Math.abs(my) + 0.05) p.dir = mx > 0 ? 'r' : 'l';
-    else if (my) p.dir = my > 0 ? 'd' : 'u';
-    else p.dir = mx > 0 ? 'r' : 'l';
+  // 攻撃中は向きを変えない。斜めに歩くときは、今向いている向きが含まれていればそのまま（向きがちらつかないように）
+  if (!p.atk && (mx || my)) p.dir = facing(p.dir, mx, my);
+
+  // ダッシュ：押した瞬間に、歩いている向き（止まっていれば向いている向き）へ短く飛び出す
+  if (p.dcd > 0) { p.dcd--; if (p.dcd === 0) p.dleft = st.dashes; }
+  const dashPressed = !!inp.dash && !p.dashHeld;
+  p.dashHeld = !!inp.dash;
+  if (dashPressed && p.dleft > 0 && !p.atk && p.dash <= 2) {
+    let vx = mx, vy = my;
+    if (!vx && !vy) [vx, vy] = DIRV[p.dir];
+    const l = Math.hypot(vx, vy) || 1;
+    p.dvx = (vx / l) * DASH_SPEED;
+    p.dvy = (vy / l) * DASH_SPEED;
+    p.dash = DASH_FRAMES;
+    p.dleft--;
+    if (p.dcd === 0) p.dcd = DASH_CD;
+    p.charge = 0;
+    snd(s, 'dash');
   }
 
+  const x0 = p.x, y0 = p.y;
   if (p.dash > 0) {
     p.dash--;
-    const [dx, dy] = DIRV[p.dir];
-    moveBody(s, p, dx * 3.2, dy * 3.2, BODY);
-  } else {
-    let spd = st.spd;
-    if (p.atk) spd *= 0.25;
-    else if (p.charge > 0) spd *= 0.6;
-    if (mx || my) {
-      moveBody(s, p, mx * spd, my * spd, BODY);
-      p.walk++;
-    } else {
-      p.walk = 0;
+    movePlayer(s, p, p.dvx, p.dvy);
+  } else if (p.atk) {
+    // 振っている間は止まる（向きを固定したまま流れて、滑って見えないように）。連続突きだけ少し前へ出る
+    if (p.atkKind === 'kaku2' && p.atkFrame < KAKU2_LAST + 4) {
+      const [dx, dy] = DIRV[p.dir];
+      moveBody(s, p, dx * 0.5, dy * 0.5, BODY);
     }
+  } else if (mx || my) {
+    const spd = st.spd * (p.charge > 0 ? 0.6 : 1);
+    movePlayer(s, p, mx * spd, my * spd);
   }
+  // 足の運びは進んだ距離で決める（速さと足がずれて滑って見えないように）
+  const moved = Math.hypot(p.x - x0, p.y - y0);
+  p.walk = moved > 0.05 && !p.atk ? p.walk + moved : 0;
 
   const pressed = inp.atk && !p.held;
   const released = !inp.atk && p.held;
@@ -528,16 +600,24 @@ function updatePlayer(s, p, inp) {
     p.atk--;
     if (p.atkKind === 'jutsu' && p.atkFrame === 5) shootBolt(s, p, st, 1, 0);
     if (p.atkKind === 'jutsu2' && p.atkFrame === 6) healRing(s, p);
+    if (p.atkKind === 'bume' && p.atkFrame === 4) throwBoom(s, p, st, false);
+    if (p.atkKind === 'bume2' && p.atkFrame === 5) throwBoom(s, p, st, true);
+    // 連続突きは 1 発ごとに別の攻撃として当てる（同じ敵に何度も当たるように）
+    if (p.atkKind === 'kaku2' && (KAKU2_HITS.includes(p.atkFrame) || p.atkFrame === KAKU2_LAST)) {
+      p.atkId = s.nextId++;
+      snd(s, 'punch');
+    }
     for (const box of attackBoxes(p)) {
       for (const e of s.enemies) {
         if (overlap(box, e.x, e.y, ENEMIES[e.type].r)) damageEnemy(s, e, st.atk, box.mult, p.x, p.y, p.atkId);
       }
     }
     if (p.atk === 0) { p.cd = ATK_CD[p.atkKind]; p.atkKind = ''; }
-  } else if (pressed && p.cd <= 0) {
+  } else if (pressed && p.cd <= 0 && !boomOut(s, p)) {
     startAttack(s, p, p.hero);
     p.charge = 0;
   } else if (p.held && p.cd <= 0) {
+    // ブーメランが飛んでいる間も溜められる（押した瞬間に投げた 1 本目を待たずに、大きいのを投げられるように）
     // 押したままにすると溜まる。溜まりきった瞬間に知らせる
     if (p.charge < CHARGE_FULL) {
       p.charge++;
@@ -599,6 +679,55 @@ function reviveP(s, p, ratio) {
 function shootBolt(s, p, st, mult, spread) {
   const [dx, dy] = DIRV[p.dir];
   s.shots.push({ id: s.nextId++, k: 'bolt', x: p.x + dx * 8, y: p.y + dy * 8 - 2, vx: dx * 3.4 + spread * dy, vy: dy * 3.4 + spread * dx, t: 55, atk: st.atk, mult, mine: true, owner: p.i });
+}
+
+// ブーメラン：前へ飛んで少しずつ遅くなり、止まったら投げた人のもとへ戻る。敵を通り抜けて、行きと帰りで 1 回ずつ当たる
+const BOOM = {
+  boom: { v: 4.2, slow: 0.16, r: 5, mult: 0.9 },
+  boom2: { v: 5, slow: 0.14, r: 9, mult: 2 },
+};
+function throwBoom(s, p, st, big) {
+  const [dx, dy] = DIRV[p.dir];
+  const k = big ? 'boom2' : 'boom';
+  s.shots.push({ id: s.nextId++, k, x: p.x + dx * 8, y: p.y + dy * 8 - 2, vx: dx, vy: dy, sp: BOOM[k].v, back: false, t: 180, atk: st.atk, mult: BOOM[k].mult, mine: true, owner: p.i, hid: s.nextId++ });
+}
+
+// 自分のブーメランが飛んでいる間は、次の小さいのを投げない（溜めた大きいのは投げられる）
+function boomOut(s, p) {
+  return p.hero === 'bume' && s.shots.some((sh) => sh.owner === p.i && (sh.k === 'boom' || sh.k === 'boom2'));
+}
+
+function updateBoom(s, sh) {
+  const def = BOOM[sh.k];
+  const owner = s.players[sh.owner];
+  sh.t--;
+  if (!sh.back) {
+    sh.x += sh.vx * sh.sp;
+    sh.y += sh.vy * sh.sp;
+    sh.sp -= def.slow;
+    const ch = tile(s, s.room, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE));
+    const wall = WD.SHOT_SOLID.has(ch) && !(ch === 'G' && allLit(s));
+    // 止まるか壁や画面の端に当たったら戻り始める（帰りは別の攻撃として当てる）
+    if (sh.sp <= 0 || wall || sh.x < 0 || sh.x > W || sh.y < 0 || sh.y > H) {
+      sh.back = true;
+      sh.sp = 1;
+      sh.hid = s.nextId++;
+    }
+  } else if (owner) {
+    // 帰りは地形を越えて、投げた人を追う
+    const dx = owner.x - sh.x, dy = owner.y - 2 - sh.y;
+    const d = Math.hypot(dx, dy);
+    sh.sp = Math.min(4.2, sh.sp + 0.2);
+    if (d <= sh.sp + 4) { sh.t = 0; return; }
+    sh.x += (dx / d) * sh.sp;
+    sh.y += (dy / d) * sh.sp;
+  } else sh.t = 0;
+  for (const e of s.enemies) {
+    if (e.hp > 0 && overlap({ x: sh.x, y: sh.y, r: def.r }, e.x, e.y, ENEMIES[e.type].r)) {
+      if (!e.hitBy.includes(sh.hid)) fx(s, 'spark', sh.x, sh.y, 0);
+      damageEnemy(s, e, sh.atk, sh.mult, sh.x - sh.vx * 4, sh.y - sh.vy * 4, sh.hid);
+    }
+  }
 }
 
 function healRing(s, p) {
@@ -824,6 +953,7 @@ function nushi(s, e, near) {
 
 function updateShots(s) {
   for (const sh of s.shots) {
+    if (sh.k === 'boom' || sh.k === 'boom2') { updateBoom(s, sh); continue; }
     sh.x += sh.vx;
     sh.y += sh.vy;
     sh.t--;
@@ -850,6 +980,12 @@ function updateShots(s) {
           fx(s, 'spark', sh.x, sh.y, 0);
           break;
         }
+      }
+      // 大きいブーメランも飛んでくる物を払う
+      if (s.shots.some((b) => b.k === 'boom2' && b.t > 0 && overlap({ x: b.x, y: b.y, r: BOOM.boom2.r }, sh.x, sh.y, 2))) {
+        sh.t = 0;
+        fx(s, 'spark', sh.x, sh.y, 0);
+        snd(s, 'parry');
       }
       for (const p of s.players) {
         if (sh.t > 0 && !p.down && attackBoxes(p).some((b) => overlap(b, sh.x, sh.y, 3))) {
@@ -932,7 +1068,7 @@ function retry(s) {
     s.heroes[id].hp = st.maxHp;
     s.heroes[id].mp = st.maxMp;
   }
-  for (const p of s.players) { p.down = false; p.revive = 0; p.inv = 60; p.held = true; }
+  for (const p of s.players) { p.down = false; p.revive = 0; p.inv = 60; p.held = true; p.dcd = 0; p.dleft = WD.heroStats(p.hero, 1).dashes; }
   s.mode = 'play';
   s.fx = [];
   enterRoom(s, s.checkpoint, null);
@@ -951,8 +1087,9 @@ function snapshot(s) {
     opened: Object.keys(s.opened).filter((k) => s.opened[k]),
     heroes: Object.fromEntries(HERO_IDS.map((id) => [id, { lv: s.heroes[id].lv, xp: s.heroes[id].xp, hp: s.heroes[id].hp, mp: s.heroes[id].mp }])),
     players: s.players.map((p) => ({
-      hero: p.hero, x: r1(p.x), y: r1(p.y), dir: p.dir, walk: p.walk, atk: p.atk, atkKind: p.atkKind, atkFrame: p.atkFrame || 0,
+      hero: p.hero, x: r1(p.x), y: r1(p.y), dir: p.dir, walk: r1(p.walk), atk: p.atk, atkKind: p.atkKind, atkFrame: p.atkFrame || 0,
       charge: p.charge, inv: p.inv, down: p.down, revive: p.revive, hurt: p.hurt,
+      dash: p.dash, dcd: p.dcd, dleft: p.dleft, boomOut: boomOut(s, p),
     })),
     enemies: s.enemies.map((e) => ({ id: e.id, type: e.type, x: r1(e.x), y: r1(e.y), z: r1(e.z || 0), hp: e.hp, maxHp: e.maxHp, dir: e.dir, st: e.st, t: e.t, hurt: e.hurt })),
     shots: s.shots.map((sh) => ({ k: sh.k, x: r1(sh.x), y: r1(sh.y) })),
@@ -962,7 +1099,7 @@ function snapshot(s) {
 }
 
 return {
-  CHARGE_FULL, ITEM_MAX, HEAL_MP, BODY, REVIVE_FRAMES,
+  CHARGE_FULL, ITEM_MAX, HEAL_MP, BODY, REVIVE_FRAMES, DASH_FRAMES, DASH_CD,
   newState, step, snapshot, saveData, loadSave, menuEntries, applyAct, retry, allLit, blocked, enterRoom, gainXp, attackBoxes,
 };
 });

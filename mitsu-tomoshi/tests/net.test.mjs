@@ -23,7 +23,7 @@ test('招待コードと返事コードは、合い札と SDP を保ったまま
   const id = NL.makeId(new Uint8Array([1, 2, 3, 40, 50, 60]))
   assert.match(id, /^[a-z0-9]{6}$/)
   const code = await NL.encodeCode('invite', id, SDP)
-  assert.match(code, /^IT1\./)
+  assert.match(code, /^IT2\./)
   const page = 'https://example.com/portfolio/mitsu-tomoshi/?x=1#old'
   const url = NL.inviteUrl(page, code)
   const r = await NL.decodeCode(url, 'invite')
@@ -59,7 +59,7 @@ test('外から見た住所の候補がなければ、同じ Wi-Fi の中だけ�
 })
 
 test('ゲストの入力は範囲に収め、形の違う物は捨てる', () => {
-  assert.deepEqual(NL.cleanMessage({ t: 'in', mx: 3, my: -0.5, atk: true, menu: 'yes' }), { t: 'in', mx: 1, my: -0.5, atk: true, menu: false })
+  assert.deepEqual(NL.cleanMessage({ t: 'in', mx: 3, my: -0.5, atk: true, menu: 'yes' }), { t: 'in', mx: 1, my: -0.5, atk: true, dash: false, menu: false })
   assert.equal(NL.cleanMessage({ t: 'in', mx: 'x', my: 0 }), null)
   assert.equal(NL.cleanMessage({ t: 'in', mx: NaN, my: 0 }), null)
   assert.equal(NL.cleanMessage('{broken'), null)
@@ -135,4 +135,28 @@ test('ゲストの入力を送り合う形で渡すと、ホストの進みで 2
   const tick = s.tick
   SIM.step(s, [{}, NL.cleanMessage({ t: 'in', mx: 0, my: 0, atk: false, menu: true })])
   assert.equal(s.tick, tick)
+})
+
+test('前の版（T1）の招待コードは、版が違うと断る', async () => {
+  const code = await NL.encodeCode('invite', 'abc123', SDP)
+  const old = code.replace(/^IT2\./, 'IT1.')
+  await assert.rejects(NL.decodeCode(old, 'invite'), (e) => e instanceof NL.CodeError && e.reason === 'version')
+})
+
+test('ゲストの入力はダッシュボタンを通し、true 以外は押していない扱いにする', () => {
+  assert.equal(NL.cleanMessage(JSON.stringify({ t: 'in', mx: 0, my: 0, atk: false, dash: true, menu: false })).dash, true)
+  assert.equal(NL.cleanMessage(JSON.stringify({ t: 'in', mx: 0, my: 0, atk: false, dash: 'yes', menu: false })).dash, false)
+})
+
+test('ブーメラン使いと格闘家の様子（投げたブーメラン・連続突き・ダッシュ）も、形の確かめを通る', () => {
+  const s = SIM.newState({ seed: 5, heroes: ['bume', 'kaku'] })
+  for (let i = 0; i < 8; i++) SIM.step(s, [{ atk: i === 0, mx: 1 }, { dash: i === 0, my: 1 }])
+  const m = NL.cleanMessage(JSON.stringify({ t: 'st', s: SIM.snapshot(s) }))
+  assert.ok(m, '様子が断られた')
+  assert.ok(m.s.shots.some((sh) => sh.k === 'boom'))
+  assert.equal(m.s.players[0].atkKind, 'bume')
+  assert.equal(m.s.players[0].boomOut, true)
+  assert.ok(m.s.players[1].dash > 0)
+  assert.equal(m.s.players[1].dleft, 1)
+  assert.ok(m.s.players[0].walk === 0 || m.s.players[0].walk > 0)
 })
