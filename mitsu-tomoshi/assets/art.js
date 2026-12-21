@@ -321,7 +321,7 @@ function drawHero(g, p, t, idx) {
   }
   // 2 人のときは頭の上に 1P・2P の印
   if (idx !== undefined) {
-    const top = Math.min(y - 14, pic.y + 2); // シートの絵は今の絵より背が高いので、印を頭の上へ上げる
+    const top = Math.min(y - 14, pic.y); // シートの絵は今の絵より背が高いので、印をこまの上の端より上に出す
     g.fillStyle = idx === 0 ? '#ffd27a' : '#8fd8ff';
     g.beginPath(); g.moveTo(x - 2, top - 2); g.lineTo(x + 2, top - 2); g.lineTo(x, top); g.fill();
   }
