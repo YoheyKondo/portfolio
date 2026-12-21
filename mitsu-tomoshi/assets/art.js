@@ -4,7 +4,7 @@
 'use strict';
 const WD = window.MAWorld;
 const { TILE, COLS, ROWS, W, H } = WD;
-const HA = window.MAHeroArt, FA = window.MAFieldArt;
+const HA = window.MAHeroArt, FA = window.MAFieldArt, HS = window.MAHeroSheet;
 // 画面の細かさ（ゲームの 1 点を何点で描くか）
 const SC = 4;
 
@@ -141,6 +141,15 @@ function heroSprite(hero, dir, frame) {
   return cached('h' + hero + dir + frame, () => HA.build(hero, dir, frame));
 }
 const HW = HA.SW / SC, HH = HA.SH / SC;
+HS.load('assets/heroes/');
+// 描いた画像シート（hero-sheet.js）がある主人公はそのこまを、無ければコードで描いた絵を使う。
+// 返す絵は、足もとを (x, footY) に合わせて描く長方形と組にする
+function heroPic(p, dir, x, footY) {
+  const sheet = HS.frame(p.hero, dir, HS.column(p));
+  if (sheet) return { img: sheet, ...HS.dest(x, footY) };
+  const frame = p.walk ? 1 + Math.floor(p.walk / 7) % 2 : 0;
+  return { img: heroSprite(p.hero, dir, frame), x: x - HW / 2, y: footY - HH, w: HW, h: HH };
+}
 
 const DV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 
@@ -279,7 +288,7 @@ function drawHero(g, p, t, idx) {
     g.save();
     g.translate(x, y + 2);
     g.rotate(Math.PI / 2);
-    g.drawImage(heroSprite(p.hero, 'r', 0), -HW / 2, -HH / 2 - 2, HW, HH);
+    { const d = heroPic({ hero: p.hero }, 'r', 0, 0); g.drawImage(d.img, d.x, d.y + d.h / 2 - 2, d.w, d.h); }
     g.restore();
     if (p.revive > 0) {
       g.strokeStyle = '#8ff0a0'; g.lineWidth = 2;
@@ -287,18 +296,18 @@ function drawHero(g, p, t, idx) {
     }
     return;
   }
-  // 足は 7 画素進むごとに踏みかえる（歩く速さと足の運びを合わせる）。止まっているときは立ちのこま
-  const frame = p.walk ? 1 + Math.floor(p.walk / 7) % 2 : 0;
+  // 足は 7 画素進むごとに踏みかえる（歩く速さと足の運びを合わせる）。止まっているときは立ちのこま。シートの絵にはダッシュのこまがある
+  const pic = heroPic(p, p.dir, x, y + 7);
   // ダッシュ中は、来た向きに薄い残像を 2 つ残す
   if (p.dash > 0) {
     const [dx, dy] = DV[p.dir];
     g.globalAlpha = 0.3;
-    for (let k = 2; k >= 1; k--) g.drawImage(heroSprite(p.hero, p.dir, frame), x - HW / 2 - dx * k * 6, y + 7 - HH - dy * k * 6, HW, HH);
+    for (let k = 2; k >= 1; k--) g.drawImage(pic.img, pic.x - dx * k * 6, pic.y - dy * k * 6, pic.w, pic.h);
     g.globalAlpha = 1;
   }
   const behind = p.dir === 'u';
   if (behind) weapon(g, p, t);
-  g.drawImage(heroSprite(p.hero, p.dir, frame), x - HW / 2, y + 7 - HH, HW, HH);
+  g.drawImage(pic.img, pic.x, pic.y, pic.w, pic.h);
   if (p.hurt > 0 && (t >> 1) % 2) {
     px(g, x - 5, y - 12, 10, 19, 'rgba(255,90,80,.35)');
   }
@@ -312,8 +321,9 @@ function drawHero(g, p, t, idx) {
   }
   // 2 人のときは頭の上に 1P・2P の印
   if (idx !== undefined) {
+    const top = Math.min(y - 14, pic.y); // シートの絵は今の絵より背が高いので、印をこまの上の端より上に出す
     g.fillStyle = idx === 0 ? '#ffd27a' : '#8fd8ff';
-    g.beginPath(); g.moveTo(x - 2, y - 16); g.lineTo(x + 2, y - 16); g.lineTo(x, y - 14); g.fill();
+    g.beginPath(); g.moveTo(x - 2, top - 2); g.lineTo(x + 2, top - 2); g.lineTo(x, top); g.fill();
   }
 }
 
@@ -624,7 +634,7 @@ function drawRing(g, cx, cy, entries, sel, open01, t) {
     g.globalAlpha = en.ok ? 1 : 0.35;
     if (en.k === 'item' && en.item === 'herb') herbIcon(g, x, y);
     else if (en.k === 'item') etherIcon(g, x, y);
-    else if (en.k === 'swap') g.drawImage(heroSprite(en.hero, 'd', 0), x - 5.6, y - 8, 11.2, 14);
+    else if (en.k === 'swap') g.drawImage(HS.frame(en.hero, 'd', 0) || heroSprite(en.hero, 'd', 0), x - 5.6, y - 8, 11.2, 14);
     else { px(g, x - 3, y - 3, 1, 1, '#ddd'); g.strokeStyle = '#ddd'; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
     g.globalAlpha = 1;
     if (en.k === 'item') text(g, en.count, x + 6, y + 3, '#fff6d0');
@@ -633,12 +643,14 @@ function drawRing(g, cx, cy, entries, sel, open01, t) {
   g.restore();
 }
 
-// 主人公を選ぶ画面などに出す絵（横 64 × 縦 80 点の絵をそのまま写す）
+// 主人公を選ぶ画面などに出す絵（下向きの立ちのこまをそのまま写す。どちらの絵も横 4 : 縦 5）
 function portrait(cv, hero) {
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, cv.width, cv.height);
-  g.drawImage(heroSprite(hero, 'd', 0), 0, 0, cv.width, cv.height);
+  const sheet = HS.frame(hero, 'd', 0);
+  g.drawImage(sheet || heroSprite(hero, 'd', 0), 0, 0, cv.width, cv.height);
+  if (!sheet) HS.onReady(hero, () => portrait(cv, hero));
 }
 
 window.MAArt = { SC, renderCell, cellKey, visibleCells, animTiles, drawHero, drawEnemy, drawShot, drawPickup, drawFx, lights, drawRing, portrait, text, C };

@@ -3,8 +3,8 @@
    向きは下（d）・上（u）・右（r）。左は右を左右反転して使う。こまは 0 立ち・1 と 2 歩き（左右の足を交互に上げる）。
    体の形は全員共通で、髪・顔・服・小物だけを主人公ごとに変える。
    ブラウザでは window.MAHeroArt、Node では module.exports として使う（テストと絵の確認のため）
-   Why not 画像ファイル（PNG）を置く: このゲームは画像を持たずコードで描く作り。参考にもらった絵を写すのではなく描き直すので、
-     形をコードで決めておけば、色や髪型を変えるのも 1 か所で済む */
+   描いた画像シート（assets/heroes/<名前>.png）がある主人公は、hero-sheet.js がそちらの絵を使い、ここの絵は使わない。
+   Why not 参考の絵を画像のまま置く: 参考にもらった絵は写さずに描き直すので、形をコードで決めておけば、色や髪型を変えるのも 1 か所で済む */
 (function (root, factory) {
   'use strict';
   const api = factory(root.MAPix || (typeof require === 'function' ? require('./pix.js') : null));
