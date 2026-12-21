@@ -1,0 +1,151 @@
+// ヨルカケ: 敵と拾い物の絵。pixel.js で 1 点ずつ塗る（シートのチビキャラと同じ、太い暗い輪郭・紫の柔らかい塗り）。
+// どれも右向きで描き、左を向くときは描くときに反転する。返すのは pixel.js の絵（w・h・data）の配列（こま）
+(function (root) {
+  'use strict';
+  const P = root.Yoru.Pixel;
+  const LINE = '#2a1838';
+  const SEAM = '#5b3a7e';
+  const LILAC = ['#f6e6ff', '#dcb8f7', '#b98be6', '#9064cc', '#6c47a3'];
+
+  // 目（白い光が 1 点入ったチビ目）と頬
+  const EYE = { k: LINE, w: '#ffffff' };
+  function face(img, lx, rx, y, mouth = 'smile') {
+    P.dots(img, lx, y, ['wk', 'kk', 'kk'], EYE);
+    P.dots(img, rx, y, ['wk', 'kk', 'kk'], EYE);
+    P.dots(img, lx - 2, y + 3, ['pp'], { p: '#ff9ccf' });
+    P.dots(img, rx + 2, y + 3, ['pp'], { p: '#ff9ccf' });
+    const mx = Math.round((lx + rx) / 2);
+    if (mouth === 'smile') P.dots(img, mx, y + 4, ['k.k', '.k.'], EYE);
+    else if (mouth === 'o') P.dots(img, mx, y + 4, ['.k.', 'k.k', '.k.'], EYE);
+    else if (mouth === 'grr') P.dots(img, mx, y + 4, ['kkk'], EYE);
+  }
+
+  // ぷにゅ: はねて寄ってくるスライム。こま 0 = 普通、1 = 縮む（はねる前）、2 = 伸びる（空中）
+  function slime() {
+    return [
+      { cx: 14, cy: 15.5, rx: 12.5, ry: 8.5, ey: 12 },
+      { cx: 14, cy: 17, rx: 13.5, ry: 7, ey: 14 },
+      { cx: 14, cy: 13.5, rx: 11, ry: 10, ey: 10 },
+    ].map((s) => {
+      const img = P.create(30, 26);
+      P.poly(img, [[s.cx - 2, s.cy - s.ry + 1], [s.cx + 1, s.cy - s.ry - 4], [s.cx + 4, s.cy - s.ry - 3], [s.cx + 2, s.cy - s.ry + 2]], ['#dcb8f7', '#b98be6'], 2);
+      P.ball(img, s.cx, s.cy, s.rx, s.ry, LILAC, 1);
+      P.dots(img, Math.round(s.cx - s.rx * 0.55), Math.round(s.cy - s.ry * 0.55), ['ww', 'w.'], { w: '#ffffff' });
+      face(img, Math.round(s.cx - 4), Math.round(s.cx + 3), s.ey + 2);
+      return P.outline(img, LINE, SEAM);
+    });
+  }
+
+  // ヨルバ: 波を描いて飛び、真上に来ると急降下するコウモリ。こま 0 = 翼が上、1 = 翼が下
+  function bat() {
+    const BODY = ['#a07ad6', '#7d58b8', '#5d3f96', '#432c73'];
+    const WING = ['#c3a6ee', '#9b7bd6', '#7a59bd'];
+    const wings = [
+      [[13, 12], [3, 2], [5, 8], [1, 11], [6, 13], [9, 17]],
+      [[13, 13], [2, 15], [5, 18], [4, 22], [9, 20], [11, 18]],
+    ];
+    return wings.map((lw) => {
+      const img = P.create(36, 26);
+      const rw = lw.map(([x, y]) => [35 - x, y]);
+      P.poly(img, lw, WING, 2);
+      P.poly(img, rw, WING, 2);
+      P.poly(img, [[12, 9], [13, 2], [17, 8]], BODY, 3);
+      P.poly(img, [[19, 8], [23, 2], [24, 9]], BODY, 3);
+      P.ball(img, 18, 13, 7.5, 7, BODY, 4);
+      P.ball(img, 18, 16, 4, 2.6, ['#e2ccff', '#c2a3ef'], 5);
+      P.dots(img, 14, 11, ['wp', 'pp'], { w: '#ffffff', p: '#ff6fd0' });
+      P.dots(img, 20, 11, ['wp', 'pp'], { w: '#ffffff', p: '#ff6fd0' });
+      P.dots(img, 16, 15, ['kkkk', 'w..w'], { k: LINE, w: '#ffffff' });
+      return P.outline(img, LINE, SEAM);
+    });
+  }
+
+  // ともしび: 灯りを提げてただよい、ゆっくりした光の玉を撃つおばけ。こま 0・1 = すその揺れ
+  function ghost() {
+    const SHEET = ['#fff8ff', '#efe2fc', '#d6c0f3', '#b597e3'];
+    const LAMP = ['#fff4c2', '#ffd27a', '#f2a24e'];
+    const skirts = [
+      [[5, 17], [25, 17], [25, 27], [22, 31], [19, 28], [16, 32], [13, 28], [10, 31], [7, 28], [5, 29]],
+      [[5, 17], [25, 17], [25, 29], [23, 27], [20, 31], [17, 28], [14, 31], [11, 28], [8, 31], [5, 27]],
+    ];
+    return skirts.map((sk) => {
+      const img = P.create(36, 36);
+      P.poly(img, [[9, 8], [20, 5], [27, 1], [26, 6], [21, 9]], ['#8f63c9', '#6c47a3'], 2);
+      P.ball(img, 28, 2.5, 2.4, 2.4, ['#fff4c2', '#ffd27a'], 3);
+      P.poly(img, sk, SHEET, 4);
+      P.ball(img, 15, 15, 10.5, 9.5, SHEET, 5);
+      face(img, 11, 17, 13, 'o');
+      // 灯り（右手に提げる）
+      P.rect(img, 29, 18, 1, 4, '#5a3a2a', 6);
+      P.poly(img, [[26, 22], [33, 22], [34, 26], [33, 31], [26, 31], [25, 26]], LAMP, 7);
+      P.rect(img, 26, 21, 8, 1, '#5a3a2a', 6);
+      P.rect(img, 26, 31, 8, 1, '#5a3a2a', 6);
+      P.ball(img, 22, 21, 2.2, 2, SHEET, 6);
+      return P.outline(img, LINE, SEAM);
+    });
+  }
+
+  // ぬいぐるみ兵: 針の槍を持って歩き、近づくと突進するくまのぬいぐるみ。こま 0・1 = 歩き、2 = 突進
+  function plush() {
+    const FUR = ['#f0d7ff', '#d4aef2', '#b386e0', '#8c60c4'];
+    const SCARF = ['#ff8a9b', '#d94a62', '#a8304a'];
+    const poses = [
+      { lean: 0, legs: [[11, 33], [20, 33]], lance: [[23, 23], [33, 17]] },
+      { lean: 0, legs: [[12, 32], [19, 34]], lance: [[23, 24], [33, 19]] },
+      { lean: 2, legs: [[9, 33], [20, 32]], lance: [[24, 24], [35, 24]] },
+    ];
+    return poses.map((p) => {
+      const img = P.create(38, 38);
+      const L = p.lean;
+      for (const [x, y] of p.legs) P.ball(img, x, y, 3.4, 2.8, FUR, 1);
+      P.ball(img, 15 + L, 26, 8.5, 7.5, FUR, 2);
+      P.ball(img, 15 + L, 27, 4.6, 4, ['#fbeeff', '#ead2fb'], 3);
+      P.dots(img, 11 + L, 27, ['k.........'.slice(0, 1), '', 'k'], { k: '#8c60c4' });
+      P.dots(img, 19 + L, 27, ['k', '', 'k'], { k: '#8c60c4' });
+      // 針の槍
+      const [a, b] = p.lance;
+      P.poly(img, [[a[0], a[1] - 1], [b[0], b[1] - 0.5], [b[0], b[1] + 0.5], [a[0], a[1] + 1]], ['#ffffff', '#d7d2e6', '#a69fbd'], 4);
+      P.ball(img, 23 + L, 23, 2.6, 2.4, FUR, 5);
+      P.ball(img, 7 + L, 24, 2.6, 2.4, FUR, 5);
+      P.ball(img, 8 + L, 4.5, 3.4, 3.4, FUR, 6);
+      P.ball(img, 22 + L, 4.5, 3.4, 3.4, FUR, 6);
+      P.ball(img, 15 + L, 11.5, 9.5, 8.5, FUR, 7);
+      P.dots(img, 7 + L, 3, ['.p', 'pp'], { p: '#ffb3dc' });
+      P.dots(img, 21 + L, 3, ['p.', 'pp'], { p: '#ffb3dc' });
+      P.ball(img, 16 + L, 14.5, 3.6, 2.6, ['#fff3fb', '#f1d8ee'], 8);
+      P.dots(img, 11 + L, 9, ['ww', 'kk', 'kk'], { k: LINE, w: '#ffffff' });
+      P.dots(img, 18 + L, 9, ['k.k', '.k.', 'k.k'], { k: LINE });
+      P.dots(img, 15 + L, 13, ['kk', '.k'], { k: LINE });
+      P.dots(img, 9 + L, 13, ['pp'], { p: '#ff9ccf' });
+      P.dots(img, 21 + L, 13, ['pp'], { p: '#ff9ccf' });
+      // 赤い首巻き（ツバキの差し色とそろえる）
+      P.poly(img, [[7 + L, 18], [23 + L, 18], [23 + L, 21], [7 + L, 21]], SCARF, 8);
+      P.poly(img, [[7 + L, 19], [1 + L, 23], [3 + L, 25], [9 + L, 21]], SCARF, 8);
+      return P.outline(img, LINE, SEAM);
+    });
+  }
+
+  // 拾い物: ハート（体力が 2 戻る）、星のかけら（得点。50 個で必殺のゲージが満ちる）
+  function heart() {
+    const img = P.create(16, 15);
+    const R = ['#ffd6ec', '#ff8fc8', '#e85aa4', '#b8327c'];
+    P.ball(img, 5, 5.5, 4.3, 4.3, R, 1);
+    P.ball(img, 10.5, 5.5, 4.3, 4.3, R, 1);
+    P.poly(img, [[1, 6], [15, 6], [8, 14]], R.slice(1), 1);
+    P.dots(img, 3, 3, ['ww', 'w.'], { w: '#ffffff' });
+    return [P.outline(img, LINE, null, false)];
+  }
+  function shard() {
+    return [0, 1].map((f) => {
+      const img = P.create(12, 15);
+      const C = f ? ['#fff7c9', '#ffe27a', '#e9b44c'] : ['#f7ecff', '#d8b8ff', '#a77ee6'];
+      P.poly(img, [[6, 1], [10, 7], [6, 13], [2, 7]], C, 1);
+      P.dots(img, 5, 4, ['w', 'w'], { w: '#ffffff' });
+      return P.outline(img, LINE, null, false);
+    });
+  }
+
+  root.Yoru = root.Yoru || {};
+  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, shard, LINE };
+  if (typeof module === 'object' && module.exports) module.exports = root.Yoru.Enemies;
+})(typeof window !== 'undefined' ? window : globalThis);
