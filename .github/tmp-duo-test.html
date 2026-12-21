@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>duo test</title>
+<style>body{margin:0;background:#111;color:#eee;font:12px monospace}.row{display:flex;gap:4px}iframe{width:50vw;height:560px;border:0}#log{white-space:pre-wrap;padding:4px;height:200px;overflow:auto}</style></head>
+<body><div class="row"><iframe id="a" src="../mitsu-tomoshi/index.html"></iframe><iframe id="b" src="about:blank"></iframe></div><div id="log"></div>
+<script>
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+const A = document.getElementById('a'), B = document.getElementById('b');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { const v = fn(); if (v) return v; } catch (e) {} await wait(200); } throw new Error('timeout'); }
+const da = () => A.contentDocument, db = () => B.contentDocument;
+(async () => {
+  try {
+    await until(() => da().getElementById('btnDuo'), 15000);
+    da().getElementById('btnDuo').click();
+    da().getElementById('btnHost').click();
+    const url = await until(() => da().getElementById('inviteOut').value, 15000);
+    log('invite len ' + url.length);
+    B.src = url;
+    await until(() => db() && db().getElementById('guest') && !db().getElementById('guest').hidden, 15000);
+    log('guest overlay shown');
+    db().getElementById('btnGuest').click();
+    const reply = await until(() => db().getElementById('replyOut').value, 15000);
+    log('reply len ' + reply.length);
+    da().getElementById('replyIn').value = reply;
+    da().getElementById('btnLink').click();
+    await until(() => !da().getElementById('lobby').hidden && !db().getElementById('lobby').hidden, 20000);
+    log('both in lobby');
+    await wait(500);
+    db().querySelector('#lobbyCards [data-hero="jutsu"]').click();
+    await until(() => !da().getElementById('btnDuoStart').disabled, 5000);
+    log('host can start: ' + da().getElementById('lobbyNote').textContent);
+    da().getElementById('btnDuoStart').click();
+    await until(() => db().getElementById('hud') && !db().getElementById('hud').hidden, 10000);
+    log('guest playing. guest HUD: ' + db().getElementById('hud').textContent.replace(/\s+/g, ' '));
+    log('OK');
+  } catch (e) { log('ERR ' + e.message); }
+})();
+</script></body></html>
