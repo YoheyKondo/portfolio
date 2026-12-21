@@ -1360,7 +1360,8 @@
     hideHint();
     document.body.classList.toggle('in-menu', !!name);
     const first = name && $('#' + name + ' button:not([hidden])');
-    if (first) first.focus({ preventScroll: true });
+    // 合言葉の入力画面（gate.js）が出ている間は、入力欄から選択を動かさない
+    if (first && !document.getElementById('gate')) first.focus({ preventScroll: true });
   }
   function hideOverlays() {
     for (const o of overlays) $('#' + o).hidden = true;
