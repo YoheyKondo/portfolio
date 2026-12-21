@@ -18,6 +18,7 @@
 | `guide/subset.html` | 解説：日本語 Web フォントを軽くする（サブセット化） |
 | `guide/unicode-range.html` | 解説：`@font-face` と `unicode-range` の書き方 |
 | `guide/license.html` | 解説：削ってよいフォントの見分け方（fsType・OFL の予約フォント名） |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | ロジックの単体テスト（`fixtures.mjs` はテスト用の小さなフォントをその場で組み立てる） |
 
