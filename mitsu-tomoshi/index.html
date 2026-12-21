@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ミツトモシ｜灯りの消えた森を進む見下ろし型アクションRPG</title>
-<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。剣士・槍使い・術師の3人を切り替え、溜め攻撃とリング型メニューで、灯りの消えた森の灯籠を灯して社の主に挑みます。キーボード・ゲームパッド・スマホのタッチに対応。">
+<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。剣士・槍使い・術師の3人で、溜め攻撃とリング型メニューを使い、灯りの消えた森の灯籠を灯して社の主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
 <meta property="og:title" content="ミツトモシ｜見下ろし型アクションRPG">
-<meta property="og:description" content="剣士・槍使い・術師の3人で、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。登録不要・無料。">
+<meta property="og:description" content="剣士・槍使い・術師の3人で、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
 <meta name="theme-color" content="#0c1612">
@@ -25,7 +25,7 @@
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="./" aria-label="ミツトモシ トップへ"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#716b5f"/><rect x="3" y="3" width="10" height="2" fill="#716b5f"/><rect x="4" y="5" width="8" height="5" fill="#8a8577"/><rect x="6" y="6" width="4" height="3" fill="#ffd27a"/><rect x="7" y="10" width="2" height="3" fill="#8a8577"/><rect x="5" y="13" width="6" height="2" fill="#716b5f"/></svg>ミツトモシ</a>
-  <nav aria-label="メイン"><a href="#howto">遊び方</a><a href="../">ほかのアプリ</a></nav>
+  <nav aria-label="メイン"><a href="#howto">遊び方</a><a href="about.html">このサイトについて</a><a href="../">ほかのアプリ</a></nav>
 </div></header>
 
 <main>
@@ -56,6 +56,7 @@
 
     <p class="hint" id="hint" role="status"></p>
     <p class="ring-label" id="ringLabel" hidden></p>
+    <p class="stale" id="stale" role="status" hidden>相手の画面が止まっています（裏に回したか、つながりが弱いようです）</p>
 
     <div class="ov ov-title" id="title">
       <p class="ov-kicker">三つの灯りで、森をともす</p>
@@ -63,7 +64,9 @@
       <div class="ov-btns">
         <button type="button" class="b b-hot" id="btnCont" hidden>つづきから<small id="contLabel">森の入口</small></button>
         <button type="button" class="b" id="btnNew">はじめる</button>
+        <button type="button" class="b" id="btnDuo">ふたりで遊ぶ</button>
       </div>
+      <p class="ov-err" id="titleErr" role="alert" hidden></p>
       <p class="ov-note">記録は灯籠を灯したときと泉で、この端末に残ります</p>
     </div>
 
@@ -86,6 +89,7 @@
     <div class="ov" id="over" hidden>
       <p class="ov-head">灯りが消えた</p>
       <p class="ov-note">レベルと拾った物はそのまま、<b id="overRoom">森の入口</b>からやり直せます</p>
+      <p class="ov-note" id="overWait" hidden>招待した人が「灯りからやり直す」を押すと再開します</p>
       <div class="ov-btns">
         <button type="button" class="b b-hot" id="btnRetry">灯りからやり直す</button>
         <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
@@ -99,6 +103,89 @@
         <button type="button" class="b b-hot" id="btnKeep">森を歩きつづける</button>
         <button type="button" class="b" id="btnClearTitle">タイトルへ</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 2 人で遊ぶ：つなぎ方。狭い画面ではゲームの枠に収まらないので、画面いっぱいに出す（.ov-net） -->
+  <div class="ov ov-net" id="duo" hidden>
+    <p class="ov-head">ふたりで遊ぶ</p>
+    <ol class="net-steps">
+      <li>「招待リンクを作る」を押し、出てきたリンクを LINE などで相手に送る（このページは開いたまま）</li>
+      <li>相手がリンクを開いて「返事コードを作る」を押し、出てきた返事コードを送り返してもらう</li>
+      <li>返事コードを貼って「つなぐ」を押すと、主人公選びに進む</li>
+    </ol>
+    <p class="ov-note">2 人のブラウザを直接つなぎます。運営のサーバーは通りません。会社や学校など、一部のネットワークではつながらないことがあります。</p>
+    <p class="ov-err" id="duoErr" role="alert"></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnHost">招待リンクを作る</button>
+      <button type="button" class="b b-sm" id="btnDuoBack">もどる</button>
+    </div>
+  </div>
+
+  <div class="ov ov-net" id="invite" hidden>
+    <p class="ov-head">招待する</p>
+    <p class="ov-note" id="inviteGather">招待リンクを作っています…（数秒かかります）</p>
+    <div class="net-box" id="inviteBox" hidden>
+      <label for="inviteOut">1. この招待リンクを相手に送る</label>
+      <textarea id="inviteOut" rows="2" readonly></textarea>
+      <div class="ov-btns">
+        <button type="button" class="b b-sm" id="btnCopyInvite">コピー</button>
+        <button type="button" class="b b-sm" id="btnShareInvite" hidden>送る</button>
+      </div>
+      <p class="ov-note" id="inviteLocal" hidden>外から見た住所が見つかりませんでした。同じ Wi-Fi の中でしかつながらないかもしれません。</p>
+      <label for="replyIn">2. 相手から届いた返事コードを貼る</label>
+      <textarea id="replyIn" rows="2" spellcheck="false" autocomplete="off"></textarea>
+      <div class="ov-btns"><button type="button" class="b b-hot" id="btnLink">つなぐ</button></div>
+      <p class="ov-note" id="connecting" hidden>つないでいます…</p>
+    </div>
+    <p class="ov-err" id="inviteErr" role="alert"></p>
+    <div class="ov-btns"><button type="button" class="b b-sm" id="btnInviteBack">やめる</button></div>
+  </div>
+
+  <div class="ov ov-net" id="guest" hidden>
+    <p class="ov-head">招待が届いています</p>
+    <p class="ov-note">「返事コードを作る」を押し、出てきたコードを招待した人に送り返してください。</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnGuest">返事コードを作る</button>
+      <button type="button" class="b b-sm" id="btnGuestBack">やめる</button>
+    </div>
+  </div>
+
+  <div class="ov ov-net" id="reply" hidden>
+    <p class="ov-head">返事を送る</p>
+    <p class="ov-note" id="replyGather">返事コードを作っています…（数秒かかります）</p>
+    <div class="net-box" id="replyBox" hidden>
+      <label for="replyOut">この返事コードを、招待した人に送る</label>
+      <textarea id="replyOut" rows="2" readonly></textarea>
+      <div class="ov-btns">
+        <button type="button" class="b b-sm" id="btnCopyReply">コピー</button>
+        <button type="button" class="b b-sm" id="btnShareReply" hidden>送る</button>
+      </div>
+      <p class="ov-note" id="replyLocal" hidden>外から見た住所が見つかりませんでした。同じ Wi-Fi の中でしかつながらないかもしれません。</p>
+    </div>
+    <p class="ov-note" id="replyState" role="status"></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-sm" id="btnRemake" hidden>返事コードを作り直す</button>
+      <button type="button" class="b b-sm" id="btnReplyBack">やめる</button>
+    </div>
+  </div>
+
+  <div class="ov ov-net" id="lobby" hidden>
+    <p class="ov-head">誰で行く？</p>
+    <div class="heroes" id="lobbyCards"></div>
+    <p class="ov-note" id="lobbyNote" role="status"></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnDuoStart" hidden>出発する</button>
+      <button type="button" class="b b-sm" id="btnLobbyQuit">やめる</button>
+    </div>
+  </div>
+
+  <div class="ov ov-net" id="drop" hidden>
+    <p class="ov-head">ひとりになった</p>
+    <p class="ov-note" id="dropText">相手とのつながりが切れました。</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnSolo" hidden>ひとりで続ける</button>
+      <button type="button" class="b" id="btnDropTitle">タイトルへ</button>
     </div>
   </div>
 
@@ -159,6 +246,17 @@
       </div>
 
       <div class="card">
+        <h3>ふたりで遊ぶ</h3>
+        <p class="sub sub-top">タイトルの「ふたりで遊ぶ」から招待リンクを作って送り、相手から返事コードを送り返してもらうと、2 人のブラウザが直接つながります。</p>
+        <dl class="list">
+          <dt>主人公</dt><dd>2 人で別々の主人公を選びます。交代はできません。</dd>
+          <dt>記録</dt><dd>招待した人の記録の続きから遊び、その人の端末にだけ残ります。</dd>
+          <dt>倒れたとき</dt><dd>仲間がそばに立つと起き上がります。術師の回復の輪でも起きます。2 人とも倒れると灯りからやり直し。</dd>
+          <dt>敵</dt><dd>2 人のときは、敵が少し打たれ強くなります。</dd>
+        </dl>
+      </div>
+
+      <div class="card">
         <h3>森の住人と持ち物</h3>
         <dl class="list">
           <dt>苔玉</dt><dd>間を置いて、こちらへ跳ねてくる。</dd>
@@ -176,10 +274,11 @@
 </section>
 </main>
 
-<footer><div class="wrap"><a href="#howto">遊び方</a><a href="../">ほかのアプリ</a></div></footer>
+<footer><div class="wrap"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
 
 <script src="assets/world.js"></script>
 <script src="assets/sim.js"></script>
+<script src="assets/net.js"></script>
 <script src="assets/audio.js"></script>
 <script src="assets/art.js"></script>
 <script src="assets/game.js"></script>

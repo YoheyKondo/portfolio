@@ -21,10 +21,12 @@ const NETWORK_TIMEOUT = 4000;
 const PRECACHE = [
   './',
   'index.html',
+  'about.html',
   'manifest.json',
   'assets/style.css',
   'assets/world.js',
   'assets/sim.js',
+  'assets/net.js',
   'assets/audio.js',
   'assets/art.js',
   'assets/game.js',

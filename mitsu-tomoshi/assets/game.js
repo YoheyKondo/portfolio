@@ -1,11 +1,13 @@
-/* ミツトモシ：画面と入力（キーボード・ゲームパッド・タッチ）、1 秒 60 刻みの進行、描画、重ねる画面、端末への保存。
-   ゲームの進みは sim.js、絵は art.js、音は audio.js */
+/* ミツトモシ：画面と入力（キーボード・ゲームパッド・タッチ）、1 秒 60 刻みの進行、描画、重ねる画面、端末への保存、
+   2 人で遊ぶときの接続（RTCPeerConnection と DataChannel）。
+   ゲームの進みは sim.js、絵は art.js、音は audio.js、招待リンクと送り合うメッセージの形は net.js */
 (function () {
 'use strict';
 const WD = window.MAWorld;
 const SIM = window.MASim;
 const ART = window.MAArt;
 const AU = window.MAAudio;
+const NL = window.MANet;
 const $ = (s) => document.querySelector(s);
 const STEP_MS = 1000 / 60;
 
@@ -53,6 +55,17 @@ let roomKey = '';
 let startConfirm = false;
 
 const ring = { open: false, sel: 0, a: 0, entries: [] };
+
+// 2 人で遊ぶときの状態。role は 'host'（招待した・進みを持つ）| 'guest'（招待された・様子を描く）| null（1 人）
+const NET = {
+  role: null, pc: null, dc: null, fast: null, id: '', inviteSdp: '', live: false,
+  lobby: { host: '', guest: '' },
+  guestIn: { mx: 0, my: 0, atk: false, menu: false }, guestInAt: 0, acts: [],
+  snapAt: 0, prevPos: null, sent: '', sendT: 0,
+};
+const SNAP_EVERY = 3;   // ホストは 3 刻み（1 秒 20 回）ごとに様子を送る
+const SNAP_MS = SNAP_EVERY * STEP_MS;
+const me = () => (NET.role === 'guest' ? 1 : 0);
 
 /* ---------- 入力 ---------- */
 
@@ -183,8 +196,12 @@ function readInput() {
 
 /* ---------- リング型メニュー ---------- */
 
+// メニューの中身は、ホストと 1 人のときは自分の進みから、ゲストは届いた様子から作る（どちらも同じ形）
+const ringSource = () => (NET.role === 'guest' ? view : S);
+
 function openRing() {
-  ring.entries = SIM.menuEntries(S, 0);
+  if (!ringSource()) return;
+  ring.entries = SIM.menuEntries(ringSource(), me());
   ring.sel = Math.max(0, ring.entries.findIndex((e) => e.ok && e.k !== 'close'));
   ring.open = true;
   AU.sfx('open');
@@ -197,7 +214,7 @@ function closeRing() {
 }
 
 function ringInput(inp) {
-  ring.entries = SIM.menuEntries(S, 0);
+  ring.entries = SIM.menuEntries(ringSource(), me());
   const n = ring.entries.length;
   if (inp.pressed.left) { ring.sel = (ring.sel + n - 1) % n; AU.sfx('move'); }
   if (inp.pressed.right) { ring.sel = (ring.sel + 1) % n; AU.sfx('move'); }
@@ -215,15 +232,32 @@ function ringInput(inp) {
 
 /* ---------- 進行 ---------- */
 
-function tick() {
+// 自分の入力を、進みに渡す形にする。重ねる画面が出ている間は歩かず、2 人のときはメニューを開いている扱いにする（進みが止まる）
+function localInput() {
   const inp = readInput();
-  if (inp.pressed.pause && !ring.open) { openPause(); return; }
+  if (overlay) return { mx: 0, my: 0, atk: false, menu: overlay === 'pause', act: null };
+  if (inp.pressed.pause && !ring.open) { openPause(); return { mx: 0, my: 0, atk: false, menu: true, act: null }; }
   let act = null;
+  const state = ringSource();
   if (ring.open) act = ringInput(inp);
-  else if (inp.pressed.menu && S.mode === 'play') openRing();
+  else if (inp.pressed.menu && state && state.mode === 'play') openRing();
   if (atkLock && !inp.now.attack) atkLock = false;
   const atk = inp.now.attack && !ring.open && !atkLock;
-  SIM.step(S, [{ mx: ring.open ? 0 : inp.now.mx, my: ring.open ? 0 : inp.now.my, atk, menu: ring.open, act }]);
+  return { mx: ring.open ? 0 : inp.now.mx, my: ring.open ? 0 : inp.now.my, atk, menu: ring.open, act };
+}
+
+function tick() {
+  if (NET.role === 'guest') return tickGuest();
+  const mine = localInput();
+  const inputs = [mine];
+  if (NET.role === 'host') {
+    // ゲストの入力が 0.5 秒届かなければ、手を離したとみなす（押しっぱなしで歩き続けないように）
+    const fresh = performance.now() - NET.guestInAt < 500;
+    const gi = fresh ? NET.guestIn : { mx: 0, my: 0, atk: false, menu: false };
+    inputs.push({ mx: gi.mx, my: gi.my, atk: gi.atk, menu: gi.menu, act: NET.acts.shift() || null });
+  }
+  SIM.step(S, inputs);
+  if (NET.role === 'host' && S.tick % SNAP_EVERY === 0) sendSnapshot();
   if (S.saveNow) {
     S.saveNow = false;
     store.game = SIM.saveData(S);
@@ -231,13 +265,36 @@ function tick() {
   }
   if (S.mode === 'over' && overlay !== 'over') showOver();
   if (S.mode === 'clear' && overlay !== 'clear') showClear();
+  if (S.mode === 'play' && (overlay === 'over' || overlay === 'clear') && NET.role) showOverlay('');
+}
+
+// ゲスト：入力を送り、届いた様子に合わせて重ねる画面を出し入れする
+function tickGuest() {
+  const mine = localInput();
+  if (mine.act) sendMain({ t: 'act', k: mine.act.k, item: mine.act.item });
+  NET.sendT++;
+  const msg = { t: 'in', mx: Math.round(mine.mx * 100) / 100, my: Math.round(mine.my * 100) / 100, atk: mine.atk, menu: mine.menu };
+  const text = JSON.stringify(msg);
+  // 変わったときと、2 刻みごとに送る（届かなかった分は次で埋まる通り道を使うので、送り続ける）
+  if (text !== NET.sent || NET.sendT % 2 === 0) { sendFast(text); NET.sent = text; }
+  if (!view) return;
+  if (view.mode === 'over' && overlay !== 'over') showOver();
+  if (view.mode === 'clear' && overlay !== 'clear') showClear();
+  if (view.mode === 'play' && (overlay === 'over' || overlay === 'clear')) showOverlay('');
+}
+
+// 進みを動かすか。1 人のときは重ねる画面が出ている間は止める。ホストは相手に様子を送り続けるため、遊んでいる間はずっと動かす
+function running() {
+  if (mode !== 'play') return false;
+  if (NET.role) return overlay !== 'drop';
+  return !paused && !overlay;
 }
 
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min(100, ts - (last || ts));
   last = ts;
-  if (mode === 'play' && !paused && !overlay) {
+  if (running()) {
     acc += dt;
     let n = 0;
     while (acc >= STEP_MS && n < 5) { tick(); acc -= STEP_MS; n++; }
@@ -246,6 +303,12 @@ function frame(ts) {
     acc = 0;
   }
   if (S) view = SIM.snapshot(S);
+  else if (NET.role === 'guest' && NET.latest) view = guestView();
+  if (NET.role === 'guest' && mode === 'play') {
+    // ホストの画面が止まると様子が届かなくなる（裏に回した・閉じた など）
+    const stale = performance.now() - NET.snapAt > 1500;
+    $('#stale').hidden = !stale;
+  }
   render();
 }
 
@@ -281,8 +344,8 @@ function render() {
   ART.lights(g, view, t);
   if (ring.open || ring.a > 0) {
     ring.a = ring.open ? Math.min(1, ring.a + 0.2) : Math.max(0, ring.a - 0.25);
-    const me = view.players[0];
-    if (ring.a > 0) ART.drawRing(g, Math.round(me.x), Math.round(me.y - 2), ring.entries, ring.sel, ring.a, t);
+    const p = view.players[me()];
+    if (ring.a > 0 && p) ART.drawRing(g, Math.round(p.x), Math.round(p.y - 2), ring.entries, ring.sel, ring.a, t);
   }
   updateRingLabel();
   playFx();
@@ -387,6 +450,17 @@ function refreshTitle() {
 }
 
 function toTitle() {
+  // ホストがタイトルへ戻るときは、相手を主人公選びに戻す（つながりはそのまま）
+  if (NET.role === 'host' && NET.live && mode === 'play') {
+    sendMain({ t: 'title' });
+    S = null;
+    view = null;
+    mode = 'lobby';
+    AU.stopMusic();
+    showLobby();
+    return;
+  }
+  leaveNet();
   mode = 'title';
   S = null;
   view = null;
@@ -434,14 +508,379 @@ function resume() {
 }
 
 function showOver() {
+  const src = S || view;
+  // やり直しはホストが決める（進みを持つのはホストだけなので）
+  $('#btnRetry').hidden = NET.role === 'guest';
+  $('#overWait').hidden = NET.role !== 'guest';
   showOverlay('over');
-  $('#overRoom').textContent = WD.ROOMS[S.checkpoint].name;
+  $('#overRoom').textContent = WD.ROOMS[src.checkpoint].name;
 }
 
 function showClear() {
   AU.stopMusic();
   AU.sfx('clear');
+  $('#btnKeep').hidden = NET.role === 'guest';
   showOverlay('clear');
+}
+
+/* ---------- 2 人で遊ぶ：送る・受ける ---------- */
+
+function sendMain(msg) {
+  if (!NET.dc || NET.dc.readyState !== 'open') return false;
+  try { NET.dc.send(JSON.stringify(msg)); return true; } catch (e) { return false; }
+}
+
+// 入力と様子は、届かなかった物を送り直さない通り道で送る（古い様子を待って止まらないように）。開いていなければふつうの通り道で送る
+function sendFast(text) {
+  const ch = NET.fast && NET.fast.readyState === 'open' ? NET.fast : NET.dc;
+  if (!ch || ch.readyState !== 'open') return;
+  try { ch.send(text); } catch (e) {}
+}
+
+function sendSnapshot() {
+  sendFast(JSON.stringify({ t: 'st', s: SIM.snapshot(S) }));
+}
+
+function onNetMessage(raw) {
+  const m = NL.cleanMessage(raw);
+  if (!m) return;
+  if (NET.role === 'host') {
+    if (m.t === 'in') { NET.guestIn = m; NET.guestInAt = performance.now(); }
+    else if (m.t === 'act') { if (NET.acts.length < 4) NET.acts.push({ k: m.k, item: m.item }); }
+    else if (m.t === 'pick') {
+      NET.lobby.guest = m.hero === NET.lobby.host ? '' : m.hero;
+      sendLobby();
+      drawLobby();
+    } else if (m.t === 'bye') onDrop(true);
+    return;
+  }
+  // ゲスト
+  if (m.t === 'st') onSnapshot(m.s);
+  else if (m.t === 'lobby') { NET.lobby = { host: m.host, guest: m.guest }; drawLobby(); }
+  else if (m.t === 'start') startGuestPlay();
+  else if (m.t === 'title') { mode = 'lobby'; NET.latest = null; view = null; AU.stopMusic(); showLobby(); }
+  else if (m.t === 'bye') onDrop(true);
+}
+
+/* ---------- ゲスト：届いた様子を描く ----------
+   様子は 1 秒 20 回しか届かないので、前の位置から新しい位置へ、次が届くまでの間になめらかに動かす */
+function onSnapshot(snap) {
+  if (NET.latest) NET.prevPos = positionsOf(guestView());
+  NET.latest = snap;
+  NET.snapAt = performance.now();
+  if (mode !== 'play') startGuestPlay();
+}
+
+function positionsOf(v) {
+  const pos = new Map();
+  v.players.forEach((p, i) => pos.set('p' + i, [p.x, p.y]));
+  for (const e of v.enemies) pos.set('e' + e.id, [e.x, e.y]);
+  return { room: v.room, pos };
+}
+
+function guestView() {
+  const v = NET.latest;
+  const prev = NET.prevPos;
+  if (!prev || prev.room !== v.room) return v;
+  const a = Math.min(1, (performance.now() - NET.snapAt) / SNAP_MS);
+  const lerp = (key, o) => {
+    const old = prev.pos.get(key);
+    if (!old || Math.abs(old[0] - o.x) > 40 || Math.abs(old[1] - o.y) > 40) return o;
+    return Object.assign({}, o, { x: old[0] + (o.x - old[0]) * a, y: old[1] + (o.y - old[1]) * a });
+  };
+  return Object.assign({}, v, {
+    players: v.players.map((p, i) => lerp('p' + i, p)),
+    enemies: v.enemies.map((e) => lerp('e' + e.id, e)),
+  });
+}
+
+function startGuestPlay() {
+  mode = 'play';
+  S = null;
+  ring.open = false;
+  atkLock = true;
+  if (NET.latest) lastFx = Math.max(0, ...NET.latest.fx.map((f) => f.id));
+  NET.snapAt = performance.now();
+  showOverlay('');
+  hudKey = '';
+}
+
+/* ---------- 2 人で遊ぶ：つなぐ ---------- */
+
+function newPc() {
+  const pc = new RTCPeerConnection({ iceServers: NL.ICE_SERVERS });
+  // 両者で同じ番号の通り道を決め打ちにする（negotiated）。0 は順番どおり確実に届ける通り道（主人公選び・アイテム）、
+  // 1 は届かなかった物を送り直さない通り道（入力と様子。古い物を待たない）
+  const dc = pc.createDataChannel('main', { negotiated: true, id: 0, ordered: true });
+  const fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
+  dc.addEventListener('open', onOpen);
+  dc.addEventListener('message', (e) => onNetMessage(e.data));
+  dc.addEventListener('close', () => onDrop(false));
+  fast.addEventListener('message', (e) => onNetMessage(e.data));
+  pc.addEventListener('connectionstatechange', () => {
+    if (pc !== NET.pc) return;
+    const st = pc.connectionState;
+    if (st === 'failed' || st === 'closed') {
+      if (NET.live) onDrop(false);
+      else if (NET.role === 'host') netError('#inviteErr', 'つながりませんでした。時間が空いたか、ネットワークが直接の接続を通さないようです。招待リンクを作り直すか、別のネットワーク（スマートフォンのモバイル回線など）で試してください。');
+      else netError('#replyState', 'つながりませんでした。返事コードを作り直して送り直すか、別のネットワーク（スマートフォンのモバイル回線など）で試してください。');
+    }
+  });
+  NET.pc = pc;
+  NET.dc = dc;
+  NET.fast = fast;
+  return pc;
+}
+
+function netError(sel, text) {
+  $(sel).textContent = text;
+  if (sel === '#replyState') $('#btnRemake').hidden = false;
+  if (sel === '#inviteErr') { $('#btnLink').disabled = false; $('#connecting').hidden = true; }
+}
+
+function waitGathering(pc) {
+  return new Promise((resolve) => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const timer = setTimeout(done, NL.GATHER_TIMEOUT_MS);
+    function done() {
+      clearTimeout(timer);
+      pc.removeEventListener('icegatheringstatechange', check);
+      resolve();
+    }
+    function check() { if (pc.iceGatheringState === 'complete') done(); }
+    pc.addEventListener('icegatheringstatechange', check);
+  });
+}
+
+function closePeer() {
+  NET.live = false;
+  for (const ch of [NET.fast, NET.dc]) { if (ch) { try { ch.close(); } catch (e) {} } }
+  if (NET.pc) { try { NET.pc.close(); } catch (e) {} }
+  NET.pc = NET.dc = NET.fast = null;
+}
+
+function leaveNet() {
+  if (NET.live) sendMain({ t: 'bye' });
+  closePeer();
+  NET.role = null;
+  NET.latest = null;
+  NET.prevPos = null;
+  NET.lobby = { host: '', guest: '' };
+  $('#stale').hidden = true;
+}
+
+// 招待する側：招待リンクを作り、返事コードを待つ
+async function startHost() {
+  leaveNet();
+  NET.role = 'host';
+  NET.id = NL.makeId();
+  $('#inviteGather').hidden = false;
+  $('#inviteBox').hidden = true;
+  $('#replyIn').value = '';
+  $('#inviteErr').textContent = '';
+  $('#btnLink').disabled = false;
+  $('#connecting').hidden = true;
+  showOverlay('invite');
+  try {
+    const pc = newPc();
+    await pc.setLocalDescription(await pc.createOffer());
+    await waitGathering(pc);
+    const sdp = pc.localDescription.sdp;
+    const code = await NL.encodeCode('invite', NET.id, sdp);
+    $('#inviteOut').value = NL.inviteUrl(location.href, code);
+    $('#inviteLocal').hidden = NL.reachability(sdp) === 'internet';
+    $('#btnShareInvite').hidden = !navigator.share;
+    $('#inviteGather').hidden = true;
+    $('#inviteBox').hidden = false;
+  } catch (e) {
+    $('#inviteGather').hidden = true;
+    $('#inviteErr').textContent = '招待リンクを作れませんでした。ページを開き直してやり直してください（' + (e && e.name || 'エラー') + '）。';
+  }
+}
+
+async function connectHost() {
+  const err = $('#inviteErr');
+  err.textContent = '';
+  const btn = $('#btnLink');
+  btn.disabled = true;
+  try {
+    const r = await NL.decodeCode($('#replyIn').value, 'reply');
+    if (r.id !== NET.id) throw new NL.CodeError('id-mismatch');
+    await NET.pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
+  } catch (e) {
+    btn.disabled = false;
+    if (e instanceof NL.CodeError) err.textContent = NL.codeMessage(e);
+    else if (NET.pc && NET.pc.signalingState === 'stable') err.textContent = 'この招待リンクには、もう返事コードを貼りました。もう一度つなぐときは、招待リンクを作り直してください。';
+    else err.textContent = '返事コードを読み込めませんでした。相手に返事コードを作り直してもらってください（' + (e && e.name || 'エラー') + '）。';
+    return;
+  }
+  $('#connecting').hidden = false;
+}
+
+// 招待された側：招待リンクを開いたとき
+async function readInviteFromHash() {
+  const hash = location.hash.slice(1);
+  if (!hash) return false;
+  try {
+    const r = await NL.decodeCode(decodeURIComponent(hash), 'invite');
+    NET.id = r.id;
+    NET.inviteSdp = r.sdp;
+    showOverlay('guest');
+    return true;
+  } catch (e) {
+    $('#titleErr').textContent = e instanceof NL.CodeError && e.reason === 'other-app'
+      ? 'このリンクはミツトモシの招待リンクではないようです。'
+      : '招待リンクが途中で切れているか、壊れているようです。相手に送り直してもらってください。';
+    $('#titleErr').hidden = false;
+    return false;
+  }
+}
+
+async function startGuest() {
+  const keepId = NET.id, keepSdp = NET.inviteSdp;
+  leaveNet();
+  NET.role = 'guest';
+  NET.id = keepId;
+  NET.inviteSdp = keepSdp;
+  $('#replyGather').hidden = false;
+  $('#replyBox').hidden = true;
+  $('#replyState').textContent = '';
+  $('#btnRemake').hidden = true;
+  showOverlay('reply');
+  try {
+    const pc = newPc();
+    await pc.setRemoteDescription({ type: 'offer', sdp: NET.inviteSdp });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await waitGathering(pc);
+    const sdp = pc.localDescription.sdp;
+    $('#replyOut').value = await NL.encodeCode('reply', NET.id, sdp);
+    $('#replyLocal').hidden = NL.reachability(sdp) === 'internet';
+    $('#btnShareReply').hidden = !navigator.share;
+    $('#replyGather').hidden = true;
+    $('#replyBox').hidden = false;
+    $('#replyState').textContent = '相手が返事コードを貼るのを待っています…';
+  } catch (e) {
+    $('#replyGather').hidden = true;
+    $('#replyState').textContent = '返事コードを作れませんでした。招待リンクが古いか、このブラウザでは読めないようです（' + (e && e.name || 'エラー') + '）。';
+  }
+}
+
+async function copyText(sel, btn) {
+  const text = $(sel).value;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'コピーしました';
+  } catch (e) {
+    // クリップボードが使えないブラウザでは、選んだ状態にして手でコピーしてもらう
+    $(sel).select();
+    btn.textContent = '選んだ所をコピーしてください';
+  }
+  setTimeout(() => { btn.textContent = btn.dataset.label; }, 2000);
+}
+
+async function shareText(sel) {
+  try { await navigator.share({ text: $(sel).value }); } catch (e) {}
+}
+
+/* ---------- 2 人で遊ぶ：主人公選び ---------- */
+
+function onOpen() {
+  NET.live = true;
+  // 招待リンクを開き直したときに、同じ招待にまた返事しようとしないように
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  mode = 'lobby';
+  showLobby();
+  if (NET.role === 'host') {
+    NET.lobby = { host: (store.game && store.game.hero) || 'ken', guest: '' };
+    sendLobby();
+    drawLobby();
+  }
+}
+
+function sendLobby() {
+  sendMain({ t: 'lobby', host: NET.lobby.host, guest: NET.lobby.guest });
+}
+
+function showLobby() {
+  ring.open = false;
+  showOverlay('lobby');
+  drawLobby();
+}
+
+function drawLobby() {
+  const mine = NET.role === 'host' ? NET.lobby.host : NET.lobby.guest;
+  const theirs = NET.role === 'host' ? NET.lobby.guest : NET.lobby.host;
+  for (const b of document.querySelectorAll('#lobbyCards .hero')) {
+    const id = b.dataset.hero;
+    b.classList.toggle('is-mine', id === mine);
+    b.classList.toggle('is-theirs', id === theirs);
+    b.disabled = id === theirs;
+    b.setAttribute('aria-pressed', String(id === mine));
+    b.querySelector('.hero-tag').textContent = id === mine ? 'あなた' : id === theirs ? '相手' : '';
+  }
+  const ready = NET.lobby.host && NET.lobby.guest && NET.lobby.host !== NET.lobby.guest;
+  $('#btnDuoStart').hidden = NET.role !== 'host';
+  $('#btnDuoStart').disabled = !ready;
+  $('#lobbyNote').textContent = NET.role === 'host'
+    ? (ready ? '2 人とも選びました。「出発する」で始めます（あなたの記録の続きから）' : '相手が選ぶのを待っています')
+    : (NET.lobby.guest ? '招待した人が出発するのを待っています' : '別々の主人公を選んでください');
+}
+
+function pickLobby(id) {
+  if (NET.role === 'host') {
+    if (id === NET.lobby.guest) return;
+    NET.lobby.host = id;
+    sendLobby();
+  } else {
+    if (id === NET.lobby.host) return;
+    NET.lobby.guest = id;
+    sendMain({ t: 'pick', hero: id });
+  }
+  drawLobby();
+}
+
+// ホスト：2 人で出発する。記録はホストの物を使い、ホストの端末にだけ残す
+function beginDuo() {
+  const heroes = [NET.lobby.host, NET.lobby.guest];
+  AU.init();
+  S = SIM.newState({ save: store.game, heroes, seed: (Date.now() & 0x7fffffff) || 1 });
+  lastFx = S.nextId;
+  store.game = SIM.saveData(S);
+  saveStore();
+  NET.acts = [];
+  sendMain({ t: 'start', heroes });
+  mode = 'play';
+  paused = false;
+  ring.open = false;
+  atkLock = true;
+  showOverlay('');
+  hudKey = '';
+  sendSnapshot();
+}
+
+// 接続が切れたとき（bye は相手がやめたとき）
+function onDrop(bye) {
+  if (!NET.live) return;
+  NET.live = false;
+  closePeer();
+  ring.open = false;
+  const msg = bye ? '相手がやめました。' : '相手とのつながりが切れました。';
+  $('#dropText').textContent = msg + (NET.role === 'host' && S ? 'ここから 1 人で続けられます。' : '');
+  $('#btnSolo').hidden = !(NET.role === 'host' && S);
+  $('#stale').hidden = true;
+  showOverlay('drop');
+}
+
+// ホスト：相手が抜けた後、1 人で続ける
+function continueSolo() {
+  S.players = [S.players[0]];
+  S.coop = false;
+  S.paused = false;
+  NET.role = null;
+  NET.latest = null;
+  atkLock = true;
+  hudKey = '';
+  showOverlay(S.mode === 'over' ? 'over' : '');
 }
 
 /* ---------- 全画面 ----------
@@ -488,8 +927,8 @@ function setMuteButton() {
   b.querySelector('.t-label').textContent = store.muted ? '消音中' : '音あり';
 }
 
-function buildSelect() {
-  const wrap = $('#heroCards');
+// 主人公の札を並べる（1 人のときの主人公選びと、2 人のときの主人公選びで使う）
+function buildCards(wrap, onPick, tagged) {
   for (const id of WD.HERO_IDS) {
     const h = WD.HEROES[id];
     const b = document.createElement('button');
@@ -508,10 +947,12 @@ function buildSelect() {
     const tr = document.createElement('span');
     tr.textContent = h.trait;
     b.append(pic, name, wp, tr);
-    b.addEventListener('click', () => {
-      // 「はじめから」なので、前の記録は消して始める
-      begin(null, id);
-    });
+    if (tagged) {
+      const tag = document.createElement('em');
+      tag.className = 'hero-tag';
+      b.append(tag);
+    }
+    b.addEventListener('click', () => onPick(id));
     wrap.append(b);
   }
 }
@@ -521,7 +962,39 @@ function init() {
   AU.setMuted(store.muted);
   bindTouch();
   bindFull();
-  buildSelect();
+  // 「はじめから」なので、前の記録は消して始める
+  buildCards($('#heroCards'), (id) => begin(null, id), false);
+  buildCards($('#lobbyCards'), pickLobby, true);
+  $('#btnDuo').addEventListener('click', () => {
+    if (typeof RTCPeerConnection === 'undefined' || typeof CompressionStream === 'undefined') {
+      $('#duoErr').textContent = 'このブラウザは 2 人で遊ぶ仕組み（WebRTC）に対応していません。新しい Chrome・Edge・Safari・Firefox で開いてください。';
+      $('#btnHost').disabled = true;
+    }
+    showOverlay('duo');
+  });
+  $('#btnDuoBack').addEventListener('click', toTitle);
+  $('#btnHost').addEventListener('click', startHost);
+  $('#btnLink').addEventListener('click', connectHost);
+  $('#btnInviteBack').addEventListener('click', toTitle);
+  $('#btnGuest').addEventListener('click', startGuest);
+  $('#btnGuestBack').addEventListener('click', () => {
+    history.replaceState(null, '', location.pathname + location.search);
+    toTitle();
+  });
+  $('#btnRemake').addEventListener('click', startGuest);
+  $('#btnReplyBack').addEventListener('click', toTitle);
+  for (const [btn, sel] of [['#btnCopyInvite', '#inviteOut'], ['#btnCopyReply', '#replyOut']]) {
+    const b = $(btn);
+    b.dataset.label = b.textContent;
+    b.addEventListener('click', () => copyText(sel, b));
+  }
+  $('#btnShareInvite').addEventListener('click', () => shareText('#inviteOut'));
+  $('#btnShareReply').addEventListener('click', () => shareText('#replyOut'));
+  $('#btnDuoStart').addEventListener('click', beginDuo);
+  $('#btnLobbyQuit').addEventListener('click', toTitle);
+  $('#btnSolo').addEventListener('click', continueSolo);
+  $('#btnDropTitle').addEventListener('click', toTitle);
+  addEventListener('pagehide', () => { if (NET.live) sendMain({ t: 'bye' }); });
   $('#btnNew').addEventListener('click', () => {
     if (store.game && !startConfirm) {
       startConfirm = true;
@@ -570,6 +1043,7 @@ function init() {
   setMuteButton();
   refreshTitle();
   showOverlay('title');
+  readInviteFromHash();
   requestAnimationFrame(frame);
 }
 
