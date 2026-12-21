@@ -75,16 +75,23 @@ test('歩きの 2 こまは立ちのこまと違い、左右の足が入れ替�
   assert.notDeepEqual([...a.d], [...b.d])
 })
 
-test('どの部屋の地形も 1 マス 64 点で、すき間なく塗られる', () => {
+test('どの区画の地形も、どのエリアの色でも 1 マス 64 点で、すき間なく塗られる', () => {
   for (const [id, room] of Object.entries(WD.ROOMS)) {
-    const b = FA.room(room.rows, { lit: true, opened: false, allLit: false })
+    const b = FA.room(room.rows, { lit: true, opened: false, gateG: false, gateB: id === 'yashiro' }, room.area, room.at[0] * WD.COLS, room.at[1] * WD.ROWS)
     assert.equal(b.w, WD.COLS * FA.T, id)
     assert.equal(b.h, WD.ROWS * FA.T, id)
     assert.equal(filled(b), b.w * b.h, `${id} に塗り残しがない`)
   }
 })
 
-test('敵 4 種とボスはどの姿でも描け、当たったときの白い写しは同じ形になる', () => {
+test('すべての敵とボスに絵がある', () => {
+  for (const [k, d] of Object.entries(WD.ENEMIES)) {
+    if (d.ai === 'boss') assert.equal(typeof FA.BOSS_ART[k], 'function', k)
+    else assert.equal(typeof FA.ENEMY[k], 'function', k)
+  }
+})
+
+test('敵とボスはどの姿でも描け、当たったときの白い写しは同じ形になる', () => {
   const states = [{}, { sq: 3 }, { aim: true }, { puff: 3 }, { crouch: true, dir: 'l', glow: true }]
   for (const [k, make] of Object.entries(FA.ENEMY)) {
     for (const st of states) {
@@ -94,5 +101,7 @@ test('敵 4 種とボスはどの姿でも描け、当たったときの白い�
       assert.equal(filled(w), filled(b))
     }
   }
-  for (const st of [{}, { tired: true }, { open: true, blink: true }]) assert.ok(filled(FA.boss(st)) > 5000)
+  for (const make of Object.values(FA.BOSS_ART)) {
+    for (const st of [{}, { tired: true }, { open: true, blink: true }]) assert.ok(filled(make(st)) > 5000)
+  }
 })

@@ -21,9 +21,9 @@ const GATHER_TIMEOUT_MS = 5000;
 
 /* ---------- コードの形 ---------- */
 
-// 招待は I、返事は R で始める。ふたり将棋（S1）・イトデンワ（1）のコードと貼り間違えたときに気づけるよう、版を T で始める（送り合う形を変えるたびに T1 → T2 → T3 と上げる）
+// 招待は I、返事は R で始める。ふたり将棋（S1）・イトデンワ（1）のコードと貼り間違えたときに気づけるよう、版を T で始める（送り合う形を変えるたびに T1 → T2 → T3 → T4 と上げる）
 const KINDS = { invite: 'I', reply: 'R' };
-const VERSION = 'T3';
+const VERSION = 'T4';
 const MAX_TEXT = 64 * 1024;
 const ID_RE = /^[a-z0-9]{6}$/;
 
@@ -170,10 +170,10 @@ const ROOM_IDS = Object.keys(WD.ROOMS);
 const ENEMY_IDS = Object.keys(WD.ENEMIES);
 const DIRS = ['u', 'd', 'l', 'r'];
 const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2', 'bume', 'bume2', 'kaku', 'kaku2', 'yumi', 'yumi2', 'tsume', 'tsume2', 'muchi', 'muchi2'];
-const ENEMY_ST = ['idle', 'hop', 'rush', 'aim', 'dizzy', 'puff', 'lunge', 'crouch', 'wake', 'tired', 'seeds', 'roots', 'summon'];
-const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2', 'arrow'];
+const ENEMY_ST = ['idle', 'hop', 'rush', 'aim', 'dizzy', 'puff', 'lunge', 'crouch', 'wake', 'tired', 'seeds', 'roots', 'summon', 'jump'];
+const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2', 'arrow', 'wisp', 'ember', 'bubble'];
 const PICK_KINDS = ['herb', 'ether'];
-const FX_KINDS = ['num', 'heal', 'lvup', 'poof', 'spark', 'lit', 'chest', 'pick', 'sparkle', 'ring', 'mark', 'root', 'swap', 'snd'];
+const FX_KINDS = ['num', 'heal', 'lvup', 'poof', 'spark', 'lit', 'chest', 'pick', 'sparkle', 'ring', 'mark', 'root', 'splash', 'flame', 'swap', 'snd'];
 const SOUNDS = ['swing', 'spin', 'dash', 'bolt', 'hit', 'parry', 'down', 'hurt', 'fall', 'ready', 'heal', 'revive', 'lvup', 'lit', 'chest', 'pick', 'swap', 'rush', 'puff', 'root', 'roar', 'bossdown', 'punch'];
 const MODES = ['play', 'over', 'clear'];
 
@@ -203,7 +203,7 @@ function cleanAct(m) {
 
 function cleanPlayer(p) {
   if (!isObj(p)) return null;
-  const hero = pick(p.hero, HERO_IDS), x = num(p.x, -16, WD.W + 16), y = num(p.y, -16, WD.H + 16), dir = pick(p.dir, DIRS);
+  const hero = pick(p.hero, HERO_IDS), x = num(p.x, -16, WD.MAP_W + 16), y = num(p.y, -16, WD.MAP_H + 16), dir = pick(p.dir, DIRS);
   const kind = pick(p.atkKind, ATK_KINDS);
   if (!hero || x === null || y === null || !dir || kind === null) return null;
   return {
@@ -216,15 +216,15 @@ function cleanPlayer(p) {
 
 function cleanEnemy(e) {
   if (!isObj(e)) return null;
-  const type = pick(e.type, ENEMY_IDS), x = num(e.x, -32, WD.W + 32), y = num(e.y, -32, WD.H + 32);
+  const type = pick(e.type, ENEMY_IDS), x = num(e.x, -32, WD.MAP_W + 32), y = num(e.y, -32, WD.MAP_H + 32);
   const maxHp = int(e.maxHp, 1, 9999), hp = int(e.hp, 0, 9999), st = pick(e.st, ENEMY_ST), dir = pick(e.dir, DIRS);
   if (!type || x === null || y === null || !maxHp || hp === null || !st || !dir) return null;
-  return { id: int(e.id, 0, 1e9) || 0, type, x, y, z: num(e.z, 0, 20) || 0, hp: Math.min(hp, maxHp), maxHp, dir, st, t: int(e.t, 0, 9999) || 0, hurt: int(e.hurt, 0, 30) || 0 };
+  return { id: int(e.id, 0, 1e9) || 0, type, x, y, z: num(e.z, 0, 48) || 0, hp: Math.min(hp, maxHp), maxHp, dir, st, t: int(e.t, 0, 9999) || 0, hurt: int(e.hurt, 0, 30) || 0 };
 }
 
 function cleanFx(f) {
   if (!isObj(f)) return null;
-  const k = pick(f.k, FX_KINDS), id = int(f.id, 0, 1e9), x = num(f.x, -64, WD.W + 64), y = num(f.y, -64, WD.H + 64), t = int(f.t, 0, 60);
+  const k = pick(f.k, FX_KINDS), id = int(f.id, 0, 1e9), x = num(f.x, -64, WD.MAP_W + 64), y = num(f.y, -64, WD.MAP_H + 64), t = int(f.t, 0, 60);
   if (!k || id === null || x === null || y === null || t === null) return null;
   const v = k === 'snd' ? pick(f.v, SOUNDS) : num(f.v, -9999, 9999);
   if (v === null) return null;
@@ -250,18 +250,19 @@ function cleanSnapshot(m) {
     heroes[id] = { lv, xp, hp, mp };
   }
   const players = list(m.players, 2, cleanPlayer);
-  const enemies = list(m.enemies, 40, cleanEnemy);
-  const shots = list(m.shots, 80, (s) => (isObj(s) && pick(s.k, SHOT_KINDS) && num(s.x, -16, WD.W + 16) !== null && num(s.y, -16, WD.H + 16) !== null ? { k: s.k, x: s.x, y: s.y, a: num(s.a, -4, 4) || 0 } : null));
-  const pickups = list(m.pickups, 20, (p) => (isObj(p) && pick(p.k, PICK_KINDS) && num(p.x, 0, WD.W) !== null && num(p.y, 0, WD.H) !== null ? { k: p.k, x: p.x, y: p.y, t: int(p.t, 0, 9999) || 0 } : null));
+  const enemies = list(m.enemies, 64, cleanEnemy);
+  const shots = list(m.shots, 80, (s) => (isObj(s) && pick(s.k, SHOT_KINDS) && num(s.x, -16, WD.MAP_W + 16) !== null && num(s.y, -16, WD.MAP_H + 16) !== null ? { k: s.k, x: s.x, y: s.y, a: num(s.a, -4, 4) || 0 } : null));
+  const pickups = list(m.pickups, 20, (p) => (isObj(p) && pick(p.k, PICK_KINDS) && num(p.x, 0, WD.MAP_W) !== null && num(p.y, 0, WD.MAP_H) !== null ? { k: p.k, x: p.x, y: p.y, t: int(p.t, 0, 9999) || 0 } : null));
   const fx = list(m.fx, 120, cleanFx);
   const lit = list(m.lit, ROOM_IDS.length, (id) => pick(id, WD.LANTERN_ROOMS));
   const opened = list(m.opened, ROOM_IDS.length, (id) => pick(id, ROOM_IDS));
-  if (!players || players.length !== 2 || ![players, enemies, shots, pickups, fx, lit, opened].every(allOk)) return null;
+  const beaten = list(m.beaten, WD.AREA_IDS.length, (a) => pick(a, WD.AREA_IDS));
+  if (!players || players.length !== 2 || ![players, enemies, shots, pickups, fx, lit, opened, beaten].every(allOk)) return null;
   const herb = int(m.inv.herb, 0, 9), ether = int(m.inv.ether, 0, 9);
   if (herb === null || ether === null) return null;
   return {
     v: 1, tick: int(m.tick, 0, 1e9) || 0, mode, room, coop: true, paused: m.paused === true,
-    msg: typeof m.msg === 'string' ? m.msg.slice(0, 60) : '', beaten: m.beaten === true,
+    msg: typeof m.msg === 'string' ? m.msg.slice(0, 60) : '', beaten,
     checkpoint: pick(m.checkpoint, ROOM_IDS) || room,
     inv: { herb, ether }, lit, opened, heroes, players, enemies, shots, pickups, fx,
   };
