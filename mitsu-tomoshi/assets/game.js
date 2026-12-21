@@ -38,8 +38,9 @@ function saveStore() {
 /* ---------- 画面 ---------- */
 
 const cv = $('#screen');
-cv.width = WD.W;
-cv.height = WD.H;
+// 絵を細かく見せるため、Canvas はゲームの座標の SC 倍の大きさにして、描くときに拡大をかける
+cv.width = WD.W * ART.SC;
+cv.height = WD.H * ART.SC;
 const g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
 
@@ -328,6 +329,8 @@ function frame(ts) {
 
 function render() {
   t++;
+  g.setTransform(ART.SC, 0, 0, ART.SC, 0, 0);
+  g.imageSmoothingEnabled = false;
   if (!view) {
     g.fillStyle = '#0c1612';
     g.fillRect(0, 0, WD.W, WD.H);
@@ -339,7 +342,7 @@ function render() {
     roomCv = ART.renderRoom(view.room, { lit: view.lit, opened: view.opened, allLit });
     roomKey = key;
   }
-  g.drawImage(roomCv, 0, 0);
+  g.drawImage(roomCv, 0, 0, WD.W, WD.H);
   ART.animTiles(g, view.room, t);
   for (const it of view.pickups) ART.drawPickup(g, it, t);
   // 足もと順（奥から手前）に描く
@@ -1010,7 +1013,7 @@ function buildCards(wrap, onPick, tagged, desc) {
     b.className = 'hero';
     b.dataset.hero = id;
     const pic = document.createElement('canvas');
-    pic.width = 48; pic.height = 48;
+    pic.width = 64; pic.height = 80;
     pic.className = 'hero-pic';
     pic.setAttribute('aria-hidden', 'true');
     ART.portrait(pic, id);
