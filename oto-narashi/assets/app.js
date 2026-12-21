@@ -141,7 +141,7 @@ async function measureRow(r) {
   try {
     ab = await decode(await r.file.arrayBuffer());
   } catch (e) {
-    throw new Error('この形式はブラウザで読めませんでした。WAV・MP3・M4A などに書き出すか、別のブラウザで試してください。');
+    throw new Error('この形式はブラウザで読めませんでした。WAV・MP3・M4A などに書き出すか、別のブラウザで試してください。', { cause: e });
   }
   const chans = [];
   for (let c = 0; c < ab.numberOfChannels; c++) {
