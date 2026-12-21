@@ -127,13 +127,13 @@ header nav a:hover{color:var(--ink)}
 .b-sm{min-width:5em;font-size:clamp(13px,2cqi,16px)}
 
 /* 主人公を選ぶ札 */
-.heroes{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.6cqi,14px)}
-.hero{width:clamp(58px,11.2cqi,128px);min-height:44px;padding:.45em .3em .5em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
+.heroes{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(4px,1cqi,10px)}
+.hero{width:clamp(54px,10.6cqi,118px);min-height:44px;padding:.45em .3em .5em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
   border:1px solid var(--moss3);border-top:3px solid var(--amber-deep);border-radius:0;background:var(--moss);color:var(--ink);font:400 clamp(10px,1.8cqi,14px)/1.45 var(--f-body);text-align:center}
 .hero:hover,.hero:focus-visible{background:var(--moss2);border-top-color:var(--amber)}
 .hero-pic{width:clamp(32px,8cqi,64px);height:auto;image-rendering:pixelated}
-.hero b{font:700 clamp(12px,2.2cqi,19px)/1.2 var(--f-head);color:var(--amber);word-break:keep-all}
-.hero small{font:clamp(10px,1.7cqi,13px)/1.2 var(--f-dot);color:var(--sub)}
+.hero b{font:700 clamp(11px,1.8cqi,17px)/1.2 var(--f-head);color:var(--amber);word-break:break-all}
+.hero small{font:clamp(9px,1.4cqi,12px)/1.2 var(--f-dot);color:var(--sub)}
 /* 特徴は札の下の 1 行に出す（8 人の札が枠に収まるように） */
 .hero span{display:none}
 .hero-desc{margin:0;min-height:2.9em;max-width:40em;font:clamp(10px,1.8cqi,14px)/1.45 var(--f-body);color:var(--sub);text-align:center}
