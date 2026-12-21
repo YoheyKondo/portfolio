@@ -32,6 +32,7 @@ const PRECACHE = [
   'assets/art.js',
   'assets/game.js',
   'assets/update.js',
+  'assets/gate.js',
   'assets/heroes/tsubaki.png',
   'assets/heroes/tsubaki-talk.png',
   'assets/heroes/tsubaki-clear1.png',
