@@ -29,7 +29,7 @@
   --focus:#ffe08a;
   --shadow:#00000099;
   --pad-h:212px;
-  --hud-h:104px;
+  --hud-h:112px;
 }
 *{box-sizing:border-box;min-width:0}
 html{background:var(--night);height:100%}
@@ -85,7 +85,7 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .mate::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-7px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--lav) calc(var(--hp) * 100%),var(--line) 0)}
 .mate.down{filter:grayscale(1) brightness(.6)}
 .tools{display:flex;gap:4px}
-.t{min-width:44px;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--night);color:var(--ink);cursor:pointer;font:13px/1 var(--f-dot)}
+.t{min-width:44px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--night);color:var(--ink);cursor:pointer;font:13px/1 var(--f-dot)}
 .t-mute{min-width:52px}
 
 /* ---------- ゲーム画面 ---------- */
@@ -133,7 +133,7 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .acts button:active,.acts button.on{filter:brightness(1.35);transform:translateY(2px);box-shadow:0 0 0 2px var(--line),0 2px 0 var(--outline)}
 /* 背の低いスマホ（iPhone SE など）では操作盤を詰める */
 @media (max-height:700px){
-  :root{--pad-h:176px;--hud-h:96px}
+  :root{--pad-h:176px;--hud-h:108px}
   .dpad{grid-template-rows:80px 46px}
   .acts{--s:52px;--j:64px;grid-template-rows:38px var(--s) var(--j);gap:6px 10px}
   .acts .a-swap,.acts .a-special{height:36px}
