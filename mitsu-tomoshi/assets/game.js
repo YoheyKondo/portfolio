@@ -577,6 +577,8 @@ function onNetMessage(raw) {
 /* ---------- ゲスト：届いた様子を描く ----------
    様子は 1 秒 20 回しか届かないので、前の位置から新しい位置へ、次が届くまでの間になめらかに動かす */
 function onSnapshot(snap) {
+  // 主人公選びに戻った後に、順番を守らない通り道で遅れて届いた様子が来ても、遊ぶ画面へ戻らない（始まりは 'start' で知る）
+  if (mode === 'lobby') return;
   if (NET.latest) NET.prevPos = positionsOf(guestView());
   NET.latest = snap;
   NET.snapAt = performance.now();
