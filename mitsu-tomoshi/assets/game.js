@@ -688,7 +688,7 @@ async function startHost() {
     const sdp = pc.localDescription.sdp;
     const code = await NL.encodeCode('invite', NET.id, sdp);
     $('#inviteOut').value = NL.inviteUrl(location.href, code);
-    $('#inviteLocal').hidden = NL.reachability(sdp) === 'internet';
+    showReach('#inviteLocal', sdp);
     $('#btnShareInvite').hidden = !navigator.share;
     $('#inviteGather').hidden = true;
     $('#inviteBox').hidden = false;
@@ -754,7 +754,7 @@ async function startGuest() {
     await waitGathering(pc);
     const sdp = pc.localDescription.sdp;
     $('#replyOut').value = await NL.encodeCode('reply', NET.id, sdp);
-    $('#replyLocal').hidden = NL.reachability(sdp) === 'internet';
+    showReach('#replyLocal', sdp);
     $('#btnShareReply').hidden = !navigator.share;
     $('#replyGather').hidden = true;
     $('#replyBox').hidden = false;
@@ -763,6 +763,16 @@ async function startGuest() {
     $('#replyGather').hidden = true;
     $('#replyState').textContent = '返事コードを作れませんでした。招待リンクが古いか、このブラウザでは読めないようです（' + (e && e.name || 'エラー') + '）。';
   }
+}
+
+// 経路の候補の見つかり方を知らせる（外からの住所がなければ同じ Wi-Fi の中だけ、何もなければつながらない見込み）
+function showReach(sel, sdp) {
+  const r = NL.reachability(sdp);
+  const el = $(sel);
+  el.hidden = r === 'internet';
+  el.textContent = r === 'none'
+    ? 'つながる経路が見つかりませんでした。このブラウザやネットワークでは、直接つなぐことができないかもしれません。'
+    : '外から見た住所が見つかりませんでした。同じ Wi-Fi の中でしかつながらないかもしれません。';
 }
 
 async function copyText(sel, btn) {
@@ -1054,6 +1064,16 @@ if (new URLSearchParams(location.search).has('debug')) {
     warp(room) { if (S && WD.ROOMS[room]) SIM.enterRoom(S, room, null); },
     lightAll() { if (S) for (const id of WD.LANTERN_ROOMS) S.lit[id] = true; },
     level(lv) { if (S) for (const id of WD.HERO_IDS) S.heroes[id].lv = Math.max(1, Math.min(WD.MAX_LV, lv | 0)); },
+    // WebRTC を使わずに、渡した関数で相手へ送る仮の通り道でつなぐ（2 つの画面を並べた確かめ用）。受け取る関数を返す
+    fakePeer(role, sendFn) {
+      leaveNet();
+      NET.role = role;
+      const ch = { readyState: 'open', send: (text) => sendFn(text), close() {} };
+      NET.dc = ch;
+      NET.fast = ch;
+      onOpen();
+      return (text) => onNetMessage(text);
+    },
   };
 }
 
