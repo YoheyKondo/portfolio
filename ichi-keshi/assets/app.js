@@ -81,7 +81,7 @@ function rows(r) {
   if (r.iptc && !r.iptcPlace) out.push({ key: 'iptc', label: 'IPTC（説明・作者など）', value: 'あり' });
   if (r.extraImages && !r.extraGps) out.push({ key: 'extra', label: '付属の画像', value: r.extraImages + ' 枚' });
   if (x && x.orientation && x.orientation !== 1) out.push({ key: 'orient', label: '写真の向き', value: ORIENT[x.orientation] || String(x.orientation) });
-  if (r.others && r.others.length) out.push({ key: 'others', label: 'そのほかの付加情報', value: Array.from(new Set(r.others)).join('・') });
+  if (r.others && r.others.length) out.push({ key: 'others', label: 'そのほかの付加情報', value: Array.from(new Set(r.others)).join('・') + ' の区切り（中身は読みません）' });
   return out;
 }
 
