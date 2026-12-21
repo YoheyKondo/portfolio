@@ -10,13 +10,15 @@ async function until(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < m
 const da = () => A.contentDocument, db = () => B.contentDocument;
 (async () => {
   try {
-    await until(() => da().getElementById('btnDuo'), 15000);
+    await until(() => da().readyState === 'complete' && da().getElementById('btnDuo'), 15000);
+    await wait(800);
     da().getElementById('btnDuo').click();
     da().getElementById('btnHost').click();
     const url = await until(() => da().getElementById('inviteOut').value, 15000);
     log('invite len ' + url.length);
     B.src = url;
-    await until(() => db() && db().getElementById('guest') && !db().getElementById('guest').hidden, 15000);
+    await until(() => db() && db().readyState === 'complete' && db().getElementById('guest') && !db().getElementById('guest').hidden, 15000);
+    await wait(500);
     log('guest overlay shown');
     db().getElementById('btnGuest').click();
     const reply = await until(() => db().getElementById('replyOut').value, 15000);
