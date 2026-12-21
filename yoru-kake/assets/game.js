@@ -54,7 +54,8 @@
     if (!act) return;
     const onButton = e.target instanceof HTMLElement && e.target.closest('button, a');
     if (onButton && (e.code === 'Enter' || e.code === 'Space')) return;
-    if (mode !== 'play' && mode !== 'pause') return;
+    // ステージ名が出ている間（intro）や扉をくぐる間に押し始めたキーも、押したままとして持っておく
+    if (mode === 'loading' || mode === 'title' || mode === 'over' || mode === 'ending') return;
     e.preventDefault();
     if (!e.repeat) tapped.add(act);
     held.add(act);
