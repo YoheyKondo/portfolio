@@ -82,9 +82,9 @@ header nav a:hover{color:var(--ink)}
 .row{display:flex;align-items:center;gap:.35em}
 .row small{font-size:.8em;color:var(--sub);width:1.6em}
 .row b{font-weight:400;font-variant-numeric:tabular-nums;font-size:.85em;min-width:3.4em;text-align:right}
-.bar{--v:1;--c:var(--hp);display:block;flex:1;height:.55em;border:1px solid #f1ead699;background:linear-gradient(90deg,var(--c) calc(var(--v) * 100%),#0c161299 0)}
-.bar-mp{--c:var(--mp)}
-.bar-xp{--c:var(--xp);height:.25em;border:0;flex:none;opacity:.8}
+.gauge{--v:1;--c:var(--hp);display:block;flex:1;height:.55em;border:1px solid #f1ead699;background:linear-gradient(90deg,var(--c) calc(var(--v) * 100%),#0c161299 0)}
+.g-mp{--c:var(--mp)}
+.g-xp{--c:var(--xp);height:.25em;border:0;flex:none;opacity:.8}
 .hud-mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:.25em;padding-top:.1em}
 .hud-room{color:var(--sub);font-size:.85em}
 .hud-items{display:flex;gap:.9em}
@@ -94,6 +94,10 @@ header nav a:hover{color:var(--ink)}
   font:clamp(11px,2.2cqi,16px)/1.5 var(--f-body);font-weight:700;color:var(--paper-ink);background:var(--paper);border-left:.35em solid var(--amber-deep);
   box-shadow:3px 3px 0 var(--stone);transition:opacity .2s,transform .2s}
 .hint.show{opacity:1;transform:translate(-50%,0)}
+/* リング型メニューで選んでいる物の名前（キャンバスの字は数字だけなので、日本語はここに出す） */
+.ring-label{position:absolute;left:50%;bottom:6%;margin:0;transform:translateX(-50%);padding:.25em .9em;pointer-events:none;white-space:nowrap;
+  font:clamp(11px,2.2cqi,17px)/1.4 var(--f-dot);color:var(--amber);background:var(--veil);border:1px solid var(--amber-deep)}
+.ring-label[hidden]{display:none}
 
 /* 重ねて出す画面（タイトル・主人公選び・一時停止・結果） */
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.6cqi,16px);padding:4%;text-align:center;overflow:auto;

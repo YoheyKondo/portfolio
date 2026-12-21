@@ -284,9 +284,21 @@ function render() {
     const me = view.players[0];
     if (ring.a > 0) ART.drawRing(g, Math.round(me.x), Math.round(me.y - 2), ring.entries, ring.sel, ring.a, t);
   }
+  updateRingLabel();
   playFx();
   updateHud();
   updateMusic();
+}
+
+let ringLabelText = '';
+function updateRingLabel() {
+  const el = $('#ringLabel');
+  const en = ring.open && ring.entries[ring.sel];
+  const text = en ? en.label + (en.k === 'item' ? ' × ' + en.count : '') + (en.ok ? '' : '（今は使えない）') : '';
+  if (text === ringLabelText) return;
+  ringLabelText = text;
+  el.textContent = text;
+  el.hidden = !text;
 }
 
 // 効果音は、様子の中の新しい印（snd）を見て鳴らす（2 人のときゲストの端末でも同じように鳴るように）
@@ -330,15 +342,15 @@ function updateHud() {
     const [hero, lv, hp, maxHp, mp, maxMp, xp, next, down] = pt;
     box.querySelector('.hp-name').textContent = (view.coop ? (i + 1) + 'P ' : '') + WD.HEROES[hero].name;
     box.querySelector('.hp-lv').textContent = 'Lv' + lv;
-    box.querySelector('.bar-hp').style.setProperty('--v', (hp / maxHp).toFixed(3));
+    box.querySelector('.g-hp').style.setProperty('--v', (hp / maxHp).toFixed(3));
     box.querySelector('.num-hp').textContent = down ? '倒れた' : hp + '/' + maxHp;
     const mpRow = box.querySelector('.row-mp');
     mpRow.hidden = !maxMp;
     if (maxMp) {
-      box.querySelector('.bar-mp').style.setProperty('--v', (mp / maxMp).toFixed(3));
+      box.querySelector('.g-mp').style.setProperty('--v', (mp / maxMp).toFixed(3));
       box.querySelector('.num-mp').textContent = mp + '/' + maxMp;
     }
-    box.querySelector('.bar-xp').style.setProperty('--v', (xp / next).toFixed(3));
+    box.querySelector('.g-xp').style.setProperty('--v', (xp / next).toFixed(3));
     box.setAttribute('aria-label', (view.coop ? (i + 1) + 'P ' : '') + WD.HEROES[hero].name + ' レベル' + lv + ' 体力' + hp + '/' + maxHp + (maxMp ? ' MP' + mp + '/' + maxMp : ''));
   });
   for (let i = parts.length; i < 2; i++) $('#hudP' + i).hidden = true;
@@ -556,6 +568,16 @@ function init() {
   refreshTitle();
   showOverlay('title');
   requestAnimationFrame(frame);
+}
+
+// 動作確認用（?debug を付けたときだけ、部屋を移ったり灯籠を灯したりできる）
+if (new URLSearchParams(location.search).has('debug')) {
+  window.maDebug = {
+    get S() { return S; },
+    warp(room) { if (S && WD.ROOMS[room]) SIM.enterRoom(S, room, null); },
+    lightAll() { if (S) for (const id of WD.LANTERN_ROOMS) S.lit[id] = true; },
+    level(lv) { if (S) for (const id of WD.HERO_IDS) S.heroes[id].lv = Math.max(1, Math.min(WD.MAX_LV, lv | 0)); },
+  };
 }
 
 init();

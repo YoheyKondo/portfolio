@@ -30,6 +30,15 @@ function px(g, x, y, w, h, c) {
   g.fillRect(x | 0, y | 0, w, h);
 }
 
+// 足もとの影。円だと体の一部に見えるので、平たい楕円にする
+function shadow(g, cx, cy, r) {
+  g.fillStyle = 'rgba(0,0,0,.28)';
+  for (let dy = -1; dy <= 1; dy++) {
+    const w = Math.round(r * Math.sqrt(1 - (dy * dy) / 4));
+    g.fillRect((cx - w) | 0, (cy + dy) | 0, w * 2, 1);
+  }
+}
+
 function disc(g, cx, cy, r, c) {
   g.fillStyle = c;
   for (let dy = -r; dy <= r; dy++) {
@@ -335,7 +344,7 @@ function drawHero(g, p, t, idx) {
   // やられた後の無敵の間は点滅させる
   if (p.inv > 0 && !p.down && (t >> 2) % 2) return;
   const x = Math.round(p.x), y = Math.round(p.y);
-  disc(g, x, y + 7, 5, 'rgba(0,0,0,.3)');
+  if (!p.noShadow) shadow(g, x, y + 7, 5);
   if (p.down) {
     g.save();
     g.translate(x, y + 2);
@@ -382,7 +391,7 @@ function drawEnemy(g, e, t) {
   const x = Math.round(e.x), y = Math.round(e.y);
   const flash = e.hurt > 0 && (t >> 1) % 2;
   if (e.type === 'nushi') return drawBoss(g, e, t, flash);
-  disc(g, x, y + 6, 6, 'rgba(0,0,0,.3)');
+  shadow(g, x, y + 6, 6);
   const z = Math.round(e.z || 0);
   if (e.type === 'koke') {
     const sq = e.st === 'hop' ? 0 : Math.sin(t / 8 + e.id) > 0 ? 1 : 0;
@@ -437,7 +446,7 @@ function drawBoss(g, e, t, flash) {
     g.fillRect(x + k * 6 - 1, y + 14, 3, len);
     g.fillRect(x + k * 6 - 1 + Math.sign(k) * 2, y + 14 + len - 2, 3, 2);
   }
-  disc(g, x, y + 20, 22, 'rgba(0,0,0,.3)');
+  shadow(g, x, y + 22, 22);
   const bark = flash ? '#fff' : '#5a3d28';
   px(g, x - 18, y - 16, 36, 34, bark);
   px(g, x - 20, y - 6, 40, 22, bark);
@@ -474,7 +483,7 @@ function drawShot(g, sh, t) {
 function drawPickup(g, it, t) {
   if (it.t < 120 && (t >> 2) % 2) return;
   const x = Math.round(it.x), y = Math.round(it.y) + (Math.sin(t / 10) > 0 ? -1 : 0);
-  disc(g, x, y + 5, 3, 'rgba(0,0,0,.25)');
+  shadow(g, x, y + 5, 3);
   if (it.k === 'herb') { herbIcon(g, x, y); } else { etherIcon(g, x, y); }
 }
 
@@ -650,7 +659,7 @@ function portrait(cv, hero) {
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, cv.width, cv.height);
-  const p = { hero, x: 12, y: 13, dir: 'd', walk: 0, atk: 0, atkKind: '', atkFrame: 0, charge: 0, inv: 0, down: false, hurt: 0 };
+  const p = { hero, noShadow: true, x: 12, y: 13, dir: 'd', walk: 0, atk: 0, atkKind: '', atkFrame: 0, charge: 0, inv: 0, down: false, hurt: 0 };
   const tmp = document.createElement('canvas');
   tmp.width = 24; tmp.height = 24;
   drawHero(tmp.getContext('2d'), p, 0);
