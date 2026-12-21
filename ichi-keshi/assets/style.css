@@ -153,7 +153,8 @@ fieldset{border:0;margin:0 0 8px;padding:0}
 .facts dt{color:var(--sub)}
 .facts dd{margin:0;overflow-wrap:anywhere}
 .facts .val{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.facts .gone .val{background:var(--sumi);color:var(--sumi);border-radius:1px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* 消す値は墨の帯で塗りつぶすと何が消えるのか読めなくなるため、薄い墨を敷いて線で消すだけにする */
+.facts .gone .val{background:rgba(22,21,19,.1);color:var(--sub);text-decoration:line-through 2px var(--ink);border-radius:1px;padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .facts .tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:800;padding:0 6px;border-radius:2px;vertical-align:.1em}
 .facts .gone .tag{color:var(--shu-ink);border:1px solid var(--shu)}
 .facts .kept .tag{color:var(--sub);border:1px solid var(--line)}
