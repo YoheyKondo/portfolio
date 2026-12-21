@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c2024">
+<title>LUFS と dBTP の違い：平均の大きさと、波形の山｜オトナラシ</title>
+<meta name="description" content="LUFS（ラウドネス）は番組全体を通して聞いたときの大きさ、dBTP（トゥルーピーク）は波形のいちばん高い山です。同じ LUFS でもピークは違い、ピークがそろっても聞こえる大きさは違います。2つをどう読み分けるかと、サンプルピークとトゥルーピークの違いをまとめました。">
+<meta property="og:title" content="LUFS と dBTP の違い">
+<meta property="og:description" content="聞こえる大きさ（LUFS）と、波形の山（dBTP）を読み分ける。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/oto-narashi/guide/lufs-dbtp.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="オトナラシ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path class="l-bar" d="M7 25V14M13 25V9M19 25V12M25 25V17"/><path class="l-line" d="M4 13h24"/></svg>オトナラシ</a>
+  <nav aria-label="メイン"><a href="../index.html#files">測る</a><a href="lufs-dbtp.html" aria-current="page">LUFS と dBTP</a><a href="mokuyasu.html">配信先の目安</a><a href="hosei.html">補正量</a><a href="hakarikata.html">測り方</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › LUFS と dBTP の違い</p>
+<article class="doc">
+  <h1>LUFS と dBTP の違い</h1>
+  <p class="lead">音量の数字には、聞こえる大きさを表す <b>LUFS</b> と、波形のいちばん高い山を表す <b>dBTP</b> があります。シリーズの音量をそろえるときは LUFS を合わせ、そのときに dBTP が上限を超えないかを確かめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>LUFS：通して聞いたときの大きさ</h2>
+  <p>LUFS（Loudness Units relative to Full Scale）は、人の耳の感じ方に近づけた重み（K 特性）をかけてから、音の強さを時間で平均した値です。ITU-R の勧告 BS.1770 で決まっていて、LKFS と書かれることもありますが同じものです。</p>
+  <ul>
+    <li><b>統合ラウドネス</b>：ファイルの最初から最後までの平均です。無音や、とても静かな部分は計算から外します（<a href="hakarikata.html">測り方</a>）。配信先の「−16 LUFS」「−14 LUFS」は、ふつうこの値のことです。</li>
+    <li><b>短時間ラウドネス</b>：直前 3 秒の平均です。オトナラシの「推移」のグラフはこの値を 1 秒ごとに描いています。</li>
+    <li><b>瞬時ラウドネス</b>：直前 0.4 秒の平均です。</li>
+  </ul>
+  <p>差は <b>LU</b>（ラウドネスの単位）で表し、1 LU は 1 dB と同じ幅です。−20 LUFS のファイルを −16 LUFS にするには、全体を 4 dB 上げます。</p>
+
+  <h2>dBTP：波形のいちばん高い山</h2>
+  <p>デジタルの音は、とびとびの点（標本）で記録されています。<b>サンプルピーク</b>（dBFS）は、その点の中でいちばん大きい値です。ところが、点と点の間を滑らかにつないだ本当の波形は、点よりも高く盛り上がることがあります。この山を、点の間を 4 倍に細かく補って見積もった値が <b>トゥルーピーク</b>（dBTP）です。</p>
+  <p>MP3 や AAC に変換したり、再生機器でアナログに戻したりするときは、この点の間の山まで再現されます。サンプルピークが 0 dBFS を下回っていても、トゥルーピークが 0 を超えていると、変換のあとで音が割れることがあります。配信先が「トゥルーピーク −1 dBTP 以下」のように決めているのはこのためです。</p>
+
+  <h2>2 つを一緒に見る理由</h2>
+  <ul>
+    <li><b>同じ LUFS でもピークは違う</b>：話し声と、拍手や効果音の多い回では、平均が同じでも山の高さが違います。音量を上げるとき、山の高い回だけが先に上限にぶつかります。</li>
+    <li><b>ピークをそろえても大きさはそろわない</b>：「最大音量を 0 dB にそろえる」（ノーマライズ）と、山の高い回ほど全体が小さく聞こえます。聞こえる大きさをそろえるなら、LUFS で合わせます。</li>
+  </ul>
+  <p class="note">オトナラシは、ファイルごとに統合ラウドネスとトゥルーピークを測り、目標との差（補正量）と、その分だけ上げ下げしたあとのトゥルーピークを並べます。補正後のピークが上限を超える回には印を付けます。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <ol class="cite">
+    <li>Recommendation ITU-R BS.1770-5「Algorithms to measure audio programme loudness and true-peak audio level」（2023 年 11 月）：https://www.itu.int/rec/R-REC-BS.1770-5-202311-I</li>
+    <li>EBU Tech 3341「Loudness Metering: ‘EBU Mode’ metering to supplement EBU R 128 loudness normalization」（瞬時・短時間・統合の呼び分け）</li>
+  </ol>
+</article>
+<p class="back"><a class="btn pri" href="../index.html#files">ファイルを選んで測る</a></p>
+</div></main>
+<footer class="foot"><div class="col"><a href="lufs-dbtp.html">LUFS と dBTP</a><a href="mokuyasu.html">配信先の目安</a><a href="hosei.html">補正量の使い方</a><a href="hakarikata.html">測り方</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>
