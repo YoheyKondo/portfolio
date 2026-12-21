@@ -21,9 +21,9 @@ const GATHER_TIMEOUT_MS = 5000;
 
 /* ---------- コードの形 ---------- */
 
-// 招待は I、返事は R で始める。ふたり将棋（S1）・イトデンワ（1）のコードと貼り間違えたときに気づけるよう、版を T で始める（T1 → 送り合う形を変えた T2）
+// 招待は I、返事は R で始める。ふたり将棋（S1）・イトデンワ（1）のコードと貼り間違えたときに気づけるよう、版を T で始める（送り合う形を変えるたびに T1 → T2 → T3 と上げる）
 const KINDS = { invite: 'I', reply: 'R' };
-const VERSION = 'T2';
+const VERSION = 'T3';
 const MAX_TEXT = 64 * 1024;
 const ID_RE = /^[a-z0-9]{6}$/;
 
@@ -169,9 +169,9 @@ const HERO_IDS = WD.HERO_IDS;
 const ROOM_IDS = Object.keys(WD.ROOMS);
 const ENEMY_IDS = Object.keys(WD.ENEMIES);
 const DIRS = ['u', 'd', 'l', 'r'];
-const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2', 'bume', 'bume2', 'kaku', 'kaku2'];
+const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2', 'bume', 'bume2', 'kaku', 'kaku2', 'yumi', 'yumi2', 'tsume', 'tsume2', 'muchi', 'muchi2'];
 const ENEMY_ST = ['idle', 'hop', 'rush', 'aim', 'dizzy', 'puff', 'lunge', 'crouch', 'wake', 'tired', 'seeds', 'roots', 'summon'];
-const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2'];
+const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2', 'arrow'];
 const PICK_KINDS = ['herb', 'ether'];
 const FX_KINDS = ['num', 'heal', 'lvup', 'poof', 'spark', 'lit', 'chest', 'pick', 'sparkle', 'ring', 'mark', 'root', 'swap', 'snd'];
 const SOUNDS = ['swing', 'spin', 'dash', 'bolt', 'hit', 'parry', 'down', 'hurt', 'fall', 'ready', 'heal', 'revive', 'lvup', 'lit', 'chest', 'pick', 'swap', 'rush', 'puff', 'root', 'roar', 'bossdown', 'punch'];
@@ -251,7 +251,7 @@ function cleanSnapshot(m) {
   }
   const players = list(m.players, 2, cleanPlayer);
   const enemies = list(m.enemies, 40, cleanEnemy);
-  const shots = list(m.shots, 80, (s) => (isObj(s) && pick(s.k, SHOT_KINDS) && num(s.x, -16, WD.W + 16) !== null && num(s.y, -16, WD.H + 16) !== null ? { k: s.k, x: s.x, y: s.y } : null));
+  const shots = list(m.shots, 80, (s) => (isObj(s) && pick(s.k, SHOT_KINDS) && num(s.x, -16, WD.W + 16) !== null && num(s.y, -16, WD.H + 16) !== null ? { k: s.k, x: s.x, y: s.y, a: num(s.a, -4, 4) || 0 } : null));
   const pickups = list(m.pickups, 20, (p) => (isObj(p) && pick(p.k, PICK_KINDS) && num(p.x, 0, WD.W) !== null && num(p.y, 0, WD.H) !== null ? { k: p.k, x: p.x, y: p.y, t: int(p.t, 0, 9999) || 0 } : null));
   const fx = list(m.fx, 120, cleanFx);
   const lit = list(m.lit, ROOM_IDS.length, (id) => pick(id, WD.LANTERN_ROOMS));

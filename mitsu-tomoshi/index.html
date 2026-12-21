@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ミツトモシ｜灯りの消えた森を進む見下ろし型アクションRPG</title>
-<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。剣士・槍使い・術師・ブーメラン使い・格闘家の5人から選び、溜め攻撃とダッシュを使い、灯りの消えた森の灯籠を灯して社の主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
+<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。8人の旅人から主人公を選び、コンピューターが動かす仲間を1人連れて、溜め攻撃とダッシュを使い、灯りの消えた森の灯籠を灯して社の主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
 <meta property="og:title" content="ミツトモシ｜見下ろし型アクションRPG">
-<meta property="og:description" content="5人の旅人から選んで、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
+<meta property="og:description" content="8人の旅人から選んで、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
 <meta name="theme-color" content="#0c1612">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="3">
+<meta name="app-version" content="4">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -68,6 +68,7 @@
         <button type="button" class="b" id="btnNew">はじめる</button>
         <button type="button" class="b" id="btnDuo">ふたりで遊ぶ</button>
       </div>
+      <div class="ov-btns"><button type="button" class="b b-sm" id="btnHelperSet">仲間の設定</button></div>
       <p class="ov-err" id="titleErr" role="alert" hidden></p>
       <p class="ov-note">記録は灯籠を灯したときと泉で、この端末に残ります</p>
     </div>
@@ -75,8 +76,19 @@
     <div class="ov" id="select" hidden>
       <p class="ov-head">誰で行く？</p>
       <div class="heroes" id="heroCards"></div>
+      <p class="hero-desc" id="heroDesc" aria-live="polite">札に触れると、得意なことが出ます</p>
       <p class="ov-note">あとからメニューで交代できます</p>
       <div class="ov-btns"><button type="button" class="b b-sm" id="btnSelectBack">もどる</button></div>
+    </div>
+
+    <div class="ov" id="helper" hidden>
+      <p class="ov-head">仲間を連れて行く？</p>
+      <div class="heroes" id="helperCards"></div>
+      <p class="hero-desc" id="helperDesc" aria-live="polite">連れて行った仲間はコンピューターが動かし、敵を攻撃して、倒れたら起こしに来ます</p>
+      <div class="ov-btns">
+        <button type="button" class="b" id="btnAlone">ひとりで行く</button>
+        <button type="button" class="b b-sm" id="btnHelperBack">もどる</button>
+      </div>
     </div>
 
     <div class="ov" id="pause" hidden>
@@ -175,6 +187,7 @@
   <div class="ov ov-net" id="lobby" hidden>
     <p class="ov-head">誰で行く？</p>
     <div class="heroes" id="lobbyCards"></div>
+    <p class="hero-desc" id="lobbyDesc" aria-live="polite"></p>
     <p class="ov-note" id="lobbyNote" role="status"></p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnDuoStart" hidden>出発する</button>
@@ -240,15 +253,19 @@
       </div>
 
       <div class="card">
-        <h3>五人の旅人</h3>
+        <h3>八人の旅人</h3>
         <dl class="list">
           <dt>剣士</dt><dd>振りが速い近接。溜めると周りをまとめて斬る回転斬り。</dd>
           <dt>槍使い</dt><dd>遠くまで届くが振りは遅い。溜めると前へ突っ込む突進突き（突進中は攻撃を受けない）。</dd>
           <dt>術師</dt><dd>光の玉を遠くへ飛ばす。溜めると周りの仲間ごと回復する光（MP を 4 使う）。</dd>
           <dt>ブーメラン使い</dt><dd>弧を描いて戻るブーメランで、行きと帰りに当てる。溜めると大きなブーメランを遠くへ投げ、飛んでくる物も払う。</dd>
           <dt>格闘家</dt><dd>素早い拳の連打。溜めると連続突きから強い一撃。ダッシュを 2 回続けられる。</dd>
+          <dt>弓使い</dt><dd>速い矢で遠くの敵を射る。溜めると 3 本の矢を広げて放つ。</dd>
+          <dt>爪使い</dt><dd>左右の爪で素早く引っかく。溜めると前へ飛びかかる（その間は攻撃を受けない）。</dd>
+          <dt>鞭使い</dt><dd>誰よりも遠くまで届く鞭。溜めると鞭を振り回して周りを打つ。</dd>
         </dl>
         <p class="sub">メニューの「交代」で、いつでも入れ替われます。経験値は控えの仲間にも半分入ります。</p>
+        <p class="sub">1 人のときは、主人公を選んだあとに仲間を 1 人連れて行けます（タイトルの「仲間の設定」でも選び直せます）。仲間はコンピューターが動かし、近くの敵を攻撃して、あなたが倒れると起こしに来ます。</p>
       </div>
 
       <div class="card">

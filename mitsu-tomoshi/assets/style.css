@@ -128,18 +128,19 @@ header nav a:hover{color:var(--ink)}
 
 /* 主人公を選ぶ札 */
 .heroes{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.6cqi,14px)}
-.hero{width:clamp(62px,17.6cqi,170px);min-height:44px;padding:.5em .4em .6em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
+.hero{width:clamp(58px,11.2cqi,128px);min-height:44px;padding:.45em .3em .5em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
   border:1px solid var(--moss3);border-top:3px solid var(--amber-deep);border-radius:0;background:var(--moss);color:var(--ink);font:400 clamp(10px,1.8cqi,14px)/1.45 var(--f-body);text-align:center}
 .hero:hover,.hero:focus-visible{background:var(--moss2);border-top-color:var(--amber)}
 .hero-pic{width:clamp(32px,8cqi,64px);height:auto;image-rendering:pixelated}
 .hero b{font:700 clamp(12px,2.2cqi,19px)/1.2 var(--f-head);color:var(--amber);word-break:keep-all}
 .hero small{font:clamp(10px,1.7cqi,13px)/1.2 var(--f-dot);color:var(--sub)}
-.hero span{color:var(--sub);font-size:.9em;line-height:1.35}
-/* 5 人の札が枠に収まらない狭い枠では、説明を隠して名前と武器だけにする */
+/* 特徴は札の下の 1 行に出す（8 人の札が枠に収まるように） */
+.hero span{display:none}
+.hero-desc{margin:0;min-height:2.9em;max-width:40em;font:clamp(10px,1.8cqi,14px)/1.45 var(--f-body);color:var(--sub);text-align:center}
 @container (max-width:620px){
-  .heroes{gap:4px;flex-wrap:nowrap}
-  .hero{width:calc(20% - 4px);min-width:0;padding:.35em .1em .4em}
-  .hero span,.hero small{display:none}
+  .heroes{gap:4px}
+  .hero{width:calc(25% - 4px);min-width:0;padding:.3em .1em .35em}
+  .hero small{display:none}
   .hero b{font-size:clamp(9px,2.4cqi,13px);letter-spacing:-.04em;word-break:break-all}
 }
 .hero{position:relative}
