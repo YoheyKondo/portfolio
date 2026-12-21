@@ -7,15 +7,19 @@ const require = createRequire(import.meta.url)
 const SIM = require('../assets/sim.js')
 const WD = require('../assets/world.js')
 
-// 敵のいない部屋で、決めた場所に敵を 1 体だけ置いて確かめる
+// 座標は地図の画素。O は確かめに使う泉の区画の左上（区画の中の位置に足して使う）
+const O = WD.roomOrigin('izumi')
+const ALL_LIT = () => Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
+
+// 敵のいない区画（泉）で、決めた場所に敵を 1 体だけ置いて確かめる。ex, ey は泉の区画の中の位置
 function lab(heroes, opts = {}) {
   const s = SIM.newState({ heroes, seed: 1 })
-  s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
-  SIM.enterRoom(s, 'izumi', null)
-  s.players.forEach((p, i) => { p.x = 80 + i * 40; p.y = 140 })
+  s.lit = ALL_LIT()
+  SIM.enterRoom(s, 'izumi')
+  s.players.forEach((p, i) => { p.x = O.x + 80 + i * 40; p.y = O.y + 140 })
   s.msgT = 0
   if (opts.enemy) {
-    s.enemies.push({ id: 999, type: opts.enemy, x: opts.ex, y: opts.ey, hp: 50, maxHp: 50, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
+    s.enemies.push({ id: 999, type: opts.enemy, x: O.x + opts.ex, y: O.y + opts.ey, hp: 50, maxHp: 50, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
   }
   return s
 }
@@ -104,7 +108,7 @@ test('術師は光の玉で離れた敵を撃ち、溜めると MP を 4 使っ�
   assert.ok(enemy(s).hp < 50, '光の玉が当たらなかった')
 
   s.heroes.ken.hp = 5
-  s.players[1].x = 100
+  s.players[1].x = O.x + 100
   const mp = s.heroes.jutsu.mp
   run(s, 1, [{ atk: true }, {}])
   run(s, 25 + SIM.CHARGE_FULL, [{ atk: true }, {}])
@@ -143,30 +147,85 @@ test('部屋の敵を全部倒すと灯籠が灯り、戻り先になり、そ�
   assert.equal(s.lit.iriguchi, true)
   assert.equal(s.checkpoint, 'iriguchi')
   assert.ok(s.saveNow)
-  SIM.enterRoom(s, 'iriguchi', 'e')
-  assert.equal(s.enemies.length, 0)
+  SIM.enterRoom(s, 'iriguchi')
+  assert.equal(s.enemies.filter((e) => e.zone === 'iriguchi').length, 0)
 })
 
-test('参道の茨は、五つの灯籠がすべて灯るまで通れない', () => {
+test('参道の茨は、森の灯籠がすべて灯るまで通れない（ほかのエリアの灯籠は関係ない）', () => {
   const s = SIM.newState({ seed: 5 })
   s.lit = {}
-  SIM.enterRoom(s, 'sando', 'w')
-  const gx = 9 * 16 + 8, gy = 10 * 16 + 8
+  const o = WD.roomOrigin('sando')
+  const gx = o.x + 9 * 16 + 8, gy = o.y + 10 * 16 + 8
   assert.equal(SIM.blocked(s, gx, gy, 5), true)
-  s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
+  for (const id of WD.AREA_LANTERNS.mori) s.lit[id] = true
   assert.equal(SIM.blocked(s, gx, gy, 5), false)
 })
 
-test('東の出口から出ると、隣の部屋の西の端に立つ', () => {
+test('封じの門は、そのエリアのボスを倒すまで通れない', () => {
   const s = SIM.newState({ seed: 5 })
-  s.enemies = []
+  const o = WD.roomOrigin('yashiro')
+  const gx = o.x + 19 * 16 + 8, gy = o.y + 5 * 16 + 8
+  assert.equal(SIM.blocked(s, gx, gy, 5), true)
+  s.beaten.mori = true
+  assert.equal(SIM.blocked(s, gx, gy, 5), false)
+})
+
+test('地図は切れ目なくつながり、歩いて隣の区画へ入ると名前が出て、近い区画の敵が出る', () => {
+  const s = SIM.newState({ seed: 5 })
   s.lit.iriguchi = true
+  s.enemies = []
   const p = s.players[0]
-  p.x = WD.W - 12; p.y = 5 * 16 + 8
+  const o = WD.roomOrigin('iriguchi')
+  p.x = o.x + WD.W - 12; p.y = o.y + 5 * 16 + 8
   run(s, 40, { mx: 1 })
   assert.equal(s.room, 'komichi')
-  assert.ok(p.x < 60, String(p.x))
+  assert.ok(p.x > o.x + WD.W, String(p.x))
   assert.equal(p.dir, 'r')
+  assert.equal(s.msg, WD.ROOMS.komichi.name)
+  assert.ok(s.enemies.some((e) => e.zone === 'komichi'), '入った区画の敵が出ていない')
+})
+
+test('遠く離れた区画の敵は消え、戻るとまた全部出る', () => {
+  const s = SIM.newState({ seed: 5 })
+  const n = s.enemies.filter((e) => e.zone === 'iriguchi').length
+  assert.ok(n > 0)
+  s.enemies.find((e) => e.zone === 'iriguchi').hp = 1
+  const p = s.players[0]
+  const far = WD.roomOrigin('izumi')
+  p.x = far.x + 160; p.y = far.y + 90
+  run(s, 1)
+  assert.equal(s.enemies.filter((e) => e.zone === 'iriguchi').length, 0, '離れても敵が残った')
+  p.x = WD.START_POS.x; p.y = WD.START_POS.y
+  run(s, 1)
+  const back = s.enemies.filter((e) => e.zone === 'iriguchi')
+  assert.equal(back.length, n)
+  assert.ok(back.every((e) => e.hp === e.maxHp))
+})
+
+test('2 人のときは、画面に 2 人とも収まる距離より離れられない（呼び寄せはしない）', () => {
+  const s = SIM.newState({ seed: 5, heroes: ['ken', 'yari'] })
+  s.lit = ALL_LIT()
+  SIM.enterRoom(s, 'komichi')
+  s.enemies = []
+  const [a, b] = s.players
+  const o = WD.roomOrigin('komichi')
+  a.x = o.x + 20; a.y = o.y + 5 * 16 + 8
+  b.x = a.x + 100; b.y = a.y
+  run(s, 400, [{}, { mx: 1 }])
+  assert.ok(b.x - a.x <= WD.W - 20, String(b.x - a.x))
+  assert.ok(b.x - a.x > WD.W - 40, '離れられる所まで歩けていない')
+  assert.equal(a.x, o.x + 20, '止まっている方が引き寄せられた')
+})
+
+test('1 人のとき、ヘルプの仲間が画面の外へ出たら自分の近くへ呼び寄せる', () => {
+  const s = SIM.newState({ seed: 5, heroes: ['ken'], helper: 'yari' })
+  s.lit = ALL_LIT()
+  SIM.enterRoom(s, 'komichi')
+  s.enemies = []
+  const [me, pal] = s.players
+  pal.x = me.x + WD.W; pal.y = me.y
+  run(s, 1)
+  assert.ok(Math.abs(pal.x - me.x) <= 20 && Math.abs(pal.y - me.y) <= 20, `${pal.x},${pal.y} / ${me.x},${me.y}`)
 })
 
 test('2 人のとき、倒れた仲間はそばに立つと起き上がり、2 人とも倒れるとやられる', () => {
@@ -226,13 +285,23 @@ test('メニューを開いている間は時間が止まる', () => {
   const tick = s.tick
   run(s, 30, { menu: true, mx: 1 })
   assert.equal(s.tick, tick)
-  assert.equal(s.players[0].x, 80)
+  assert.equal(s.players[0].x, O.x + 80)
 })
 
-test('朽ち木の主：疲れている間は 2 倍効き、倒すと記録して少し後にクリアになる', () => {
+// ボスの区画の真ん中に立って、ボスを出す
+function bossRoom(id, beaten) {
   const s = SIM.newState({ seed: 9 })
-  s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
-  SIM.enterRoom(s, 'yashiro', 'n')
+  s.lit = ALL_LIT()
+  s.beaten = Object.assign({}, beaten)
+  SIM.enterRoom(s, id)
+  const o = WD.roomOrigin(id)
+  s.players[0].x = o.x + WD.W / 2; s.players[0].y = o.y + 8 * 16 + 8
+  run(s, 1)
+  return s
+}
+
+test('朽ち木の主：疲れている間は 2 倍効き、倒すと森の封じが解けるが、クリアにはならない', () => {
+  const s = bossRoom('yashiro', {})
   const boss = s.enemies.find((e) => e.type === 'nushi')
   assert.ok(boss)
   const p = s.players[0]
@@ -250,12 +319,48 @@ test('朽ち木の主：疲れている間は 2 倍効き、倒すと記録し�
   p.x = boss.x
   run(s, 1, { atk: true })
   run(s, 12)
-  assert.equal(s.beaten, true)
+  assert.deepEqual(s.beaten, { mori: true })
   assert.equal(s.enemies.filter((e) => e.type === 'nushi').length, 0)
+  assert.match(s.msg, /霧の沼/)
+  run(s, 200)
+  assert.equal(s.mode, 'play', '最初のボスでクリアになった')
+  SIM.enterRoom(s, 'yashiro')
+  run(s, 1)
+  assert.ok(!s.enemies.some((e) => e.type === 'nushi'), '倒した後もボスが出た')
+})
+
+test('沼の主は跳びかかる前に輪を出し、降りた所の周りを打つ。空にいる間は攻撃が当たらない', () => {
+  const s = bossRoom('numaboss', { mori: true })
+  const boss = s.enemies.find((e) => e.type === 'oogama')
+  assert.ok(boss, '沼の主が出ていない')
+  const p = s.players[0]
+  boss.st = 'jump'; boss.t = 60; boss.n = 1
+  p.inv = 0
+  const hp0 = s.heroes.ken.hp
+  run(s, 30)
+  assert.ok(boss.z > 10, '跳んでいない')
+  const bhp = boss.hp
+  s.shots.push({ id: 1e6, k: 'arrow', x: boss.x, y: boss.y, vx: 0, vy: 0, t: 5, atk: 9, mult: 1, mine: true, owner: 0 })
+  run(s, 1)
+  assert.equal(boss.hp, bhp, '空にいる沼の主に当たった')
+  run(s, 30)
+  assert.ok(s.heroes.ken.hp < hp0, '降りた所にいたのに痛手を受けない')
+})
+
+test('最後のエリアの火の主を倒すとクリアになる', () => {
+  const s = bossRoom('yamaboss', { mori: true, numa: true })
+  const boss = s.enemies.find((e) => e.type === 'enryu')
+  assert.ok(boss, '火の主が出ていない')
+  const p = s.players[0]
+  s.heroes.ken.lv = 20
+  p.inv = 9999
+  boss.hp = 1; boss.st = 'tired'; boss.t = 999
+  p.x = boss.x; p.y = boss.y + 28; p.dir = 'u'
+  run(s, 1, { atk: true })
+  run(s, 12)
+  assert.equal(s.beaten.yama, true)
   run(s, 200)
   assert.equal(s.mode, 'clear')
-  SIM.enterRoom(s, 'yashiro', 'n')
-  assert.equal(s.enemies.length, 0, '倒した後もボスが出た')
 })
 
 test('保存値を読み戻すとレベル・持ち物・灯籠が続き、体力は満タンで始まる', () => {
@@ -278,14 +383,16 @@ test('保存値を読み戻すとレベル・持ち物・灯籠が続き、体�
 
 test('壊れた保存値は読まないか、合わない所を既定値に戻す', () => {
   for (const raw of [null, 3, 'x', [], {}, { v: 2 }]) assert.equal(SIM.loadSave(raw), null, JSON.stringify(raw))
-  const sv = SIM.loadSave({ v: 1, heroes: { ken: { lv: 99, xp: 5 }, yari: { lv: 3, xp: 9999 }, jutsu: 'x' }, inv: { herb: 50, ether: -1 }, lit: { komichi: 1, sawa: true, nope: true }, checkpoint: 'yashiro', hero: 'boss', beaten: 'yes' })
+  const sv = SIM.loadSave({ v: 1, heroes: { ken: { lv: 99, xp: 5 }, yari: { lv: 3, xp: 9999 }, jutsu: 'x' }, inv: { herb: 50, ether: -1 }, lit: { komichi: 1, sawa: true, nope: true }, checkpoint: 'yashiro', hero: 'boss', beaten: { mori: 'yes', numa: true, nope: true } })
   assert.deepEqual(sv.heroes.ken, { lv: 1, xp: 0 })
   assert.deepEqual(sv.heroes.yari, { lv: 3, xp: WD.xpToNext(3) - 1 })
   assert.deepEqual(sv.inv, { herb: 2, ether: 1 })
   assert.deepEqual(sv.lit, { sawa: true })
   assert.equal(sv.checkpoint, WD.START_ROOM, '敵の残る部屋が戻り先になった')
   assert.equal(sv.hero, 'ken')
-  assert.equal(sv.beaten, false)
+  assert.deepEqual(sv.beaten, { numa: true })
+  // エリアが 1 つだった頃の保存（倒したら true）は、森のボスを倒した物として読む
+  assert.deepEqual(SIM.loadSave({ v: 1, beaten: true }).beaten, { mori: true })
   // 読んだ結果から、そのまま始められる
   assert.equal(SIM.newState({ save: sv }).mode, 'play')
 })
@@ -347,10 +454,12 @@ test('壁の角に少しだけ掛かったときは、通れる側へ寄せて�
   s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
   // 左上だけが壁で、右・下・右下が通れる所を探す
   let spot = null
+  let o = null
   for (const room of Object.keys(WD.ROOMS)) {
-    SIM.enterRoom(s, room, null)
+    SIM.enterRoom(s, room)
     s.enemies = []
-    const c = (x, y) => SIM.blocked(s, x * 16 + 8, y * 16 + 8, 7)
+    o = WD.roomOrigin(room)
+    const c = (x, y) => SIM.blocked(s, o.x + x * 16 + 8, o.y + y * 16 + 8, 7)
     for (let tx = 1; tx < WD.COLS - 2 && !spot; tx++) {
       for (let ty = 1; ty < WD.ROWS - 3 && !spot; ty++) {
         if (c(tx, ty) && !c(tx + 1, ty) && !c(tx, ty + 1) && !c(tx + 1, ty + 1) && !c(tx + 1, ty - 1) && !c(tx + 1, ty + 2) && !c(tx, ty + 2)) spot = [tx, ty]
@@ -361,10 +470,10 @@ test('壁の角に少しだけ掛かったときは、通れる側へ寄せて�
   assert.ok(spot, '確かめる場所が見つからなかった')
   const p = s.players[0]
   // 体の左の端が、壁のマスに 2 画素だけ掛かるように立つ
-  p.x = (spot[0] + 1) * 16 + SIM.BODY - 2
-  p.y = (spot[1] + 1) * 16 + 8
+  p.x = o.x + (spot[0] + 1) * 16 + SIM.BODY - 2
+  p.y = o.y + (spot[1] + 1) * 16 + 8
   run(s, 12, { my: -1 })
-  assert.ok(p.y < (spot[1] + 1) * 16 + 2, '角に引っ掛かったまま進めなかった')
+  assert.ok(p.y < o.y + (spot[1] + 1) * 16 + 2, '角に引っ掛かったまま進めなかった')
 })
 
 test('ダッシュは短く飛び出し、その間は攻撃を受けず、3 秒たつまで次は出ない', () => {
@@ -436,7 +545,7 @@ test('ブーメランは前へ飛んで戻り、行きと帰りで同じ敵に 2
     for (let i = 0; i < n; i++) {
       run(s, 1, inp)
       const e = enemy(s)
-      e.x = 116; e.y = 140; e.kx = e.ky = 0 // 押し戻されても同じ場所に置く
+      e.x = O.x + 116; e.y = O.y + 140; e.kx = e.ky = 0 // 押し戻されても同じ場所に置く
       if (e.hp < last) { hits++; last = e.hp }
     }
   }
@@ -561,10 +670,10 @@ test('ヘルプの仲間は、近くの敵に向かって攻撃して倒す', ()
   const s = lab(['ken'])
   const t = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'yari' })
   t.lit = s.lit
-  SIM.enterRoom(t, 'izumi', null)
-  t.players[0].x = 40; t.players[0].y = 140
-  t.players[1].x = 120; t.players[1].y = 140
-  t.enemies.push({ id: 999, type: 'koke', x: 150, y: 120, hp: 8, maxHp: 8, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
+  SIM.enterRoom(t, 'izumi')
+  t.players[0].x = O.x + 40; t.players[0].y = O.y + 140
+  t.players[1].x = O.x + 120; t.players[1].y = O.y + 140
+  t.enemies.push({ id: 999, type: 'koke', x: O.x + 150, y: O.y + 120, hp: 8, maxHp: 8, dir: 'd', st: 'idle', t: 999, kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 })
   run(t, 240)
   assert.ok(!t.enemies.some((e) => e.id === 999), '仲間が敵を倒さなかった')
 })
@@ -572,19 +681,57 @@ test('ヘルプの仲間は、近くの敵に向かって攻撃して倒す', ()
 test('ヘルプの仲間は、倒れた自分のそばへ来て起こす', () => {
   const s = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'jutsu' })
   s.lit = Object.fromEntries(WD.LANTERN_ROOMS.map((id) => [id, true]))
-  SIM.enterRoom(s, 'izumi', null)
+  SIM.enterRoom(s, 'izumi')
   const [me, pal] = s.players
-  me.x = 60; me.y = 140; pal.x = 140; pal.y = 140
+  me.x = O.x + 60; me.y = O.y + 140; pal.x = O.x + 140; pal.y = O.y + 140
   me.down = true; s.heroes.ken.hp = 0
   run(s, 300)
   assert.equal(me.down, false, '起こしに来なかった')
 })
 
-test('ヘルプの仲間が先に出口へ出ても、部屋は移らない', () => {
+test('今いる区画は 1 人目の足もとで決まり、ヘルプの仲間が先に隣へ入っても変わらない', () => {
   const s = SIM.newState({ seed: 1, heroes: ['ken'], helper: 'kaku' })
   s.enemies = []
   const pal = s.players[1]
-  pal.x = WD.W - 1; pal.y = 5 * 16 + 8
+  const o = WD.roomOrigin(WD.START_ROOM)
+  pal.x = o.x + WD.W + 4; pal.y = o.y + 5 * 16 + 8
+  s.players[0].x = o.x + WD.W - 40; s.players[0].y = pal.y
   SIM.step(s, [{}])
   assert.equal(s.room, WD.START_ROOM)
+})
+
+test('通して遊ぶ：エリアごとに灯籠を灯すと門が開き、主を倒すと次のエリアへ、最後の主でクリアになる', () => {
+  const s = SIM.newState({ seed: 11 })
+  s.heroes.ken.lv = 20
+  const p = s.players[0]
+  const killAll = (zone) => { for (const e of s.enemies) if (e.zone === zone) e.hp = 0; s.enemies = s.enemies.filter((e) => e.hp > 0) }
+  for (const area of WD.AREA_IDS) {
+    for (const id of WD.AREA_LANTERNS[area]) {
+      SIM.enterRoom(s, id)
+      s.enemies = []
+      s.spawned = {}
+      p.x = WD.roomOrigin(id).x + WD.W / 2; p.y = WD.roomOrigin(id).y + WD.H / 2
+      run(s, 1)
+      assert.ok(s.enemies.some((e) => e.zone === id), `${id} の敵が出ない`)
+      killAll(id)
+      run(s, 1)
+      assert.equal(s.lit[id], true, `${id} の灯籠が灯らない`)
+    }
+    assert.ok(SIM.areaLit(s, area))
+    const room = WD.AREAS[area].bossRoom
+    const o = WD.roomOrigin(room)
+    s.enemies = []
+    s.spawned = {}
+    p.x = o.x + WD.W / 2; p.y = o.y + 8 * 16 + 8; p.inv = 99999
+    run(s, 1)
+    const boss = s.enemies.find((e) => e.type === WD.AREAS[area].boss)
+    assert.ok(boss, `${area} の主が出ない`)
+    boss.hp = 1; boss.st = 'tired'; boss.t = 999; boss.z = 0
+    p.x = boss.x; p.y = boss.y + 28; p.dir = 'u'
+    run(s, 1, { atk: true })
+    run(s, 12)
+    assert.equal(s.beaten[area], true, `${area} の主を倒せない`)
+  }
+  run(s, 200)
+  assert.equal(s.mode, 'clear')
 })

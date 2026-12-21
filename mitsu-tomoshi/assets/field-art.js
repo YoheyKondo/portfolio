@@ -12,7 +12,7 @@
 const { Bmp, tone, hash } = PX;
 const T = 64; // 1 マスの点の数
 
-const C = {
+const BASE = {
   grass: '#3d7438', grassD: '#2f5f2e', grassL: '#5a9a48', grassLL: '#79b85a',
   path: '#a9845a', pathD: '#8a6a45', pathL: '#c8a576',
   tree: '#16301d', canopy: '#2c5a31', canopyL: '#3f7b3c', canopyLL: '#5d9a52', canopyD: '#1d4024',
@@ -27,20 +27,54 @@ const C = {
   gold: '#e6bf52', flame: '#ffd27a', ink: '#141413',
 };
 
+/* エリアごとの色。文字の意味は同じで、絵の色と形だけを変える。
+   沼：くすんだ苔の地面、沼の水、垂れ苔の木。山：灰の地面、溶岩（~）、木の代わりに黒い岩の柱（spire） */
+const THEMES = {
+  mori: BASE,
+  numa: Object.assign({}, BASE, {
+    grass: '#4d5c3a', grassD: '#3b4a2d', grassL: '#6c7b4c', grassLL: '#889a5c',
+    path: '#6e5a3e', pathD: '#54442e', pathL: '#8a7452',
+    tree: '#16241c', canopy: '#2e4a3c', canopyL: '#3e6250', canopyLL: '#5a806a', canopyD: '#1e3428', moss: '#7a8a5a',
+    water: '#3a5446', waterL: '#6a8a74', waterD: '#2a4034',
+    rock: '#6a6e62', rockL: '#8e927e', rockD: '#4a4e44',
+    flower: ['#c8b0e0', '#e0e0a0', '#a0d0c8'], hang: true,
+  }),
+  yama: Object.assign({}, BASE, {
+    grass: '#6a5a50', grassD: '#56483f', grassL: '#857468', grassLL: '#a08a78',
+    path: '#4a3c36', pathD: '#3a2e2a', pathL: '#62524a',
+    tree: '#2a2226', water: '#d8501e', waterL: '#ffb030', waterD: '#a8340e',
+    rock: '#4a4248', rockL: '#6e646a', rockD: '#302a2e',
+    flower: ['#ff9a40', '#ffd060', '#e05030'], spire: true, ash: true,
+  }),
+};
+let C = BASE;
+// 模様の散らし方を区画ごとに変える（同じ形の区画が同じ模様に見えないように、地図のマスの位置で決める）
+let OX = 0, OY = 0;
+
 /* ---------- 地形 ---------- */
 
 // 草地：短い草の葉を散らす
 function grass(b, X, Y, tx, ty) {
   b.rect(X, Y, T, T, C.grass);
+  if (C.ash) {
+    // 灰の地面：小石とひび
+    for (let k = 0; k < 18; k++) {
+      const h = hash(tx + OX, ty + OY, k);
+      const x = X + h % 60, y = Y + (h >>> 8) % 60;
+      if (k % 3) b.ell(x + 1.5, y + 1, 1.8, 1.2, k % 2 ? C.grassD : C.grassL);
+      else b.line(x, y, x + 5, y + 2, C.grassD, 1);
+    }
+    return;
+  }
   for (let k = 0; k < 30; k++) {
-    const h = hash(tx, ty, k);
+    const h = hash(tx + OX, ty + OY, k);
     const x = X + h % 62, y = Y + 2 + (h >>> 8) % 60;
     const c = k % 3 === 0 ? C.grassD : k % 3 === 1 ? C.grassL : tone(C.grass, 0.9);
     b.rect(x, y, 1, 3, c);
     if (k % 3 === 1) b.set(x + 1, y + 1, C.grassD);
   }
   for (let k = 0; k < 3; k++) {
-    const h = hash(tx, ty, k + 50);
+    const h = hash(tx + OX, ty + OY, k + 50);
     b.rect(X + h % 60, Y + (h >>> 8) % 60, 2, 2, C.grassLL);
   }
 }
@@ -48,7 +82,7 @@ function grass(b, X, Y, tx, ty) {
 function path(b, X, Y, tx, ty) {
   b.rect(X, Y, T, T, C.path);
   for (let k = 0; k < 14; k++) {
-    const h = hash(tx, ty, k + 9);
+    const h = hash(tx + OX, ty + OY, k + 9);
     const x = X + h % 60, y = Y + (h >>> 8) % 60;
     if (k % 2) { b.ell(x + 2, y + 1.5, 2.5, 1.6, C.pathD); b.rect(x + 1, y, 2, 1, C.pathL); } else b.rect(x, y, 3, 1, C.pathL);
   }
@@ -81,22 +115,28 @@ function wall(b, X, Y, tx, ty) {
       b.rect(x, Y + r * 16 + 1, x1 - x, 2, C.wallL);
     }
   }
-  if (hash(tx, ty, 3) % 3 === 0) { b.ell(X + 18, Y + 3, 12, 5, C.moss); b.ell(X + 14, Y + 2, 6, 2, C.mossL); }
+  if (hash(tx + OX, ty + OY, 3) % 3 === 0) { b.ell(X + 18, Y + 3, 12, 5, C.moss); b.ell(X + 14, Y + 2, 6, 2, C.mossL); }
 }
 
-function water(b, X, Y, spring) {
+function water(b, X, Y, spring, tx, ty) {
   b.rect(X, Y, T, T, spring ? C.spring : C.water);
-  for (let y = 0; y < T; y += 16) b.rect(X, Y + y + 10, T, 2, spring ? tone(C.spring, 0.92) : C.waterD);
+  if (spring) { for (let y = 0; y < T; y += 16) b.rect(X, Y + y + 10, T, 1, tone(C.spring, 0.94)); return; }
+  // 水面の濃淡（溶岩なら冷えて黒くなった塊）を散らす
+  for (let k = 0; k < 6; k++) {
+    const h = hash(tx + OX, ty + OY, k + 70);
+    const x = X + h % 56, y = Y + (h >>> 8) % 56;
+    if (C.spire) b.ell(x + 4, y + 3, 5, 3, C.waterD);
+    else b.rect(x, y, 6 + (h >>> 16) % 8, 1, tone(C.water, k % 2 ? 0.9 : 1.08));
+  }
 }
 
-function baseTile(b, ch, tx, ty) {
-  const X = tx * T, Y = ty * T;
+function baseTile(b, ch, tx, ty, X, Y) {
   switch (ch) {
     case ':': path(b, X, Y, tx, ty); break;
     case '_': stone(b, X, Y, tx, ty); break;
     case 'x': wall(b, X, Y, tx, ty); break;
-    case '~': case '=': water(b, X, Y, false); break;
-    case 'S': water(b, X, Y, true); break;
+    case '~': case '=': water(b, X, Y, false, tx, ty); break;
+    case 'S': water(b, X, Y, true, tx, ty); break;
     default: grass(b, X, Y, tx, ty);
   }
 }
@@ -104,7 +144,19 @@ function baseTile(b, ch, tx, ty) {
 // 木：幹の暗い下地に、葉のかたまりをいくつか重ねる（となりのマスに少しはみ出して森がつながって見えるように）
 function tree(b, X, Y, tx, ty) {
   b.rect(X, Y, T, T, C.tree);
-  const j = hash(tx, ty, 1);
+  const j = hash(tx + OX, ty + OY, 1);
+  if (C.spire) {
+    // 黒い岩の柱を 2〜3 本
+    const n = 2 + (j % 2);
+    for (let k = 0; k < n; k++) {
+      const x = X + 8 + ((j >> (k * 3)) % 40) + k * 6, top = Y + 4 + ((j >> (k * 2)) % 18);
+      b.poly([x - 12, Y + 64, x - 4, top, x + 2, top - 4, x + 12, Y + 64], C.rock);
+      b.poly([x + 2, top - 4, x + 12, Y + 64, x + 4, Y + 64], C.rockD);
+      b.line(x - 3, top + 4, x - 7, Y + 58, C.rockL, 1);
+    }
+    if (j % 5 === 0) b.ell(X + 20, Y + 54, 6, 3, C.waterD);
+    return;
+  }
   const cx = X + 32 + (j % 7) - 3, cy = Y + 28;
   b.ell(cx, cy + 4, 35, 33, C.canopyD);
   const blobs = [[-14, -8, 16], [12, -10, 17], [0, 6, 20], [-16, 10, 13], [16, 10, 14], [0, -16, 13]];
@@ -112,15 +164,20 @@ function tree(b, X, Y, tx, ty) {
     b.ell(cx + dx, cy + dy, r, r * 0.9, C.canopy, null, { at: 0.5, dark: C.canopyD, light: C.canopyL, spot: 0.18 });
     const hx = cx + dx - r * 0.35, hy = cy + dy - r * 0.4;
     b.ell(hx, hy, r * 0.3, r * 0.22, C.canopyLL);
-    if ((j >> i) & 1) b.rect(Math.round(hx - 1), Math.round(hy - 1), 2, 1, '#8ac06a');
+    if ((j >> i) & 1) b.rect(Math.round(hx - 1), Math.round(hy - 1), 2, 1, C.hang ? '#a8c0a0' : '#8ac06a');
   });
+  if (C.hang) for (let k = 0; k < 4; k++) {
+    // 垂れ下がる苔
+    const x = X + 10 + ((j >> (k * 4)) % 44), y = Y + 30 + ((j >> k) % 12);
+    b.line(x, y, x + 1, y + 14 + (k % 3) * 4, C.moss, 2);
+  }
 }
 
 function flowers(b, X, Y, tx, ty) {
   for (let k = 0; k < 3; k++) {
-    const h = hash(tx, ty, k + 20);
+    const h = hash(tx + OX, ty + OY, k + 20);
     const fx = X + 8 + h % 46, fy = Y + 8 + (h >>> 8) % 46;
-    const col = ['#f2d16b', '#e98ab0', '#f4f1e6'][k];
+    const col = (C.flower || ['#f2d16b', '#e98ab0', '#f4f1e6'])[k];
     b.rect(fx + 2, fy + 5, 1, 5, C.grassD);
     [[0, -2], [2, 0], [0, 2], [-2, 0]].forEach(([dx, dy]) => b.ell(fx + 2.5 + dx, fy + 2.5 + dy, 1.8, 1.8, col));
     b.rect(fx + 2, fy + 2, 1, 1, '#c0703a');
@@ -130,12 +187,13 @@ function flowers(b, X, Y, tx, ty) {
 
 function tallGrass(b, X, Y, tx, ty) {
   for (let k = 0; k < 9; k++) {
-    const h = hash(tx, ty, k + 30);
+    const h = hash(tx + OX, ty + OY, k + 30);
     const bx = X + 4 + h % 52, by = Y + 22 + (h >>> 8) % 30;
-    const c = k % 2 ? '#2a5628' : '#64a650';
+    const c = k % 2 ? tone(C.grass, 0.65) : tone(C.grassL, 1.05);
     b.line(bx, by + 14, bx - 3, by, c, 2);
-    b.line(bx + 3, by + 14, bx + 4, by - 2, k % 2 ? '#64a650' : '#4a8a3c', 2);
-    b.line(bx + 6, by + 14, bx + 10, by + 3, '#27502a', 2);
+    b.line(bx + 3, by + 14, bx + 4, by - 2, k % 2 ? tone(C.grassL, 1.05) : tone(C.grass, 1.1), 2);
+    b.line(bx + 6, by + 14, bx + 10, by + 3, tone(C.grass, 0.6), 2);
+    if (C.hang && k % 3 === 0) b.ell(bx + 1, by - 1, 1.5, 3, '#8a6a3a');
   }
 }
 
@@ -198,7 +256,7 @@ function chest(b, X, Y, open) {
 function thorns(b, X, Y, tx, ty) {
   b.rect(X, Y, T, T, C.thorn);
   for (let k = 0; k < 7; k++) {
-    const h = hash(tx, ty, k + 40);
+    const h = hash(tx + OX, ty + OY, k + 40);
     const x = X + h % 56, y = Y + (h >>> 8) % 56;
     b.line(x, y, x + 10, y + 6, C.thornL, 2);
     b.line(x + 4, y + 8, x + 8, y + 2, C.thornL, 2);
@@ -207,8 +265,20 @@ function thorns(b, X, Y, tx, ty) {
   }
 }
 
-function decoTile(b, ch, tx, ty, view) {
-  const X = tx * T, Y = ty * T;
+// 封じの門：お札を貼った石の扉
+function seal(b, X, Y) {
+  b.rect(X, Y, T, T, C.wallD);
+  b.rect(X + 2, Y + 2, 60, 60, C.wall);
+  b.rect(X + 2, Y + 2, 60, 3, C.wallL);
+  b.rect(X + 30, Y + 2, 4, 60, C.wallD);
+  b.rect(X + 22, Y + 18, 20, 30, '#f2e6c8');
+  b.rect(X + 22, Y + 18, 20, 3, '#c83a3a');
+  b.line(X + 28, Y + 26, X + 36, Y + 26, '#c83a3a', 2);
+  b.line(X + 32, Y + 24, X + 32, Y + 42, '#c83a3a', 2);
+  b.line(X + 27, Y + 34, X + 37, Y + 40, '#c83a3a', 2);
+}
+
+function decoTile(b, ch, tx, ty, view, X, Y) {
   // 小物は別の点の並びで描いてから重ねる（縁取りを小物だけに付けるため）
   const solo = (fn) => { const s = new Bmp(T, T); fn(s); b.blit(s, X, Y); };
   switch (ch) {
@@ -219,19 +289,48 @@ function decoTile(b, ch, tx, ty, view) {
     case '=': bridge(b, X, Y); break;
     case 'L': solo((s) => lantern(s, 0, 0, view.lit)); break;
     case 'C': solo((s) => chest(s, 0, 0, view.opened)); break;
-    case 'G': if (view.allLit) stone(b, X, Y, tx, ty); else thorns(b, X, Y, tx, ty); break;
+    case 'G': if (view.gateG) stone(b, X, Y, tx, ty); else thorns(b, X, Y, tx, ty); break;
+    case 'B': if (view.gateB) stone(b, X, Y, tx, ty); else seal(b, X, Y); break;
   }
 }
 
-// 部屋の動かない部分を 1 枚の点の並びにする。rows は部屋の地形の文字列
-function room(rows, view) {
+/* 1 マスの絵。模様の散らし方は v（0〜VARIANTS-1）で決め、同じ字・同じ v・同じ様子なら同じ絵になる。
+   区画は同じ絵のマスを並べて作る（描く側が 1 マスずつ覚えておき、Canvas の drawImage で並べる）。
+   Why not 区画ごとに全部の点を塗る: 1 区画で 90 万点を塗ることになり、升をまたぐたびに画面が止まる */
+const VARIANTS = 6;
+const SOLO_BASE = 'oLC*"';
+function variantAt(gx, gy) {
+  return hash(gx, gy, 99) % VARIANTS;
+}
+// view は { lit 灯籠が灯ったか, opened 宝箱が開いたか, gateG 茨の門が開いたか, gateB 封じの門が開いたか }
+function tile(ch, area, v, view) {
+  C = THEMES[area] || BASE;
+  OX = 0; OY = 0;
+  const b = new Bmp(T, T);
+  baseTile(b, SOLO_BASE.includes(ch) ? '.' : ch, v, 0, 0, 0);
+  decoTile(b, ch, v, 0, view || {}, 0, 0);
+  C = BASE;
+  return b;
+}
+// マスの絵が様子によって変わるか（描く側が覚えておくときの名前に使う）
+function tileKey(ch, area, v, view) {
+  const st = ch === 'L' ? (view.lit ? 1 : 0) : ch === 'C' ? (view.opened ? 1 : 0) : ch === 'G' ? (view.gateG ? 1 : 0) : ch === 'B' ? (view.gateB ? 1 : 0) : 0;
+  return area + ch + v + st;
+}
+
+// 区画の動かない部分を 1 枚の点の並びにする（テストと絵の確認用。画面では描く側が tile を並べる）。
+// rows は区画の地形、area は色を決めるエリア、gx0, gy0 は区画の左上の地図のマス
+function room(rows, view, area, gx0, gy0) {
   const H = rows.length, W = rows[0].length;
   const b = new Bmp(W * T, H * T);
+  const memo = new Map();
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
     const ch = rows[ty][tx];
-    baseTile(b, ch === 'o' || ch === 'L' || ch === 'C' || ch === '*' || ch === '"' ? '.' : ch, tx, ty);
+    const v = variantAt((gx0 || 0) + tx, (gy0 || 0) + ty);
+    const key = tileKey(ch, area, v, view);
+    if (!memo.has(key)) memo.set(key, tile(ch, area, v, view));
+    b.blit(memo.get(key), tx * T, ty * T);
   }
-  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) decoTile(b, rows[ty][tx], tx, ty, view);
   return b;
 }
 
@@ -301,6 +400,88 @@ const ENEMY = {
     b.outline(0.45);
     return st.dir === 'l' ? b.flipX() : b;
   },
+  // 沼蛙：苔玉と同じく跳ねる。口の下がふくらむ
+  kaeru(st) {
+    const b = new Bmp(64, 56);
+    const sq = st.sq || 0;
+    const body = '#5a8a3a';
+    b.ell(32, 38 + sq, 22 + sq, 15 - sq, body, null, { at: 0.5, dark: '#3a6224', light: '#8ab85a', spot: 0.08 });
+    b.ell(32, 44 + sq, 12, 6, '#d8d0a0');
+    b.ell(20, 26 + sq, 7, 7, body); b.ell(44, 26 + sq, 7, 7, body);
+    b.ell(20, 26 + sq, 4, 4.5, '#f0e8a0'); b.ell(44, 26 + sq, 4, 4.5, '#f0e8a0');
+    b.rect(19, 25 + sq, 3, 4, C.ink); b.rect(43, 25 + sq, 3, 4, C.ink);
+    b.line(24, 40 + sq, 40, 40 + sq, '#2a4a1a', 1);
+    for (const [x, y] of [[22, 34], [40, 32], [30, 30]]) b.ell(x, y + sq, 2, 1.5, '#3a6224');
+    b.rect(12, 48 + sq, 8, 4, '#3a6224'); b.rect(44, 48 + sq, 8, 4, '#3a6224');
+    b.outline(0.45);
+    return b;
+  },
+  // 泥蛇：並ぶと突進する。構えると赤い舌を出す
+  hebi(st) {
+    const b = new Bmp(64, 56);
+    const body = st.aim ? '#8a5a2a' : '#6a5a34';
+    b.ell(20, 44, 14, 8, body, null, { at: 0.5, dark: tone(body, 0.7) });
+    b.ell(38, 40, 13, 9, body, null, { at: 0.5, dark: tone(body, 0.7) });
+    b.ell(40, 26, 12, 11, body, null, { at: 0.5, dark: tone(body, 0.7), light: tone(body, 1.3), spot: 0.08 });
+    for (let k = 0; k < 5; k++) b.ell(14 + k * 7, 43 - (k > 2 ? 3 : 0), 2.5, 2, '#c8a85a', 'on');
+    b.ell(36, 24, 3, 3, '#f0e0a0'); b.ell(46, 24, 3, 3, '#f0e0a0');
+    b.rect(36, 23, 1, 3, C.ink); b.rect(46, 23, 1, 3, C.ink);
+    if (st.aim) { b.line(41, 34, 41, 40, '#e03a4a', 1); b.set(40, 41, '#e03a4a'); b.set(42, 41, '#e03a4a'); }
+    b.outline(0.45);
+    return b;
+  },
+  // 鬼火：ゆらめく青白い火の玉。撃つ前に大きくなる
+  hotaru(st) {
+    const b = new Bmp(64, 56);
+    const p = st.puff || 0;
+    b.poly([32, 4 - p * 2, 44, 26, 20, 26], '#6ad0f0');
+    b.ell(32, 32, 14 + p, 14 + p, '#4ab0e0', null, { at: 0.55, dark: '#2a80c0', light: '#c0f0ff', spot: 0.1 });
+    b.ell(32, 33, 8, 8, '#d8f8ff');
+    eyes(b, 32, 32, 5);
+    b.outline(0.45);
+    return b;
+  },
+  // 火鼠：回り込んで飛びかかる。尾の先が燃えている
+  hinezumi(st) {
+    const b = new Bmp(72, 60);
+    const low = st.crouch ? 6 : 0;
+    const body = '#a84a2a';
+    b.line(8, 34 + low, 20, 40 + low, '#6a2a1a', 3);
+    b.ell(8, 30 + low, 5, 6, st.glow ? '#ffb030' : '#ffd060'); b.ell(8, 32 + low, 3, 3, '#fff0a0');
+    b.ell(34, 40 + low, 17, 12, body, null, { at: 0.5, dark: tone(body, 0.7), light: tone(body, 1.35), spot: 0.06 });
+    b.ell(52, 32 + low, 11, 10, body, null, { at: 0.5, dark: tone(body, 0.7), light: tone(body, 1.35), spot: 0.06 });
+    b.ell(48, 22 + low, 5, 5, body); b.ell(48, 22 + low, 2.5, 2.5, '#f0a090');
+    b.ell(62, 34 + low, 3, 2.5, '#3a1a14');
+    b.rect(54, 29 + low, 3, 3, '#ffe060');
+    b.rect(26, 50 + low, 5, 5 - low / 2, tone(body, 0.75)); b.rect(42, 50 + low, 5, 5 - low / 2, tone(body, 0.75));
+    b.outline(0.45);
+    return st.dir === 'l' ? b.flipX() : b;
+  },
+  // 岩亀：並ぶと突進する。甲羅が岩で硬い
+  iwakame(st) {
+    const b = new Bmp(64, 56);
+    const skin = st.aim ? '#9a6a4a' : '#7a6a5a';
+    b.ell(32, 46, 10, 6, skin);
+    b.rect(12, 44, 8, 8, skin); b.rect(44, 44, 8, 8, skin);
+    b.ell(32, 12, 9, 7, skin);
+    b.rect(28, 10, 2, 3, st.aim ? '#ff4a2a' : C.ink); b.rect(35, 10, 2, 3, st.aim ? '#ff4a2a' : C.ink);
+    b.ell(32, 32, 22, 17, '#5a5258', null, { at: 0.5, dark: '#3a3438', light: '#7e7680', spot: 0.08 });
+    for (const [x, y] of [[24, 28], [38, 26], [31, 38], [20, 36], [43, 36]]) { b.ell(x, y, 4, 3, '#4a4248'); b.set(x - 1, y - 1, '#8a8088'); }
+    b.line(22, 30, 30, 34, '#ff7a30', 1, 'on');
+    b.outline(0.45);
+    return b;
+  },
+  // 火の粉：燃える小さな玉。撃つ前に大きくなる
+  hibana(st) {
+    const b = new Bmp(64, 56);
+    const p = st.puff || 0;
+    for (let k = 0; k < 5; k++) { const a = k * 1.26; b.poly([32 + Math.cos(a) * 10, 30 + Math.sin(a) * 10, 32 + Math.cos(a + 0.3) * (22 + p * 2), 30 + Math.sin(a + 0.3) * (22 + p * 2), 32 + Math.cos(a + 0.6) * 10, 30 + Math.sin(a + 0.6) * 10], '#ff8a20'); }
+    b.ell(32, 30, 13 + p, 13 + p, '#ff6a1a', null, { at: 0.55, dark: '#c83a0a', light: '#ffd060', spot: 0.12 });
+    b.ell(32, 31, 7, 7, '#ffe8a0');
+    eyes(b, 32, 30, 5);
+    b.outline(0.45);
+    return b;
+  },
 };
 
 // ボス：森の主（古い木）。足もとの点は (88, 120)。疲れている間は目の火が細く暗くなり、口を開けて種を吐く
@@ -338,6 +519,59 @@ function boss(st) {
   return b;
 }
 
+// 沼の主：大きな蛙。st.z は跳んでいる高さ（影はそのまま、体だけ浮く）。足もとの点は (88, 120)
+function oogama(st) {
+  const b = new Bmp(176, 216);
+  const X = 88, Y = 120;
+  const body = '#4a7a3a';
+  const tired = st.tired;
+  b.ell(X - 56, Y + 44, 20, 12, tone(body, 0.8)); b.ell(X + 56, Y + 44, 20, 12, tone(body, 0.8));
+  b.ell(X, Y + 6, 76, 54, body, null, { at: 0.5, dark: '#30582a', light: '#6aa04a', spot: 0.1 });
+  b.ell(X, Y + 30, 50, 26, '#d8cc98', null, { at: 0.6, dark: '#b8ac78' });
+  for (const [dx, dy, r] of [[-40, -20, 8], [30, -30, 10], [52, 0, 7], [-56, 8, 6], [10, -42, 6]]) b.ell(X + dx, Y + dy, r, r * 0.8, '#30582a');
+  // 目：疲れていると半分閉じる
+  for (const dx of [-36, 36]) {
+    b.ell(X + dx, Y - 44, 18, 18, body, null, { at: 0.5, dark: '#30582a' });
+    b.ell(X + dx, Y - 44, 12, tired ? 4 : 12, '#f0d860');
+    b.rect(X + dx - 3, Y - (tired ? 46 : 52), 6, tired ? 4 : 16, '#1a1408');
+  }
+  const open = st.open ? 18 : 4;
+  b.ell(X, Y + 12, 50, open, '#5a1a1a');
+  if (st.open) b.ell(X, Y + 18, 20, 8, '#e06070');
+  b.line(X - 50, Y + 12, X + 50, Y + 12, '#1e3a18', 2);
+  if (tired) { b.ell(X - 8, Y - 70, 4, 4, '#9fd0ff'); b.ell(X + 8, Y - 78, 3, 3, '#9fd0ff'); }
+  b.outline(0.45);
+  return b;
+}
+
+// 火の主：岩の体に溶岩のひびが走る竜の頭。疲れると火が弱まる。足もとの点は (88, 120)
+function enryu(st) {
+  const b = new Bmp(176, 216);
+  const X = 88, Y = 120;
+  const tired = st.tired;
+  const lava = tired ? '#a84a2a' : st.blink ? '#ff9a30' : '#ffc040';
+  // 角
+  b.poly([X - 50, Y - 60, X - 74, Y - 108, X - 36, Y - 72], '#3a3036');
+  b.poly([X + 50, Y - 60, X + 74, Y - 108, X + 36, Y - 72], '#3a3036');
+  b.ell(X, Y - 20, 66, 62, '#4a3e44', null, { at: 0.5, dark: '#2e262a', light: '#6a5e64', spot: 0.1 });
+  b.poly([X - 60, Y + 10, X + 60, Y + 10, X + 44, Y + 64, X - 44, Y + 64], '#3e3438');
+  // 溶岩のひび
+  for (const [x0, y0, x1, y1] of [[-40, -50, -20, -10], [-20, -10, -30, 30], [30, -56, 18, -20], [18, -20, 34, 20], [0, 20, -6, 56], [44, 0, 52, 40]]) b.line(X + x0, Y + y0, X + x1, Y + y1, lava, 2, 'on');
+  for (const dx of [-30, 30]) {
+    b.ell(X + dx, Y - 22, 15, 10, '#1a1214');
+    if (tired) b.rect(X + dx - 10, Y - 21, 20, 3, '#6a4a9a');
+    else { b.ell(X + dx, Y - 22, 8, 6, lava); b.ell(X + dx - 2, Y - 24, 3, 2, '#fff0c0'); }
+  }
+  const open = st.open ? 16 : 6;
+  b.ell(X, Y + 30, 34, open, '#1a0a06');
+  if (st.open) b.ell(X, Y + 32, 22, open - 6, lava);
+  for (let k = -3; k <= 3; k++) b.poly([X + k * 9 - 3, Y + 30 - open + 1, X + k * 9 + 3, Y + 30 - open + 1, X + k * 9, Y + 30 - open + 7], '#e8dcc8');
+  b.outline(0.45);
+  return b;
+}
+
+const BOSS_ART = { nushi: boss, oogama, enryu };
+
 // 白くひらめかせた写し（攻撃が当たったとき）
 function flash(src) {
   const b = new Bmp(src.w, src.h);
@@ -345,5 +579,5 @@ function flash(src) {
   return b;
 }
 
-return { T, C, room, ENEMY, boss, flash };
+return { T, C: BASE, THEMES, VARIANTS, variantAt, tile, tileKey, room, ENEMY, boss, BOSS_ART, flash };
 });

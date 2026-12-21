@@ -1,4 +1,5 @@
-/* ミツトモシ：ゲームの進み（動き・当たり判定・攻撃・敵とボスの動き・レベル・部屋の移動・保存の形）。
+/* ミツトモシ：ゲームの進み（動き・当たり判定・攻撃・敵とボスの動き・レベル・区画ごとの敵の出入り・保存の形）。
+   座標は 1 枚の地図の画素（world.js の MAP_W × MAP_H）。画面がどこを映すかは描く側（game.js）が決める。
    画面にも通信にも触らない。1 人のときは自分の端末が、2 人のときは招待した側（ホスト）の端末だけがこれを動かし、
    招待された側（ゲスト）は送られてきた様子（snapshot）を描くだけにする。
    ブラウザでは window.MASim、Node では module.exports として使う */
@@ -11,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function (WD) {
 'use strict';
 
-const { TILE, W, H, ROOMS, HEROES, HERO_IDS, ENEMIES, LANTERN_ROOMS } = WD;
+const { TILE, W, H, ROOMS, HEROES, HERO_IDS, ENEMIES, LANTERN_ROOMS, MAP_W, MAP_H, AREAS, AREA_IDS } = WD;
 
 const CHARGE_FULL = 45;  // 溜め攻撃に要る刻み（0.75 秒）
 const INV_FRAMES = 60;   // やられた後の無敵の刻み
@@ -24,6 +25,13 @@ const DASH_FRAMES = 10;  // ダッシュの長さ（この間は攻撃を受け�
 const DASH_SPEED = 3.3;  // ダッシュ中に 1 刻みで進む画素（10 刻みで約 2 マス）
 const DASH_CD = 180;     // 使い切ってから、また使えるまでの刻み（3 秒）。回数の上限はない
 const KNOCK = 2.6;       // やられたときに押し戻される強さ
+// 2 人のときに離れられる距離。2 人の真ん中を映す画面に、2 人とも収まるように（1 マス弱の余白を残す）
+const LEASH_X = W - 24;
+const LEASH_Y = H - 34;
+// 区画の敵を出すのは、誰かが区画から画面半分ほどの所まで来たとき（画面に映る前に出しておく）。
+// 誰もその倍より遠くへ行ったら、その区画の敵を消す（戻ってきたらまた全部出る）
+const NEAR_X = W / 2 + 16, NEAR_Y = H / 2 + 16;
+const FAR_X = W, FAR_Y = H;
 
 /* ---------- 乱数 ----------
    状態の中に種を持つ（保存・送信しても続きから同じ並びになる）。Math.random を使わないのは、テストで結果を決められるように */
@@ -34,18 +42,37 @@ function rand(s) {
 
 /* ---------- 地形 ---------- */
 
+// エリアの灯籠がすべて灯ったか（灯ると、そのエリアの茨の門 G が消える）
+function areaLit(s, area) {
+  return WD.AREA_LANTERNS[area].every((id) => s.lit[id]);
+}
+// 全部のエリアの灯籠が灯ったか
 function allLit(s) {
   return LANTERN_ROOMS.every((id) => s.lit[id]);
 }
 
-function tile(s, room, tx, ty) {
-  return WD.tileAt(room, tx, ty);
+function tile(s, tx, ty) {
+  return WD.tileAt(tx, ty);
 }
 
-function solidTile(s, ch) {
-  if (ch === 'G') return !allLit(s);
-  if (ch === 'C') return true;
+// マス (tx, ty) にある門が開いているか。G はそのエリアの灯籠、B はそのエリアのボスで開く
+function gateOpen(s, ch, tx, ty) {
+  const id = WD.roomAtCell(Math.floor(tx / WD.COLS), Math.floor(ty / WD.ROWS));
+  if (!id) return false;
+  const area = ROOMS[id].area;
+  return ch === 'G' ? areaLit(s, area) : !!s.beaten[area];
+}
+
+function solidTile(s, ch, tx, ty) {
+  if (ch === 'G' || ch === 'B') return !gateOpen(s, ch, tx, ty);
   return WD.SOLID.has(ch);
+}
+
+// 飛び道具が止まるマスか
+function shotStop(s, tx, ty) {
+  const ch = tile(s, tx, ty);
+  if (ch === 'G' || ch === 'B') return !gateOpen(s, ch, tx, ty);
+  return WD.SHOT_SOLID.has(ch);
 }
 
 // 中心 (x, y)、半径 r の四角が地形にぶつかるか
@@ -56,13 +83,7 @@ function blocked(s, x, y, r) {
   const y1 = Math.floor((y + r - 0.01) / TILE);
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
-      // 画面の外は出口のある辺だけ通れる（部屋を移る判定は moveRoom で行う）
-      if (tx < 0 || tx >= WD.COLS || ty < 0 || ty >= WD.ROWS) {
-        const side = tx < 0 ? 'w' : tx >= WD.COLS ? 'e' : ty < 0 ? 'n' : 's';
-        if (!ROOMS[s.room].exits[side]) return true;
-        continue;
-      }
-      if (solidTile(s, tile(s, s.room, tx, ty))) return true;
+      if (solidTile(s, tile(s, tx, ty), tx, ty)) return true;
     }
   }
   return false;
@@ -72,6 +93,7 @@ function blocked(s, x, y, r) {
 // （角に引っ掛かって止まるのを防ぐ。大きくずれているときは寄せない）
 const ASSIST = 5;
 function movePlayer(s, p, dx, dy) {
+  [dx, dy] = leash(s, p, dx, dy);
   const hit = moveBody(s, p, dx, dy, BODY);
   if (!hit || (dx && dy)) return hit;
   const step = Math.max(Math.abs(dx), Math.abs(dy));
@@ -87,6 +109,18 @@ function movePlayer(s, p, dx, dy) {
     }
   }
   return hit;
+}
+
+// 2 人のとき、もう 1 人から離れすぎる向きの動きを止める（2 人の真ん中を映す画面から、どちらもはみ出さないように）。
+// Why not 離れたら呼び寄せる: 本人の決めごと（2026-12-21）で、2 人のときは寄せずに離れられないようにする
+function leash(s, p, dx, dy) {
+  if (!s.coop) return [dx, dy];
+  const q = s.players.find((o) => o !== p);
+  if (!q) return [dx, dy];
+  const ox = p.x - q.x, oy = p.y - q.y;
+  if (Math.abs(ox + dx) > LEASH_X && Math.abs(ox + dx) > Math.abs(ox)) dx = 0;
+  if (Math.abs(oy + dy) > LEASH_Y && Math.abs(oy + dy) > Math.abs(oy)) dy = 0;
+  return [dx, dy];
 }
 
 // 横 → 縦の順に動かし、ぶつかる向きだけ止める（壁に沿って滑れるように）
@@ -160,12 +194,13 @@ function newState(opts) {
     lit: save ? Object.assign({}, save.lit) : {},
     opened: save ? Object.assign({}, save.opened) : {},
     checkpoint: save ? save.checkpoint : WD.START_ROOM,
-    beaten: save ? save.beaten : false,
+    beaten: save ? Object.assign({}, save.beaten) : {},
+    spawned: {},
     enemies: [], shots: [], pickups: [], fx: [], nextId: 1,
     paused: false, msg: '', msgT: 0, endT: 0, saveNow: false,
   };
   picks.forEach((hero, i) => s.players.push(newPlayer(i, hero, 0, 0)));
-  enterRoom(s, s.room, null);
+  enterRoom(s, s.room);
   return s;
 }
 
@@ -179,14 +214,14 @@ function saveData(s) {
   return {
     v: 1, heroes, inv: { herb: s.inv.herb, ether: s.inv.ether },
     lit: Object.assign({}, s.lit), opened: Object.assign({}, s.opened),
-    checkpoint: s.checkpoint, beaten: s.beaten, hero: s.players[0].hero,
+    checkpoint: s.checkpoint, beaten: Object.assign({}, s.beaten), hero: s.players[0].hero,
   };
 }
 
 // 保存値の形を確かめる。形が違う所は既定値に戻す（壊れた保存値でもゲームが始まるように）
 function loadSave(raw) {
   if (!SAVE_KEYS_OK(raw) || raw.v !== 1) return null;
-  const out = { v: 1, heroes: {}, inv: { herb: 2, ether: 1 }, lit: {}, opened: {}, checkpoint: WD.START_ROOM, beaten: false, hero: 'ken' };
+  const out = { v: 1, heroes: {}, inv: { herb: 2, ether: 1 }, lit: {}, opened: {}, checkpoint: WD.START_ROOM, beaten: {}, hero: 'ken' };
   const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
   const missing = [];
   for (const id of HERO_IDS) {
@@ -206,77 +241,120 @@ function loadSave(raw) {
   // 戻り先は灯った灯籠か泉の部屋だけ（敵の残る部屋から始まらないように）
   const cp = raw.checkpoint;
   if (typeof cp === 'string' && ROOMS[cp] && (out.lit[cp] || ROOMS[cp].spring)) out.checkpoint = cp;
-  out.beaten = bool(raw.beaten);
+  // 倒したボス。エリアが 1 つだった頃の保存（true）は、森のボスを倒した物として読む
+  if (raw.beaten === true) out.beaten.mori = true;
+  else if (SAVE_KEYS_OK(raw.beaten)) for (const a of AREA_IDS) if (bool(raw.beaten[a])) out.beaten[a] = true;
   if (HERO_IDS.includes(raw.hero)) out.hero = raw.hero;
   return out;
 }
 
-/* ---------- 部屋 ---------- */
+/* ---------- 区画 ----------
+   地図は切れ目なくつながっていて、区画は敵の出る範囲・灯籠・宝箱を分けるだけ。
+   誰かが近づくと区画の敵が出て、全員が遠くへ離れると消える（戻ってきたらまた全部出る。灯籠が灯った区画には出ない） */
 
-function spawnEnemy(s, type, x, y) {
+function spawnEnemy(s, type, x, y, zone) {
   const d = ENEMIES[type];
   const scale = s.coop ? 1.4 : 1;
   const hp = Math.round(d.hp * scale);
-  const e = { id: s.nextId++, type, x, y, hp, maxHp: hp, dir: 'd', st: 'idle', t: 30 + Math.floor(rand(s) * 60), kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 };
+  const e = { id: s.nextId++, type, zone, x, y, hp, maxHp: hp, dir: 'd', st: 'idle', t: 30 + Math.floor(rand(s) * 60), kx: 0, ky: 0, hurt: 0, hitBy: [], vx: 0, vy: 0, z: 0 };
   s.enemies.push(e);
   return e;
 }
 
-// 部屋に入る。from は来た向き（'n' なら北から入る＝新しい部屋の北の端に立つ）。null は戻り先に立つとき
-function enterRoom(s, room, from, keep) {
+// 区画の四角から (x, y) までの距離が (mx, my) 以内か
+function nearRoom(id, x, y, mx, my) {
+  const o = WD.roomOrigin(id);
+  return x > o.x - mx && x < o.x + W + mx && y > o.y - my && y < o.y + H + my;
+}
+
+function spawnRoom(s, id) {
+  const def = ROOMS[id];
+  const o = WD.roomOrigin(id);
+  s.spawned[id] = true;
+  if (!s.lit[id]) for (const [type, tx, ty] of def.enemies) spawnEnemy(s, type, o.x + tx * TILE + 8, o.y + ty * TILE + 8, id);
+  const area = def.area;
+  if (def.boss && !s.beaten[area]) {
+    const b = spawnEnemy(s, def.boss, o.x + W / 2, o.y + 4 * TILE, id);
+    if (s.coop) b.hp = b.maxHp = Math.round(ENEMIES[def.boss].hp * 1.6);
+    b.cx = o.x + W / 2;
+    b.born = s.tick;
+    b.st = 'wake';
+    b.t = 70;
+    say(s, ENEMIES[def.boss].name + 'が目を覚ました');
+  }
+}
+
+function despawnRoom(s, id) {
+  s.spawned[id] = false;
+  s.enemies = s.enemies.filter((e) => e.zone !== id);
+}
+
+// 毎刻み：近い区画の敵を出し、遠い区画の敵を消す。今いる区画（1 人目の足もと）が変わったら名前を出す
+function updateRooms(s) {
+  const awake = s.players.filter((p) => !p.down);
+  const who = awake.length ? awake : s.players;
+  for (const id of Object.keys(ROOMS)) {
+    const def = ROOMS[id];
+    // ボスの区画は中に入ったときだけ出す（入口の手前で目を覚まさないように）
+    const near = def.boss
+      ? who.some((p) => nearRoom(id, p.x, p.y, -BODY, -BODY))
+      : who.some((p) => nearRoom(id, p.x, p.y, NEAR_X, NEAR_Y));
+    const far = !s.players.some((p) => nearRoom(id, p.x, p.y, FAR_X, FAR_Y));
+    if (!s.spawned[id] && near) spawnRoom(s, id);
+    else if (s.spawned[id] && far) despawnRoom(s, id);
+  }
+  const lead = s.players[0];
+  const now = WD.roomAt(lead.x, lead.y);
+  if (now && now !== s.room) {
+    s.room = now;
+    const def = ROOMS[now];
+    if (def.spring) setCheckpoint(s, now);
+    if (!(def.boss && !s.beaten[def.area])) say(s, def.name);
+  }
+}
+
+// 戻り先に立つ：敵と飛び道具を片づけ、全員を区画の始めの場所へ置く（やられた後・続きから・デバッグのワープ）
+function enterRoom(s, room) {
   s.room = room;
   s.enemies = [];
   s.shots = [];
   s.pickups = [];
-  const def = ROOMS[room];
-  if (!s.lit[room]) for (const [type, tx, ty] of def.enemies) spawnEnemy(s, type, tx * TILE + 8, ty * TILE + 8);
-  if (def.boss && !s.beaten) {
-    const b = spawnEnemy(s, 'nushi', W / 2, 4 * TILE);
-    if (s.coop) b.hp = b.maxHp = Math.round(ENEMIES.nushi.hp * 1.6);
-    b.st = 'wake';
-    b.t = 70;
-  }
+  s.spawned = {};
+  const spot = startSpot(room);
   s.players.forEach((p, idx) => {
-    let x = keep ? keep[idx].x : WD.START_POS.x;
-    let y = keep ? keep[idx].y : WD.START_POS.y;
-    if (from === 'w') x = 10;
-    if (from === 'e') x = W - 10;
-    if (from === 'n') y = 10;
-    if (from === 's') y = H - 10;
-    if (!from) {
-      const spot = startSpot(room);
-      x = spot.x; y = spot.y;
-    }
+    let x = spot.x, y = spot.y;
     // 2 人目は少しずらす（重なると見分けにくい）。ずらした先が壁なら同じ場所に立つ
-    if (idx === 1) {
-      const ox = from === 'n' || from === 's' ? 14 : 0;
-      const oy = from === 'w' || from === 'e' ? 14 : from ? 0 : 14;
-      if (!blocked(s, x + ox, y + oy, BODY)) { x += ox; y += oy; }
-    }
+    if (idx === 1 && !blocked(s, x, y + 14, BODY)) y += 14;
     p.x = x; p.y = y;
     p.atk = 0; p.charge = 0; p.dash = 0; p.kx = 0; p.ky = 0;
-    p.dir = from === 'n' ? 'd' : from === 's' ? 'u' : from === 'w' ? 'r' : from === 'e' ? 'l' : 'd';
+    p.dir = 'd';
   });
-  if (def.spring) setCheckpoint(s, room);
-  if (def.boss && !s.beaten) say(s, '朽ち木の主が目を覚ました');
-  else if (from) say(s, def.name);
+  if (ROOMS[room].spring) setCheckpoint(s, room);
+  updateRooms(s);
 }
 
-// 戻り先・始めに立つ場所：泉なら泉の前、灯籠の部屋なら灯籠の前、ほかは部屋の真ん中の通れるマス
+// 戻り先・始めに立つ場所：泉なら泉の前、灯籠の区画なら灯籠の前、ほかは区画の真ん中に近い通れるマス
 function startSpot(room) {
   if (room === WD.START_ROOM) return { x: WD.START_POS.x, y: WD.START_POS.y };
   const def = ROOMS[room];
-  const want = def.spring ? 'S' : 'L';
-  for (let ty = 0; ty < WD.ROWS; ty++) {
-    const tx = def.rows[ty].indexOf(want);
-    if (tx < 0) continue;
-    if (want === 'S') return { x: (tx + 2.5) * TILE, y: (ty + 3) * TILE - 4 };
-    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
-      const c = def.rows[ty + dy] && def.rows[ty + dy][tx + dx];
-      if (c && !WD.SOLID.has(c)) return { x: (tx + dx) * TILE + 8, y: (ty + dy) * TILE + 8 };
+  const o = WD.roomOrigin(room);
+  let want = null;
+  for (let ty = 0; ty < WD.ROWS && !want; ty++) {
+    const tx = def.rows[ty].indexOf(def.spring ? 'S' : 'L');
+    if (tx >= 0) want = def.spring ? { tx: tx + 2, ty: ty + 2 } : { tx, ty: ty + 1 };
+  }
+  if (!want) want = { tx: WD.COLS / 2, ty: Math.floor(WD.ROWS / 2) };
+  // 目当てのマスに近い順に、通れるマスを探す
+  let best = null, bd = Infinity;
+  for (let ty = 1; ty < WD.ROWS - 1; ty++) {
+    for (let tx = 1; tx < WD.COLS - 1; tx++) {
+      const c = def.rows[ty][tx];
+      if (WD.SOLID.has(c) || c === 'S') continue;
+      const d = Math.abs(tx - want.tx) + Math.abs(ty - want.ty) * 1.1;
+      if (d < bd) { bd = d; best = { x: o.x + tx * TILE + 8, y: o.y + ty * TILE + 8 }; }
     }
   }
-  return { x: W / 2, y: H / 2 };
+  return best || { x: o.x + W / 2, y: o.y + H / 2 };
 }
 
 function setCheckpoint(s, room) {
@@ -412,12 +490,15 @@ function damageEnemy(s, e, atk, mult, fromX, fromY, atkId) {
   if (atkId) { e.hitBy.push(atkId); if (e.hitBy.length > 8) e.hitBy.shift(); }
   const d = ENEMIES[e.type];
   let dmg = Math.max(1, Math.round(atk * mult + rand(s) * 1.5) - d.def);
-  if (e.type === 'nushi' && e.st === 'tired') dmg *= 2;
+  const boss = d.ai === 'boss';
+  // ボスは空にいる間（沼の主の跳びかかり）は当たらない
+  if (boss && e.z > 4) return;
+  if (boss && e.st === 'tired') dmg *= 2;
   e.hp -= dmg;
   e.hurt = 10;
   fx(s, 'num', e.x, e.y - d.r - 4, dmg);
   snd(s, 'hit');
-  if (e.type !== 'nushi') {
+  if (!boss) {
     const dx = e.x - fromX, dy = e.y - fromY;
     const len = Math.hypot(dx, dy) || 1;
     e.kx = (dx / len) * 3;
@@ -429,15 +510,19 @@ function damageEnemy(s, e, atk, mult, fromX, fromY, atkId) {
 function killEnemy(s, e) {
   const d = ENEMIES[e.type];
   e.hp = 0;
-  fx(s, 'poof', e.x, e.y, e.type === 'nushi' ? 2 : 1);
-  snd(s, e.type === 'nushi' ? 'bossdown' : 'down');
+  const boss = d.ai === 'boss';
+  fx(s, 'poof', e.x, e.y, boss ? 2 : 1);
+  snd(s, boss ? 'bossdown' : 'down');
   gainXp(s, d.xp);
-  if (e.type === 'nushi') {
-    s.beaten = true;
-    s.endT = 150;
+  if (boss) {
+    const area = ROOMS[e.zone].area;
+    s.beaten[area] = true;
     s.saveNow = true;
-    s.enemies.forEach((o) => { if (o !== e && o.hp > 0) { o.hp = 0; fx(s, 'poof', o.x, o.y, 1); } });
-    s.shots = [];
+    s.enemies.forEach((o) => { if (o !== e && o.hp > 0 && o.zone === e.zone) { o.hp = 0; fx(s, 'poof', o.x, o.y, 1); } });
+    s.shots = s.shots.filter((sh) => sh.mine);
+    // 最後のエリアのボスならクリア。ほかは次のエリアへの門が開く
+    if (area === AREA_IDS[AREA_IDS.length - 1]) s.endT = 150;
+    else say(s, AREAS[area].name + 'の封じが解けた。' + AREAS[AREA_IDS[AREA_IDS.indexOf(area) + 1]].name + 'への道が開いた');
   } else if (rand(s) < 0.14) {
     s.pickups.push({ id: s.nextId++, k: rand(s) < 0.75 ? 'herb' : 'ether', x: e.x, y: e.y, t: 600 });
   }
@@ -549,8 +634,9 @@ function step(s, inputs) {
   s.enemies = s.enemies.filter((e) => e.hp > 0);
   updateShots(s);
   updatePickups(s);
+  recallHelper(s);
+  updateRooms(s);
   updateRoomState(s);
-  checkExits(s);
   return s;
 }
 
@@ -571,7 +657,7 @@ function updatePlayer(s, p, inp) {
 
   // 押し戻し
   if (p.kx || p.ky) {
-    moveBody(s, p, p.kx, p.ky, BODY);
+    moveBody(s, p, ...leash(s, p, p.kx, p.ky), BODY);
     p.kx *= 0.6; p.ky *= 0.6;
     if (Math.abs(p.kx) < 0.1) p.kx = 0;
     if (Math.abs(p.ky) < 0.1) p.ky = 0;
@@ -610,7 +696,7 @@ function updatePlayer(s, p, inp) {
     // 振っている間は止まる（向きを固定したまま流れて、滑って見えないように）。連続突きだけ少し前へ出る
     if (p.atkKind === 'kaku2' && p.atkFrame < KAKU2_LAST + 4) {
       const [dx, dy] = DIRV[p.dir];
-      moveBody(s, p, dx * 0.5, dy * 0.5, BODY);
+      moveBody(s, p, ...leash(s, p, dx * 0.5, dy * 0.5), BODY);
     }
   } else if (mx || my) {
     const spd = st.spd * (p.charge > 0 ? 0.6 : 1);
@@ -670,7 +756,7 @@ function updatePlayer(s, p, inp) {
   }
 
   // 泉に立つと少しずつ回復する
-  if (tile(s, s.room, Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'S' && s.tick % 6 === 0) {
+  if (tile(s, Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'S' && s.tick % 6 === 0) {
     if (h.hp < st.maxHp) h.hp++;
     if (h.mp < st.maxMp && s.tick % 18 === 0) h.mp++;
     if (s.tick % 60 === 0) fx(s, 'sparkle', p.x, p.y - 10, 0);
@@ -678,8 +764,9 @@ function updatePlayer(s, p, inp) {
 
   // 宝箱に触れると開く
   const chest = adjacentTile(s, p, 'C');
-  if (chest && !s.opened[s.room]) {
-    s.opened[s.room] = true;
+  const chestRoom = chest && WD.roomAt(chest.x, chest.y);
+  if (chestRoom && !s.opened[chestRoom]) {
+    s.opened[chestRoom] = true;
     s.inv.herb = Math.min(ITEM_MAX, s.inv.herb + 2);
     s.inv.ether = Math.min(ITEM_MAX, s.inv.ether + 1);
     fx(s, 'chest', chest.x, chest.y, 0);
@@ -692,7 +779,7 @@ function updatePlayer(s, p, inp) {
 function adjacentTile(s, p, ch) {
   for (const [dx, dy] of [[BODY + 2, 0], [-BODY - 2, 0], [0, BODY + 2], [0, -BODY - 2]]) {
     const tx = Math.floor((p.x + dx) / TILE), ty = Math.floor((p.y + dy) / TILE);
-    if (tile(s, s.room, tx, ty) === ch) return { x: tx * TILE + 8, y: ty * TILE + 8 };
+    if (tile(s, tx, ty) === ch) return { x: tx * TILE + 8, y: ty * TILE + 8 };
   }
   return null;
 }
@@ -744,10 +831,9 @@ function updateBoom(s, sh) {
     sh.x += sh.vx * sh.sp;
     sh.y += sh.vy * sh.sp;
     sh.sp -= def.slow;
-    const ch = tile(s, s.room, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE));
-    const wall = WD.SHOT_SOLID.has(ch) && !(ch === 'G' && allLit(s));
-    // 止まるか壁や画面の端に当たったら戻り始める（帰りは別の攻撃として当てる）
-    if (sh.sp <= 0 || wall || sh.x < 0 || sh.x > W || sh.y < 0 || sh.y > H) {
+    const wall = shotStop(s, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE));
+    // 止まるか壁や地図の端に当たったら戻り始める（帰りは別の攻撃として当てる）
+    if (sh.sp <= 0 || wall || sh.x < 0 || sh.x > MAP_W || sh.y < 0 || sh.y > MAP_H) {
       sh.back = true;
       sh.sp = 1;
       sh.hid = s.nextId++;
@@ -876,15 +962,17 @@ function updateEnemy(s, e) {
   }
   const near = nearestPlayer(s, e);
   if (e.t > 0) e.t--;
-  if (e.type === 'koke') koke(s, e, near);
-  else if (e.type === 'toge') toge(s, e, near);
-  else if (e.type === 'kinoko') kinoko(s, e, near);
-  else if (e.type === 'kitsune') kitsune(s, e, near);
-  else if (e.type === 'nushi') nushi(s, e, near);
-  // ぶつかると痛い（ボスは体の四角で判定する）
+  if (d.ai === 'koke') koke(s, e, near);
+  else if (d.ai === 'toge') toge(s, e, near);
+  else if (d.ai === 'kinoko') kinoko(s, e, near);
+  else if (d.ai === 'kitsune') kitsune(s, e, near);
+  else if (d.ai === 'boss') bossAI(s, e, near);
+  // ぶつかると痛い（ボスは体の四角で判定する。空にいる間は当たらない）
+  const boss = d.ai === 'boss';
+  if (boss && e.z > 4) return;
   for (const p of s.players) {
-    const r = e.type === 'nushi' ? 16 : d.r - 1;
-    if (e.hp > 0 && overlap({ x: e.x, y: e.y + (e.type === 'nushi' ? 2 : 0), r }, p.x, p.y, BODY)) hurtPlayer(s, p, d.atk, e.x, e.y);
+    const r = boss ? 16 : d.r - 1;
+    if (e.hp > 0 && overlap({ x: e.x, y: e.y + (boss ? 2 : 0), r }, p.x, p.y, BODY)) hurtPlayer(s, p, d.atk, e.x, e.y);
   }
 }
 
@@ -892,7 +980,7 @@ function updateEnemy(s, e) {
 function koke(s, e, near) {
   if (e.st === 'hop') {
     e.z = Math.sin((1 - e.t / 24) * Math.PI) * 6;
-    moveBody(s, e, e.vx, e.vy, ENEMIES.koke.r);
+    moveBody(s, e, e.vx, e.vy, ENEMIES[e.type].r);
     if (e.t <= 0) { e.st = 'idle'; e.z = 0; e.t = 30 + Math.floor(rand(s) * 40); }
     return;
   }
@@ -909,7 +997,7 @@ function koke(s, e, near) {
 
 // 棘虫：うろつき、縦か横に並ぶと一直線に突っ込む（壁にぶつかると目を回す）
 function toge(s, e, near) {
-  const r = ENEMIES.toge.r;
+  const r = ENEMIES[e.type].r;
   if (e.st === 'rush') {
     if (moveBody(s, e, e.vx, e.vy, r) || e.t <= 0) { e.st = 'dizzy'; e.t = 50; }
     return;
@@ -947,7 +1035,10 @@ function kinoko(s, e, near) {
   if (e.st === 'puff') {
     if (e.t <= 0) {
       const ang = Math.atan2(near.p.y - e.y, near.p.x - e.x);
-      s.shots.push({ id: s.nextId++, k: 'spore', x: e.x, y: e.y - 3, vx: Math.cos(ang) * 1.4, vy: Math.sin(ang) * 1.4, t: 120, atk: ENEMIES.kinoko.atk, mine: false });
+      const d = ENEMIES[e.type];
+      // 鬼火・火の粉は少し速い
+      const sp = d.shot === 'spore' ? 1.4 : 1.8;
+      s.shots.push({ id: s.nextId++, k: d.shot, x: e.x, y: e.y - 3, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t: 120, atk: d.atk, mine: false });
       snd(s, 'puff');
       e.st = 'idle';
       e.t = 90 + Math.floor(rand(s) * 40);
@@ -959,7 +1050,7 @@ function kinoko(s, e, near) {
 
 // 影狐：素早く回り込み、間を置いて飛びかかる
 function kitsune(s, e, near) {
-  const r = ENEMIES.kitsune.r;
+  const r = ENEMIES[e.type].r;
   if (!near) return;
   const dx = near.p.x - e.x, dy = near.p.y - e.y;
   if (e.st === 'lunge') {
@@ -987,11 +1078,23 @@ function kitsune(s, e, near) {
   if (e.t <= 0 && near.d < 70) { e.st = 'crouch'; e.t = 26; }
 }
 
-// 朽ち木の主：種をばらまく → 根を突き上げる → 苔玉を呼ぶ、を順に繰り返す。大技の後に疲れて（目が暗くなり）よく効く
-function nushi(s, e, near) {
+/* ボス：大技を順に繰り返し、大技の後に疲れて（目が暗くなり）よく効く。どのボスも同じ作りで、技の並びと強さが違う。
+   seeds 撃つ物をばらまく / roots 予告の輪の場所を突き上げる / summon 手下を呼ぶ / jump 予告の輪へ跳びかかる（沼の主だけ） */
+const BOSS = {
+  nushi: { order: ['seeds', 'roots', 'seeds', 'summon'], sway: 24, shots: [5, 7], speed: 1.9, spread: 0.28 },
+  oogama: { order: ['seeds', 'jump', 'seeds', 'summon', 'jump'], sway: 0, shots: [5, 8], speed: 2, spread: 0.32 },
+  enryu: { order: ['seeds', 'roots', 'summon', 'seeds', 'roots'], sway: 40, shots: [7, 11], speed: 2.3, spread: 0.24 },
+};
+
+function bossAI(s, e, near) {
+  const d = ENEMIES[e.type], B = BOSS[e.type];
   const half = e.hp < e.maxHp / 2;
-  e.sway = Math.sin(s.tick / 40) * 24;
-  e.x = W / 2 + e.sway;
+  const o = WD.roomOrigin(e.zone);
+  // 左右にゆれる（出た刻みから数えて、出た瞬間に横へ飛ばないように）
+  if (B.sway) {
+    e.sway = Math.sin((s.tick - (e.born || 0)) / 40) * B.sway;
+    e.x = e.cx + e.sway;
+  }
   if (e.st === 'wake') {
     if (e.t <= 0) { e.st = 'idle'; e.t = 40; snd(s, 'roar'); }
     return;
@@ -1003,10 +1106,10 @@ function nushi(s, e, near) {
   if (e.st === 'seeds') {
     if (e.t === 20 && near) {
       const base = Math.atan2(near.p.y - e.y, near.p.x - e.x);
-      const n = half ? 7 : 5;
+      const n = half ? B.shots[1] : B.shots[0];
       for (let k = 0; k < n; k++) {
-        const ang = base + (k - (n - 1) / 2) * 0.28;
-        s.shots.push({ id: s.nextId++, k: 'seed', x: e.x, y: e.y + 8, vx: Math.cos(ang) * 1.9, vy: Math.sin(ang) * 1.9, t: 140, atk: ENEMIES.nushi.atk - 1, mine: false });
+        const ang = base + (k - (n - 1) / 2) * B.spread;
+        s.shots.push({ id: s.nextId++, k: d.shot, x: e.x, y: e.y + 8, vx: Math.cos(ang) * B.speed, vy: Math.sin(ang) * B.speed, t: 140, atk: d.atk - 1, mine: false });
       }
       snd(s, 'puff');
     }
@@ -1014,20 +1117,20 @@ function nushi(s, e, near) {
     return;
   }
   if (e.st === 'roots') {
-    // 予告の輪が出た 40 刻み後に、輪の場所から根が突き上がる
+    // 予告の輪が出た 40 刻み後に、輪の場所が突き上がる（根・火柱）
     if (e.t === 40) {
       e.marks = s.players.filter((p) => !p.down).map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
       for (const m of e.marks) fx(s, 'mark', m.x, m.y, 40);
       if (half) for (let k = 0; k < 2; k++) {
-        const m = { x: Math.round(40 + rand(s) * (W - 80)), y: Math.round(56 + rand(s) * 64) };
+        const m = { x: Math.round(o.x + 40 + rand(s) * (W - 80)), y: Math.round(o.y + 56 + rand(s) * 64) };
         e.marks.push(m);
         fx(s, 'mark', m.x, m.y, 40);
       }
     }
     if (e.t === 1 && e.marks) {
       for (const m of e.marks) {
-        fx(s, 'root', m.x, m.y, 0);
-        for (const p of s.players) if (Math.abs(p.x - m.x) < 13 && Math.abs(p.y - m.y) < 13) hurtPlayer(s, p, ENEMIES.nushi.atk + 1, m.x, m.y - 10);
+        fx(s, d.strike, m.x, m.y, 0);
+        for (const p of s.players) if (Math.abs(p.x - m.x) < 13 && Math.abs(p.y - m.y) < 13) hurtPlayer(s, p, d.atk + 1, m.x, m.y - 10);
       }
       snd(s, 'root');
       e.marks = null;
@@ -1035,11 +1138,33 @@ function nushi(s, e, near) {
     if (e.t <= 0) { e.st = 'tired'; e.t = 70; }
     return;
   }
+  if (e.st === 'jump') {
+    // 跳ぶ前に狙う所へ輪を出し、空にいる間に輪の上へ動き、降りた所の周りを打つ
+    if (e.t === 56 && near) {
+      e.mark = { x: Math.round(near.p.x), y: Math.round(Math.max(o.y + 40, Math.min(o.y + H - 30, near.p.y))) };
+      fx(s, 'mark', e.mark.x, e.mark.y, 40);
+    }
+    if (e.mark && e.t < 50 && e.t > 10) {
+      const k = (50 - e.t) / 40;
+      e.z = Math.sin(k * Math.PI) * 40;
+      e.x += (e.mark.x - e.x) * 0.12;
+      e.y += (e.mark.y - 10 - e.y) * 0.12;
+    }
+    if (e.t === 10 && e.mark) {
+      e.z = 0;
+      fx(s, d.strike, e.mark.x, e.mark.y, 0);
+      for (const p of s.players) if (Math.abs(p.x - e.mark.x) < 24 && Math.abs(p.y - e.mark.y) < 20) hurtPlayer(s, p, d.atk + 2, e.mark.x, e.mark.y - 10);
+      snd(s, 'root');
+      e.mark = null;
+    }
+    if (e.t <= 0) { e.st = 'tired'; e.t = 70; e.z = 0; }
+    return;
+  }
   if (e.st === 'summon') {
     if (e.t === 10) {
-      const kids = s.enemies.filter((o) => o.type === 'koke' && o.hp > 0).length;
+      const kids = s.enemies.filter((q) => q.type === d.kid && q.zone === e.zone && q.hp > 0).length;
       for (let k = 0; k < 2 && kids + k < 4; k++) {
-        const c = spawnEnemy(s, 'koke', e.x + (k ? 26 : -26), e.y + 24);
+        const c = spawnEnemy(s, d.kid, e.x + (k ? 26 : -26), e.y + 24, e.zone);
         c.t = 20;
         fx(s, 'poof', c.x, c.y, 1);
       }
@@ -1049,10 +1174,9 @@ function nushi(s, e, near) {
     return;
   }
   if (e.t <= 0) {
-    const order = ['seeds', 'roots', 'seeds', 'summon'];
-    e.n = ((e.n || 0) + 1) % order.length;
-    e.st = order[e.n];
-    e.t = e.st === 'roots' ? 60 : e.st === 'summon' ? 30 : 40;
+    e.n = ((e.n || 0) + 1) % B.order.length;
+    e.st = B.order[e.n];
+    e.t = e.st === 'roots' ? 60 : e.st === 'jump' ? 60 : e.st === 'summon' ? 30 : 40;
   }
 }
 
@@ -1064,9 +1188,8 @@ function updateShots(s) {
     sh.x += sh.vx;
     sh.y += sh.vy;
     sh.t--;
-    const ch = tile(s, s.room, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE));
-    if (WD.SHOT_SOLID.has(ch) && !(ch === 'G' && allLit(s))) sh.t = 0;
-    if (sh.x < -8 || sh.x > W + 8 || sh.y < -8 || sh.y > H + 8) sh.t = 0;
+    if (shotStop(s, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE))) sh.t = 0;
+    if (sh.x < -8 || sh.x > MAP_W + 8 || sh.y < -8 || sh.y > MAP_H + 8) sh.t = 0;
     if (sh.t <= 0) continue;
     if (sh.mine) {
       for (const e of s.enemies) {
@@ -1123,49 +1246,47 @@ function updatePickups(s) {
   s.pickups = s.pickups.filter((it) => it.t > 0);
 }
 
+// 区画の敵を全部倒すと灯籠が灯り、戻り先になる
 function updateRoomState(s) {
-  const def = ROOMS[s.room];
-  // 敵を全部倒すと灯籠が灯り、戻り先になる
-  if (!s.lit[s.room] && LANTERN_ROOMS.includes(s.room) && s.enemies.length === 0) {
-    s.lit[s.room] = true;
-    setCheckpoint(s, s.room);
+  for (const id of LANTERN_ROOMS) {
+    if (s.lit[id] || !s.spawned[id] || s.enemies.some((e) => e.zone === id)) continue;
+    s.lit[id] = true;
+    setCheckpoint(s, id);
     s.saveNow = true;
-    const spot = lanternSpot(def);
+    const spot = lanternSpot(id);
     fx(s, 'lit', spot.x, spot.y, 0);
     snd(s, 'lit');
-    const left = LANTERN_ROOMS.filter((id) => !s.lit[id]).length;
-    say(s, left ? '灯籠が灯った（残り ' + left + ' つ）' : 'すべての灯籠が灯った。参道の茨が消えていく');
+    const area = ROOMS[id].area;
+    const left = WD.AREA_LANTERNS[area].filter((r) => !s.lit[r]).length;
+    say(s, left ? '灯籠が灯った（' + AREAS[area].name + 'の残り ' + left + ' つ）' : AREAS[area].name + 'の灯籠がすべて灯った。茨の門が消えていく');
   }
 }
 
-function lanternSpot(def) {
+function lanternSpot(id) {
+  const def = ROOMS[id];
+  const o = WD.roomOrigin(id);
   for (let ty = 0; ty < WD.ROWS; ty++) {
     const tx = def.rows[ty].indexOf('L');
-    if (tx >= 0) return { x: tx * TILE + 8, y: ty * TILE + 8 };
+    if (tx >= 0) return { x: o.x + tx * TILE + 8, y: o.y + ty * TILE + 8 };
   }
-  return { x: W / 2, y: H / 2 };
+  return { x: o.x + W / 2, y: o.y + H / 2 };
 }
 
-// 起きている誰かが出口から出ると、全員で隣の部屋へ移る
-function checkExits(s) {
-  if (s.mode !== 'play') return;
-  const def = ROOMS[s.room];
-  for (const p of s.players) {
-    // ヘルプの仲間が先に出口へ出ても、部屋は移らない（移るのは自分が出たとき）
-    if (p.down || (s.helper && p.i === 1)) continue;
-    let side = null;
-    if (p.x < 2) side = 'w';
-    else if (p.x > W - 2) side = 'e';
-    else if (p.y < 2) side = 'n';
-    else if (p.y > H - 2) side = 's';
-    if (side && def.exits[side]) {
-      const from = { w: 'e', e: 'w', n: 's', s: 'n' }[side];
-      const keep = s.players.map((q) => ({ x: p.x, y: p.y, down: q.down }));
-      // 倒れていた仲間は、部屋を移ると少しの体力で起き上がる
-      for (const q of s.players) if (q.down) reviveP(s, q, 0.2);
-      enterRoom(s, def.exits[side], from, keep);
-      return;
-    }
+// 1 人のとき、ヘルプの仲間が画面の外へ出たら、自分の近くへ呼び寄せる（本人の決めごと 2026-12-21）
+function recallHelper(s) {
+  if (!s.helper) return;
+  const lead = s.players[0], p = s.players[1];
+  if (!p || lead.down) return;
+  if (Math.abs(p.x - lead.x) <= W / 2 + 4 && Math.abs(p.y - lead.y) <= H / 2 + 4) return;
+  const [bx, by] = DIRV[lead.dir];
+  const tries = [[-bx * 16, -by * 16], [16, 0], [-16, 0], [0, 16], [0, -16], [0, 0]];
+  for (const [dx, dy] of tries) {
+    if (blocked(s, lead.x + dx, lead.y + dy, BODY)) continue;
+    p.x = lead.x + dx; p.y = lead.y + dy;
+    p.dash = 0; p.atk = 0; p.kx = 0; p.ky = 0; p.dir = lead.dir;
+    if (p.ai) { p.ai.lx = p.x; p.ai.ly = p.y; }
+    fx(s, 'swap', p.x, p.y, 0);
+    return;
   }
 }
 
@@ -1179,7 +1300,7 @@ function retry(s) {
   for (const p of s.players) { p.down = false; p.revive = 0; p.inv = 60; p.held = true; p.dcd = 0; p.dleft = WD.heroStats(p.hero, 1).dashes; }
   s.mode = 'play';
   s.fx = [];
-  enterRoom(s, s.checkpoint, null);
+  enterRoom(s, s.checkpoint);
 }
 
 /* ---------- 画面に送る様子 ----------
@@ -1189,7 +1310,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 function snapshot(s) {
   return {
     v: 1, tick: s.tick, mode: s.mode, room: s.room, coop: s.coop, helper: !!s.helper, paused: s.paused,
-    msg: s.msgT > 0 ? s.msg : '', beaten: s.beaten, checkpoint: s.checkpoint,
+    msg: s.msgT > 0 ? s.msg : '', beaten: AREA_IDS.filter((a) => s.beaten[a]), checkpoint: s.checkpoint,
     inv: { herb: s.inv.herb, ether: s.inv.ether },
     lit: Object.keys(s.lit).filter((k) => s.lit[k]),
     opened: Object.keys(s.opened).filter((k) => s.opened[k]),
@@ -1209,6 +1330,6 @@ function snapshot(s) {
 
 return {
   CHARGE_FULL, ITEM_MAX, HEAL_MP, BODY, REVIVE_FRAMES, DASH_FRAMES, DASH_CD,
-  newState, step, snapshot, saveData, loadSave, menuEntries, applyAct, retry, allLit, blocked, enterRoom, gainXp, attackBoxes,
+  newState, step, snapshot, saveData, loadSave, menuEntries, applyAct, retry, allLit, areaLit, gateOpen, blocked, enterRoom, gainXp, attackBoxes, startSpot,
 };
 });

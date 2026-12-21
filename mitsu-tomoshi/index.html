@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ミツトモシ｜灯りの消えた森を進む見下ろし型アクションRPG</title>
-<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。8人の旅人から主人公を選び、コンピューターが動かす仲間を1人連れて、溜め攻撃とダッシュを使い、灯りの消えた森の灯籠を灯して社の主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
+<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。8人の旅人から主人公を選び、コンピューターが動かす仲間を1人連れて、溜め攻撃とダッシュを使い、森・霧の沼・灰の山の灯籠を灯して、それぞれのエリアの主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
 <meta property="og:title" content="ミツトモシ｜見下ろし型アクションRPG">
-<meta property="og:description" content="8人の旅人から選んで、灯りの消えた森の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
+<meta property="og:description" content="8人の旅人から選んで、森・霧の沼・灰の山の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
 <meta name="theme-color" content="#0c1612">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="5">
+<meta name="app-version" content="6">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -111,10 +111,10 @@
     </div>
 
     <div class="ov ov-end" id="clear" hidden>
-      <p class="ov-head">森に灯りが戻った</p>
-      <p class="ov-text">朽ち木の主は静かに土へ還り、社の奥に小さな芽が出た。<br>五つの灯籠の火は、もう風に揺れても消えない。</p>
+      <p class="ov-head">山にも森にも灯りが戻った</p>
+      <p class="ov-text">火の主は静かに眠りにつき、灰の山にやわらかな風が吹いた。<br>三つの土地の灯籠の火は、もう風に揺れても消えない。</p>
       <div class="ov-btns">
-        <button type="button" class="b b-hot" id="btnKeep">森を歩きつづける</button>
+        <button type="button" class="b b-hot" id="btnKeep">旅をつづける</button>
         <button type="button" class="b" id="btnClearTitle">タイトルへ</button>
       </div>
     </div>
@@ -233,7 +233,7 @@
 <section class="howto" id="howto" aria-labelledby="howtoTitle">
   <div class="wrap">
     <h2 id="howtoTitle">遊び方</h2>
-    <p class="lead">灯りの消えた森を、部屋から部屋へ歩いて進みます。部屋の敵をすべて倒すと、その部屋の石灯籠に火が戻り、やられたときの戻り先になります。五つの灯籠がすべて灯ると、古い参道をふさぐ茨が消え、森の社へ入れます。社の奥にいる朽ち木の主を鎮めればクリアです。</p>
+    <p class="lead">灯りの消えた森・霧の沼・灰の山を、1 枚につながった地図の上で歩いて進みます。画面は旅人を追って動きます。灯籠のある場所の敵をすべて倒すと石灯籠に火が戻り、やられたときの戻り先になります。エリアの灯籠がすべて灯ると茨の門が消え、そのエリアの主の所へ行けます。主を鎮めると、次のエリアへの封じの門が開きます。三つめの灰の山の主を鎮めればクリアです。</p>
 
     <div class="cols">
       <div class="card">

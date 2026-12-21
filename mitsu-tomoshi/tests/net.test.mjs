@@ -23,7 +23,7 @@ test('招待コードと返事コードは、合い札と SDP を保ったまま
   const id = NL.makeId(new Uint8Array([1, 2, 3, 40, 50, 60]))
   assert.match(id, /^[a-z0-9]{6}$/)
   const code = await NL.encodeCode('invite', id, SDP)
-  assert.match(code, /^IT3\./)
+  assert.match(code, /^IT4\./)
   const page = 'https://example.com/portfolio/mitsu-tomoshi/?x=1#old'
   const url = NL.inviteUrl(page, code)
   const r = await NL.decodeCode(url, 'invite')
@@ -111,7 +111,7 @@ test('壊れた様子・ありえない値の様子は捨てる', () => {
   assert.equal(bad({ room: 'nowhere' }), null)
   assert.equal(bad({ players: [snap.players[0]] }), null, '1 人だけの様子')
   assert.equal(bad({ players: [{ ...snap.players[0], hero: 'boss' }, snap.players[1]] }), null)
-  assert.equal(bad({ enemies: new Array(41).fill(snap.enemies[0] || { id: 1, type: 'koke', x: 1, y: 1, hp: 1, maxHp: 1, dir: 'd', st: 'idle' }) }), null)
+  assert.equal(bad({ enemies: new Array(65).fill(snap.enemies[0] || { id: 1, type: 'koke', x: 1, y: 1, hp: 1, maxHp: 1, dir: 'd', st: 'idle' }) }), null)
   assert.equal(bad({ heroes: { ...snap.heroes, ken: { lv: 99, xp: 0, hp: 1, mp: 0 } } }), null)
   assert.equal(bad({ heroes: { ...snap.heroes, ken: { lv: 1, xp: 0, hp: 999, mp: 0 } } }), null, '最大より多い体力')
   assert.equal(bad({ inv: { herb: 50, ether: 0 } }), null)
@@ -137,9 +137,9 @@ test('ゲストの入力を送り合う形で渡すと、ホストの進みで 2
   assert.equal(s.tick, tick)
 })
 
-test('前の版（T2）の招待コードは、版が違うと断る', async () => {
+test('前の版（T3）の招待コードは、版が違うと断る', async () => {
   const code = await NL.encodeCode('invite', 'abc123', SDP)
-  const old = code.replace(/^IT3\./, 'IT2.')
+  const old = code.replace(/^IT4\./, 'IT3.')
   await assert.rejects(NL.decodeCode(old, 'invite'), (e) => e instanceof NL.CodeError && e.reason === 'version')
 })
 

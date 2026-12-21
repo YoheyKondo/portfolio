@@ -55,27 +55,73 @@ function cached(key, make) {
 
 /* ---------- 地形 ---------- */
 
-// 部屋の動かない部分を 1 枚の絵にしておく（毎刻み全部のマスを描かないように）
-function renderRoom(room, view) {
-  const def = WD.ROOMS[room];
-  return FA.room(def.rows, { lit: view.lit.includes(room), opened: view.opened.includes(room), allLit: view.allLit }).toCanvas();
+// 区画の灯籠・宝箱・門の様子（絵を作り直すかどうかの目印にもする）
+function cellState(id, view) {
+  const def = WD.ROOMS[id];
+  return {
+    lit: view.lit.includes(id), opened: view.opened.includes(id),
+    gateG: WD.AREA_LANTERNS[def.area].every((r) => view.lit.includes(r)), gateB: view.beaten.includes(def.area),
+  };
+}
+function cellKey(cx, cy, view) {
+  const id = WD.roomAtCell(cx, cy);
+  if (!id) return 'fill' + cx + ',' + cy;
+  const st = cellState(id, view);
+  return id + (st.lit ? 'L' : '') + (st.opened ? 'O' : '') + (st.gateG ? 'G' : '') + (st.gateB ? 'B' : '');
 }
 
-// 水のさざなみと泉のきらめき（毎刻み描く）。q は 4 分の 1 点
-function animTiles(g, room, t) {
-  const def = WD.ROOMS[room];
-  const q = 1 / SC;
+// 地図の升 1 つ分の動かない部分を 1 枚の絵にする（区画のない升は、近いエリアの木や岩で埋める）。
+// マスの絵は字・模様・様子ごとに 1 度だけ作り、drawImage で並べる
+const FILL_ROWS = Array.from({ length: ROWS }, () => '#'.repeat(COLS));
+const tileCache = new Map();
+function renderCell(cx, cy, view) {
+  const id = WD.roomAtCell(cx, cy);
+  const rows = id ? WD.ROOMS[id].rows : FILL_ROWS;
+  const area = id ? WD.ROOMS[id].area : WD.fillArea(cx, cy);
+  const st = id ? cellState(id, view) : {};
+  const cv = document.createElement('canvas');
+  cv.width = W * SC; cv.height = H * SC;
+  const g = cv.getContext('2d');
   for (let ty = 0; ty < ROWS; ty++) {
-    const row = def.rows[ty];
     for (let tx = 0; tx < COLS; tx++) {
-      const ch = row[tx];
+      const ch = rows[ty][tx];
+      const v = FA.variantAt(cx * COLS + tx, cy * ROWS + ty);
+      const key = FA.tileKey(ch, area, v, st);
+      let tc = tileCache.get(key);
+      if (!tc) { tc = FA.tile(ch, area, v, st).toCanvas(); tileCache.set(key, tc); }
+      g.drawImage(tc, tx * FA.T, ty * FA.T);
+    }
+  }
+  return cv;
+}
+
+// 画面に映る升の範囲
+function visibleCells(cam) {
+  const out = [];
+  for (let cy = Math.floor(cam.y / H); cy <= Math.floor((cam.y + H - 0.01) / H); cy++) {
+    for (let cx = Math.floor(cam.x / W); cx <= Math.floor((cam.x + W - 0.01) / W); cx++) {
+      if (cx >= 0 && cy >= 0 && cx < WD.MAP_CX && cy < WD.MAP_CY) out.push([cx, cy]);
+    }
+  }
+  return out;
+}
+
+// 水・溶岩のさざなみと泉のきらめき（毎刻み、画面に映る升だけ描く）。q は 4 分の 1 点
+function animTiles(g, cam, t) {
+  const q = 1 / SC;
+  const tx0 = Math.max(0, Math.floor(cam.x / TILE)), ty0 = Math.max(0, Math.floor(cam.y / TILE));
+  for (let ty = ty0; ty <= ty0 + ROWS && ty < WD.MAP_ROWS; ty++) {
+    for (let tx = tx0; tx <= tx0 + COLS && tx < WD.MAP_COLS; tx++) {
+      const ch = WD.tileAt(tx, ty);
       const x = tx * TILE, y = ty * TILE;
       if (ch === '~') {
+        const id = WD.roomAtCell(Math.floor(tx / COLS), Math.floor(ty / ROWS));
+        const th = FA.THEMES[id ? WD.ROOMS[id].area : 'mori'];
         const o = (((t >> 2) + tx * 11 + ty * 7) % 64) * q;
-        g.fillStyle = C.waterL;
+        g.fillStyle = th.waterL;
         g.fillRect(x + o % 16, y + 4, 14 * q, 2 * q);
         g.fillRect(x + (o + 8) % 16, y + 11, 10 * q, 2 * q);
-        g.fillStyle = C.waterD;
+        g.fillStyle = th.waterD;
         g.fillRect(x + (o + 4) % 16, y + 8, 8 * q, 2 * q);
       } else if (ch === 'S') {
         if (((t >> 4) + tx + ty * 2) % 4 === 0) {
@@ -274,25 +320,29 @@ function drawHero(g, p, t, idx) {
 /* ---------- 敵 ---------- */
 
 // 敵の絵の足もと（点の並びの中で、敵の場所に重ねる点）
-const ANCHOR = { koke: [32, 36], toge: [32, 32], kinoko: [36, 40], kitsune: [36, 40] };
+const ANCHOR = {
+  koke: [32, 36], toge: [32, 32], kinoko: [36, 40], kitsune: [36, 40],
+  kaeru: [32, 38], hebi: [32, 36], hotaru: [32, 36], hinezumi: [36, 40], iwakame: [32, 34], hibana: [32, 34],
+};
 
 function drawEnemy(g, e, t) {
   const x = Math.round(e.x), y = Math.round(e.y);
   const flash = e.hurt > 0 && (t >> 1) % 2;
-  if (e.type === 'nushi') return drawBoss(g, e, t, flash);
+  const ai = WD.ENEMIES[e.type].ai;
+  if (ai === 'boss') return drawBoss(g, e, t, flash);
   shadow(g, x, y + 6, 6);
   const z = Math.round(e.z || 0);
   // 姿を決める（同じ姿の絵は 1 度だけ作る）
   const st = {};
-  if (e.type === 'koke') st.sq = e.st === 'hop' ? 0 : Math.sin(t / 8 + e.id) > 0 ? 3 : 0;
-  else if (e.type === 'toge') st.aim = e.st === 'aim' && (t >> 2) % 2;
-  else if (e.type === 'kinoko') st.puff = e.st === 'puff' ? 1 + Math.round((24 - e.t) / 8) : 0;
-  else if (e.type === 'kitsune') { st.crouch = e.st === 'crouch'; st.dir = e.dir === 'l' ? 'l' : 'r'; st.glow = (t >> 3) % 4 !== 0; }
+  if (ai === 'koke') st.sq = e.st === 'hop' ? 0 : Math.sin(t / 8 + e.id) > 0 ? 3 : 0;
+  else if (ai === 'toge') st.aim = e.st === 'aim' && (t >> 2) % 2;
+  else if (ai === 'kinoko') st.puff = e.st === 'puff' ? 1 + Math.round((24 - e.t) / 8) : 0;
+  else if (ai === 'kitsune') { st.crouch = e.st === 'crouch'; st.dir = e.dir === 'l' ? 'l' : 'r'; st.glow = (t >> 3) % 4 !== 0; }
   const key = e.type + JSON.stringify(st);
   const cv = flash ? cached('f' + key, () => FA.flash(FA.ENEMY[e.type](st))) : cached('e' + key, () => FA.ENEMY[e.type](st));
   const [ax, ay] = ANCHOR[e.type];
   g.drawImage(cv, x - ax / SC, y - z - ay / SC, cv.width / SC, cv.height / SC);
-  if (e.type === 'toge' && e.st === 'dizzy') {
+  if (ai === 'toge' && e.st === 'dizzy') {
     const a = t / 6;
     disc(g, x + Math.cos(a) * 6, y - 11 + Math.sin(a) * 2, 1.2, '#ffe680');
     disc(g, x - Math.cos(a) * 6, y - 11 - Math.sin(a) * 2, 1.2, '#ffe680');
@@ -306,18 +356,23 @@ function drawEnemy(g, e, t) {
 function drawBoss(g, e, t, flash) {
   const x = Math.round(e.x), y = Math.round(e.y);
   const tired = e.st === 'tired';
-  // 根（ゆらゆら伸び縮みするので毎刻み描く）
-  g.fillStyle = '#3e2a1c';
-  for (let k = -3; k <= 3; k++) {
-    const len = 10 + Math.abs(Math.sin(t / 30 + k)) * 4;
-    g.fillRect(x + k * 6 - 1, y + 14, 2.5, len);
-    g.fillRect(x + k * 6 - 1 + Math.sign(k) * 1.5, y + 14 + len - 1.5, 2.5, 1.5);
+  if (e.type === 'nushi') {
+    // 根（ゆらゆら伸び縮みするので毎刻み描く）
+    g.fillStyle = '#3e2a1c';
+    for (let k = -3; k <= 3; k++) {
+      const len = 10 + Math.abs(Math.sin(t / 30 + k)) * 4;
+      g.fillRect(x + k * 6 - 1, y + 14, 2.5, len);
+      g.fillRect(x + k * 6 - 1 + Math.sign(k) * 1.5, y + 14 + len - 1.5, 2.5, 1.5);
+    }
   }
-  shadow(g, x, y + 22, 22);
+  // 沼の主が跳んでいる間は、影だけが地面に残る
+  const z = e.z || 0;
+  shadow(g, x, y + 22, Math.max(8, 22 - z / 3));
   const st = { tired, blink: (t >> 3) % 2 === 1, open: e.st === 'seeds' || e.st === 'summon' || e.st === 'wake' };
-  const key = 'boss' + JSON.stringify(st);
-  const cv = flash ? cached('f' + key, () => FA.flash(FA.boss(st))) : cached(key, () => FA.boss(st));
-  g.drawImage(cv, x - 88 / SC, y - 120 / SC, cv.width / SC, cv.height / SC);
+  const key = e.type + JSON.stringify(st);
+  const make = () => FA.BOSS_ART[e.type](st);
+  const cv = flash ? cached('f' + key, () => FA.flash(make())) : cached('b' + key, make);
+  g.drawImage(cv, x - 88 / SC, y - z - 120 / SC, cv.width / SC, cv.height / SC);
 }
 
 
@@ -353,6 +408,16 @@ function drawShot(g, sh, t) {
   } else if (sh.k === 'spore') {
     disc(g, x, y, 2, '#c58bff');
     px(g, x - 1, y - 1, 1, 1, '#f0dcff');
+  } else if (sh.k === 'wisp') {
+    disc(g, x, y, 3, 'rgba(110,210,240,.4)');
+    disc(g, x, y, 1.8, (t >> 2) % 2 ? '#c8f4ff' : '#8ae0ff');
+  } else if (sh.k === 'ember') {
+    disc(g, x, y, 3.2, 'rgba(255,120,30,.45)');
+    disc(g, x, y, 2, (t >> 1) % 2 ? '#ffd060' : '#ff8a20');
+  } else if (sh.k === 'bubble') {
+    g.strokeStyle = '#c8f0e0'; g.lineWidth = 0.75;
+    g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.stroke();
+    px(g, x - 1.5, y - 1.5, 1, 1, '#ffffff');
   } else {
     disc(g, x, y, 3, '#2a1a0e');
     disc(g, x, y, 2, '#9a6a3a');
@@ -452,6 +517,23 @@ function drawFx(g, f) {
         for (let i = -2; i <= 2; i++) px(g, f.x + i * 4 - 1, f.y + 6 - hgt + Math.abs(i) * 2, 3, Math.max(0, hgt - Math.abs(i) * 2), '#5a3d28');
       }
       break;
+    case 'splash':
+      // 沼の主が降りた所に広がる泥の輪
+      if (f.t < 24) {
+        g.strokeStyle = 'rgba(120,150,110,' + (1 - f.t / 24) + ')'; g.lineWidth = 2;
+        g.beginPath(); g.ellipse(f.x, f.y + 4, 8 + f.t * 1.2, 4 + f.t * 0.6, 0, 0, Math.PI * 2); g.stroke();
+      }
+      break;
+    case 'flame':
+      // 火柱：細長い炎が上へ伸びて消える
+      if (f.t < 22) {
+        const hgt = Math.min(20, f.t * 4) - Math.max(0, f.t - 14) * 2.5;
+        for (let i = -1; i <= 1; i++) {
+          g.fillStyle = i ? 'rgba(255,120,30,.85)' : 'rgba(255,220,120,.95)';
+          g.beginPath(); g.ellipse(f.x + i * 4, f.y + 6 - Math.max(0, hgt) / 2, 3 - Math.abs(i), Math.max(0, hgt) / 2, 0, 0, Math.PI * 2); g.fill();
+        }
+      }
+      break;
     case 'swap':
       if (f.t < 12) { g.strokeStyle = 'rgba(255,255,255,' + (1 - f.t / 12) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y - 2, 4 + f.t * 1.5, 0, Math.PI * 2); g.stroke(); }
       break;
@@ -461,18 +543,26 @@ function drawFx(g, f) {
 /* ---------- 暗がりと灯り ----------
    灯籠が消えた部屋は暗く、主人公の周りと灯った灯籠・光の玉だけが明るい */
 let darkCv = null;
-function lights(g, view, t) {
-  const room = view.room;
-  const def = WD.ROOMS[room];
-  let a = view.lit.includes(room) ? 0.1 : 0.5;
-  if (def.spring) a = 0.12;
-  if (def.boss) a = view.beaten ? 0.08 : 0.34;
+// 区画ごとの暗さ：灯籠の消えた区画は暗く、灯ると明るい。泉は明るく、ボスの所は倒すまで薄暗い
+function roomDark(id, view) {
+  if (!id) return 0.45;
+  const def = WD.ROOMS[id];
+  if (def.spring) return 0.12;
+  if (def.boss) return view.beaten.includes(def.area) ? 0.08 : 0.34;
+  return view.lit.includes(id) ? 0.1 : 0.5;
+}
+
+// g は画面の座標（拡大だけかけた状態）で渡す。cam は画面の左上の地図の画素
+function lights(g, view, t, cam) {
   if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = W; darkCv.height = H; }
   const d = darkCv.getContext('2d');
   d.globalCompositeOperation = 'source-over';
   d.clearRect(0, 0, W, H);
-  d.fillStyle = 'rgba(8,10,30,' + a + ')';
-  d.fillRect(0, 0, W, H);
+  // 映っている升ごとに暗さを塗る
+  for (const [cx, cy] of visibleCells(cam)) {
+    d.fillStyle = 'rgba(8,10,30,' + roomDark(WD.roomAtCell(cx, cy), view) + ')';
+    d.fillRect(Math.round(cx * W - cam.x), Math.round(cy * H - cam.y), W, H);
+  }
   d.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, s) => {
     const gr = d.createRadialGradient(x, y, 0, x, y, r);
@@ -481,14 +571,20 @@ function lights(g, view, t) {
     d.fillStyle = gr;
     d.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  for (const p of view.players) hole(p.x, p.y, 52, 0.9);
-  for (const sh of view.shots) if (sh.k === 'bolt') hole(sh.x, sh.y, 20, 0.8);
+  for (const p of view.players) hole(p.x - cam.x, p.y - cam.y, 52, 0.9);
+  for (const sh of view.shots) if (sh.k === 'bolt' || sh.k === 'ember' || sh.k === 'wisp') hole(sh.x - cam.x, sh.y - cam.y, 20, 0.8);
+  // 映っている区画の、灯った灯籠
   const warm = [];
-  for (let ty = 0; ty < ROWS; ty++) {
-    const tx = def.rows[ty].indexOf('L');
-    if (tx >= 0 && view.lit.includes(room)) warm.push([tx * TILE + 8, ty * TILE + 6]);
+  for (const [cx, cy] of visibleCells({ x: cam.x - 40, y: cam.y - 40 }).concat(visibleCells({ x: cam.x + 40, y: cam.y + 40 }))) {
+    const id = WD.roomAtCell(cx, cy);
+    if (!id || !view.lit.includes(id) || warm.some((w) => w.id === id)) continue;
+    const def = WD.ROOMS[id];
+    for (let ty = 0; ty < ROWS; ty++) {
+      const tx = def.rows[ty].indexOf('L');
+      if (tx >= 0) warm.push({ id, x: cx * W + tx * TILE + 8 - cam.x, y: cy * H + ty * TILE + 6 - cam.y });
+    }
   }
-  for (const [x, y] of warm) hole(x, y, 80 + Math.sin(t / 12) * 3, 1);
+  for (const w of warm) hole(w.x, w.y, 80 + Math.sin(t / 12) * 3, 1);
   // 暗がりは粗い Canvas をなめらかに引きのばす（細かく描くと毎刻みの手間が 16 倍になる）
   g.imageSmoothingEnabled = true;
   g.drawImage(darkCv, 0, 0, W, H);
@@ -496,12 +592,12 @@ function lights(g, view, t) {
   // 灯籠の火のあたたかい色を足す
   g.save();
   g.globalCompositeOperation = 'lighter';
-  for (const [x, y] of warm) {
-    const gr = g.createRadialGradient(x, y, 0, x, y, 30);
+  for (const w of warm) {
+    const gr = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, 30);
     gr.addColorStop(0, 'rgba(255,170,80,.28)');
     gr.addColorStop(1, 'rgba(255,170,80,0)');
     g.fillStyle = gr;
-    g.fillRect(x - 30, y - 30, 60, 60);
+    g.fillRect(w.x - 30, w.y - 30, 60, 60);
   }
   g.restore();
 }
@@ -545,5 +641,5 @@ function portrait(cv, hero) {
   g.drawImage(heroSprite(hero, 'd', 0), 0, 0, cv.width, cv.height);
 }
 
-window.MAArt = { SC, renderRoom, animTiles, drawHero, drawEnemy, drawShot, drawPickup, drawFx, lights, drawRing, portrait, text, C };
+window.MAArt = { SC, renderCell, cellKey, visibleCells, animTiles, drawHero, drawEnemy, drawShot, drawPickup, drawFx, lights, drawRing, portrait, text, C };
 })();

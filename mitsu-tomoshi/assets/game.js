@@ -53,8 +53,9 @@ let acc = 0;
 let last = 0;
 let t = 0;               // 描いた回数（点滅などに使う）
 let lastFx = 0;
-let roomCv = null;
-let roomKey = '';
+// 地図の升ごとの絵（マスの絵を並べて作る）。1 枚が 1280×704 で記憶を食うので、映る 4 枚と先の 2 枚だけ残し、古い物から捨てる
+const cells = new Map();
+const CELL_KEEP = 6;
 let startConfirm = false;
 
 const ring = { open: false, sel: 0, a: 0, entries: [] };
@@ -327,6 +328,39 @@ function frame(ts) {
 
 /* ---------- 描画 ---------- */
 
+/* 画面に映す所（地図の画素で、画面の左上）。1 人のときは自分を、2 人のときは 2 人の真ん中を追う。地図の端より外は映さない。
+   2 人とも同じ式で決めるので、ゲストの端末でも同じ所が映る */
+function camera(v) {
+  const ps = v.players;
+  let x, y;
+  if (v.coop && ps.length > 1) { x = (ps[0].x + ps[1].x) / 2; y = (ps[0].y + ps[1].y) / 2; }
+  else { const p = ps[me()] || ps[0]; x = p.x; y = p.y; }
+  // 主人公の絵は足もとより上に伸びるので、少し上を真ん中にする
+  const cx = Math.max(0, Math.min(WD.MAP_W - WD.W, x - WD.W / 2));
+  const cy = Math.max(0, Math.min(WD.MAP_H - WD.H, y - 6 - WD.H / 2));
+  return { x: Math.round(cx * ART.SC) / ART.SC, y: Math.round(cy * ART.SC) / ART.SC };
+}
+
+function cellCanvas(cx, cy) {
+  const key = ART.cellKey(cx, cy, view);
+  let cv2 = cells.get(key);
+  if (cv2) { cells.delete(key); cells.set(key, cv2); return cv2; }
+  cv2 = ART.renderCell(cx, cy, view);
+  cells.set(key, cv2);
+  while (cells.size > CELL_KEEP) cells.delete(cells.keys().next().value);
+  return cv2;
+}
+
+// 画面の少し先の升の絵を、1 刻みに 1 枚だけ前もって作る（升をまたいだ瞬間に止まって見えないように）
+function warmCells(cam) {
+  for (const [dx, dy] of [[W2, 0], [-W2, 0], [0, H2], [0, -H2]]) {
+    for (const [cx, cy] of ART.visibleCells({ x: cam.x + dx, y: cam.y + dy })) {
+      if (!cells.has(ART.cellKey(cx, cy, view))) { cellCanvas(cx, cy); return; }
+    }
+  }
+}
+const W2 = WD.W / 2, H2 = WD.H / 2;
+
 function render() {
   t++;
   g.setTransform(ART.SC, 0, 0, ART.SC, 0, 0);
@@ -336,32 +370,36 @@ function render() {
     g.fillRect(0, 0, WD.W, WD.H);
     return;
   }
-  const allLit = WD.LANTERN_ROOMS.every((id) => view.lit.includes(id));
-  const key = view.room + '|' + view.lit.join(',') + '|' + view.opened.join(',') + '|' + allLit;
-  if (key !== roomKey) {
-    roomCv = ART.renderRoom(view.room, { lit: view.lit, opened: view.opened, allLit });
-    roomKey = key;
-  }
-  g.drawImage(roomCv, 0, 0, WD.W, WD.H);
-  ART.animTiles(g, view.room, t);
-  for (const it of view.pickups) ART.drawPickup(g, it, t);
+  const cam = camera(view);
+  g.setTransform(ART.SC, 0, 0, ART.SC, -cam.x * ART.SC, -cam.y * ART.SC);
+  for (const [cx, cy] of ART.visibleCells(cam)) g.drawImage(cellCanvas(cx, cy), cx * WD.W, cy * WD.H, WD.W, WD.H);
+  ART.animTiles(g, cam, t);
+  // 画面の外の物は描かない
+  const seen = (x, y, m) => x > cam.x - m && x < cam.x + WD.W + m && y > cam.y - m && y < cam.y + WD.H + m;
+  for (const it of view.pickups) if (seen(it.x, it.y, 16)) ART.drawPickup(g, it, t);
   // 足もと順（奥から手前）に描く
   const list = [];
   view.players.forEach((p, i) => list.push({ y: p.y, k: 'p', o: p, i }));
-  for (const e of view.enemies) list.push({ y: e.type === 'nushi' ? e.y + 12 : e.y, k: 'e', o: e });
+  for (const e of view.enemies) {
+    const boss = WD.ENEMIES[e.type].ai === 'boss';
+    if (seen(e.x, e.y, boss ? 60 : 24)) list.push({ y: boss ? e.y + 12 : e.y, k: 'e', o: e });
+  }
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     if (it.k === 'p') ART.drawHero(g, it.o, t, view.coop || view.helper ? it.i : undefined);
     else ART.drawEnemy(g, it.o, t);
   }
-  for (const sh of view.shots) ART.drawShot(g, sh, t);
-  for (const f of view.fx) ART.drawFx(g, f);
-  ART.lights(g, view, t);
+  for (const sh of view.shots) if (seen(sh.x, sh.y, 16)) ART.drawShot(g, sh, t);
+  for (const f of view.fx) if (f.k === 'snd' || seen(f.x, f.y, 40)) ART.drawFx(g, f);
+  // ここからは画面の座標で描く
+  g.setTransform(ART.SC, 0, 0, ART.SC, 0, 0);
+  ART.lights(g, view, t, cam);
   if (ring.open || ring.a > 0) {
     ring.a = ring.open ? Math.min(1, ring.a + 0.2) : Math.max(0, ring.a - 0.25);
     const p = view.players[me()];
-    if (ring.a > 0 && p) ART.drawRing(g, Math.round(p.x), Math.round(p.y - 2), ring.entries, ring.sel, ring.a, t);
+    if (ring.a > 0 && p) ART.drawRing(g, Math.round(p.x - cam.x), Math.round(p.y - 2 - cam.y), ring.entries, ring.sel, ring.a, t);
   }
+  warmCells(cam);
   updateRingLabel();
   playFx();
   updateHud();
@@ -394,7 +432,7 @@ function playFx() {
 function updateMusic() {
   if (mode !== 'play') return;
   const def = WD.ROOMS[view.room];
-  const bossAlive = view.enemies.some((e) => e.type === 'nushi');
+  const bossAlive = view.enemies.some((e) => WD.ENEMIES[e.type].ai === 'boss');
   AU.music(bossAlive ? 'boss' : def.spring ? 'spring' : 'forest');
 }
 
@@ -411,7 +449,9 @@ function updateHud() {
     // ダッシュの溜まり具合は 10 刻みごとに更新する（毎刻み書き換えないように）
     return [p.hero, h.lv, h.hp, st.maxHp, h.mp, st.maxMp, h.xp, WD.xpToNext(h.lv), p.down, p.dleft || 0, Math.ceil((p.dcd || 0) / 10), st.dashes];
   });
-  const litN = WD.LANTERN_ROOMS.filter((id) => view.lit.includes(id)).length;
+  // 灯籠の数は、今いるエリアの分を出す
+  const areaL = WD.AREA_LANTERNS[WD.ROOMS[view.room].area];
+  const litN = areaL.filter((id) => view.lit.includes(id)).length;
   const key = JSON.stringify([parts, view.inv, litN, view.msg, view.room]);
   if (key === hudKey) return;
   hudKey = key;
@@ -439,7 +479,7 @@ function updateHud() {
   for (let i = parts.length; i < 2; i++) $('#hudP' + i).hidden = true;
   $('#hudHerb').textContent = view.inv.herb;
   $('#hudEther').textContent = view.inv.ether;
-  $('#hudLit').textContent = litN + '/' + WD.LANTERN_ROOMS.length;
+  $('#hudLit').textContent = litN + '/' + areaL.length;
   $('#hudRoom').textContent = WD.ROOMS[view.room].name;
   const hint = $('#hint');
   if (view.msg) { hint.textContent = view.msg; hint.classList.add('show'); }
@@ -465,7 +505,8 @@ function refreshTitle() {
   if (sv) {
     const lv = Math.max(...WD.HERO_IDS.map((id) => sv.heroes[id].lv));
     const lit = WD.LANTERN_ROOMS.filter((id) => sv.lit[id]).length;
-    $('#contLabel').textContent = WD.ROOMS[sv.checkpoint].name + '・Lv' + lv + '・灯籠 ' + lit + '/' + WD.LANTERN_ROOMS.length + (sv.beaten ? '・社を清めた' : '');
+    const bosses = WD.AREA_IDS.filter((a) => sv.beaten[a]).length;
+    $('#contLabel').textContent = WD.ROOMS[sv.checkpoint].name + '・Lv' + lv + '・灯籠 ' + lit + '/' + WD.LANTERN_ROOMS.length + (bosses ? '・主を ' + bosses + ' 体鎮めた' : '');
   }
 }
 
@@ -537,7 +578,7 @@ function begin(save, hero) {
   atkLock = true;
   showOverlay('');
   hudKey = '';
-  // ?debug=部屋の名前 で開くと、灯籠をすべて灯し、レベル 6 でその部屋から始める（画面の確かめ用）
+  // ?debug=区画の名前 で開くと、灯籠をすべて灯し、レベル 6 でその区画から始める（画面の確かめ用）
   const dbg = new URLSearchParams(location.search).get('debug');
   if (dbg && window.maDebug && WD.ROOMS[dbg]) { window.maDebug.lightAll(); window.maDebug.level(6); window.maDebug.warp(dbg); }
 }
@@ -646,7 +687,8 @@ function positionsOf(v) {
 function guestView() {
   const v = NET.latest;
   const prev = NET.prevPos;
-  if (!prev || prev.room !== v.room) return v;
+  // 地図はつながっているので、区画が変わってもなめらかにつなぐ（大きく飛んだ物だけはそのまま置く）
+  if (!prev) return v;
   const a = Math.min(1, (performance.now() - NET.snapAt) / SNAP_MS);
   const lerp = (key, o) => {
     const old = prev.pos.get(key);
@@ -1101,7 +1143,7 @@ function init() {
   });
   $('#btnOverTitle').addEventListener('click', toTitle);
   $('#btnKeep').addEventListener('click', () => {
-    // 社を清めた後も森を歩けるようにする（ボスはもう出ない）
+    // 火の主を鎮めた後も地図を歩けるようにする（倒したボスはもう出ない）
     S.mode = 'play';
     S.endT = 0;
     showOverlay('');
@@ -1133,12 +1175,14 @@ function init() {
   requestAnimationFrame(frame);
 }
 
-// 動作確認用（?debug を付けたときだけ、部屋を移ったり灯籠を灯したりできる）
+// 動作確認用（?debug を付けたときだけ、区画へ移ったり灯籠を灯したりできる）
 if (new URLSearchParams(location.search).has('debug')) {
   window.maDebug = {
     get S() { return S; },
-    warp(room) { if (S && WD.ROOMS[room]) SIM.enterRoom(S, room, null); },
+    warp(room) { if (S && WD.ROOMS[room]) SIM.enterRoom(S, room); },
     lightAll() { if (S) for (const id of WD.LANTERN_ROOMS) S.lit[id] = true; },
+    // 指定したエリアまでのボスを倒した事にする（例: maDebug.beat('numa') で森と沼）
+    beat(area) { if (S) for (const a of WD.AREA_IDS.slice(0, WD.AREA_IDS.indexOf(area) + 1)) S.beaten[a] = true; },
     level(lv) { if (S) for (const id of WD.HERO_IDS) S.heroes[id].lv = Math.max(1, Math.min(WD.MAX_LV, lv | 0)); },
     // WebRTC を使わずに、渡した関数で相手へ送る仮の通り道でつなぐ（2 つの画面を並べた確かめ用）。受け取る関数を返す
     fakePeer(role, sendFn) {
