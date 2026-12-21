@@ -416,6 +416,9 @@ function begin(save, hero) {
   atkLock = true;
   showOverlay('');
   hudKey = '';
+  // ?debug=部屋の名前 で開くと、灯籠をすべて灯し、レベル 6 でその部屋から始める（画面の確かめ用）
+  const dbg = new URLSearchParams(location.search).get('debug');
+  if (dbg && window.maDebug && WD.ROOMS[dbg]) { window.maDebug.lightAll(); window.maDebug.level(6); window.maDebug.warp(dbg); }
 }
 
 function openPause() {
