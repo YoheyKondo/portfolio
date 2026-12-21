@@ -246,7 +246,7 @@ function render() {
     tr.appendChild(el('td', 'n big', res ? fmt(res.integrated) : ''));
     tr.appendChild(el('td', 'n', res ? fmt(res.truePeak) : ''));
     tr.appendChild(el('td', 'n big' + (p && p.gain > 0.05 ? ' plus' : ''), p ? fmt(p.gain, true) : ''));
-    tr.appendChild(el('td', 'n' + (p && p.over ? ' over' : ''), p ? fmt(p.peakAfter) : ''));
+    tr.appendChild(el('td', 'n' + (p && p.over ? ' over' : ''), p ? fmt(p.peakAfter, p.peakAfter > 0) : ''));
     tr.appendChild(stateCell(r, p, ceiling));
     tb.appendChild(tr);
     if (r.open && res) tb.appendChild(detailRow(r, target));
@@ -276,7 +276,7 @@ function stateCell(r, p, ceiling) {
     if (res.tooShort) tag('warn', '短すぎます（0.4 秒未満）');
     else if (!Number.isFinite(res.integrated)) tag('warn', 'ほぼ無音です');
     else if (p && p.over) {
-      tag('warn', 'ピークが ' + fmt(ceiling) + ' を超える');
+      tag('warn', 'ピークが ' + fmt(ceiling) + ' dBTP を超える');
       td.appendChild(el('div', 'over-text', 'リミッターなしで上げられるのは ' + fmt(p.headroom, true) + ' dB まで'));
     } else tag('ok', 'そろえられます');
     if (res.samplePeak > -0.1) td.appendChild(el('div', 'over-text', '元のファイルの音が 0 dBFS に届いています（割れているおそれ）'));
@@ -284,7 +284,14 @@ function stateCell(r, p, ceiling) {
       const b = el('button', 'sec tiny', r.open ? '推移を閉じる' : '推移を見る');
       b.type = 'button';
       b.setAttribute('aria-expanded', r.open ? 'true' : 'false');
-      b.addEventListener('click', () => { r.open = !r.open; render(); });
+      b.dataset.toggle = String(r.id);
+      b.addEventListener('click', () => {
+        r.open = !r.open;
+        render();
+        // 表を描き直すとボタンも作り直されるので、キーボードで操作していた人のフォーカスを戻す
+        const again = document.querySelector('button[data-toggle="' + r.id + '"]');
+        if (again) again.focus();
+      });
       td.appendChild(b);
     }
   }
@@ -362,7 +369,8 @@ function renderSpread(list, target, ceiling) {
   if (Number.isFinite(target)) vals.push(target);
   let lo = Math.floor(Math.min.apply(null, vals) - 2), hi = Math.ceil(Math.max.apply(null, vals) + 2);
   if (hi - lo < 8) { const m = (hi + lo) / 2; lo = Math.floor(m - 4); hi = Math.ceil(m + 4); }
-  const W = 720, padL = 16, padR = 16, rowH = 18;
+  // 狭い画面で文字が小さくなりすぎないよう、図の幅を表示する幅に合わせる
+  const W = Math.max(320, Math.min(720, Math.round(box.clientWidth || 720))), padL = 16, padR = 16, rowH = 18;
   // 近い値の点が重ならないよう、段をずらして置く
   const placed = [];
   const x = (v) => padL + (W - padL - padR) * ((v - lo) / (hi - lo));
@@ -459,6 +467,12 @@ $('#copyText').addEventListener('click', async () => {
     area.select();
     setMsg($('#copyMsg'), 'コピーできなかったので、下の欄を選んでコピーしてください。', true);
   }
+});
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => renderSpread(rows, targetValue(), st.ceiling), 150);
 });
 
 if (typeof OfflineAudioContext === 'undefined') {
