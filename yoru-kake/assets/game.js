@@ -19,6 +19,8 @@
   const CHAIN = { rx: 92, ry: 52, a0: -2.05, a1: 0.55, t0: 6, t1: 17 };
   // バーストステップ: 前へ抜けながら、半分の楕円を描いて浮き上がる
   const BURST = { dur: 18, speed: 5.6, height: 26 };
+  // スズのキャットダッシュ: 重力を止めて前へ駆け抜ける。win は 1 回目のあと 2 回目を受け付ける刻み
+  const DASH = { dur: 14, speed: 5.4, win: 40 };
   // オーバードライブ: 体のまわりの横長の楕円の渦
   const VORTEX = { rx: 104, ry: 60 };
   // シズクの必殺のチェーンスラッシュは、ツバキの技の楕円の 1.35 倍
@@ -186,7 +188,7 @@
     return {
       x, y, w: 16, h: 44, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, jumpBuf: 0, dropT: 0,
       act: null, actT: 0, combo: -1, comboT: 99, comboBuf: 0, hits: new Set(), airAtk: false,
-      cd: { skill: 0, move: 0 }, buf: { skill: 0, move: 0, special: 0 }, swapCd: 0, inv: 0, dist: 0, idleT: 0, over: 0, moveUsed: false, airJumps: 0,
+      cd: { skill: 0, move: 0 }, buf: { skill: 0, move: 0, special: 0 }, swapCd: 0, inv: 0, dist: 0, idleT: 0, over: 0, moveUsed: false, airJumps: 0, dashes: 0, dashWin: 0,
       hurtT: 0, skillT: 0, joyT: 0, joyKind: 'smile', safe: { x, y },
     };
   }
@@ -302,7 +304,9 @@
   }
 
   function stepPlayer(p) {
-    for (const k of ['jumpBuf', 'coyote', 'dropT', 'inv', 'swapCd', 'hurtT', 'skillT', 'joyT', 'over']) if (p[k] > 0) p[k]--;
+    for (const k of ['jumpBuf', 'coyote', 'dropT', 'inv', 'swapCd', 'hurtT', 'skillT', 'joyT', 'over', 'dashWin']) if (p[k] > 0) p[k]--;
+    // キャラごとの跳び方（マオは高く、シズクは長く宙にいる。rules.js の physics）
+    const ph = R.physics(G.hero);
     if (p.cd.skill > 0) p.cd.skill--;
     if (p.cd.move > 0) p.cd.move--;
     if (p.comboBuf > 0) p.comboBuf--;
@@ -310,6 +314,11 @@
     const anyInput = ACTIONS.some((a) => btn[a]);
     p.idleT = anyInput ? 0 : p.idleT + 1;
 
+    if (p.dashWin === 1 && p.dashes > 0 && p.act !== 'move') {
+      // 2 回目を出さずに受付が切れた: 受付で待った分を差し引いた待ち時間に入る
+      p.cd.move = Math.max(0, HDEF().skills.move.cd - DASH.win);
+      p.dashes = 0;
+    }
     if (pressed.swap) trySwap(p);
     if (pressed.jump) p.jumpBuf = 7;
     if (pressed.attack) p.comboBuf = 8;
@@ -325,6 +334,10 @@
 
     if (p.act === 'hurt') {
       p.vx *= 0.9;
+    } else if (p.act === 'move' && KIND(G.hero, 'move') === 'dash') {
+      // キャットダッシュ: 重力を止めて、まっすぐ前へ駆け抜ける
+      p.vx = p.facing * DASH.speed;
+      p.vy = 0;
     } else if (p.act === 'move' && KIND(G.hero, 'move') === 'burst') {
       // バーストステップ: 重力を止め、半分の楕円を描いて前へ抜ける
       p.vx = p.facing * BURST.speed;
@@ -354,7 +367,7 @@
           p.dropT = 10;
           p.y += 2;
         } else {
-          p.vy = JUMP_V;
+          p.vy = JUMP_V * ph.jump;
           S.sfx('jump');
           if (p.act === 'atk') { p.act = null; p.combo = -1; }
         }
@@ -362,14 +375,14 @@
         p.coyote = 0;
       } else if (p.jumpBuf > 0 && (free || p.act === 'atk') && R.canAirJump(G.hero, p.onGround, p.coyote, p.airJumps)) {
         // ツバキの 2 段ジャンプ。足もとに輪を残して、2 段目だと分かるようにする
-        p.vy = AIR_JUMP_V;
+        p.vy = AIR_JUMP_V * ph.jump;
         p.airJumps++;
         p.jumpBuf = 0;
         if (p.act === 'atk') { p.act = null; p.combo = -1; p.airAtk = false; }
         L.fx.push({ kind: 'airjump', x: p.x + p.w / 2, y: p.y + p.h, t: 0, life: 16 });
         S.sfx('jump2');
       }
-      if (!btn.jump && p.vy < CUT_V && !p.act) p.vy = CUT_V;
+      if (!btn.jump && p.vy < CUT_V * ph.jump && !p.act) p.vy = CUT_V * ph.jump;
     }
 
     // 攻撃・技
@@ -398,7 +411,7 @@
       }
       if (p.buf.special > 0 && G.gauge >= R.GAUGE_MAX) { p.buf.special = 0; useSpecial(p); }
       else if (p.buf.skill > 0 && p.cd.skill <= 0) { p.buf.skill = 0; useSkill(p); }
-      else if (p.buf.move > 0 && p.cd.move <= 0 && !(p.moveUsed && !p.onGround)) { p.buf.move = 0; useMove(p); }
+      else if (p.buf.move > 0 && p.cd.move <= 0 && !(p.moveUsed && !p.onGround) && p.act !== 'move') { p.buf.move = 0; useMove(p); }
     }
 
     // 動きの進行
@@ -415,7 +428,7 @@
       }
     }
 
-    if (!(p.act === 'move' && KIND(G.hero, 'move') === 'burst')) p.vy = Math.min(MAX_FALL, p.vy + GRAV);
+    if (!(p.act === 'move' && ['burst', 'dash'].includes(KIND(G.hero, 'move')))) p.vy = Math.min(MAX_FALL * ph.fall, p.vy + GRAV * ph.grav);
     const wasGround = p.onGround;
     moveX(p, p.vx);
     moveY(p, p.vy);
@@ -486,6 +499,11 @@
     if (KIND(G.hero, 'skill') === 'chain') {
       // チェーンスラッシュ: 鎖の先が楕円を描いて振り下ろされ、掃いた扇の中の敵をまとめて打つ
       chainStrike(p, 1, 2, 2.6, 'skill', null);
+    } else if (R.HEROES[G.hero].shot === 'batShot' && (p.actT === 6 || p.actT === 11)) {
+      // マオのモンスターショット: コウモリが 2 匹、羽ばたいて上下に揺れながら飛んで打つ
+      S.sfx('shot');
+      const y = p.y + (p.actT === 6 ? 6 : 18);
+      L.shots.push({ kind: 'batShot', x: p.facing > 0 ? p.x + p.w : p.x - 18, y, baseY: y, amp: 6, ph: p.actT === 6 ? 0 : Math.PI, w: 18, h: 12, vx: p.facing * 4, life: 58, dmg: 1, facing: p.facing, t: 0 });
     } else if (p.actT === 6) {
       // ハートショット・スターショットなど（弾の絵はキャラごと）
       S.sfx('shot');
@@ -516,18 +534,31 @@
     p.combo = -1;
     startAct(p, 'move', 99);
     if (!p.onGround) p.moveUsed = true;
-    if (KIND(G.hero, 'move') === 'burst') {
+    if (KIND(G.hero, 'move') === 'dash') {
+      // キャットダッシュは 2 回まで続けて出せる。2 回目を出すか受付が切れたら、ふつうの待ち時間に入る
+      p.dashes = p.dashWin > 0 ? p.dashes + 1 : 1;
+      if (p.dashes < (sk.chain || 1)) { p.cd.move = 0; p.moveUsed = false; } else p.dashWin = 0;
+      p.inv = Math.max(p.inv, 10);
+      p.vy = 0;
+      S.sfx('step');
+    } else if (KIND(G.hero, 'move') === 'burst') {
       p.inv = Math.max(p.inv, 16);
       S.sfx('step');
     } else {
-      p.vy = -8.4;
+      p.vy = -8.4 * R.physics(G.hero).jump;
       p.vx = p.facing * 3.6;
       p.onGround = false;
       S.sfx('leap');
     }
   }
   function updateMove(p) {
-    if (KIND(G.hero, 'move') === 'burst') {
+    if (KIND(G.hero, 'move') === 'dash') {
+      // キャットダッシュ: 通った敵を打つ。走りの絵の残像と、鈴の色の尾を残す
+      if (p.actT % 3 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: 'dash', x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 10 });
+      L.fx.push({ kind: 'trail', x: p.x + p.w / 2 - p.facing * 6, y: p.y + p.h - 18, t: 0, life: 14, c1: FXC(G.hero).fin[3], c2: FXC(G.hero).fin[1] });
+      hitEnemies(p, { x: p.x - 8, y: p.y - 4, w: p.w + 16, h: p.h + 8 }, 1, 2.4, 'move');
+      if (p.actT >= DASH.dur) endMove(p);
+    } else if (KIND(G.hero, 'move') === 'burst') {
       // バーストステップ: 通った敵を打つ。弧に沿って残像と光の尾を残す
       if (p.actT % 3 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: R.HEROES[G.hero].skills.move.frame, x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 12 });
       L.fx.push({ kind: 'trail', x: p.x + p.w / 2 - p.facing * 6, y: p.y + p.h - 14, t: 0, life: 16, c1: '#ff5470', c2: '#ffd6dd' });
@@ -543,6 +574,10 @@
   function endMove(p) {
     p.act = null;
     if (KIND(G.hero, 'move') === 'burst') p.vx = p.facing * 1.5;
+    if (KIND(G.hero, 'move') === 'dash') {
+      p.vx = p.facing * 1.5;
+      if (p.cd.move <= 0) p.dashWin = DASH.win; // 1 回目のあと: 2 回目を受け付ける。切れたら待ち時間
+    }
   }
 
   function useSpecial(p) {
@@ -598,7 +633,7 @@
       }
     } else if (p.actT === 14) {
       // ハートフィールド・スターフィールド: 足もとに輪を広げる（色はキャラごと）
-      L.field = { x: c.x, y: p.y + p.h, r: 72, t: 0, life: 360, c1: col[2], c2: col[1], star: G.hero === 'kirara' };
+      L.field = { x: c.x, y: p.y + p.h, r: 72, t: 0, life: 360, c1: col[2], c2: col[1], star: G.hero === 'kirara', follow: !!HDEF().skills.special.follow };
     }
   }
 
@@ -609,6 +644,8 @@
   }
   function swapTo(p, id) {
     G.hero = id;
+    p.dashes = 0;
+    p.dashWin = 0;
     p.act = null;
     p.combo = -1;
     p.swapCd = 50;
@@ -776,7 +813,7 @@
     }
     if (e.y > H + 40) e.dead = true;
     // 体当たり
-    if (!e.dead && p.inv <= 0 && R.overlap(shrink(e, 3), p) && !(p.act === 'move' && KIND(G.hero, 'move') === 'burst')) {
+    if (!e.dead && p.inv <= 0 && R.overlap(shrink(e, 3), p) && !(p.act === 'move' && ['burst', 'dash'].includes(KIND(G.hero, 'move')))) {
       hurtPlayer(e.type === 'plush' && e.state === 'charge' ? 2 : 1, ec.x, true);
     }
   }
@@ -874,7 +911,19 @@
       }
       if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
     } else if (b.state === 'leap') {
-      if (KIND(b.id, 'move') === 'burst') {
+      if (KIND(b.id, 'move') === 'dash') {
+        // スズのキャットダッシュ: 身構えてから 2 回続けて駆け抜ける（2 回目はこちらへ向き直る）
+        const run = (b.t >= 20 && b.t < 20 + DASH.dur + 2) || (b.t >= 46 && b.t < 46 + DASH.dur + 2);
+        if (b.t === 1 || b.t === 44) { face(); b.hits = new Set(); }
+        b.frame = run ? 'dash' : 'run';
+        if (b.t === 20 || b.t === 46) S.sfx('step');
+        if (run) {
+          b.vx = b.facing * DASH.speed;
+          if (b.t % 3 === 0) L.fx.push({ kind: 'after', id: b.id, frame: 'dash', x: b.x + b.w / 2, y: b.y + b.h, facing: b.facing, t: 0, life: 10 });
+          if (!b.hits.has(p) && R.overlap(b, p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
+        } else b.vx *= 0.7;
+        if (b.t >= 46 + DASH.dur + 10) bossSet(b, 'idle', Math.round(60 * fast));
+      } else if (KIND(b.id, 'move') === 'burst') {
         // 影のバーストステップ: 身を沈めてから部屋を横切る
         if (b.t === 1) face();
         if (b.t < 26) { b.frame = 'sk2'; b.vx = 0; if (b.t % 6 === 0) burst(b.x + 8, b.y + 40, ['#9a6cc8'], 2, 1); }
@@ -1067,6 +1116,8 @@
     const f = L.field;
     if (!f) return;
     f.t++;
+    // キララのスターフィールドは、キララの足もとについて動く
+    if (f.follow) { f.x = center(L.player).x; f.y = L.player.y + L.player.h; }
     if (f.t % 4 === 0) burst(f.x + (Math.random() - 0.5) * f.r * 1.6, f.y - 2, [f.c2 || '#ffc4e6', f.c1 || '#ff8fd0'], 1, 0.6, -0.05);
     if (f.t % 30 === 0) {
       for (const e of L.enemies) if (!e.dead && e.active && Math.abs(center(e).x - f.x) < f.r && Math.abs(center(e).y - (f.y - 20)) < 50) damageEnemy(e, 1, 0.6, Math.sign(center(e).x - f.x) || 1, 'field');

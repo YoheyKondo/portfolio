@@ -92,14 +92,15 @@ test('攻撃の当たりは、向いている側に伸びる', () => {
 
 test('6 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれかで、技の種類が決まっている', () => {
   assert.deepEqual(R.ROSTER, ['tsubaki', 'yuki', 'kirara', 'shizuku', 'mao', 'suzu'])
-  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw'] }
+  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop', 'dash'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw'] }
   for (const id of R.ROSTER) {
     const h = R.HEROES[id]
     assert.deepEqual(Object.keys(h.skills), ['skill', 'move', 'special'])
+    // スズの駆（ダッシュ）だけは、シートの「ダッシュ」のこまを使う
     const frames = Object.values(h.skills).map((s) => s.frame).sort()
-    assert.deepEqual(frames, ['sk1', 'sk2', 'sk3'], id)
+    assert.deepEqual(frames, id === 'suzu' ? ['dash', 'sk1', 'sk2'] : ['sk1', 'sk2', 'sk3'], id)
     for (const [slot, list] of Object.entries(kinds)) assert.ok(list.includes(h.kinds[slot]), `${id} ${slot}`)
-    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell'].includes(h.shot), `${id} の弾`)
+    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell', 'batShot'].includes(h.shot), `${id} の弾`)
     assert.ok(R.CLEAR_LINES[id].length >= 4, `${id} のクリアのひとこと`)
   }
   for (const id of R.RIVALS) assert.ok(R.JOIN_LINES[id], `${id} が仲間になるときのひとこと`)
@@ -169,4 +170,21 @@ test('ツバキは空中でもう一度だけ跳べ、ユキは跳べない', ()
   assert.ok(!R.canAirJump('tsubaki', true, 0, 0), '地面では普通のジャンプ')
   assert.ok(!R.canAirJump('tsubaki', false, 3, 0), '崖から落ちた直後は普通のジャンプ')
   assert.ok(!R.canAirJump('yuki', false, 0, 0))
+})
+
+test('ライバル 4 人は、それぞれ固有の動きを持つ', () => {
+  const h = (b, v, g) => (b * v) ** 2 / (2 * g) // 跳ぶ速さ b・重さ g のときの高さ
+  const t = (b, v, g) => (2 * b * v) / g // 宙にいる時間
+  const base = R.physics('yuki')
+  assert.deepEqual(base, { grav: 1, jump: 1, fall: 1 }, 'ユキはふつうの跳び方')
+  const mao = R.physics('mao')
+  assert.ok(Math.abs(h(7.6, mao.jump, 0.42 * mao.grav) / h(7.6, 1, 0.42) - 1.5) < 1e-9, 'マオのジャンプは 1.5 倍の高さ')
+  const sz = R.physics('shizuku')
+  assert.ok(Math.abs(h(7.6, sz.jump, 0.42 * sz.grav) / h(7.6, 1, 0.42) - 1) < 1e-9, 'シズクの高さは同じ')
+  assert.ok(t(7.6, sz.jump, 0.42 * sz.grav) / t(7.6, 1, 0.42) > 1.3, 'シズクは長く宙にいる')
+  assert.equal(R.HEROES.mao.shot, 'batShot', 'マオの技の弾はコウモリ')
+  assert.equal(R.HEROES.suzu.kinds.move, 'dash')
+  assert.equal(R.HEROES.suzu.skills.move.chain, 2, 'スズのダッシュは 2 回続けて出せる')
+  assert.ok(R.canAirJump('suzu', false, 0, 0) && !R.canAirJump('suzu', false, 0, 1), 'スズは 2 段ジャンプ')
+  assert.ok(R.HEROES.kirara.skills.special.follow, 'キララの星の輪はついて動く')
 })

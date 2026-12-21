@@ -41,7 +41,8 @@
       skills: {
         skill: { name: 'スターショット', note: '星を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
         move: { name: 'スタージャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
-        special: { name: 'スターフィールド', note: '足もとに星の輪を広げ、中の敵を削り、体力を戻す（範囲・補助）', frame: 'sk2' },
+        // 2026-12-21 ユーザー決定「２つ目のスキルは、自身の周りに追随するように」: 輪がキララについて動く
+        special: { name: 'スターフィールド', note: '自分のまわりに星の輪をまとい、中の敵を削り、体力を戻す（範囲・補助）', frame: 'sk2', follow: true },
       },
     },
     shizuku: {
@@ -49,6 +50,8 @@
       style: '水を撃ち、大きな鎖でなぎ払う',
       hp: 5,
       jumps: 1,
+      // 2026-12-21 ユーザー決定「ジャンプの滞空時間を伸ばして」: 高さは同じまま、宙にいる時間を 1.4 倍に
+      body: { hang: 1.4 },
       kinds: { skill: 'shot', move: 'hop', special: 'bigchain' },
       shot: 'aqua',
       skills: {
@@ -60,27 +63,31 @@
     },
     mao: {
       name: 'マオ',
-      style: '火の玉とコウモリの群れで押す',
+      style: 'コウモリを飛ばし、高く跳ぶ',
       hp: 5,
       jumps: 1,
+      // 2026-12-21 ユーザー決定「ジャンプの高さを他キャラの1.5倍」「スキル時にコウモリが飛んで攻撃するように」
+      body: { jumpHeight: 1.5 },
       kinds: { skill: 'shot', move: 'hop', special: 'batwave' },
-      shot: 'fire',
+      shot: 'batShot',
       skills: {
-        skill: { name: 'モンスターショット', note: '火の玉を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        skill: { name: 'モンスターショット', note: 'コウモリを飛ばして打つ（遠距離）', frame: 'sk1', cd: 26 },
         move: { name: 'モンスタージャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
         special: { name: 'バットウェーブ', note: 'コウモリの群れを前へ飛ばし、通った敵を打つ（前方）', frame: 'sk2' },
       },
     },
     suzu: {
       name: 'スズ',
-      style: '鈴を投げ、大きな爪で引き裂く',
+      style: '素早く駆け、大きな爪で引き裂く',
       hp: 5,
-      jumps: 1,
-      kinds: { skill: 'shot', move: 'hop', special: 'claw' },
+      // 2026-12-21 ユーザー決定「ダッシュが２連でできる（二段ジャンプも）」
+      jumps: 2,
+      kinds: { skill: 'shot', move: 'dash', special: 'claw' },
       shot: 'bell',
       skills: {
         skill: { name: 'ベルショット', note: '鈴を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
-        move: { name: 'キャットジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        // シートの 3 つ目の技は「キャットジャンプ」だが、本人の指示でダッシュにした（跳ぶのは 2 段ジャンプで足りる）
+        move: { name: 'キャットダッシュ', note: '前へ素早く駆け抜け、通った敵を打つ。2 回続けて出せる（高速移動）', frame: 'dash', cd: 50, chain: 2 },
         special: { name: 'ギガキャットクロー', note: '大きな爪で前を 3 回引き裂く（大技）', frame: 'sk2' },
       },
     },
@@ -233,6 +240,15 @@
     return used < (HEROES[hero] ? HEROES[hero].jumps : 1) - 1;
   }
 
+  // キャラごとの跳び方。jumpHeight は跳ぶ高さの倍率、hang は宙にいる時間の倍率（高さは変えない）。
+  // 重さを 1/hang² に、跳ぶ速さを √jumpHeight / hang にすると、高さは jumpHeight 倍・宙にいる時間は hang 倍になる
+  function physics(hero) {
+    const b = (HEROES[hero] && HEROES[hero].body) || {};
+    const jh = b.jumpHeight || 1;
+    const hang = b.hang || 1;
+    return { grav: 1 / (hang * hang), jump: Math.sqrt(jh) / hang, fall: 1 / hang };
+  }
+
   // バーストステップの弧: 経過の割合 t（0〜1）で、地面から浮く高さ（上が負）
   function hopOffset(t, height) {
     const k = Math.max(0, Math.min(1, t));
@@ -265,7 +281,7 @@
 
   const api = {
     HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
-    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
+    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};
   root.Yoru.Rules = api;
