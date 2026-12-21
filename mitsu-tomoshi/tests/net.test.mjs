@@ -24,7 +24,8 @@ test('招待コードと返事コードは、合い札と SDP を保ったまま
   assert.match(id, /^[a-z0-9]{6}$/)
   const code = await NL.encodeCode('invite', id, SDP)
   assert.match(code, /^IT1\./)
-  const url = NL.inviteUrl('https://example.com/portfolio/mitsu-tomoshi/?x=1#old', code)
+  const page = 'https://example.com/portfolio/mitsu-tomoshi/?x=1#old'
+  const url = NL.inviteUrl(page, code)
   const r = await NL.decodeCode(url, 'invite')
   assert.equal(r.kind, 'invite')
   assert.equal(r.id, id)
