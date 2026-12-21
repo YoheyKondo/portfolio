@@ -1,5 +1,6 @@
 /* キキワケ号の乗り物の絵。横から見た姿を、四角・円・折れ線だけの SVG で描く（すべてこのアプリ用の描きおろし）。
    色は class 名だけを付け、実際の色は style.css の :root の変数で決める。
+   白い車体（k-body）は細い縁取りを付ける。背景の生成りの紙と白が近く、縁がないと形が消えるため。
    画面からは window.KikiPictures、テストからは require で使う。
    実在の会社のロゴ・塗装・赤十字の印は描かない（赤十字は法律で使える場面が決まっているため） */
 (function (root) {
@@ -21,7 +22,7 @@
     ambulance: function () {
       return ground(130) +
         rect(150, 30, 30, 9, 'k-light', 3) +
-        path('M22 50 Q22 40 32 40 H180 L214 72 Q222 76 222 86 V108 Q222 114 216 114 H28 Q22 114 22 108 Z', 'k-white') +
+        path('M22 50 Q22 40 32 40 H180 L214 72 Q222 76 222 86 V108 Q222 114 216 114 H28 Q22 114 22 108 Z', 'k-body') +
         rect(22, 86, 199, 10, 'k-red') +
         poly('184,46 210,72 184,72', 'k-glass') + rect(140, 48, 36, 22, 'k-glass', 3) +
         '<text x="62" y="78" class="k-text-red">救急</text>' +
@@ -44,7 +45,7 @@
     police: function () {
       return ground(126) +
         rect(116, 42, 40, 8, 'k-light', 3) +
-        path('M18 88 Q18 80 28 78 L72 76 L100 54 Q104 50 112 50 H160 Q168 50 174 56 L196 76 L216 80 Q224 82 224 92 V104 Q224 110 218 110 H24 Q18 110 18 104 Z', 'k-white') +
+        path('M18 88 Q18 80 28 78 L72 76 L100 54 Q104 50 112 50 H160 Q168 50 174 56 L196 76 L216 80 Q224 82 224 92 V104 Q224 110 218 110 H24 Q18 110 18 104 Z', 'k-body') +
         path('M18 92 H224 V104 Q224 110 218 110 H24 Q18 110 18 104 Z', 'k-black') +
         poly('108,56 134,56 134,75 86,75', 'k-glass') + poly('140,56 166,56 186,75 140,75', 'k-glass') +
         rect(212, 84, 8, 5, 'k-yellow', 2) +
@@ -124,8 +125,8 @@
       var wins = '';
       for (var w = 58; w <= 186; w += 16) wins += rect(w, 56, 10, 8, 'k-glass', 1);
       return path('M10 76 H232 L214 116 H28 Z', 'k-navy') + holes +
-        rect(50, 50, 150, 26, 'k-white') + wins +
-        rect(80, 32, 90, 20, 'k-white') + rect(88, 38, 74, 8, 'k-glass', 1) +
+        rect(50, 50, 150, 26, 'k-body') + wins +
+        rect(80, 32, 90, 20, 'k-body') + rect(88, 38, 74, 8, 'k-glass', 1) +
         path('M146 32 L150 12 H172 L174 32 Z', 'k-red') + rect(150, 12, 22, 5, 'k-black') +
         rect(0, 110, W, 40, 'k-sea') +
         path('M0 118 Q15 112 30 118 T60 118 T90 118 T120 118 T150 118 T180 118 T210 118 T240 118', 's-wave');
@@ -133,7 +134,7 @@
     airplane: function () {
       return '<ellipse cx="52" cy="122" rx="34" ry="10" class="k-cloud"/><ellipse cx="190" cy="30" rx="30" ry="9" class="k-cloud"/>' +
         path('M30 64 L16 28 H36 L68 64 Z', 'k-blue') +
-        path('M20 76 Q20 66 34 64 H186 Q214 64 228 76 Q214 88 186 88 H34 Q20 86 20 76 Z', 'k-white') +
+        path('M20 76 Q20 66 34 64 H186 Q214 64 228 76 Q214 88 186 88 H34 Q20 86 20 76 Z', 'k-body') +
         path('M204 68 Q214 70 220 74 H204 Z', 'k-glass') +
         [52, 66, 80, 94, 108, 122, 136, 150, 164, 178].map(function (x) { return circle(x, 73, 2.5, 'k-glass'); }).join('') +
         rect(34, 80, 152, 3, 'k-blue') +

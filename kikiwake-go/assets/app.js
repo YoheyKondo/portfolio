@@ -208,12 +208,14 @@
       b.addEventListener('click', function () { answer(id); });
       box.appendChild(b);
     });
+    // 問題の番号と問いがヘッダーに隠れないよう、問題の枠の頭から見せる（focus の自動スクロールは止める）
+    $('quizPlay').scrollIntoView({ block: 'start' });
     if (soundBtn) {
       // 「スタート」「次の問題」を押した流れの中なら自動で鳴らせる（ブラウザの自動再生の制限に当たらない）
       if (fromUser) toggleSound(soundBtn, v.id);
-      soundBtn.focus();
+      soundBtn.focus({ preventScroll: true });
     } else {
-      $('qPrompt').focus();
+      $('qPrompt').focus({ preventScroll: true });
     }
   }
 
@@ -269,7 +271,8 @@
       list.appendChild(li);
     });
     show('quizEnd');
-    $('eScoreLine').focus();
+    $('quizEnd').scrollIntoView({ block: 'start' });
+    $('eScoreLine').focus({ preventScroll: true });
   }
 
   $('startBtn').addEventListener('click', start);

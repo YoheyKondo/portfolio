@@ -53,6 +53,7 @@
   --v-wing: #d7dde3;
   --v-wood: #8a6a4a;
   --v-ground: #b9ad92;
+  --v-edge: #a9a291;
 }
 
 * { box-sizing: border-box; }
@@ -101,6 +102,7 @@ h1 { margin: 0; font-family: var(--head); font-weight: 900; font-size: clamp(2.4
     linear-gradient(to bottom, transparent 0 62%, var(--road) 62%);
 }
 .hero-road .pic-wrap { flex: 1 1 0; max-width: 220px; }
+.hero-road .s-ground { display: none; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .vol { margin: 14px 0 0; font-size: 0.88rem; color: var(--sub); }
 
@@ -148,6 +150,8 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 6px 14px;
   border: 0; border-radius: 999px; background: var(--red); color: #fff; font: inherit; font-weight: 800; cursor: pointer;
   box-shadow: 0 3px 0 var(--v-shade);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .play:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--v-shade); }
 .play.on { background: var(--ink); box-shadow: 0 3px 0 #000; }
@@ -243,6 +247,7 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 
 /* ---- 乗り物の絵の色 ---- */
 .k-white { fill: var(--v-white); }
+.k-body { fill: var(--v-white); stroke: var(--v-edge); stroke-width: 2; stroke-linejoin: round; }
 .k-red { fill: var(--v-red); }
 .k-shade { fill: var(--v-shade); }
 .k-light { fill: var(--v-light); }
