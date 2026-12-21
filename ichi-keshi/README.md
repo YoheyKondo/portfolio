@@ -17,6 +17,7 @@
 | `guide/shikumi.html` | 解説：写真に位置情報が入るしくみ |
 | `guide/settei.html` | 解説：スマホで位置情報を付けない・外す設定（iPhone・Android） |
 | `guide/nokosu.html` | 解説：何を消して、何を残すか |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | ロジックの単体テスト |
 
