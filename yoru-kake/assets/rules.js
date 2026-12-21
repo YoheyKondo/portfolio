@@ -8,6 +8,7 @@
       name: 'ツバキ',
       style: '近い間合いで畳みかける',
       hp: 5,
+      jumps: 2, // 2026-12-21 ユーザー決定「つばきは２段ジャンプ可能に、ゆきはジャンプ１段まで」
       skills: {
         skill: { name: 'チェーンスラッシュ', note: '前方を鎖でなぎ払う（中距離・範囲）', frame: 'sk1', cd: 54 },
         move: { name: 'バーストステップ', note: '一瞬で前へ抜け、通った敵を打つ（高速移動）', frame: 'sk2', cd: 48 },
@@ -18,6 +19,7 @@
       name: 'ユキ',
       style: '離れて撃ち、守って立て直す',
       hp: 5,
+      jumps: 1,
       skills: {
         skill: { name: 'ハートショット', note: 'ハートを飛ばす（遠距離）', frame: 'sk1', cd: 26 },
         move: { name: 'ハートジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
@@ -129,6 +131,18 @@
     const a = Math.atan2(v, u);
     return a >= Math.min(a0, a1) && a <= Math.max(a0, a1);
   }
+  // チェーンスラッシュの当たる角度の終わり。鎖の先が前へ来たら（a が 0 以上）、
+  // 弧と体のあいだ（前の足もとまで）も当たりにする（2026-12-21 ユーザー決定「弧の内側も当たり判定に」）。
+  // 線の上だけにすると、弧の終わりより下にいる足もとの近い敵に当たらないため
+  function chainAngle(a) {
+    return a >= 0 ? Math.PI / 2 : a;
+  }
+  // 空中でもう一度跳べるか。used は地面を離れてから空中で跳んだ回数
+  function canAirJump(hero, onGround, coyote, used) {
+    if (onGround || coyote > 0) return false;
+    return used < (HEROES[hero] ? HEROES[hero].jumps : 1) - 1;
+  }
+
   // バーストステップの弧: 経過の割合 t（0〜1）で、地面から浮く高さ（上が負）
   function hopOffset(t, height) {
     const k = Math.max(0, Math.min(1, t));
@@ -150,7 +164,7 @@
 
   const api = {
     HEROES, PARTNER, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
-    overlap, hitBox, ellipsePoint, inSweep, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
+    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};
   root.Yoru.Rules = api;

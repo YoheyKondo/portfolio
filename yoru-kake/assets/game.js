@@ -14,8 +14,9 @@
 
   const GRAV = 0.42;
   // ツバキの技の楕円の軌道（2026-12-21 ユーザー決定「直線的でなく、楕円形な動き・エフェクトに」）。
-  // チェーンスラッシュ: 肩から、頭の上の後ろ（a0）から前の足もと（a1）まで、鎖の先が楕円を描いて振り下ろされる
-  const CHAIN = { rx: 92, ry: 52, a0: -2.05, a1: 0.55, t0: 6, t1: 17, inner: 0.12 };
+  // チェーンスラッシュ: 肩から、頭の上の後ろ（a0）から前の足もと（a1）まで、鎖の先が楕円を描いて振り下ろされる。
+  // 当たりは弧の線ではなく、掃いた扇の面（内側も含む。R.chainAngle）
+  const CHAIN = { rx: 92, ry: 52, a0: -2.05, a1: 0.55, t0: 6, t1: 17 };
   // バーストステップ: 前へ抜けながら、半分の楕円を描いて浮き上がる
   const BURST = { dur: 18, speed: 5.6, height: 26 };
   // オーバードライブ: 体のまわりの横長の楕円の渦
@@ -23,6 +24,8 @@
   const MAX_FALL = 7;
   const RUN = 2.0;
   const JUMP_V = -7.6;
+  // ツバキの 2 段目。1 段目より少し低く（約 3 マス）、画面の上へ抜けないように
+  const AIR_JUMP_V = -6.8;
   const CUT_V = -2.6;
 
   const $ = (s) => document.querySelector(s);
@@ -179,7 +182,7 @@
     return {
       x, y, w: 16, h: 44, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, jumpBuf: 0, dropT: 0,
       act: null, actT: 0, combo: -1, comboT: 99, comboBuf: 0, hits: new Set(), airAtk: false,
-      cd: { skill: 0, move: 0 }, buf: { skill: 0, move: 0, special: 0 }, swapCd: 0, inv: 0, dist: 0, idleT: 0, over: 0, moveUsed: false,
+      cd: { skill: 0, move: 0 }, buf: { skill: 0, move: 0, special: 0 }, swapCd: 0, inv: 0, dist: 0, idleT: 0, over: 0, moveUsed: false, airJumps: 0,
       hurtT: 0, skillT: 0, joyT: 0, joyKind: 'smile', safe: { x, y },
     };
   }
@@ -349,6 +352,14 @@
         }
         p.jumpBuf = 0;
         p.coyote = 0;
+      } else if (p.jumpBuf > 0 && (free || p.act === 'atk') && R.canAirJump(G.hero, p.onGround, p.coyote, p.airJumps)) {
+        // ツバキの 2 段ジャンプ。足もとに輪を残して、2 段目だと分かるようにする
+        p.vy = AIR_JUMP_V;
+        p.airJumps++;
+        p.jumpBuf = 0;
+        if (p.act === 'atk') { p.act = null; p.combo = -1; p.airAtk = false; }
+        L.fx.push({ kind: 'airjump', x: p.x + p.w / 2, y: p.y + p.h, t: 0, life: 16 });
+        S.sfx('jump2');
       }
       if (!btn.jump && p.vy < CUT_V && !p.act) p.vy = CUT_V;
     }
@@ -400,9 +411,12 @@
     const wasGround = p.onGround;
     moveX(p, p.vx);
     moveY(p, p.vy);
+    // 画面の上を天井にする（2 段ジャンプで画面の外へ抜けて、見えなくならないように）
+    if (p.y < 0) { p.y = 0; if (p.vy < 0) p.vy = 0; }
     if (p.onGround) {
       p.coyote = 6;
       p.moveUsed = false;
+      p.airJumps = 0;
       const under = [Math.floor((p.x + 2) / T), Math.floor((p.x + p.w - 3) / T)].map((tx) => { const ty = Math.floor((p.y + p.h + 1) / T); return solidAt(tx, ty) || tileAt(tx, ty) === '-'; });
       if (!onSpikes(p) && under[0] && under[1]) p.safe = { x: p.x, y: p.y };
       if (p.act === 'move' && G.hero === 'yuki' && p.actT > 4) endMove(p);
@@ -464,7 +478,7 @@
       // チェーンスラッシュ: 鎖の先が楕円を描いて振り下ろされ、掃いた扇の中の敵をまとめて打つ
       if (p.actT === CHAIN.t0) L.fx.push({ kind: 'chain', owner: p, t: 0, life: CHAIN.t1 - CHAIN.t0 + 12, facing: p.facing });
       const sw = chainSweep(p, p.actT - CHAIN.t0);
-      if (sw) hitEnemies(p, (e) => R.inSweep(e.x + e.w / 2, e.y + e.h / 2, sw.cx, sw.cy, CHAIN.rx + e.w / 2, CHAIN.ry + e.h / 2, CHAIN.a0, sw.a, p.facing, CHAIN.inner), 2, 2.6, 'skill');
+      if (sw) hitEnemies(p, (e) => R.inSweep(e.x + e.w / 2, e.y + e.h / 2, sw.cx, sw.cy, CHAIN.rx + e.w / 2, CHAIN.ry + e.h / 2, CHAIN.a0, R.chainAngle(sw.a), p.facing), 2, 2.6, 'skill');
     } else if (p.actT === 6) {
       // ハートショット
       S.sfx('shot');
@@ -795,7 +809,7 @@
         if (b.t === 1) face();
         if (b.t === 24) { L.fx.push({ kind: 'chain', owner: b, t: 0, life: CHAIN.t1 - CHAIN.t0 + 12, facing: b.facing, dark: true }); S.sfx('chain'); }
         const sw = chainSweep(b, b.t - 24);
-        if (sw && !b.hits.has(p) && R.inSweep(p.x + p.w / 2, p.y + p.h / 2, sw.cx, sw.cy, CHAIN.rx + 8, CHAIN.ry + 20, CHAIN.a0, sw.a, b.facing, CHAIN.inner)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
+        if (sw && !b.hits.has(p) && R.inSweep(p.x + p.w / 2, p.y + p.h / 2, sw.cx, sw.cy, CHAIN.rx + 8, CHAIN.ry + 20, CHAIN.a0, R.chainAngle(sw.a), b.facing)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
       } else {
         // 影のハートショット: 3 つ続けて撃つ
         b.frame = 'sk1';
@@ -1362,6 +1376,18 @@
         g.globalAlpha = 1;
       } else if (f.kind === 'vortex') {
         drawVortex(f, cam);
+      } else if (f.kind === 'airjump') {
+        // 2 段ジャンプの足場: 横長の楕円の輪が広がって消える
+        const k = f.t / f.life;
+        const rx = 6 + k * 16;
+        const ry = 2 + k * 4;
+        g.globalAlpha = 1 - k;
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          g.fillStyle = i % 2 ? '#ffd6dd' : '#ff5470';
+          g.fillRect(Math.round(f.x - cam + Math.cos(a) * rx) - 1, Math.round(f.y + 2 + f.t * 0.6 + Math.sin(a) * ry) - 1, 2, 2);
+        }
+        g.globalAlpha = 1;
       } else if (f.kind === 'ring') {
         const r = 8 + f.t * 4.4;
         g.globalAlpha = 1 - f.t / f.life;
@@ -1392,6 +1418,23 @@
     const fade = sw ? 1 : Math.max(0, 1 - (f.t - (CHAIN.t1 - CHAIN.t0 + 2)) / 10);
     const c1 = f.dark ? '#6a3f95' : '#ff5470';
     const c2 = f.dark ? '#d9b8ff' : '#ffd6dd';
+    // 当たる面: 肩から弧までの扇（鎖の先が前へ来たら、前の足もとまで）をうすく塗る
+    const aEnd = R.chainAngle(last.a);
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, W, Math.round(o.y + o.h + 3)); // 地面の中までは塗らない
+    g.clip();
+    g.globalAlpha = fade * 0.22;
+    g.fillStyle = c1;
+    g.beginPath();
+    g.moveTo(Math.round(last.cx - cam), Math.round(last.cy));
+    for (let i = 0; i <= 24; i++) {
+      const q = R.ellipsePoint(last.cx, last.cy, CHAIN.rx, CHAIN.ry, CHAIN.a0 + ((aEnd - CHAIN.a0) * i) / 24, f.facing);
+      g.lineTo(Math.round(q.x - cam), Math.round(q.y));
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
     // 弧の光: 振り始めから今の角度まで、楕円の上に点を並べる（古い所ほど細く薄く）
     const steps = 26;
     for (let i = 0; i <= steps; i++) {

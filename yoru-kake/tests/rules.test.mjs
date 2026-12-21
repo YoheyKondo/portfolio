@@ -131,3 +131,23 @@ test('クリアの立ち絵は 2 枚のどちらかで、ひとことはその�
   assert.ok(R.CLEAR_LINES.tsubaki.includes(R.pickClear('tsubaki', NaN).line))
   assert.ok(R.CLEAR_LINES.tsubaki.includes(R.pickClear('x', 0.3).line), '知らない名前はツバキ')
 })
+
+test('チェーンスラッシュは鎖の先が前へ来たら、弧と体のあいだの足もとの近い敵にも当たる', () => {
+  // 肩 (100, 50)、楕円 92×52。前へ 20px・肩より 15px 下（足もとの近い敵）
+  const near = [120, 65, 100, 50, 92, 52]
+  assert.ok(!R.inSweep(...near, -2.05, 0.55, 1), '弧の終わりの角度までだけだと当たらない')
+  assert.ok(R.inSweep(...near, -2.05, R.chainAngle(0.55), 1), '内側も当たる')
+  assert.ok(R.inSweep(101, 51, 100, 50, 92, 52, -2.05, R.chainAngle(0.55), 1), '体のすぐ前も当たる')
+  assert.ok(!R.inSweep(80, 65, 100, 50, 92, 52, -2.05, R.chainAngle(0.55), 1), '背中側の足もとには当たらない')
+  assert.equal(R.chainAngle(-1), -1, '振り下ろす前は今の角度まで')
+})
+
+test('ツバキは空中でもう一度だけ跳べ、ユキは跳べない', () => {
+  assert.equal(R.HEROES.tsubaki.jumps, 2)
+  assert.equal(R.HEROES.yuki.jumps, 1)
+  assert.ok(R.canAirJump('tsubaki', false, 0, 0))
+  assert.ok(!R.canAirJump('tsubaki', false, 0, 1), '2 段目のあとは跳べない')
+  assert.ok(!R.canAirJump('tsubaki', true, 0, 0), '地面では普通のジャンプ')
+  assert.ok(!R.canAirJump('tsubaki', false, 3, 0), '崖から落ちた直後は普通のジャンプ')
+  assert.ok(!R.canAirJump('yuki', false, 0, 0))
+})
