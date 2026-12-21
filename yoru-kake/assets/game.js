@@ -21,6 +21,10 @@
   const BURST = { dur: 18, speed: 5.6, height: 26 };
   // オーバードライブ: 体のまわりの横長の楕円の渦
   const VORTEX = { rx: 104, ry: 60 };
+  // シズクの必殺のチェーンスラッシュは、ツバキの技の楕円の 1.35 倍
+  const BIGCHAIN = 1.35;
+  // スズの必殺のギガキャットクロー: 体の前の当たりの幅と高さ
+  const CLAW = { reach: 92, h: 70 };
   const MAX_FALL = 7;
   const RUN = 2.0;
   const JUMP_V = -7.6;
@@ -161,7 +165,7 @@
   let L = null; // 今のステージ
   let tick = 0;
   let introT = 0;
-  let pickHero = SAVE.hero;
+  let pickTeam = SAVE.team.slice();
   const bgCache = new Map();
 
   function themeAssets(theme) {
@@ -282,6 +286,10 @@
   function shake(n) { L.shake = Math.max(L.shake, n); }
   const hero = () => G.party[G.hero];
   const HDEF = () => R.HEROES[G.hero];
+  // 技の種類（rules.js の kinds）。キャラ名でなく種類で分けて、6 人とも同じ仕組みで動かす
+  const KIND = (id, slot) => R.HEROES[id].kinds[slot];
+  const mate = (id = G.hero) => R.mateOf(G.team, id);
+  const FXC = (id) => HE.FX[id] || HE.FX.tsubaki;
   const center = (o) => ({ x: o.x + o.w / 2, y: o.y + o.h / 2 });
   const joy = (p) => { p.joyT = 60; p.joyKind = p.joyKind === 'smile' ? 'wink' : 'smile'; };
 
@@ -317,12 +325,12 @@
 
     if (p.act === 'hurt') {
       p.vx *= 0.9;
-    } else if (p.act === 'move' && G.hero === 'tsubaki') {
+    } else if (p.act === 'move' && KIND(G.hero, 'move') === 'burst') {
       // バーストステップ: 重力を止め、半分の楕円を描いて前へ抜ける
       p.vx = p.facing * BURST.speed;
       p.vy = R.hopOffset((p.actT + 1) / BURST.dur, BURST.height) - R.hopOffset(p.actT / BURST.dur, BURST.height);
-    } else if (p.act === 'move' && G.hero === 'yuki') {
-      // ハートジャンプ: 跳んだ勢いのまま。少しだけ向きを変えられる
+    } else if (p.act === 'move') {
+      // ハートジャンプなど: 跳んだ勢いのまま。少しだけ向きを変えられる
       p.vx += dir * 0.08;
       p.vx = Math.max(-3.8, Math.min(3.8, p.vx));
     } else if (busy && p.onGround) {
@@ -407,7 +415,7 @@
       }
     }
 
-    if (!(p.act === 'move' && G.hero === 'tsubaki')) p.vy = Math.min(MAX_FALL, p.vy + GRAV);
+    if (!(p.act === 'move' && KIND(G.hero, 'move') === 'burst')) p.vy = Math.min(MAX_FALL, p.vy + GRAV);
     const wasGround = p.onGround;
     moveX(p, p.vx);
     moveY(p, p.vy);
@@ -419,7 +427,7 @@
       p.airJumps = 0;
       const under = [Math.floor((p.x + 2) / T), Math.floor((p.x + p.w - 3) / T)].map((tx) => { const ty = Math.floor((p.y + p.h + 1) / T); return solidAt(tx, ty) || tileAt(tx, ty) === '-'; });
       if (!onSpikes(p) && under[0] && under[1]) p.safe = { x: p.x, y: p.y };
-      if (p.act === 'move' && G.hero === 'yuki' && p.actT > 4) endMove(p);
+      if (p.act === 'move' && KIND(G.hero, 'move') === 'hop' && p.actT > 4) endMove(p);
       if (p.act === 'atk' && p.airAtk) { p.act = null; p.airAtk = false; }
     } else if (wasGround && p.vy >= 0) {
       p.coyote = 6;
@@ -443,7 +451,7 @@
     const c = R.COMBO[p.combo];
     if (p.actT === c.act[0]) {
       const big = p.combo === 3;
-      L.fx.push({ kind: big ? (G.hero === 'tsubaki' ? 'finT' : 'finY') : (G.hero === 'tsubaki' ? 'slashT' : 'slashY'), owner: p, t: 0, life: big ? 14 : 9, facing: p.facing, reach: c.reach, h: c.h });
+      L.fx.push({ kind: (big ? 'fin_' : 'slash_') + G.hero, owner: p, t: 0, life: big ? 14 : 9, facing: p.facing, reach: c.reach, h: c.h });
     }
     if (p.actT < c.act[0] || p.actT > c.act[1]) return;
     const box = R.hitBox(p, c.reach, c.h, 4);
@@ -467,23 +475,29 @@
 
   function useSkill(p) {
     const sk = HDEF().skills.skill;
-    startAct(p, 'skill', G.hero === 'tsubaki' ? 28 : 18);
+    const chain = KIND(G.hero, 'skill') === 'chain';
+    startAct(p, 'skill', chain ? 28 : 18);
     p.cd.skill = sk.cd;
     p.skillT = 50;
     p.combo = -1;
-    if (G.hero === 'tsubaki') S.sfx('chain');
+    if (chain) S.sfx('chain');
   }
   function updateSkill(p) {
-    if (G.hero === 'tsubaki') {
+    if (KIND(G.hero, 'skill') === 'chain') {
       // チェーンスラッシュ: 鎖の先が楕円を描いて振り下ろされ、掃いた扇の中の敵をまとめて打つ
-      if (p.actT === CHAIN.t0) L.fx.push({ kind: 'chain', owner: p, t: 0, life: CHAIN.t1 - CHAIN.t0 + 12, facing: p.facing });
-      const sw = chainSweep(p, p.actT - CHAIN.t0);
-      if (sw) hitEnemies(p, (e) => R.inSweep(e.x + e.w / 2, e.y + e.h / 2, sw.cx, sw.cy, CHAIN.rx + e.w / 2, CHAIN.ry + e.h / 2, CHAIN.a0, R.chainAngle(sw.a), p.facing), 2, 2.6, 'skill');
+      chainStrike(p, 1, 2, 2.6, 'skill', null);
     } else if (p.actT === 6) {
-      // ハートショット
+      // ハートショット・スターショットなど（弾の絵はキャラごと）
       S.sfx('shot');
-      L.shots.push({ kind: 'heart', x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 15, vx: p.facing * 4.4, life: 52, dmg: 2, facing: p.facing });
+      const kind = R.HEROES[G.hero].shot;
+      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * 4.4, life: 52, dmg: 2, facing: p.facing, t: 0 });
     }
+  }
+  // 鎖の一振り。scale は楕円の大きさ（シズクの必殺は大きい）。links が false なら鎖そのものは描かない（絵に鎖があるため）
+  function chainStrike(p, scale, dmg, kb, how, colors, links = true, launch = 0) {
+    if (p.actT === CHAIN.t0) L.fx.push({ kind: 'chain', owner: p, t: 0, life: CHAIN.t1 - CHAIN.t0 + 12, facing: p.facing, scale, colors, links });
+    const sw = chainSweep(p, p.actT - CHAIN.t0);
+    if (sw) hitEnemies(p, (e) => R.inSweep(e.x + e.w / 2, e.y + e.h / 2, sw.cx, sw.cy, CHAIN.rx * scale + e.w / 2, CHAIN.ry * scale + e.h / 2, CHAIN.a0, R.chainAngle(sw.a), p.facing), dmg, kb, how, launch);
   }
 
   // 鎖を振り始めてから t 刻みの、肩の位置と鎖の先の角度。振り終えたら null
@@ -502,7 +516,7 @@
     p.combo = -1;
     startAct(p, 'move', 99);
     if (!p.onGround) p.moveUsed = true;
-    if (G.hero === 'tsubaki') {
+    if (KIND(G.hero, 'move') === 'burst') {
       p.inv = Math.max(p.inv, 16);
       S.sfx('step');
     } else {
@@ -513,22 +527,22 @@
     }
   }
   function updateMove(p) {
-    if (G.hero === 'tsubaki') {
+    if (KIND(G.hero, 'move') === 'burst') {
       // バーストステップ: 通った敵を打つ。弧に沿って残像と光の尾を残す
-      if (p.actT % 3 === 0) L.fx.push({ kind: 'after', id: 'tsubaki', frame: 'sk2', x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 12 });
+      if (p.actT % 3 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: R.HEROES[G.hero].skills.move.frame, x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 12 });
       L.fx.push({ kind: 'trail', x: p.x + p.w / 2 - p.facing * 6, y: p.y + p.h - 14, t: 0, life: 16, c1: '#ff5470', c2: '#ffd6dd' });
       hitEnemies(p, { x: p.x - 8, y: p.y - 4, w: p.w + 16, h: p.h + 8 }, 1, 2.2, 'move');
       if (p.actT >= BURST.dur) endMove(p);
     } else {
-      // ハートジャンプ: 跳んでいる間、蹴りの足に当たりがある
+      // ハートジャンプなど: 跳んでいる間、蹴りの足に当たりがある
       hitEnemies(p, R.hitBox(p, 22, 26, 12), 2, 2.2, 'move');
-      if (p.actT % 5 === 0) burst(p.x + p.w / 2, p.y + p.h, ['#ffc4e6', '#ff8fd0'], 2, 0.8, 0.02);
+      if (p.actT % 5 === 0) burst(p.x + p.w / 2, p.y + p.h, FXC(G.hero).fin.slice(1, 3), 2, 0.8, 0.02);
       if (p.actT > 70) endMove(p);
     }
   }
   function endMove(p) {
     p.act = null;
-    if (G.hero === 'tsubaki') p.vx = p.facing * 1.5;
+    if (KIND(G.hero, 'move') === 'burst') p.vx = p.facing * 1.5;
   }
 
   function useSpecial(p) {
@@ -536,13 +550,42 @@
     p.combo = -1;
     p.skillT = 90;
     p.inv = Math.max(p.inv, 50);
-    startAct(p, 'special', 42);
+    startAct(p, 'special', { batwave: 52, claw: 34, bigchain: 34 }[KIND(G.hero, 'special')] || 42);
     S.sfx('special');
     shake(8);
   }
   function updateSpecial(p) {
     const c = center(p);
-    if (G.hero === 'tsubaki') {
+    const kind = KIND(G.hero, 'special');
+    const col = FXC(G.hero).fin;
+    if (kind === 'bigchain') {
+      // シズクのチェーンスラッシュ: ツバキの技より大きな楕円でなぎ払い、敵を浮かせる
+      if (p.actT === CHAIN.t0) S.sfx('chain');
+      chainStrike(p, BIGCHAIN, 4, 3.4, 'special', ['#ffd86a', '#fff4c4'], false, 2.5);
+      return;
+    }
+    if (kind === 'batwave') {
+      // マオのバットウェーブ: コウモリが波打ちながら前へ飛び、通った敵をまとめて打つ（敵を突き抜ける）
+      if (p.actT % 8 === 2 && p.actT < 44) {
+        const i = (p.actT - 2) / 8;
+        S.sfx('shot');
+        L.shots.push({ kind: 'batShot', x: p.facing > 0 ? p.x + p.w : p.x - 18, y: p.y + 6 + (i % 3) * 8, baseY: p.y + 6 + (i % 3) * 8, amp: 9, ph: i * 1.3, w: 18, h: 12, vx: p.facing * 3.6, life: 80, dmg: 2, facing: p.facing, t: 0, pierce: true, hits: new Set() });
+      }
+      return;
+    }
+    if (kind === 'claw') {
+      // スズのギガキャットクロー: 前を大きな爪で 3 回引き裂く
+      if (p.actT === 8 || p.actT === 16 || p.actT === 24) {
+        p.hits = new Set();
+        S.sfx('fin');
+        shake(4);
+        L.fx.push({ kind: 'claw', owner: p, t: 0, life: 12, facing: p.facing, n: (p.actT - 8) / 8, c1: col[2], c2: col[1] });
+        const box = p.facing > 0 ? { x: p.x + p.w - 6, y: p.y - 22, w: CLAW.reach, h: CLAW.h } : { x: p.x + 6 - CLAW.reach, y: p.y - 22, w: CLAW.reach, h: CLAW.h };
+        hitEnemies(p, box, 3, 3, 'special', p.actT === 24 ? 3 : 1);
+      }
+      return;
+    }
+    if (kind === 'overdrive') {
       // オーバードライブ: まわりを吹き飛ばし、しばらく攻撃が倍の強さに
       if (p.actT % 3 === 0) burst(c.x, p.y + p.h - 4, ['#ff5470', '#ffb3c0', '#b8263f'], 3, 1.6, -0.06);
       if (p.actT === 4) L.fx.push({ kind: 'vortex', owner: p, t: 0, life: 46 });
@@ -554,13 +597,13 @@
         p.over = 480;
       }
     } else if (p.actT === 14) {
-      // ハートフィールド: 足もとに輪を広げる
-      L.field = { x: c.x, y: p.y + p.h, r: 72, t: 0, life: 360 };
+      // ハートフィールド・スターフィールド: 足もとに輪を広げる（色はキャラごと）
+      L.field = { x: c.x, y: p.y + p.h, r: 72, t: 0, life: 360, c1: col[2], c2: col[1], star: G.hero === 'kirara' };
     }
   }
 
   function trySwap(p) {
-    const other = R.PARTNER[G.hero];
+    const other = mate();
     if (p.swapCd > 0 || G.party[other].hp <= 0 || p.act === 'hurt' || p.act === 'special') return;
     swapTo(p, other);
   }
@@ -574,7 +617,7 @@
     p.hurtT = 0;
     p.over = 0;
     S.sfx('swap');
-    burst(p.x + p.w / 2, p.y + p.h / 2, id === 'tsubaki' ? ['#ff5470', '#ffffff'] : ['#ff8fd0', '#ffffff'], 12, 2);
+    burst(p.x + p.w / 2, p.y + p.h / 2, [FXC(id).fin[2], '#ffffff'], 12, 2);
     pop(R.HEROES[id].name, p.x + p.w / 2, p.y - 6, '#ffffff');
   }
 
@@ -614,7 +657,7 @@
   function heroDown(p) {
     const downId = G.hero;
     L.fx.push({ kind: 'ko', id: downId, x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 90 });
-    const other = R.PARTNER[downId];
+    const other = mate(downId);
     if (G.party[other].hp > 0) {
       swapTo(p, other);
       p.inv = 100;
@@ -733,22 +776,25 @@
     }
     if (e.y > H + 40) e.dead = true;
     // 体当たり
-    if (!e.dead && p.inv <= 0 && R.overlap(shrink(e, 3), p) && !(p.act === 'move' && G.hero === 'tsubaki')) {
+    if (!e.dead && p.inv <= 0 && R.overlap(shrink(e, 3), p) && !(p.act === 'move' && KIND(G.hero, 'move') === 'burst')) {
       hurtPlayer(e.type === 'plush' && e.state === 'charge' ? 2 : 1, ec.x, true);
     }
   }
   const shrink = (o, n) => ({ x: o.x + n, y: o.y + n, w: o.w - n * 2, h: o.h - n * 2 });
 
-  // ---------- 影の分身 ----------
-  // 相棒の絵を影の紫に塗った分身。相棒と同じ技（連続攻撃・技・移動技、体力が半分を切ると必殺）を使う
-  function startBoss() {
+  // ---------- 影の分身・ライバル ----------
+  // 影の分身: 相棒の絵を影の紫に塗った分身。相棒と同じ技（連続攻撃・技・移動技、体力が半分を切ると必殺）を使う。
+  // ライバル（rivalId）: シートの絵のままのキャラ。自分の技を使い、勝つと使えるようになる（2026-12-21 ユーザー決定）
+  function startBoss(rivalId) {
     const at = L.bossAt;
-    const id = R.PARTNER[G.hero];
+    const id = rivalId || mate();
+    const hp = rivalId ? R.RIVAL_HP : 44;
     L.boss = {
-      id, x: at.x, y: at.y, w: 16, h: 44, vx: 0, vy: 0, facing: -1, onGround: false, hp: 44, maxHp: 44, dead: false, deathT: 0,
+      id, x: at.x, y: at.y, w: 16, h: 44, vx: 0, vy: 0, facing: -1, onGround: false, hp, maxHp: hp, dead: false, deathT: 0,
       state: 'intro', st: 70, frame: 'idleA', flash: 0, combo: 0, hits: new Set(), raged: false, shots: 0,
+      shadow: !rivalId, rival: !!rivalId, moves: 0,
     };
-    $('#bossName').textContent = '影の' + R.HEROES[id].name;
+    $('#bossName').textContent = rivalId ? R.HEROES[id].name : '影の' + R.HEROES[id].name;
     $('#bossBar').hidden = false;
     S.sfx('boss');
   }
@@ -760,8 +806,10 @@
     if (b.flash > 0) b.flash--;
     if (b.dead) {
       b.deathT++;
-      if (b.deathT % 6 === 0) burst(b.x + 8, b.y + 22, ['#6a3f95', '#d9b8ff', '#2c1a45'], 4, 1.6, -0.05);
-      if (b.deathT === 150) finishGame();
+      if (b.deathT % 6 === 0) burst(b.x + 8, b.y + 22, b.rival ? [FXC(b.id).fin[2], '#ffffff', '#fff1b8'] : ['#6a3f95', '#d9b8ff', '#2c1a45'], 4, 1.6, -0.05);
+      b.vy = Math.min(MAX_FALL, b.vy + GRAV);
+      moveY(b, b.vy);
+      if (b.deathT === (b.rival ? 110 : 150)) { if (b.rival) rivalWon(b.id); else finishGame(); }
       return;
     }
     const fast = b.hp <= b.maxHp / 2 ? 0.7 : 1;
@@ -780,8 +828,11 @@
       if (b.st <= 0) {
         if (!b.raged && b.hp <= b.maxHp / 2) { b.raged = true; bossSet(b, 'special', 70); return; }
         const r = Math.random();
-        if (r < 0.4) bossSet(b, 'approach', 60);
-        else if (r < 0.7) bossSet(b, 'skill', b.id === 'tsubaki' ? 44 : 60);
+        b.moves++;
+        // ライバルは、体力が半分を切ったあとも時々必殺を使う
+        if (b.rival && b.raged && b.moves % 4 === 0) bossSet(b, 'special', 70);
+        else if (r < 0.4) bossSet(b, 'approach', 60);
+        else if (r < 0.7) bossSet(b, 'skill', KIND(b.id, 'skill') === 'chain' ? 44 : 60);
         else bossSet(b, 'leap', 30);
       }
     } else if (b.state === 'approach') {
@@ -803,7 +854,7 @@
       }
     } else if (b.state === 'skill') {
       b.vx = 0;
-      if (b.id === 'tsubaki') {
+      if (KIND(b.id, 'skill') === 'chain') {
         // 影のチェーンスラッシュ: 光って予告してから、前を鎖でなぎ払う
         b.frame = 'sk1';
         if (b.t === 1) face();
@@ -811,17 +862,19 @@
         const sw = chainSweep(b, b.t - 24);
         if (sw && !b.hits.has(p) && R.inSweep(p.x + p.w / 2, p.y + p.h / 2, sw.cx, sw.cy, CHAIN.rx + 8, CHAIN.ry + 20, CHAIN.a0, R.chainAngle(sw.a), b.facing)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
       } else {
-        // 影のハートショット: 3 つ続けて撃つ
-        b.frame = 'sk1';
+        // 影のハートショット・ライバルの弾: 3 つ続けて撃つ
+        b.frame = R.HEROES[b.id].skills.skill.frame;
         face();
         if (b.t === 14 || b.t === 30 || b.t === 46) {
           S.sfx('shot');
-          L.foes.push({ kind: 'dark', x: b.x + (b.facing > 0 ? b.w : -10), y: b.y + 14 + (b.t === 30 ? -14 : 0), w: 10, h: 10, vx: b.facing * 2.8, vy: 0, life: 120, dmg: 1 });
+          const kind = b.shadow ? 'dark' : R.HEROES[b.id].shot;
+          const sz = b.shadow ? 10 : 14;
+          L.foes.push({ kind, x: b.x + (b.facing > 0 ? b.w : -sz), y: b.y + 12 + (b.t === 30 ? -14 : 0), w: sz, h: sz - 2, vx: b.facing * 2.8, vy: 0, life: 120, dmg: 1, t: 0 });
         }
       }
       if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
     } else if (b.state === 'leap') {
-      if (b.id === 'tsubaki') {
+      if (KIND(b.id, 'move') === 'burst') {
         // 影のバーストステップ: 身を沈めてから部屋を横切る
         if (b.t === 1) face();
         if (b.t < 26) { b.frame = 'sk2'; b.vx = 0; if (b.t % 6 === 0) burst(b.x + 8, b.y + 40, ['#9a6cc8'], 2, 1); }
@@ -837,12 +890,14 @@
           if (b.t >= 26 + BURST.dur || (b.facing > 0 ? b.x > L.w * T - T - b.w - 4 : b.x < T + 4)) bossSet(b, 'idle', Math.round(70 * fast));
         }
       } else {
-        // 影のハートジャンプ: 上から蹴りかかる
+        // 影のハートジャンプ・ライバルの跳び蹴り: 上から蹴りかかる
         if (b.t === 1) { face(); b.vy = -8.6; b.vx = Math.max(-3.6, Math.min(3.6, dx / 26)); b.onGround = false; S.sfx('leap'); }
-        b.frame = 'sk3';
+        b.frame = R.HEROES[b.id].skills.move.frame;
         if (!b.hits.has(p) && R.overlap(R.hitBox(b, 22, 26, 12), p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
         if (b.t > 6 && b.onGround) { shake(4); bossSet(b, 'idle', Math.round(60 * fast)); }
       }
+    } else if (b.state === 'special' && b.rival) {
+      rivalSpecial(b, p, face, fast);
     } else if (b.state === 'special') {
       b.vx = 0;
       b.frame = 'sk3';
@@ -860,12 +915,62 @@
       b.vx *= 0.85;
       if (b.st <= 0) bossSet(b, 'idle', Math.round(36 * fast));
     }
-    if (!(b.state === 'leap' && b.id === 'tsubaki' && b.t >= 26)) b.vy = Math.min(MAX_FALL, b.vy + GRAV);
+    if (!(b.state === 'leap' && KIND(b.id, 'move') === 'burst' && b.t >= 26)) b.vy = Math.min(MAX_FALL, b.vy + GRAV);
     moveX(b, b.vx);
     moveY(b, b.vy);
     if (b.state === 'idle' && !b.onGround) b.frame = R.jumpFrame(b.vy);
     // 体に触れても痛い（攻撃のときより弱い）
     if (p.inv <= 0 && R.overlap(shrink(b, 4), p) && b.state !== 'stagger') hurtPlayer(1, b.x + b.w / 2, true);
+  }
+
+  // ライバルの必殺。光って予告してから出す（ギリギリでかわせるように）
+  function rivalSpecial(b, p, face, fast) {
+    const kind = KIND(b.id, 'special');
+    const col = FXC(b.id).fin;
+    b.frame = R.HEROES[b.id].skills.special.frame;
+    if (b.t === 1) face();
+    if (b.t < 24) { b.vx = 0; if (b.t % 4 === 0) burst(b.x + 8, b.y + 40, [col[2], col[1]], 2, 1.2, -0.06); }
+    if (kind === 'field') {
+      // キララ: 星が 2 回に分けて降ってくる（すき間に立てばかわせる）。自分の体力も少し戻す
+      if (b.t === 24 || b.t === 46) {
+        S.sfx('special');
+        const off = b.t === 24 ? 0 : 27;
+        for (let x = T + 6 + off; x < L.w * T - T - 10; x += 54) L.foes.push({ kind: 'star', x, y: -14, w: 14, h: 14, vx: 0, vy: 2.8, life: 160, dmg: 1, t: 0, fall: true });
+        if (b.t === 24) { b.hp = Math.min(b.maxHp, b.hp + 3); pop('+3', b.x + 8, b.y - 6, col[1]); }
+      }
+      if (b.st <= 0) bossSet(b, 'idle', Math.round(50 * fast));
+    } else if (kind === 'bigchain') {
+      // シズク: 大きな鎖で前を広くなぎ払う
+      b.vx = 0;
+      if (b.t === 24) { L.fx.push({ kind: 'chain', owner: b, t: 0, life: CHAIN.t1 - CHAIN.t0 + 12, facing: b.facing, scale: BIGCHAIN, colors: ['#ffd86a', '#fff4c4'], links: false }); S.sfx('chain'); }
+      const sw = chainSweep(b, b.t - 24);
+      if (sw && !b.hits.has(p) && R.inSweep(p.x + p.w / 2, p.y + p.h / 2, sw.cx, sw.cy, CHAIN.rx * BIGCHAIN + 8, CHAIN.ry * BIGCHAIN + 20, CHAIN.a0, R.chainAngle(sw.a), b.facing)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
+      if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
+    } else if (kind === 'batwave') {
+      // マオ: コウモリの群れが波打ちながら飛んでくる（高さがばらばらなので、すき間をくぐる）
+      b.vx = 0;
+      if (b.t >= 24 && b.t <= 56 && (b.t - 24) % 8 === 0) {
+        const i = (b.t - 24) / 8;
+        S.sfx('shot');
+        const y = b.y + 4 + (i % 3) * 10;
+        L.foes.push({ kind: 'batShot', x: b.x + (b.facing > 0 ? b.w : -18), y, baseY: y, amp: 10, ph: i * 1.3, w: 16, h: 10, vx: b.facing * 2.4, vy: 0, life: 150, dmg: 1, t: 0 });
+      }
+      if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
+    } else if (kind === 'claw') {
+      // スズ: 身を沈めてから飛びかかり、大きな爪で 2 回引き裂く
+      if (b.t === 24) { face(); b.vx = b.facing * 4.2; b.vy = -3.4; b.onGround = false; S.sfx('leap'); }
+      if (b.t > 24) b.vx *= 0.96;
+      if (b.t === 30 || b.t === 40) {
+        b.hits = new Set();
+        S.sfx('fin');
+        L.fx.push({ kind: 'claw', owner: b, t: 0, life: 12, facing: b.facing, n: b.t === 30 ? 0 : 1, c1: col[2], c2: col[1] });
+      }
+      if ((b.t >= 30 && b.t <= 34) || (b.t >= 40 && b.t <= 44)) {
+        const box = b.facing > 0 ? { x: b.x + b.w - 6, y: b.y - 10, w: 54, h: 54 } : { x: b.x + 6 - 54, y: b.y - 10, w: 54, h: 54 };
+        if (!b.hits.has(p) && R.overlap(box, p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
+      }
+      if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
+    }
   }
 
   function damageBoss(b, dmg, how) {
@@ -878,7 +983,7 @@
     S.sfx('hit');
     if (b.hp <= 0) {
       b.dead = true;
-      b.frame = 'ko';
+      b.frame = b.rival ? 'stun' : 'ko';
       b.vx = 0;
       addScore(5000, b.x + 8, b.y - 8);
       S.stopMusic();
@@ -893,18 +998,29 @@
   function updateShots() {
     for (const s of L.shots) {
       s.x += s.vx;
+      s.t = (s.t || 0) + 1;
+      if (s.amp) s.y = s.baseY + Math.sin(s.t * 0.22 + s.ph) * s.amp;
       s.life--;
       if (solidAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T))) s.life = 0;
-      const tgt = L.enemies.find((e) => !e.dead && e.active && R.overlap(s, e));
-      if (tgt) { damageEnemy(tgt, s.dmg * (L.player.over > 0 ? 2 : 1), 1.6, s.facing, 'shot'); s.life = 0; }
-      else if (L.boss && !L.boss.dead && R.overlap(s, L.boss)) { damageBoss(L.boss, s.dmg, 'shot'); s.life = 0; }
-      if (s.life <= 0) burst(s.x + 8, s.y + 7, ['#ffc4e6', '#ffffff'], 5, 1.4);
+      const mul = L.player.over > 0 ? 2 : 1;
+      if (s.pierce) {
+        // バットウェーブ: 敵を突き抜け、1 匹に 1 回ずつ当たる
+        for (const e of L.enemies) if (!e.dead && e.active && !s.hits.has(e) && R.overlap(s, e)) { s.hits.add(e); damageEnemy(e, s.dmg * mul, 1.6, s.facing, 'shot'); }
+        if (L.boss && !L.boss.dead && !s.hits.has(L.boss) && R.overlap(s, L.boss)) { s.hits.add(L.boss); damageBoss(L.boss, s.dmg, 'shot'); }
+      } else {
+        const tgt = L.enemies.find((e) => !e.dead && e.active && R.overlap(s, e));
+        if (tgt) { damageEnemy(tgt, s.dmg * mul, 1.6, s.facing, 'shot'); s.life = 0; }
+        else if (L.boss && !L.boss.dead && R.overlap(s, L.boss)) { damageBoss(L.boss, s.dmg, 'shot'); s.life = 0; }
+      }
+      if (s.life <= 0) burst(s.x + 8, s.y + 7, [FXC(G.hero).fin[1], '#ffffff'], 5, 1.4);
     }
     L.shots = L.shots.filter((s) => s.life > 0);
     const p = L.player;
     for (const f of L.foes) {
       f.x += f.vx;
-      f.y += f.vy;
+      f.t = (f.t || 0) + 1;
+      if (f.amp) f.y = f.baseY + Math.sin(f.t * 0.2 + f.ph) * f.amp;
+      else f.y += f.vy;
       f.life--;
       if (f.kind !== 'wave' && solidAt(Math.floor((f.x + f.w / 2) / T), Math.floor((f.y + f.h / 2) / T))) f.life = 0;
       if (f.kind === 'wave' && (f.x < T || f.x > L.w * T - T - f.w)) f.life = 0;
@@ -951,7 +1067,7 @@
     const f = L.field;
     if (!f) return;
     f.t++;
-    if (f.t % 4 === 0) burst(f.x + (Math.random() - 0.5) * f.r * 1.6, f.y - 2, ['#ffc4e6', '#ff8fd0'], 1, 0.6, -0.05);
+    if (f.t % 4 === 0) burst(f.x + (Math.random() - 0.5) * f.r * 1.6, f.y - 2, [f.c2 || '#ffc4e6', f.c1 || '#ff8fd0'], 1, 0.6, -0.05);
     if (f.t % 30 === 0) {
       for (const e of L.enemies) if (!e.dead && e.active && Math.abs(center(e).x - f.x) < f.r && Math.abs(center(e).y - (f.y - 20)) < 50) damageEnemy(e, 1, 0.6, Math.sign(center(e).x - f.x) || 1, 'field');
       if (L.boss && !L.boss.dead && Math.abs(center(L.boss).x - f.x) < f.r && Math.abs(center(L.boss).y - (f.y - 20)) < 50) damageBoss(L.boss, 1, 'field');
@@ -998,7 +1114,7 @@
         S.sfx('lamp');
         burst(d.x + 9, d.y - 28, ['#fff1b8', '#ffd27a'], 12, 1.8);
         // 倒れていた相棒が戻ってくる
-        const other = R.PARTNER[G.hero];
+        const other = mate();
         if (G.party[other].hp <= 0) { G.party[other].hp = 2; pop(R.HEROES[other].name + ' 復活', d.x + 9, d.y - 46, '#fff1b8'); }
         joy(p);
       } else if (d.type === 'sign' && !L.signsSeen.has(d)) {
@@ -1053,15 +1169,16 @@
     showClearCard();
   }
   // クリアしたキャラの、シート左の大きな立ち絵（上下 2 枚のどちらか）とひとこと（2026-12-21 ユーザー決定）
-  function showClearCard() {
-    const pick = R.pickClear(G.hero, Math.random());
+  // id と line を渡すと、そのキャラとひとことで出す（ライバルが仲間になったとき）
+  function showClearCard(id = G.hero, line) {
+    const pick = R.pickClear(id, Math.random());
     const card = $('#clearCard');
     const art = $('#clearArt');
-    art.src = 'assets/heroes/' + G.hero + '-clear' + pick.art + '.png';
-    art.alt = R.HEROES[G.hero].name + 'の立ち絵';
-    $('#clearName').textContent = R.HEROES[G.hero].name;
-    $('#clearLine').textContent = pick.line;
-    card.dataset.hero = G.hero;
+    art.src = 'assets/heroes/' + id + '-clear' + pick.art + '.png';
+    art.alt = R.HEROES[id].name + 'の立ち絵';
+    $('#clearName').textContent = R.HEROES[id].name;
+    $('#clearLine').textContent = line || pick.line;
+    card.dataset.hero = id;
     card.hidden = false;
     card.classList.remove('show');
     void card.offsetWidth;
@@ -1080,6 +1197,29 @@
       G.stage++;
       G.cp = { stage: G.stage };
       startStage();
+    }
+  }
+
+  // ライバルに勝った: 仲間に加え、そのキャラの大きな立ち絵とひとことを出す
+  function rivalWon(id) {
+    mode = 'joined';
+    L.clearT = 0;
+    L.player.act = null;
+    L.player.vx = 0;
+    if (!SAVE.unlocked.includes(id)) SAVE.unlocked.push(id);
+    recordBest();
+    showBanner(R.HEROES[id].name + 'が仲間になった', 'タイトルでチームに入れられます');
+    showClearCard(id, R.JOIN_LINES[id]);
+  }
+  function updateJoined() {
+    L.clearT++;
+    const p = L.player;
+    p.vy = Math.min(MAX_FALL, p.vy + GRAV);
+    moveY(p, p.vy);
+    updateParts();
+    if (L.clearT === 300 || (L.clearT > 60 && (pressed.jump || pressed.attack))) {
+      hideClearCard();
+      toTitle();
     }
   }
 
@@ -1111,7 +1251,10 @@
     updateCamera(true);
     mode = 'intro';
     introT = 100;
-    if (L.room) {
+    if (G.rival) {
+      showBanner('ライバル戦', R.HEROES[G.rival].name + 'があらわれた');
+      startBoss(G.rival);
+    } else if (L.room) {
       showBanner('塔のてっぺん', '影の分身があらわれた');
       startBoss();
     } else {
@@ -1120,10 +1263,12 @@
     }
   }
 
-  function newRun(stage, heroId) {
+  // team は [先に出るキャラ, 相棒]。rival を渡すと、塔のてっぺんの部屋でそのライバルと戦う
+  function newRun(stage, team, rival = null) {
     G = {
-      stage, hero: heroId, start: heroId, score: 0, shards: 0, gauge: 0, cp: { stage },
-      party: { tsubaki: { hp: R.HEROES.tsubaki.hp }, yuki: { hp: R.HEROES.yuki.hp } },
+      stage, team: team.slice(), hero: team[0], start: team[0], score: 0, shards: 0, gauge: 0, rival,
+      cp: rival ? { stage, room: true } : { stage },
+      party: { [team[0]]: { hp: R.HEROES[team[0]].hp }, [team[1]]: { hp: R.HEROES[team[1]].hp } },
     };
     startStage();
   }
@@ -1136,13 +1281,12 @@
     mode = 'over';
     recordBest();
     $('#overScore').textContent = G.score.toLocaleString('ja-JP');
-    $('#retryLabel').textContent = G.cp.room ? '影の分身の部屋' : (G.cp.x !== undefined ? '月の灯' : STAGES[G.stage].no + 'の最初');
+    $('#retryLabel').textContent = G.rival ? R.HEROES[G.rival].name + 'とのライバル戦' : G.cp.room ? '影の分身の部屋' : (G.cp.x !== undefined ? '月の灯' : STAGES[G.stage].no + 'の最初');
     showOverlay('over');
   }
   function retry() {
     hideOverlays();
-    G.party.tsubaki.hp = R.HEROES.tsubaki.hp;
-    G.party.yuki.hp = R.HEROES.yuki.hp;
+    for (const id of G.team) G.party[id].hp = R.HEROES[id].hp;
     G.gauge = 0;
     if (G.party[G.hero].hp <= 0) G.hero = G.start;
     startStage();
@@ -1153,11 +1297,12 @@
     recordBest();
     L.player.act = null;
     $('#endScore').textContent = G.score.toLocaleString('ja-JP');
+    document.querySelectorAll('.end-face').forEach((el, i) => { el.dataset.hero = G.team[i]; });
     showOverlay('ending');
   }
 
   // ---------- 画面の部品 ----------
-  const overlays = ['loading', 'title', 'howto', 'pause', 'over', 'ending'];
+  const overlays = ['loading', 'title', 'rivals', 'howto', 'pause', 'over', 'ending'];
   function showOverlay(name) {
     for (const o of overlays) $('#' + o).hidden = o !== name;
     hideBanner();
@@ -1206,7 +1351,7 @@
     if (!G || !L || !L.player) return;
     const p = L.player;
     const id = G.hero;
-    const other = R.PARTNER[id];
+    const other = mate(id);
     const h = G.party[id];
     const max = R.HEROES[id].hp;
     const face = R.pickFace({ hp: h.hp, maxHp: max, down: mode === 'dying' || mode === 'over', hurtT: p.hurtT, skillT: p.skillT, joyT: p.joyT, joyKind: p.joyKind, idleT: p.idleT });
@@ -1241,7 +1386,7 @@
       $('#gauge').classList.toggle('full', full);
       document.querySelector('[data-act=special]').classList.toggle('ready', full);
     }
-    setText('hudStage', L.room ? '塔のてっぺん' : STAGES[G.stage].name);
+    setText('hudStage', G.rival ? 'ライバル戦' : L.room ? '塔のてっぺん' : STAGES[G.stage].name);
     setText('hudScore', G.score.toLocaleString('ja-JP'));
     setText('hudShards', G.shards);
     // 技のボタンに、使えるまでの残りを出す
@@ -1284,8 +1429,26 @@
     showOverlay('title');
   }
 
+  // タイトル: 使えるキャラからチームの 2 人を選ぶ。押したキャラが先に出て、それまで先だったキャラが相棒になる
   function refreshTitle() {
-    for (const b of document.querySelectorAll('[data-hero-pick]')) b.setAttribute('aria-pressed', String(b.dataset.heroPick === pickHero));
+    pickTeam = R.validTeam(pickTeam, SAVE.unlocked);
+    const ok = R.usable(SAVE.unlocked);
+    for (const b of document.querySelectorAll('[data-hero-pick]')) {
+      const id = b.dataset.heroPick;
+      const open = ok.includes(id);
+      b.hidden = !open;
+      b.setAttribute('aria-pressed', String(id === pickTeam[0]));
+      b.classList.toggle('mate', id === pickTeam[1]);
+      b.querySelector('.pick-role').textContent = id === pickTeam[0] ? '先に出る' : id === pickTeam[1] ? '相棒' : '';
+    }
+    $('#picks').classList.toggle('many', ok.length > 2);
+    $('#teamLine').textContent = R.HEROES[pickTeam[0]].name + 'が先に出て、' + R.HEROES[pickTeam[1]].name + 'が相棒';
+    $('#rivalCount').textContent = SAVE.unlocked.length + ' / ' + R.RIVALS.length;
+    for (const b of document.querySelectorAll('[data-rival]')) {
+      const won = SAVE.unlocked.includes(b.dataset.rival);
+      b.classList.toggle('won', won);
+      b.querySelector('.rival-state').textContent = won ? '仲間になった' : '勝つと仲間になる';
+    }
     const cont = $('#btnCont');
     cont.hidden = SAVE.reached <= 0;
     $('#contLabel').textContent = STAGES[SAVE.reached].no;
@@ -1296,11 +1459,20 @@
   function begin(stage) {
     S.init();
     S.setMuted(SAVE.muted);
-    SAVE.hero = pickHero;
+    SAVE.team = pickTeam.slice();
     save();
     hideOverlays();
     document.body.classList.add('playing');
-    newRun(stage, pickHero);
+    newRun(stage, pickTeam);
+  }
+  function beginRival(id) {
+    S.init();
+    S.setMuted(SAVE.muted);
+    SAVE.team = pickTeam.slice();
+    save();
+    hideOverlays();
+    document.body.classList.add('playing');
+    newRun(2, pickTeam, id);
   }
 
   // ---------- 描画 ----------
@@ -1344,7 +1516,7 @@
   function heroFrame(p) {
     const id = G.hero;
     if (mode === 'dying') return 'ko';
-    if (mode === 'clear') return L.clearT > 30 ? 'joy' : 'idleA';
+    if (mode === 'clear' || mode === 'joined') return L.clearT > 30 ? 'joy' : 'idleA';
     if (mode === 'ending') return 'win';
     if (p.act === 'hurt') return p.hurtBig ? 'hurtL' : 'hurtS';
     if (p.act === 'atk') return p.airAtk ? 'atk2' : R.COMBO[p.combo].frame;
@@ -1376,6 +1548,8 @@
         g.globalAlpha = 1;
       } else if (f.kind === 'vortex') {
         drawVortex(f, cam);
+      } else if (f.kind === 'claw') {
+        drawClaw(f, cam);
       } else if (f.kind === 'airjump') {
         // 2 段ジャンプの足場: 横長の楕円の輪が広がって消える
         const k = f.t / f.life;
@@ -1416,8 +1590,10 @@
     const sw = chainSweep(o, f.t);
     const last = sw || chainSweep(o, CHAIN.t1 - CHAIN.t0);
     const fade = sw ? 1 : Math.max(0, 1 - (f.t - (CHAIN.t1 - CHAIN.t0 + 2)) / 10);
-    const c1 = f.dark ? '#6a3f95' : '#ff5470';
-    const c2 = f.dark ? '#d9b8ff' : '#ffd6dd';
+    const c1 = f.colors ? f.colors[0] : f.dark ? '#6a3f95' : '#ff5470';
+    const c2 = f.colors ? f.colors[1] : f.dark ? '#d9b8ff' : '#ffd6dd';
+    const rx = CHAIN.rx * (f.scale || 1);
+    const ry = CHAIN.ry * (f.scale || 1);
     // 当たる面: 肩から弧までの扇（鎖の先が前へ来たら、前の足もとまで）をうすく塗る
     const aEnd = R.chainAngle(last.a);
     g.save();
@@ -1429,7 +1605,7 @@
     g.beginPath();
     g.moveTo(Math.round(last.cx - cam), Math.round(last.cy));
     for (let i = 0; i <= 24; i++) {
-      const q = R.ellipsePoint(last.cx, last.cy, CHAIN.rx, CHAIN.ry, CHAIN.a0 + ((aEnd - CHAIN.a0) * i) / 24, f.facing);
+      const q = R.ellipsePoint(last.cx, last.cy, rx, ry, CHAIN.a0 + ((aEnd - CHAIN.a0) * i) / 24, f.facing);
       g.lineTo(Math.round(q.x - cam), Math.round(q.y));
     }
     g.closePath();
@@ -1439,7 +1615,7 @@
     const steps = 26;
     for (let i = 0; i <= steps; i++) {
       const a = CHAIN.a0 + ((last.a - CHAIN.a0) * i) / steps;
-      const q = R.ellipsePoint(last.cx, last.cy, CHAIN.rx, CHAIN.ry, a, f.facing);
+      const q = R.ellipsePoint(last.cx, last.cy, rx, ry, a, f.facing);
       const k = i / steps;
       const r = 1 + Math.round(2 * k);
       g.globalAlpha = fade * (0.25 + 0.75 * k);
@@ -1453,11 +1629,11 @@
     g.globalAlpha = 1;
     if (!sw) return;
     // 鎖: 肩から先まで、外側へ少したわませて輪を並べる
-    const tip = R.ellipsePoint(sw.cx, sw.cy, CHAIN.rx, CHAIN.ry, sw.a, f.facing);
+    const tip = R.ellipsePoint(sw.cx, sw.cy, rx, ry, sw.a, f.facing);
     const dx = tip.x - sw.cx;
     const dy = tip.y - sw.cy;
     const len = Math.hypot(dx, dy) || 1;
-    const n = Math.max(2, Math.floor(len / 6));
+    const n = f.links === false ? 0 : Math.max(2, Math.floor(len / 6));
     for (let i = 1; i <= n; i++) {
       const k = i / n;
       const bow = Math.sin(k * Math.PI) * 7;
@@ -1467,6 +1643,32 @@
     }
     g.fillStyle = c2;
     g.fillRect(Math.round(tip.x - cam) - 2, Math.round(tip.y) - 2, 4, 4);
+  }
+
+  // ギガキャットクロー: 斜めの 3 本の爪あと。n で向きを変える
+  function drawClaw(f, cam) {
+    const o = f.owner;
+    const k = f.t / f.life;
+    const x0 = o.x + o.w / 2 + f.facing * 14;
+    const y0 = o.y - 14;
+    const len = 58;
+    g.globalAlpha = 1 - k * 0.8;
+    for (let j = 0; j < 3; j++) {
+      const ox = f.facing * (10 + j * 12);
+      const down = f.n % 2 === 0;
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        if (t > 0.35 + k * 1.3) break;
+        const x = x0 + ox + f.facing * t * 26;
+        const y = y0 + (down ? t : 1 - t) * len + Math.sin(t * Math.PI) * 4;
+        const r = Math.max(1, Math.round(3 * Math.sin(t * Math.PI)));
+        g.fillStyle = f.c1;
+        g.fillRect(Math.round(x - cam) - r, Math.round(y) - r, r * 2, r * 2);
+        g.fillStyle = f.c2;
+        g.fillRect(Math.round(x - cam) - 1, Math.round(y) - 1, 2, 2);
+      }
+    }
+    g.globalAlpha = 1;
   }
 
   // オーバードライブ: 体のまわりを回る横長の楕円の渦
@@ -1503,16 +1705,23 @@
     const a = Math.min(1, (f.life - f.t) / 40);
     const x = Math.round(f.x - cam);
     g.globalAlpha = 0.5 * a;
-    g.fillStyle = '#ff8fd0';
+    g.fillStyle = f.c1 || '#ff8fd0';
     g.beginPath();
     g.ellipse(x, f.y - 2, f.r, 9, 0, 0, Math.PI * 2);
     g.fill();
     g.globalAlpha = a;
-    g.strokeStyle = '#ffd6ef';
+    g.strokeStyle = f.c2 || '#ffd6ef';
     g.lineWidth = 2;
     g.beginPath();
     g.ellipse(x, f.y - 2, f.r * (0.6 + 0.4 * ((f.t % 40) / 40)), 7, 0, 0, Math.PI * 2);
     g.stroke();
+    if (f.star) {
+      // キララのスターフィールド: 輪の上を星が回る
+      for (let i = 0; i < 5; i++) {
+        const k = f.t * 0.04 + (i * Math.PI * 2) / 5;
+        A.drawSpr(g, A.SPR.star, 0, Math.round(x + Math.cos(k) * f.r * 0.8) - 7, Math.round(f.y - 9 + Math.sin(k) * 6) - 7);
+      }
+    }
     g.globalAlpha = 1;
   }
 
@@ -1541,9 +1750,10 @@
     const b = L.boss;
     if (b) {
       const alpha = b.dead ? Math.max(0, 1 - b.deathT / 140) : (b.flash > 0 && b.flash % 4 < 2 ? 0.5 : 1);
-      A.drawHero(g, b.id, b.frame, b.x + b.w / 2 - cam, b.y + b.h, b.facing, alpha, true);
-      if (!b.dead && b.state === 'skill' && b.id === 'tsubaki' && b.t < 24 && b.t % 6 < 3) {
-        g.fillStyle = '#ff5470';
+      A.drawHero(g, b.id, b.frame, b.x + b.w / 2 - cam, b.y + b.h, b.facing, b.rival && b.dead ? 1 : alpha, b.shadow);
+      const warn = (b.state === 'skill' && KIND(b.id, 'skill') === 'chain') || (b.state === 'special' && b.rival);
+      if (!b.dead && warn && b.t < 24 && b.t % 6 < 3) {
+        g.fillStyle = b.rival ? FXC(b.id).fin[2] : '#ff5470';
         g.fillRect(Math.round(b.x + b.w / 2 - cam) - 1, Math.round(b.y) - 10, 3, 6);
       }
     }
@@ -1553,7 +1763,10 @@
       if (p.over > 0 && tick % 4 === 0) burst(p.x + p.w / 2, p.y + p.h - 6, ['#ff5470', '#ffb3c0'], 1, 0.8, -0.08);
       if (!blink) A.drawHero(g, G.hero, heroFrame(p), p.x + p.w / 2 - cam, p.y + p.h, p.facing);
     }
-    for (const s of L.shots) A.drawSpr(g, A.SPR.heart, 0, s.x - cam, s.y + Math.round(Math.sin(s.life / 3)));
+    for (const s of L.shots) {
+      const spr = A.SPR[s.kind] || A.SPR.heart;
+      A.drawSpr(g, spr, Math.floor(s.t / 5) % spr.length, s.x - cam, s.y + (s.amp ? 0 : Math.round(Math.sin(s.life / 3))), s.facing);
+    }
     drawFx(cam);
     for (const f of L.foes) {
       if (f.kind === 'wave') {
@@ -1564,7 +1777,8 @@
         g.fillStyle = '#9a6cc8';
         g.fillRect(Math.round(f.x - cam) + 2, Math.round(f.y) + 8, f.w - 4, f.h - 8);
       } else {
-        A.drawSpr(g, A.SPR[f.kind], 0, f.x - cam, f.y);
+        const spr = A.SPR[f.kind];
+        A.drawSpr(g, spr, Math.floor((f.t || 0) / 5) % spr.length, f.x - cam, f.y, f.vx < 0 ? -1 : 1);
       }
     }
     for (const q of L.parts) {
@@ -1617,6 +1831,8 @@
       updateDying();
     } else if (mode === 'clear') {
       updateClear();
+    } else if (mode === 'joined') {
+      updateJoined();
     } else if (mode === 'door') {
       updateDoor();
     } else if (mode === 'ending') {
@@ -1657,8 +1873,11 @@
     bindPad();
     guardTouch();
     for (const b of document.querySelectorAll('[data-hero-pick]')) {
-      b.addEventListener('click', () => { pickHero = b.dataset.heroPick; refreshTitle(); });
+      b.addEventListener('click', () => { pickTeam = R.pickTeam(pickTeam, b.dataset.heroPick, SAVE.unlocked); refreshTitle(); });
     }
+    for (const b of document.querySelectorAll('[data-rival]')) b.addEventListener('click', () => beginRival(b.dataset.rival));
+    $('#btnRivals').addEventListener('click', () => { refreshTitle(); showOverlay('rivals'); });
+    $('#btnRivalsBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnStart').addEventListener('click', () => begin(0));
     $('#btnCont').addEventListener('click', () => begin(SAVE.reached));
     $('#btnHowto').addEventListener('click', () => showOverlay('howto'));
@@ -1707,7 +1926,7 @@
       get mode() { return mode; },
       get L() { return L; },
       get G() { return G; },
-      begin(stage = 0, heroId = 'tsubaki') { pickHero = heroId; begin(stage); },
+      begin(stage = 0, heroId = 'tsubaki', mateId) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; begin(stage); },
       run(frames, input) {
         frozen = true;
         forced = input || {};
@@ -1715,7 +1934,10 @@
         forced = null;
       },
       thaw() { frozen = false; },
-      room(heroId = 'tsubaki') { pickHero = heroId; begin(2); G.cp = { stage: 2, room: true }; startStage(); },
+      room(heroId = 'tsubaki', mateId) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; begin(2); G.cp = { stage: 2, room: true }; startStage(); },
+      rival(id, heroId = 'tsubaki', mateId) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; beginRival(id); },
+      unlock(ids) { SAVE.unlocked = ids.slice(); },
+      get save() { return SAVE; },
       warp(col, row = 14) { const p = L.player; p.x = col * T + 1; p.y = row * T + T - 44; p.vx = 0; p.vy = 0; updateCamera(true); },
       gauge(v = 100) { G.gauge = v; },
     };

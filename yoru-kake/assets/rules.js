@@ -9,6 +9,7 @@
       style: '近い間合いで畳みかける',
       hp: 5,
       jumps: 2, // 2026-12-21 ユーザー決定「つばきは２段ジャンプ可能に、ゆきはジャンプ１段まで」
+      kinds: { skill: 'chain', move: 'burst', special: 'overdrive' },
       skills: {
         skill: { name: 'チェーンスラッシュ', note: '前方を鎖でなぎ払う（中距離・範囲）', frame: 'sk1', cd: 54 },
         move: { name: 'バーストステップ', note: '一瞬で前へ抜け、通った敵を打つ（高速移動）', frame: 'sk2', cd: 48 },
@@ -20,14 +21,98 @@
       style: '離れて撃ち、守って立て直す',
       hp: 5,
       jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'field' },
+      shot: 'heart',
       skills: {
         skill: { name: 'ハートショット', note: 'ハートを飛ばす（遠距離）', frame: 'sk1', cd: 26 },
         move: { name: 'ハートジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
         special: { name: 'ハートフィールド', note: '足もとに輪を広げ、中の敵を削り、自分の体力を戻す（範囲・補助）', frame: 'sk2' },
       },
     },
+    // ここから下の 4 人は、ライバル戦で勝つと使えるようになる（2026-12-21 ユーザー決定）。
+    // 技はシートの「スキル例」の 3 つ: 1 つ目（遠距離）を「技」、3 つ目（移動・攻撃）を「駆」、2 つ目を「必」にする
+    kirara: {
+      name: 'キララ',
+      style: '星を撃ち、星の輪で守る',
+      hp: 5,
+      jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'field' },
+      shot: 'star',
+      skills: {
+        skill: { name: 'スターショット', note: '星を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'スタージャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: 'スターフィールド', note: '足もとに星の輪を広げ、中の敵を削り、体力を戻す（範囲・補助）', frame: 'sk2' },
+      },
+    },
+    shizuku: {
+      name: 'シズク',
+      style: '水を撃ち、大きな鎖でなぎ払う',
+      hp: 5,
+      jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'bigchain' },
+      shot: 'aqua',
+      skills: {
+        skill: { name: 'アクアショット', note: '水の弾を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'アクアジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        // 2026-12-21 ユーザー決定: 2 枚あったシートのうち、2 つ目の技はチェーンスラッシュの方にする
+        special: { name: 'チェーンスラッシュ', note: '大きな鎖で前を広くなぎ払う（中距離・範囲）', frame: 'sk2' },
+      },
+    },
+    mao: {
+      name: 'マオ',
+      style: '火の玉とコウモリの群れで押す',
+      hp: 5,
+      jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'batwave' },
+      shot: 'fire',
+      skills: {
+        skill: { name: 'モンスターショット', note: '火の玉を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'モンスタージャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: 'バットウェーブ', note: 'コウモリの群れを前へ飛ばし、通った敵を打つ（前方）', frame: 'sk2' },
+      },
+    },
+    suzu: {
+      name: 'スズ',
+      style: '鈴を投げ、大きな爪で引き裂く',
+      hp: 5,
+      jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'claw' },
+      shot: 'bell',
+      skills: {
+        skill: { name: 'ベルショット', note: '鈴を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'キャットジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: 'ギガキャットクロー', note: '大きな爪で前を 3 回引き裂く（大技）', frame: 'sk2' },
+      },
+    },
   };
-  const PARTNER = { tsubaki: 'yuki', yuki: 'tsubaki' };
+  // はじめから使える 2 人と、ライバル戦で勝つと使えるようになる 4 人
+  const STARTERS = ['tsubaki', 'yuki'];
+  const RIVALS = ['kirara', 'shizuku', 'mao', 'suzu'];
+  const ROSTER = STARTERS.concat(RIVALS);
+  const RIVAL_HP = 40;
+  // 使えるキャラ（はじめの 2 人と、勝ったライバル）
+  function usable(unlocked) {
+    return ROSTER.filter((id) => STARTERS.includes(id) || (unlocked || []).includes(id));
+  }
+  // チームの 2 人を選ぶ。選んだキャラが先に出る。もう 1 人は、それまで先に出ていたキャラ（同じなら入れ替え）
+  function pickTeam(team, id, unlocked) {
+    const ok = usable(unlocked);
+    const cur = validTeam(team, unlocked);
+    if (!ok.includes(id)) return cur;
+    if (id === cur[0]) return cur;
+    if (id === cur[1]) return [cur[1], cur[0]];
+    return [id, cur[0]];
+  }
+  // 保存されたチームが使えないキャラを含むときは、はじめの 2 人に戻す
+  function validTeam(team, unlocked) {
+    const ok = usable(unlocked);
+    if (Array.isArray(team) && team.length === 2 && team[0] !== team[1] && team.every((id) => ok.includes(id))) return team.slice();
+    return STARTERS.slice();
+  }
+  // 相棒（チームのもう 1 人）
+  function mateOf(team, id) {
+    return team[0] === id ? team[1] : team[0];
+  }
 
   // 通常攻撃の 4 段（シートの「通常攻撃 1〜3」と「コンボフィニッシュ」）。
   // dur は動きの長さ、act は当たりが出ている間（刻み）、next はこの刻みから次の段を受け付ける。
@@ -88,7 +173,7 @@
   // 保存。形が想定と違えば既定値に戻す
   const STORE = 'yoru-kake-v1';
   function parseSave(text, stageCount) {
-    const def = { best: 0, reached: 0, cleared: false, muted: false, hero: 'tsubaki' };
+    const def = { best: 0, reached: 0, cleared: false, muted: false, team: STARTERS.slice(), unlocked: [] };
     let v;
     try {
       v = JSON.parse(text || 'null');
@@ -96,13 +181,18 @@
       return def;
     }
     if (!v || typeof v !== 'object' || Array.isArray(v)) return def;
-    return {
+    const out = {
       best: Number.isFinite(v.best) && v.best >= 0 ? Math.min(Math.floor(v.best), 99999999) : 0,
       reached: Number.isInteger(v.reached) && v.reached >= 0 && v.reached < stageCount ? v.reached : 0,
       cleared: v.cleared === true,
       muted: v.muted === true,
-      hero: v.hero === 'yuki' ? 'yuki' : 'tsubaki',
+      team: STARTERS.slice(),
+      unlocked: Array.isArray(v.unlocked) ? RIVALS.filter((id) => v.unlocked.includes(id)) : [],
     };
+    // 前の版は先に出るキャラ（hero）だけを持っていた
+    const team = Array.isArray(v.team) ? v.team : v.hero === 'yuki' ? ['yuki', 'tsubaki'] : null;
+    out.team = validTeam(team, out.unlocked);
+    return out;
   }
 
   // 当たり判定（矩形どうし）
@@ -153,6 +243,17 @@
   const CLEAR_LINES = {
     tsubaki: ['よし、次。夜はまだ長いよ', 'ふふ、ちょろいね', 'ユキ、ちゃんとついてきてる？', 'この調子で塔まで行こう'],
     yuki: ['やったー！ハートで大勝利！', 'ツバキちゃん、見てた見てた？', 'えへへ、次もいっくよー！', 'もこもこパワー、全開だよ！'],
+    kirara: ['キラッと決まったね！', '星が味方してくれたみたい', 'まだまだ輝けるよ！', 'ふふ、今夜は星がきれい'],
+    shizuku: ['水の流れのままに、ね', 'きれいに決まったかな？', '鎖さばきも上手でしょ？', 'さ、次の舞台へ行こう'],
+    mao: ['夜はわたしの時間だよ', 'コウモリたち、よくやった！', 'もっと強いのはいないの？', 'ふふん、楽勝だね'],
+    suzu: ['にゃっ、勝ったよ！', '鈴の音、聞こえた？', 'ごろごろ…ちょっと休憩', '次もがんばるにゃ！'],
+  };
+  // ライバルに勝って、仲間になったときのひとこと
+  const JOIN_LINES = {
+    kirara: '負けちゃった。わたしも一緒に連れてって！',
+    shizuku: 'あなたたちの踊り、気に入ったよ。仲間に入れて',
+    mao: 'くっ…強いね。いいよ、手を貸してあげる',
+    suzu: 'まいったにゃ。これからよろしくね！',
   };
   const CLEAR_ARTS = 2;
   // rnd は 0 以上 1 未満の数（Math.random）。絵の番号（1 か 2）とひとことを選ぶ
@@ -163,7 +264,7 @@
   }
 
   const api = {
-    HEROES, PARTNER, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
+    HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
     overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};

@@ -62,6 +62,10 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .talk{width:66px;height:88px;border:2px solid var(--outline);border-radius:10px;box-shadow:0 0 0 2px var(--lav2)}
 [data-hero=tsubaki]{background-image:url("heroes/tsubaki-talk.png")}
 [data-hero=yuki]{background-image:url("heroes/yuki-talk.png")}
+[data-hero=kirara]{background-image:url("heroes/kirara-talk.png")}
+[data-hero=shizuku]{background-image:url("heroes/shizuku-talk.png")}
+[data-hero=mao]{background-image:url("heroes/mao-talk.png")}
+[data-hero=suzu]{background-image:url("heroes/suzu-talk.png")}
 .talk[data-hero=tsubaki]{box-shadow:0 0 0 2px var(--crimson)}
 .talk[data-hero=yuki]{box-shadow:0 0 0 2px var(--pink)}
 .hud-main{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
@@ -184,6 +188,22 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .pick .pick-face{width:99px;height:132px;border:2px solid var(--outline);border-radius:10px}
 .pick[aria-pressed=true]{border-color:var(--lav);box-shadow:0 0 0 3px var(--tab),0 0 18px var(--tab)}
 .pick[aria-pressed=true] .pick-face{--x:14.2857%}
+.pick[hidden]{display:none}
+.pick-role{font-style:normal;font-size:12px;font-weight:700;min-height:1.4em;color:var(--lav)}
+.pick.mate{border-color:var(--lav2)}
+.picks.many{flex-wrap:wrap;justify-content:center;gap:8px;max-width:330px}
+.picks.many .pick{width:100px;padding:6px 4px 8px}
+.picks.many .pick .pick-face{width:66px;height:88px}
+.picks.many .pick small{display:none}
+.rivals{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px}
+.rival{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;text-align:left}
+.rival .pick-face{width:50px;height:66px;border:2px solid var(--outline);border-radius:8px}
+.rival-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rival-text b{font:900 16px/1.2 var(--f-head)}
+.rival-text small{font-size:11px;line-height:1.4;color:var(--sub)}
+.rival-state{font-style:normal;font-size:11px;font-weight:700;color:var(--pink)}
+.rival.won{border-color:var(--lav)}
+.rival.won .rival-state{color:var(--lav)}
 .ov-doc{justify-content:flex-start}
 .list{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;text-align:left;font-size:14px;line-height:1.7;max-width:26em}
 .list dt{font:900 15px/1.7 var(--f-head);color:var(--gold);white-space:nowrap}

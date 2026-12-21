@@ -56,13 +56,26 @@ test('歩きは待機・歩き・走りのこまを順に回し、跳ぶこま�
   assert.equal(R.jumpFrame(5), 'jumpDown')
 })
 
-test('保存が壊れていても既定値に戻し、知らないキャラ名はツバキにする', () => {
-  const def = { best: 0, reached: 0, cleared: false, muted: false, hero: 'tsubaki' }
+test('保存が壊れていても既定値に戻し、知らないキャラはチームに入れない', () => {
+  const def = { best: 0, reached: 0, cleared: false, muted: false, team: ['tsubaki', 'yuki'], unlocked: [] }
   for (const t of [null, '', '{', '[]', '5', 'null', '"x"']) assert.deepEqual(R.parseSave(t, 3), def, String(t))
-  assert.deepEqual(R.parseSave(JSON.stringify({ best: 12.7, reached: 2, cleared: true, muted: true, hero: 'yuki' }), 3),
-    { best: 12, reached: 2, cleared: true, muted: true, hero: 'yuki' })
-  const bad = R.parseSave(JSON.stringify({ best: -1, reached: 3, cleared: 'yes', hero: 'x' }), 3)
-  assert.deepEqual(bad, def)
+  assert.deepEqual(R.parseSave(JSON.stringify({ best: 12.7, reached: 2, cleared: true, muted: true, team: ['mao', 'yuki'], unlocked: ['mao', 'nobody'] }), 3),
+    { best: 12, reached: 2, cleared: true, muted: true, team: ['mao', 'yuki'], unlocked: ['mao'] })
+  const bad = R.parseSave(JSON.stringify({ best: -1, reached: 3, cleared: 'yes', team: ['mao', 'yuki'] }), 3)
+  assert.deepEqual(bad, def, 'まだ勝っていないライバルはチームに入れない')
+  assert.deepEqual(R.parseSave(JSON.stringify({ hero: 'yuki' }), 3).team, ['yuki', 'tsubaki'], '前の版の保存（先に出るキャラだけ）も読める')
+  assert.deepEqual(R.parseSave(JSON.stringify({ team: ['yuki', 'yuki'] }), 3).team, ['tsubaki', 'yuki'], '同じキャラ 2 人は不可')
+})
+
+test('チーム: 押したキャラが先に出て、それまで先に出ていたキャラが相棒になる', () => {
+  assert.deepEqual(R.usable([]), ['tsubaki', 'yuki'], 'はじめは 2 人だけ')
+  assert.deepEqual(R.usable(['suzu', 'kirara']), ['tsubaki', 'yuki', 'kirara', 'suzu'])
+  assert.deepEqual(R.pickTeam(['tsubaki', 'yuki'], 'yuki', []), ['yuki', 'tsubaki'], '相棒を押すと入れ替わる')
+  assert.deepEqual(R.pickTeam(['tsubaki', 'yuki'], 'tsubaki', []), ['tsubaki', 'yuki'])
+  assert.deepEqual(R.pickTeam(['tsubaki', 'yuki'], 'mao', []), ['tsubaki', 'yuki'], 'まだ仲間でないキャラは選べない')
+  assert.deepEqual(R.pickTeam(['tsubaki', 'yuki'], 'mao', ['mao']), ['mao', 'tsubaki'])
+  assert.equal(R.mateOf(['mao', 'tsubaki'], 'mao'), 'tsubaki')
+  assert.equal(R.mateOf(['mao', 'tsubaki'], 'tsubaki'), 'mao')
 })
 
 test('攻撃の当たりは、向いている側に伸びる', () => {
@@ -77,14 +90,20 @@ test('攻撃の当たりは、向いている側に伸びる', () => {
   assert.ok(!R.overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 5, h: 5 }))
 })
 
-test('2 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれか', () => {
-  for (const id of ['tsubaki', 'yuki']) {
+test('6 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれかで、技の種類が決まっている', () => {
+  assert.deepEqual(R.ROSTER, ['tsubaki', 'yuki', 'kirara', 'shizuku', 'mao', 'suzu'])
+  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw'] }
+  for (const id of R.ROSTER) {
     const h = R.HEROES[id]
     assert.deepEqual(Object.keys(h.skills), ['skill', 'move', 'special'])
     const frames = Object.values(h.skills).map((s) => s.frame).sort()
     assert.deepEqual(frames, ['sk1', 'sk2', 'sk3'], id)
-    assert.equal(R.PARTNER[R.PARTNER[id]], id)
+    for (const [slot, list] of Object.entries(kinds)) assert.ok(list.includes(h.kinds[slot]), `${id} ${slot}`)
+    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell'].includes(h.shot), `${id} の弾`)
+    assert.ok(R.CLEAR_LINES[id].length >= 4, `${id} のクリアのひとこと`)
   }
+  for (const id of R.RIVALS) assert.ok(R.JOIN_LINES[id], `${id} が仲間になるときのひとこと`)
+  assert.equal(R.HEROES.shizuku.skills.special.name, 'チェーンスラッシュ', 'シズクの 2 つ目の技はチェーンスラッシュ')
 })
 
 test('通常攻撃は、シートの弧のエフェクトが届くくらい（体の前 40px 以上）まで当たる', () => {
