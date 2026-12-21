@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c2024">
+<title>配信先ごとのラウドネスの目安：Apple Podcasts・Spotify・放送｜オトナラシ</title>
+<meta name="description" content="Apple Podcasts は −16 LKFS（±1 dB）とトゥルーピーク −1 dBFS 以下、Spotify は −14 LUFS に合わせて再生、EBU R 128 は −23 LUFS、日本と米国のテレビ放送は −24 LKFS。それぞれの公式の資料で確かめた数値と、確認した日をまとめました。">
+<meta property="og:title" content="配信先ごとのラウドネスの目安">
+<meta property="og:description" content="Apple Podcasts・Spotify・放送の数値を、公式の資料で確かめてまとめました。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/oto-narashi/guide/mokuyasu.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="オトナラシ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path class="l-bar" d="M7 25V14M13 25V9M19 25V12M25 25V17"/><path class="l-line" d="M4 13h24"/></svg>オトナラシ</a>
+  <nav aria-label="メイン"><a href="../index.html#files">測る</a><a href="lufs-dbtp.html">LUFS と dBTP</a><a href="mokuyasu.html" aria-current="page">配信先の目安</a><a href="hosei.html">補正量</a><a href="hakarikata.html">測り方</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 配信先ごとの目安</p>
+<article class="doc">
+  <h1>配信先ごとの目安</h1>
+  <p class="lead">配信サービスや放送には、それぞれ目安の大きさがあります。ここの数値は、2026 年 12 月 21 日に各団体・各社の公式の資料で確かめたものです。基準は変わることがあるので、公開する前に最新の案内を確かめてください。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">配信先・基準</th><th scope="col">大きさ</th><th scope="col">トゥルーピーク</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Apple Podcasts</th><td>−16 LKFS 前後（±1 dB）</td><td>−1 dBFS を超えない</td></tr>
+      <tr><th scope="row">Spotify（音楽の標準の再生音量）</th><td>−14 LUFS に合わせて再生</td><td>−1 dBTP 以下。−14 LUFS より大きいマスターは −2 dBTP 以下</td></tr>
+      <tr><th scope="row">EBU R 128（欧州の放送）</th><td>−23.0 LUFS（±0.5 LU）</td><td>−1 dBTP 以下</td></tr>
+      <tr><th scope="row">ATSC A/85（米国のテレビ）</th><td>−24 LKFS</td><td>−2 dBTP 以下</td></tr>
+      <tr><th scope="row">日本のテレビ放送（民放連の運用規準）</th><td>−24.0 LKFS</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>音声配信（ポッドキャスト）</h2>
+  <p>Apple Podcasts の制作者向けの「Audio requirements」は、全体の大きさを −16 dB LKFS 前後（±1 dB）に、トゥルーピークを −1 dB FS 以下にそろえるよう勧めています。測り方は ITU-R BS.1770-5 によるとし、この調整は MP3 や AAC に変換する前に行うよう書かれています。オトナラシの目標「−16 LUFS」はこの値です。</p>
+
+  <h2>音楽・動画の配信</h2>
+  <p>Spotify の「Loudness normalization」の案内では、曲を ITU 1770 の方法で測り、−14 dB LUFS に合わせて再生するとしています（Premium の設定で、大きめ −11、小さめ −19 も選べます）。マスターはトゥルーピーク −1 dB 以下に、−14 LUFS より大きく作ったマスターは −2 dB 以下にするよう勧めています。オトナラシの目標「−14 LUFS」はこの値です。</p>
+  <p>YouTube のヘルプは、再生中に音量の差を小さくする「安定した音量」の機能を説明していますが、アップロードする動画の目安の数値は示していません（2026 年 12 月 21 日時点）。動画も −14 LUFS 前後に作ることがよくありますが、YouTube の公式の数値ではありません。</p>
+
+  <h2>放送</h2>
+  <p>欧州放送連合（EBU）の勧告 R 128 は、番組の大きさを −23.0 LUFS（±0.5 LU。生放送などは ±1.0 LU）に、トゥルーピークの上限を −1 dBTP にしています。米国の ATSC A/85（2026 年 7 月版）は、取り決めがないときの目標を −24 LKFS、トゥルーピークを −2 dBTP より下にするよう勧めています。</p>
+  <p>日本のテレビ放送は、ARIB の技術資料 TR-B32 と、それに準じた日本民間放送連盟の技術規準 T032「テレビ放送における音声レベル運用規準」で運用されています。広告の業界団体が会員社に出した案内（2012 年 4 月 27 日）は、T032 にもとづく平均ラウドネスの目標値を −24.0 LKFS としています。TR-B32 の本文は有償のため、ここでは確かめていません。</p>
+
+  <h2 id="mono">モノラルの番組は</h2>
+  <p>BS.1770 はモノラルを 1 チャンネルとして測るので、同じ音を左右から鳴らすステレオより約 3 dB 小さく出ます。モノラルのまま公開し、配信先が左右に振り分けて鳴らす場合は、オトナラシの「モノラルを 2 チャンネルとして測る」を選ぶと、ステレオの目安とそのまま比べられます。配信先によって扱いが違うことがあるので、迷ったら配信先の案内を確かめてください。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <ol class="cite">
+    <li>Apple Podcasts for Creators「Audio requirements」（2026 年 12 月 21 日確認）：https://podcasters.apple.com/support/audio-requirements</li>
+    <li>Spotify for Artists「Loudness normalization on Spotify」（2026 年 12 月 21 日確認）：https://support.spotify.com/artists/article/loudness-normalization/</li>
+    <li>YouTube ヘルプ「Control video volume on your device」（2026 年 12 月 21 日確認）：https://support.google.com/youtube/answer/14106294</li>
+    <li>EBU R 128「Loudness normalisation and permitted maximum level of audio signals」（2014 年）：https://tech.ebu.ch/docs/r/r128-2014.pdf</li>
+    <li>ATSC A/85:2026-07「Techniques for Establishing and Maintaining Audio Loudness for Digital Television」（2026 年 7 月 8 日）：https://www.atsc.org/wp-content/uploads/2026/07/A85-2026-07.pdf</li>
+    <li>日本広告業協会・日本アド・コンテンツ制作社連盟・日本ポストプロダクション協会「音声レベル運用規準（ラウドネス）について」（2012 年 4 月 27 日）：https://www.jaaa.ne.jp/wp-content/uploads/2018/09/705e4a578fad74eafd3fabe482b4e15d1.pdf</li>
+    <li>ARIB「TR-B32 の概要」（2026 年 12 月 21 日確認）：https://arib.or.jp/english/std_tr/broadcasting/desc/tr-b32.html</li>
+  </ol>
+</article>
+<p class="back"><a class="btn pri" href="../index.html#files">ファイルを選んで測る</a></p>
+</div></main>
+<footer class="foot"><div class="col"><a href="lufs-dbtp.html">LUFS と dBTP</a><a href="mokuyasu.html">配信先の目安</a><a href="hosei.html">補正量の使い方</a><a href="hakarikata.html">測り方</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

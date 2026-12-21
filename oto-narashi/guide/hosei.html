@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c2024">
+<title>補正量の使い方：一律に上げ下げする、ピークを超えるとき、中央値にそろえる｜オトナラシ</title>
+<meta name="description" content="オトナラシの補正量は、ファイル全体を一律に何 dB 上げ下げすれば目標の大きさになるかの目安です。編集ソフトでの使い方、上げるとトゥルーピークが上限を超えるときの対処、目標を中央値にする考え方をまとめました。">
+<meta property="og:title" content="補正量の使い方">
+<meta property="og:description" content="一律に上げ下げする量と、ピークを超えるときの対処。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/oto-narashi/guide/hosei.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="オトナラシ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path class="l-bar" d="M7 25V14M13 25V9M19 25V12M25 25V17"/><path class="l-line" d="M4 13h24"/></svg>オトナラシ</a>
+  <nav aria-label="メイン"><a href="../index.html#files">測る</a><a href="lufs-dbtp.html">LUFS と dBTP</a><a href="mokuyasu.html">配信先の目安</a><a href="hosei.html" aria-current="page">補正量</a><a href="hakarikata.html">測り方</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 補正量の使い方</p>
+<article class="doc">
+  <h1>補正量の使い方</h1>
+  <p class="lead">一覧の「補正量」は、そのファイル全体の音量を一律に何 dB 上げ下げすれば、目標の大きさ（LUFS）になるかを示します。+3.0 なら 3 dB 上げ、−2.5 なら 2.5 dB 下げます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>編集ソフトでの当て方</h2>
+  <ul>
+    <li><b>ゲイン（音量）を一律に変える</b>：多くの編集ソフトには、選んだ範囲やクリップの音量を dB で変える機能（ゲイン、クリップの音量、増幅など）があります。補正量をそのまま入れます。</li>
+    <li><b>書き出してから測り直す</b>：コンプレッサーなどほかの処理が入ると、統合ラウドネスは補正量どおりには動きません。書き出したファイルをもう一度オトナラシに入れて、目標に近づいたかを確かめてください。</li>
+    <li><b>一覧をテキストでコピー</b>：「一覧をテキストでコピー」はタブ区切りなので、表計算ソフトに貼って、作業の記録に使えます。</li>
+  </ul>
+
+  <h2>上げるとピークが上限を超えるとき</h2>
+  <p>音量を 4 dB 上げると、トゥルーピークも 4 dB 上がります。一覧の「補正後のピーク」が上限（−1 dBTP など）を超えるファイルには、赤い印と「リミッターなしで上げられるのは何 dB まで」を出します。選べる道は 3 つです。</p>
+  <ol>
+    <li><b>リミッターで山だけを抑える</b>：音量を補正量どおりに上げ、最後にリミッター（上限を −1 dBTP などに設定）をかけて、飛び出した山だけを抑えます。話し声なら、数 dB の抑え込みは聞いてもあまり分かりません。</li>
+    <li><b>目標を下げる</b>：上げられる量の小さいファイルに合わせて、シリーズ全体の目標を少し下げます。配信先が再生時に音量を合わせる場合（Spotify など）は、目安より少し小さくても再生では大きく扱われます。</li>
+    <li><b>原因の音を直す</b>：笑い声や効果音、マイクに息が当たった音など、一瞬だけ大きい音が山を作っていることがあります。その部分だけ音量を下げると、全体を上げやすくなります。「推移を見る」のグラフで、飛び出した場所の見当を付けられます。</li>
+  </ol>
+
+  <h2>目標を「中央値」にする考え方</h2>
+  <p>配信先に決まった目安がないときや、これまでの回の聞こえ方を大きく変えたくないときは、シリーズの中央値にそろえる手があります。中央値は、測ったファイルの統合ラウドネスを小さい順に並べたときの真ん中の値です。平均と違って、1 本だけ極端に大きい・小さい回があっても引っぱられません。</p>
+  <p>「ばらつきの幅」は、いちばん大きい回といちばん小さい回の差です。補正のあとにもう一度測ると、幅がどれだけ縮んだかで、そろい具合を確かめられます。</p>
+
+  <h2>数値の精度について</h2>
+  <p>オトナラシの数値は、ブラウザが音を 48kHz に変換したものを ITU-R BS.1770-5 の方法で測った目安です。変換の仕方や、トゥルーピークの補い方の違いで、ほかのメーターと 0.1〜0.3 dB ほど違うことがあります。仕上げの判断は、お使いの編集ソフトのメーターでも確かめてください。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <ol class="cite">
+    <li>Recommendation ITU-R BS.1770-5（2023 年 11 月）：https://www.itu.int/rec/R-REC-BS.1770-5-202311-I</li>
+    <li>Spotify for Artists「Loudness normalization on Spotify」（2026 年 12 月 21 日確認）：https://support.spotify.com/artists/article/loudness-normalization/</li>
+  </ol>
+</article>
+<p class="back"><a class="btn pri" href="../index.html#files">ファイルを選んで測る</a></p>
+</div></main>
+<footer class="foot"><div class="col"><a href="lufs-dbtp.html">LUFS と dBTP</a><a href="mokuyasu.html">配信先の目安</a><a href="hosei.html">補正量の使い方</a><a href="hakarikata.html">測り方</a><a href="../about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>
