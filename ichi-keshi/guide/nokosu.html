@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161513">
+<title>何を消して、何を残すか：向き・色の情報・付属の画像と、圧縮し直さない理由｜イチケシ</title>
+<meta name="description" content="イチケシの「位置情報だけ消す」と「撮影情報をまるごと消す」で、それぞれ何を取り除き、何を残すのかを一覧にしました。写真の向き・色の情報・付属の画像の扱いと、画質を落とさないしくみも説明します。">
+<meta property="og:title" content="何を消して、何を残すか">
+<meta property="og:description" content="2 つの消し方の違いと、画質を落とさないしくみ。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/ichi-keshi/guide/nokosu.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="イチケシ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path class="l-pin" d="M16 5a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8z"/><path class="l-cut" d="M5 21L27 9"/></svg>イチケシ</a>
+  <nav aria-label="メイン"><a href="../index.html#photos">確かめる</a><a href="shikumi.html">しくみ</a><a href="settei.html">スマホの設定</a><a href="nokosu.html" aria-current="page">消すもの</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 何を消して、何を残すか</p>
+<article class="doc">
+  <h1>何を消して、何を残すか</h1>
+  <p class="lead">イチケシには「位置情報だけ消す」と「撮影情報をまるごと消す」の 2 つの消し方があります。どちらも、画像そのもの（圧縮された画素のデータ）には手を付けず、ファイルの中の撮影情報の部分だけを取り除きます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>2 つの消し方の違い</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">項目</th><th scope="col">位置情報だけ</th><th scope="col">まるごと</th></tr></thead>
+    <tbody>
+      <tr><td>緯度・経度・高度・方角・GPS の日時</td><td>消す</td><td>消す</td></tr>
+      <tr><td>場所が書かれた XMP・IPTC（市区町村名など）</td><td>消す</td><td>消す</td></tr>
+      <tr><td>場所の書かれていない XMP・IPTC</td><td>残す</td><td>消す</td></tr>
+      <tr><td>撮影日時・機種・レンズ</td><td>残す</td><td>消す</td></tr>
+      <tr><td>シリアル番号・所有者名・作者・著作権の表記</td><td>残す</td><td>消す</td></tr>
+      <tr><td>編集ソフト・コメント・説明</td><td>残す</td><td>消す</td></tr>
+      <tr><td>縮小画像（サムネイル）</td><td>残す</td><td>消す</td></tr>
+      <tr><td>写真の向き</td><td>残す</td><td>残す（選べる）</td></tr>
+      <tr><td>色の情報（ICC プロファイル）</td><td>残す</td><td>残す</td></tr>
+      <tr><td>画像そのもの</td><td>そのまま</td><td>そのまま</td></tr>
+    </tbody>
+  </table></div>
+  <p>SNS やフリマに載せるだけなら「位置情報だけ」で足ります。撮影日時や機種も知られたくないとき、仕事の資料やコンテストに出すときは「まるごと」を選んでください。</p>
+
+  <h2>写真の向き</h2>
+  <p>スマホは、縦に構えて撮った写真でも、画像は横向きのまま保存し、「右に 90 度回して表示する」という指示を Exif に書いておくことがあります。撮影情報をまるごと消すとこの指示も消え、写真が横倒しに表示されることがあるため、初期設定では向きの指示だけを残します。向きは場所や個人を示す情報ではありません。</p>
+
+  <h2>色の情報（ICC プロファイル）</h2>
+  <p>写真をどの色の範囲で表示するかを示す情報です。消すと、鮮やかな色がくすんで見えることがあるので、どちらの消し方でも残します。</p>
+
+  <h2>付属の画像</h2>
+  <p>一部のスマホやカメラは、主な画像の後ろに別の画像（明るさの表現を広げるための画像など）をつなげて保存します。この付属の画像にも撮影情報が入っていることがあります。</p>
+  <ul>
+    <li>位置情報だけ消すときは、付属の画像の位置情報も、ファイルの長さを変えずに消します。</li>
+    <li>まるごと消すとき、または場所の書かれた XMP などを外したときは、付属の画像をつなぐ表（MPF）ごと外します。主な画像はそのまま残ります。</li>
+  </ul>
+
+  <h2>圧縮し直さない理由</h2>
+  <p>撮影情報を消すいちばん手軽な方法は、写真をいったん画面に描いて、新しい画像として書き出すことです。ただ、JPEG は書き出すたびに圧縮し直すので、細かいところが少しずつ崩れます。色の情報や向きの指示も失われがちです。</p>
+  <p>イチケシは、JPEG・PNG・WebP のファイルの区切りを読み、撮影情報の区切りだけを外したり、位置情報の欄を 0 で塗りつぶしたりします。画像のデータは 1 バイトも変えないので、画質は元のままです。ファイルの大きさは、取り除いた撮影情報の分だけ小さくなります。</p>
+
+  <h2>消したあとに確かめていること</h2>
+  <p>作ったファイルは、イチケシ自身でもう一度読み直し、緯度・経度や場所の書かれた XMP・IPTC が残っていないことを確かめます。残っていた場合は保存のボタンを出しません。</p>
+
+  <h2>消せないもの</h2>
+  <ul>
+    <li><b>写っているもの</b>：景色・看板・窓の外・電柱の表示などから場所がわかることがあります。載せる前に写真そのものも見直してください。</li>
+    <li><b>HEIC・動画</b>：イチケシでは読めません。<a href="settei.html">スマホの設定</a>で外してください。</li>
+    <li><b>ファイルの日付</b>：保存したファイルの「作成日時」は、保存した日時になります。これはファイルの中の撮影情報ではなく、端末がファイルに付ける日付です。</li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <ol class="cite">
+    <li>CIPA DC-008-2016 / JEITA CP-3451D「Exchangeable image file format for digital still cameras: Exif Version 2.31」（2016 年 7 月）</li>
+  </ol>
+</article>
+<p class="back"><a class="btn pri" href="../index.html#photos">写真を選んで確かめる</a></p>
+</div></main>
+<footer class="foot"><div class="col"><a href="shikumi.html">位置情報のしくみ</a><a href="settei.html">スマホの設定</a><a href="nokosu.html">消すもの・残すもの</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

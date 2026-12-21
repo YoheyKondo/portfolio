@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161513">
+<title>写真に位置情報が入るしくみ：Exif と GPS で何がわかるか｜イチケシ</title>
+<meta name="description" content="スマホやデジカメの写真には、Exif という形式で撮影場所の緯度・経度や撮影日時、機種名が入ることがあります。どんな項目があり、どこまでわかるのか、載せる前に何を確かめればよいかをまとめました。">
+<meta property="og:title" content="写真に位置情報が入るしくみ">
+<meta property="og:description" content="Exif と GPS。写真に書かれる項目と、そこからわかること。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/ichi-keshi/guide/shikumi.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="../index.html" aria-label="イチケシ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path class="l-pin" d="M16 5a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8z"/><path class="l-cut" d="M5 21L27 9"/></svg>イチケシ</a>
+  <nav aria-label="メイン"><a href="../index.html#photos">確かめる</a><a href="shikumi.html" aria-current="page">しくみ</a><a href="settei.html">スマホの設定</a><a href="nokosu.html">消すもの</a></nav>
+</div></header>
+<main id="main"><div class="col narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 写真に位置情報が入るしくみ</p>
+<article class="doc">
+  <h1>写真に位置情報が入るしくみ</h1>
+  <p class="lead">スマホやデジカメで撮った写真のファイルには、画像そのもののほかに「撮影情報」が書き込まれていることがあります。代表的なのが Exif（イグジフ）という形式で、設定によっては撮影場所の緯度・経度も入ります。画面には表示されないので、気づかないまま送ったり載せたりしてしまいがちです。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>Exif とは</h2>
+  <p>Exif は、デジタルカメラの写真に撮影情報を書き込むための規格です（CIPA DC-008 / JEITA CP-3451）。JPEG の写真では、ファイルの先頭近くの「APP1」という区切りに、項目の番号と値を並べた表の形で入っています。PNG や WebP にも、同じ形の Exif を入れる場所があります。</p>
+  <p>撮影情報は、写真を見るだけではわかりません。ただし、パソコンのファイルの詳細表示や、写真の情報を表示するアプリを使えば、誰でも読めます。</p>
+
+  <h2>位置情報（GPS）の項目</h2>
+  <p>スマホのカメラで位置情報の記録がオンになっていると、Exif の中の「GPS」の欄に、次のような値が書かれます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">項目</th><th scope="col">書かれ方の例</th><th scope="col">わかること</th></tr></thead>
+    <tbody>
+      <tr><td>緯度・経度</td><td>北緯 35 度 40 分 30 秒、東経 139 度 45 分 50 秒</td><td>撮った場所。地図に打てば位置がわかる</td></tr>
+      <tr><td>高度</td><td>12.5 m</td><td>建物の何階あたりで撮ったかの手がかり</td></tr>
+      <tr><td>方角</td><td>215°</td><td>カメラを向けていた向き</td></tr>
+      <tr><td>GPS の日時</td><td>2026:12:20 01:11:12 UTC</td><td>測位した時刻</td></tr>
+    </tbody>
+  </table></div>
+  <p>緯度・経度が小数で第 5 位まで書かれていれば、計算の上では約 1 m の細かさです（緯度 1 度は約 111 km）。自宅や子どもの学校で撮った写真をそのまま載せると、場所を知られるおそれがあります。</p>
+
+  <h2>位置情報のほかに入るもの</h2>
+  <ul>
+    <li><b>撮影日時</b>：いつ撮ったか。時差の情報が入ることもあります。</li>
+    <li><b>機種・レンズ</b>：メーカーとカメラ・スマホの機種名。</li>
+    <li><b>シリアル番号・所有者名</b>：一部のカメラは、本体やレンズの製造番号、設定した持ち主の名前を書き込みます。</li>
+    <li><b>編集ソフト</b>：最後に保存したアプリの名前。</li>
+    <li><b>縮小画像（サムネイル）</b>：一覧表示のための小さな画像。編集のしかたによっては、切り抜く前の縮小画像が残っていることがあります。</li>
+    <li><b>XMP・IPTC</b>：編集ソフトや報道向けの仕組みが書く情報です。市区町村名など、場所を文字で書く項目もあります。</li>
+  </ul>
+
+  <h2>どこで気をつけるか</h2>
+  <p>福井県の注意喚起の資料は、GPS 機能付きのスマホやデジカメで撮った写真には、設定によって撮影日時・撮影場所・機種名などが「目に見えない形で」含まれることがあり、確かめずに SNS に載せると、自宅や居場所を知られるおそれがあると呼びかけています。</p>
+  <p>投稿したときに撮影情報を消してくれるサービスもありますが、メールやチャットの添付、クラウドの共有リンク、ブログやフリマの画像などでは、ファイルがそのまま相手に届くことがあります。どのサービスが消すかは変わることもあるので、渡す前に自分で消しておくと確実です。</p>
+  <p>また、撮影情報を消しても、写っている景色・看板・窓の外の様子・電柱の表示などから、場所がわかることがあります。福井県の資料には、ゲームの画面に映った道路の形から居場所が特定された例が載っています。</p>
+
+  <h2>イチケシでできること</h2>
+  <p>写真を選ぶと、入っている撮影情報を一覧にします。「位置情報だけ消す」か「撮影情報をまるごと消す」を選ぶと、そのとおりに取り除いたファイルを作り、もう一度読み直して場所の手がかりが残っていないことを確かめてから保存できます。<a href="nokosu.html">何を消して、何を残すか</a>も読んでください。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <ol class="cite">
+    <li>CIPA DC-008-2016 / JEITA CP-3451D「Exchangeable image file format for digital still cameras: Exif Version 2.31」（2016 年 7 月）</li>
+    <li>福井県 安全環境部 県民安全課「令和元年度 青少年のネット非行・被害対策情報 児童・生徒向け第 7 号」（2019 年 6 月 25 日）：https://www.pref.fukui.lg.jp/doc/kenan/nettohigaitaisaku1_d/fil/1-7.pdf</li>
+  </ol>
+</article>
+<p class="back"><a class="btn pri" href="../index.html#photos">写真を選んで確かめる</a></p>
+</div></main>
+<footer class="foot"><div class="col"><a href="shikumi.html">位置情報のしくみ</a><a href="settei.html">スマホの設定</a><a href="nokosu.html">消すもの・残すもの</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>
