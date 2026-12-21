@@ -1438,7 +1438,7 @@
       const open = ok.includes(id);
       b.hidden = !open;
       b.setAttribute('aria-pressed', String(id === pickTeam[0]));
-      b.classList.toggle('mate', id === pickTeam[1]);
+      b.classList.toggle('is-mate', id === pickTeam[1]);
       b.querySelector('.pick-role').textContent = id === pickTeam[0] ? '先に出る' : id === pickTeam[1] ? '相棒' : '';
     }
     $('#picks').classList.toggle('many', ok.length > 2);
