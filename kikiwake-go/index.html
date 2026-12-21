@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キキワケ号｜サイレンやクラクションの音で当てる、乗り物図鑑と4択クイズ</title>
+<meta name="description" content="救急車・消防車・パトカー・電車・船・ヘリコプターなど12の乗り物を、サイレンやクラクション、汽笛の音と絵、使われ方で紹介する図鑑と、音・絵・ヒントからどの乗り物か当てる4択クイズ。音はブラウザの中で合成します。登録不要。">
+<meta property="og:title" content="キキワケ号｜その音、なんの乗り物？">
+<meta property="og:description" content="ピーポー、ウーウー、カンカン、ボーッ。乗り物の音を聞いて、絵と使われ方を見て、4択で当てよう。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/kikiwake-go/">
+<meta name="theme-color" content="#1d4f91">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231d4f91'/%3E%3Cpath d='M10 12v8h4l5 4V8l-5 4z' fill='%23fff'/%3E%3Cpath d='M22 11a7 7 0 0 1 0 10' fill='none' stroke='%23f2c230' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#quiz">クイズへ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="#top" aria-label="キキワケ号 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" class="lg-bg"/><path d="M10 12v8h4l5 4V8l-5 4z" class="lg-sp"/><path d="M22 11a7 7 0 0 1 0 10" class="lg-wv"/></svg>キキワケ号</a>
+  <nav aria-label="メイン"><a href="#zukan">ずかん</a><a href="#quiz">クイズ</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="col">
+  <p class="eyebrow">音で聞きわける、のりもの図鑑</p>
+  <h1><span class="ph">その音、</span><span class="ph">なんの乗り物？</span></h1>
+  <p class="lead">ピーポー、ウーウー、カンカン、ボーッ。救急車や消防車、電車や船など12の乗り物の音を聞いて、絵と使われ方を見て、4択クイズで当てよう。</p>
+  <div class="hero-road" id="heroRoad" aria-hidden="true"></div>
+  <div class="row"><a class="btn pri" href="#quiz">クイズで遊ぶ</a><a class="btn sec" href="#zukan">図鑑を見る</a></div>
+  <p class="vol">音が出ます。はじめは音量を小さめに。iPhone で音が出ないときは、消音モード（サイレントスイッチ）を切ってください。</p>
+</div></section>
+
+<div class="hazard" aria-hidden="true"></div>
+
+<section class="zukan" id="zukan"><div class="col">
+  <h2>ずかん</h2>
+  <p class="sec-lead">カードを押すとくわしい説明が開きます。<span class="kbd-play">▶</span> で音だけ聞けます。</p>
+  <div class="chips" id="groupChips" role="group" aria-label="仲間でしぼりこむ"></div>
+  <ul class="grid" id="grid"></ul>
+</div></section>
+
+<div class="hazard" aria-hidden="true"></div>
+
+<section class="quiz" id="quiz"><div class="col">
+  <h2>クイズ</h2>
+  <div class="panel" id="quizStart">
+    <p class="sec-lead">全部で10問。音・絵・使われ方のヒントから、どの乗り物かを4つの中から選びます。</p>
+    <fieldset class="modes">
+      <legend>問題の出し方</legend>
+      <div class="mode-list" id="modeList"></div>
+    </fieldset>
+    <button type="button" class="btn pri big" id="startBtn">スタート</button>
+  </div>
+
+  <div class="panel" id="quizPlay" hidden>
+    <div class="q-head">
+      <span class="q-num"><span id="qNum">1</span><span class="q-of"> / <span id="qTotal">10</span></span></span>
+      <span class="q-score">正解 <span id="qScore">0</span></span>
+    </div>
+    <div class="q-bar" aria-hidden="true"><span id="qBar"></span></div>
+    <p class="q-prompt" id="qPrompt" tabindex="-1"></p>
+    <div class="q-stim" id="qStim"></div>
+    <div class="q-opts" id="qOpts"></div>
+    <div class="q-fb" id="qFb" aria-live="polite"></div>
+    <div class="row q-actions">
+      <button type="button" class="btn pri" id="qNext" hidden>次の問題</button>
+      <button type="button" class="btn ghost" id="qQuit">やめる</button>
+    </div>
+  </div>
+
+  <div class="panel" id="quizEnd" hidden>
+    <p class="end-label" id="eMode"></p>
+    <p class="end-score" id="eScoreLine" tabindex="-1"><b id="eScore">0</b><span> / <span id="eTotal">10</span></span></p>
+    <p class="end-msg" id="eMsg"></p>
+    <p class="end-best" id="eBest"></p>
+    <ol class="end-list" id="eList"></ol>
+    <div class="row">
+      <button type="button" class="btn pri" id="eAgain">もう一回</button>
+      <button type="button" class="btn sec" id="eModes">出し方を変える</button>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="d-inner">
+    <button type="button" class="d-close" id="dClose" aria-label="閉じる">×</button>
+    <div class="d-pic" id="dPic"></div>
+    <p class="d-group" id="dGroup"></p>
+    <h3 class="d-name" id="dName"></h3>
+    <p class="d-yomi" id="dYomi"></p>
+    <p class="d-intro" id="dIntro"></p>
+    <div class="d-sound">
+      <button type="button" class="play big" id="dPlay" aria-pressed="false"><span class="pl-ic" aria-hidden="true">▶</span><span class="pl-tx">音を聞く</span></button>
+      <div><p class="d-word" id="dWord"></p><p class="d-note" id="dNote"></p></div>
+    </div>
+    <h4>使われ方</h4>
+    <ul class="d-usage" id="dUsage"></ul>
+    <p class="d-trivia" id="dTrivia"></p>
+  </div>
+</dialog>
+
+<footer class="foot"><div class="col">
+  <p>音はブラウザの中で合成した再現音で、実際の乗り物の音とは違うところがあります。絵はこのサイトのための描きおろしです。</p>
+  <p><a href="../">ポートフォリオのトップへ</a></p>
+</div></footer>
+
+<script src="assets/vehicles.js"></script>
+<script src="assets/pictures.js"></script>
+<script src="assets/sounds.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
