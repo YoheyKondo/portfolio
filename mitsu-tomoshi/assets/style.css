@@ -136,7 +136,12 @@ header nav a:hover{color:var(--ink)}
 .hero small{font:clamp(10px,1.7cqi,13px)/1.2 var(--f-dot);color:var(--sub)}
 .hero span{color:var(--sub);font-size:.9em;line-height:1.35}
 /* 5 人の札が枠に収まらない狭い枠では、説明を隠して名前と武器だけにする */
-@container (max-width:620px){.hero span{display:none}}
+@container (max-width:620px){
+  .heroes{gap:4px;flex-wrap:nowrap}
+  .hero{width:calc(20% - 4px);min-width:0;padding:.35em .1em .4em}
+  .hero span,.hero small{display:none}
+  .hero b{font-size:clamp(9px,2.4cqi,13px);letter-spacing:-.04em}
+}
 .hero{position:relative}
 .hero:disabled{opacity:.45;cursor:not-allowed}
 .hero.is-mine{background:var(--moss2);border-color:var(--amber);border-top-color:var(--amber)}
