@@ -19,6 +19,7 @@ MySQL の実行計画を読むツール。EXPLAIN の出力（表形式・タブ
 | `guide/zenken-sousa.html` | 解説：type=ALL（全件走査）の見方と直し方 |
 | `guide/filesort-temporary.html` | 解説：Using filesort と Using temporary |
 | `guide/explain-analyze.html` | 解説：EXPLAIN ANALYZE の読み方 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・商標・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | ロジックの単体テスト |
 
