@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141210">
+<title>Using filesort と Using temporary：出る理由と、索引で省けるとき・省けないとき｜ケイカクヨミ</title>
+<meta name="description" content="MySQL の EXPLAIN の Extra に出る Using filesort（並べ替え）と Using temporary（一時テーブル）は悪いものなのか。出る理由、ORDER BY・GROUP BY を索引の順で済ませる条件、省けない書き方、行が多いときに気をつけることをまとめます。">
+<meta property="og:title" content="Using filesort と Using temporary：出る理由と省き方">
+<meta property="og:description" content="EXPLAIN の Using filesort と Using temporary が出る理由と、ORDER BY・GROUP BY を索引で済ませる条件。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/keikaku-yomi/guide/filesort-temporary.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ケイカクヨミ トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="10" height="7" rx="1.5" fill="#e04a2c"/><rect x="16" y="12" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="21" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10v5.5h9M7 15.5v9h9" fill="none" stroke="currentColor" stroke-width="2"/></svg>ケイカクヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">貼り付け</a><a href="../index.html#kuraberu">前後比較</a><a href="zenken-sousa.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › filesort と temporary</p>
+<article>
+  <h1>Using filesort と Using temporary は悪いのか</h1>
+  <p class="lead">どちらも「読んだあとに、追加の仕事をしている」という印です。行が少なければほとんど気になりませんが、行が多いと時間の大半を占めることがあります。出る理由と、索引で省けるときを押さえておくと、直すかどうかを決めやすくなります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>Using filesort：索引の順では並ばないので、あとで並べ替える</h2>
+  <p>ORDER BY の順番を、使っている索引の並びで満たせないときに出ます。名前に「file」とありますが、行が少なければメモリの中で済み、ファイルは使いません。並べ替えの作業領域に収まらないときだけ、ディスクに書き出しながら並べ替えます。</p>
+  <p>FORMAT=TREE や EXPLAIN ANALYZE では <code>Sort: 列 DESC</code> のような行として出ます。その行の時間から、下の処理の時間を引いた分が、並べ替えにかかった時間です。</p>
+
+  <h3>索引の順で済ませられる条件</h3>
+  <ul>
+    <li>ORDER BY の列が、<b>等号で絞った列のすぐ後ろ</b>に並んだ索引がある。<code>WHERE shop_id = 17 ORDER BY created_at</code> なら <code>(shop_id, created_at)</code></li>
+    <li>ORDER BY の列が<b>すべて同じ向き</b>（全部昇順か全部降順）。降順だけなら索引を逆から読めます。向きが混ざるときは、MySQL 8.0 以降の降順の索引（<code>(a, b DESC)</code>）で合わせられます</li>
+    <li>ORDER BY の列が、<b>結合で最初に読む表</b>の列だけでできている</li>
+  </ul>
+  <h3>省けないことが多い書き方</h3>
+  <ul>
+    <li>ORDER BY の列より前に、<b>別の列の範囲の条件</b>がある（<code>WHERE created_at &gt;= … ORDER BY total</code>）。範囲で読んだ行は total の順に並んでいません</li>
+    <li>IN で複数の値を指定した列のあとに並べる（値ごとの塊がつながるだけで、全体としては並びません）</li>
+    <li>ORDER BY に<b>式や関数</b>を使う、複数の表の列を混ぜる</li>
+  </ul>
+  <p><code>LIMIT</code> があると、索引の順に読める場合は先頭の数行で止まれるので、効き目がとても大きくなります。「新しい順に 20 件」のような画面のクエリは、ここを合わせる価値があります。</p>
+
+  <h2>Using temporary：結果をいったん一時テーブルにためる</h2>
+  <p>GROUP BY・DISTINCT・UNION・FROM 句のサブクエリなどで、途中の結果をためる必要があるときに出ます。MySQL 8.0 以降は内部の一時テーブルに TempTable という仕組みを使い、メモリの上限を超えるとディスクを使います。ディスクに出ると遅くなります。</p>
+  <h3>省けることがある場合</h3>
+  <ul>
+    <li><b>GROUP BY の列が索引の並びと同じ</b>なら、索引の順に読みながら集計でき、一時テーブルが要りません（Extra に Using index for group-by と出ることもあります）</li>
+    <li><b>GROUP BY と ORDER BY の列が違う</b>と、集計のあとに並べ替えが必要になり、Using temporary と Using filesort が両方出がちです。並べ替えを集計の列にそろえられないか見直します</li>
+    <li><b>重複を消す必要がない UNION</b> は UNION ALL にすると、ためる処理を省けることがあります</li>
+  </ul>
+
+  <h2>直すかどうかの目安</h2>
+  <p>EXPLAIN ANALYZE で、並べ替えや一時テーブルの行が全体の時間のどれくらいかを見ます。数％なら後回しでかまいません。全件走査が残っているなら、先にそちらを直すほうが効きます（<a href="zenken-sousa.html">全件走査の読み方</a>）。索引を足すときは、検証環境で前後を比べてから本番に入れてください。</p>
+  <p class="row gap"><a class="btn pri" href="../index.html#yomu">自分の EXPLAIN で試す</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <p class="small">この記事は、MySQL の公開されている仕様をもとに、個人がまとめた解説です。動きはバージョンや設定で変わることがあります。MySQL は Oracle Corporation およびその関連会社の商標です。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="zenken-sousa.html">全件走査の読み方</a><a href="filesort-temporary.html">filesort と temporary</a><a href="explain-analyze.html">EXPLAIN ANALYZE の読み方</a><span>MySQL は Oracle Corporation およびその関連会社の商標です。このツールは Oracle と関係がありません。</span></div></footer>
+</body>
+</html>

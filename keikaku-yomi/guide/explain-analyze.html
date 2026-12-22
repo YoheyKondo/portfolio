@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141210">
+<title>EXPLAIN ANALYZE の読み方：actual time・rows・loops と推定とのずれ｜ケイカクヨミ</title>
+<meta name="description" content="MySQL の EXPLAIN ANALYZE の出力の読み方。木の形の並び、cost と rows（推定）、actual time・rows・loops（実測）の意味、処理ごとの時間の出し方、推定と実測が大きくずれたときに試すことと、使うときの注意をまとめます。">
+<meta property="og:title" content="EXPLAIN ANALYZE の読み方：actual time・rows・loops">
+<meta property="og:description" content="EXPLAIN ANALYZE の actual time・rows・loops の意味と、処理ごとの時間の出し方、推定と実測のずれの見つけ方。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/keikaku-yomi/guide/explain-analyze.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ケイカクヨミ トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="10" height="7" rx="1.5" fill="#e04a2c"/><rect x="16" y="12" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="21" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10v5.5h9M7 15.5v9h9" fill="none" stroke="currentColor" stroke-width="2"/></svg>ケイカクヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">貼り付け</a><a href="../index.html#kuraberu">前後比較</a><a href="zenken-sousa.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › EXPLAIN ANALYZE</p>
+<article>
+  <h1>EXPLAIN ANALYZE の読み方</h1>
+  <p class="lead">ふつうの EXPLAIN が「こう動くつもり」という見込みなのに対して、EXPLAIN ANALYZE はクエリを実際に動かし、処理ごとにかかった時間と行の数を書き添えます（MySQL 8.0.18 以降）。どこで時間を使っているかを、推測ではなく数字で確かめられます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>木の形の並び</h2>
+<pre>-&gt; Sort: o.created_at DESC  (actual time=812..838 rows=1240 loops=1)
+    -&gt; Nested loop inner join  (cost=91204 rows=1188) (actual time=2.1..801 rows=1240 loops=1)
+        -&gt; Filter: ((o.shop_id = 17) and (o.status = 'shipped'))  (cost=82102 rows=1188) (actual time=1.9..780 rows=1240 loops=1)
+            -&gt; Table scan on o  (cost=82102 rows=812400) (actual time=0.05..640 rows=812400 loops=1)
+        -&gt; Index lookup on i using idx_order_id (order_id=o.id)  (cost=3.1 rows=3) (actual time=0.01..0.02 rows=3 loops=1240)</pre>
+  <p class="small">表・列・数値は説明用の架空の値です。</p>
+  <p>字下げが深いほど先に動く処理で、行は下から上へ渡されます。この例では、orders（o）を全件読み、条件で絞り、order_items（i）と結合し、最後に並べ替えています。結合の下に並んだ2つのうち、上が外側（先に読む表）、下が内側（外側の1行ごとに読む表）です。</p>
+
+  <h2>かっこの中の数字</h2>
+  <table>
+    <thead><tr><th scope="col">書き方</th><th scope="col">意味</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">cost=… rows=…</th><td>オプティマイザの<b>見込み</b>。rows は1回あたりに返すと見込んだ行の数</td></tr>
+      <tr><th scope="row">actual time=a..b</th><td><b>実測</b>の時間（ミリ秒）。a は最初の1行を返すまで、b は最後の行を返すまで。くり返しがあれば1回あたりの平均です</td></tr>
+      <tr><th scope="row">rows=…（actual の中）</th><td>実際に返した行の数。くり返しがあれば1回あたりの平均です</td></tr>
+      <tr><th scope="row">loops=…</th><td>その処理を何回くり返したか</td></tr>
+      <tr><th scope="row">(never executed)</th><td>一度も動かなかった処理（前の処理が0行だったなど）</td></tr>
+    </tbody>
+  </table>
+  <p>くり返しのある処理は、<b>actual time の b × loops</b> がおおよその合計の時間、<b>rows × loops</b> が合計の行の数です。例の order_items は 0.02 ms × 1,240 回 ≒ 25 ms、3 行 × 1,240 回 = 3,720 行になります。</p>
+  <p>時間には、下にある処理の時間も含まれます。例の結合は 801 ms ですが、そのうち 780 ms は下の絞り込み（さらにその下の全件走査 640 ms）の時間です。その処理だけにかかった時間は、<b>自分の時間 − すぐ下の処理の時間の合計</b>で出します。ケイカクヨミの棒は、この「その処理だけ」の時間で描いています。</p>
+
+  <h2>推定と実測のずれを探す</h2>
+  <p>同じ行の <code>rows=</code> を、見込み（cost の隣）と実測（actual の中）で見比べます。10 倍以上ずれている処理があると、オプティマイザは間違った前提で結合の順番や索引を選んでいるかもしれません。</p>
+  <ul>
+    <li><code>ANALYZE TABLE 表名;</code> で統計を取り直す</li>
+    <li>値の偏りが大きい列（状態の列など）に、ヒストグラムを作る（<code>ANALYZE TABLE 表名 UPDATE HISTOGRAM ON 列名;</code>、MySQL 8.0 以降）</li>
+    <li>条件どうしに関係がある（市区町村と郵便番号など）と、掛け算で見込みを小さく誤りやすいので、複合索引で一緒に絞る</li>
+  </ul>
+
+  <h2>使うときの注意</h2>
+  <ul>
+    <li><b>クエリを実際に動かします</b>。とても重いクエリを本番で気軽に試さないでください。検証環境で使うのが安全です</li>
+    <li>時間を測る分だけ、ふつうに動かすより少し遅くなります。時間は比べるための目安として見ます</li>
+    <li>1回目と2回目で速さが変わることがあります（データがメモリに載るため）。比べるときは、同じ条件で何回か動かした値を使います</li>
+    <li>動かさずに木の形の見込みだけを見たいときは、<code>EXPLAIN FORMAT=TREE</code>（MySQL 8.0.16 以降）を使います</li>
+  </ul>
+  <p>直し方の考え方は、<a href="zenken-sousa.html">全件走査の読み方</a>と <a href="filesort-temporary.html">filesort と temporary</a> にまとめています。</p>
+  <p class="row gap"><a class="btn pri" href="../index.html#yomu">EXPLAIN ANALYZE を貼って読む</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <p class="small">この記事は、MySQL の公開されている仕様をもとに、個人がまとめた解説です。動きはバージョンや設定で変わることがあります。MySQL は Oracle Corporation およびその関連会社の商標です。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="zenken-sousa.html">全件走査の読み方</a><a href="filesort-temporary.html">filesort と temporary</a><a href="explain-analyze.html">EXPLAIN ANALYZE の読み方</a><span>MySQL は Oracle Corporation およびその関連会社の商標です。このツールは Oracle と関係がありません。</span></div></footer>
+</body>
+</html>

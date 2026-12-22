@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ケイカクヨミ｜MySQL の EXPLAIN を貼るだけで、遅い箇所と索引の候補を日本語で示す</title>
+<meta name="description" content="MySQL の EXPLAIN の出力（表形式・\G・FORMAT=JSON・FORMAT=TREE・EXPLAIN ANALYZE）を貼ると書式を見分け、実行計画を木の形に並べて、行数と時間を棒で示します。全件走査・ファイルソート・一時テーブル・推定と実測のずれを日本語で指摘し、WHERE と ORDER BY から複合索引の候補を出します。改善前後の比較つき。処理はブラウザの中だけ。">
+<meta property="og:title" content="ケイカクヨミ｜EXPLAIN を木の形で読み、遅い箇所を日本語で">
+<meta property="og:description" content="MySQL の EXPLAIN を貼るだけで、実行計画を木の形にし、全件走査やファイルソートなどの危ない箇所と索引の候補を日本語で示します。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/keikaku-yomi/">
+<meta name="theme-color" content="#141210">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect width='30' height='30' rx='4' fill='%23141210'/%3E%3Crect x='4' y='4' width='10' height='7' rx='1.5' fill='%23e04a2c'/%3E%3Cpath d='M9 11v5h7M9 16v8h7' fill='none' stroke='%23e7e4df' stroke-width='2'/%3E%3Crect x='16' y='13' width='10' height='6' rx='1.5' fill='none' stroke='%23e7e4df' stroke-width='2'/%3E%3Crect x='16' y='21' width='10' height='6' rx='1.5' fill='none' stroke='%23e7e4df' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="ケイカクヨミ トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="10" height="7" rx="1.5" fill="#e04a2c"/><rect x="16" y="12" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="21" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10v5.5h9M7 15.5v9h9" fill="none" stroke="currentColor" stroke-width="2"/></svg>ケイカクヨミ</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#yomu" data-nav="yomu">貼り付け</a>
+    <a href="#kekka" data-nav="kekka">診断結果</a>
+    <a href="#kuraberu" data-nav="kuraberu">前後比較</a>
+    <a href="guide/zenken-sousa.html">解説</a>
+  </nav>
+</div></header>
+
+<main id="main" class="w">
+
+<section class="view" id="v-top">
+  <div class="hero">
+    <div>
+      <h1>EXPLAIN を貼るだけで、<span class="mark">遅い理由</span>が日本語で読める</h1>
+      <p class="lead">MySQL の実行計画を木の形に並べ、全件走査・ファイルソート・一時テーブルなどの危ない箇所に印を付けます。WHERE と ORDER BY からは、複合索引の候補もコピーできる形で出します。処理はすべてこのブラウザの中。クエリも表の名前も、どこにも送りません。</p>
+      <div class="row"><a class="btn pri" href="#yomu">EXPLAIN を貼り付ける</a><a class="btn ghost" href="guide/zenken-sousa.html">type=ALL の読み方</a></div>
+    </div>
+    <div class="panel" role="group" aria-label="診断の例">
+      <p class="meta">診断の例（架空のデータ）</p>
+      <ul class="tree mini">
+        <li class="node mid"><div class="t"><b>並べ替え（ファイルソート）</b><span class="tag">注意</span></div><div class="meta">1,240 行 ・ 26 ms</div>
+          <ul><li class="node"><div class="t"><b>結合（入れ子ループ）</b></div>
+            <ul>
+              <li class="node bad"><div class="t"><b>orders を全件走査</b><span class="tag">要注意</span></div><div class="meta">812,400 行を読んで 1,240 行だけ使用 ・ 640 ms</div><div class="bar"><i class="w76"></i></div></li>
+              <li class="node good"><div class="t"><b>order_items を索引で引く</b><span class="tag">良好</span></div><div class="meta">3 行 × 1,240 回 ・ 25 ms</div><div class="bar"><i class="w3"></i></div></li>
+            </ul></li></ul></li>
+      </ul>
+      <p class="meta">索引の候補</p>
+      <pre class="ddl">ALTER TABLE orders
+  ADD INDEX idx_shop_id_status_created_at
+  (shop_id, status, created_at);</pre>
+    </div>
+  </div>
+  <div class="feat">
+    <div><b>5つの書式を見分ける</b><span>表形式・\G の縦並び・FORMAT=JSON・FORMAT=TREE・EXPLAIN ANALYZE を、貼った文字から自動で見分けます。</span></div>
+    <div><b>危ない箇所を日本語で</b><span>なぜ遅いか、どの列に索引を足すと良さそうかを、根拠になった条件と一緒に示します。</span></div>
+    <div><b>改善の前後を比べる</b><span>索引を足す前と後の計画を並べ、時間と読む行の差を棒で見せます。</span></div>
+    <div><b>どこにも送らない</b><span>サーバーもログインもありません。業務のクエリでも、この端末から出ていきません。</span></div>
+  </div>
+  <div class="ad-slot" data-ad="top"></div>
+  <h2>読みもの</h2>
+  <div class="list">
+    <a href="guide/zenken-sousa.html">type=ALL（全件走査）は何の合図か<span>type・rows・filtered・Extra の見方と、WHERE と ORDER BY からの直し方</span></a>
+    <a href="guide/filesort-temporary.html">Using filesort と Using temporary<span>並べ替えと一時テーブルが出る理由と、索引で省けるとき・省けないとき</span></a>
+    <a href="guide/explain-analyze.html">EXPLAIN ANALYZE の読み方<span>actual time・rows・loops の意味と、推定と実測のずれの見つけ方</span></a>
+  </div>
+  <p class="small note">診断は、貼った出力の文字から読み取った目安です。実際の効果は表の中身・設定・バージョンで変わります。MySQL は Oracle Corporation およびその関連会社の商標です。このツールは Oracle と関係のない個人のツールです。</p>
+</section>
+
+<section class="view" id="v-yomu">
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>実行計画を貼り付ける</h1>
+  <p class="noad">この画面には広告を置きません（貼り付けたデータを扱うため）</p>
+  <div class="side">
+    <div>
+      <label class="fl" for="plan">EXPLAIN の出力</label>
+      <textarea id="plan" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="planHelp err"></textarea>
+      <p class="small" id="planHelp">mysql クライアントの枠（+---+）や「EXPLAIN:」の見出しが付いたままでもかまいません。処理はこの端末のブラウザの中だけで行います。</p>
+      <div class="err" id="err" role="alert" hidden></div>
+    </div>
+    <div class="panel">
+      <h2 class="h3">例を読み込む</h2>
+      <div class="chips" id="samples"></div>
+      <label class="fl" for="fmt">書式</label>
+      <select id="fmt">
+        <option value="auto">自動で見分ける</option>
+        <option value="table">表形式</option>
+        <option value="vertical">\G の縦並び</option>
+        <option value="json">FORMAT=JSON</option>
+        <option value="tree">FORMAT=TREE・EXPLAIN ANALYZE</option>
+      </select>
+      <p class="small" id="fmtNow" aria-live="polite"></p>
+      <label class="fl" for="sql">元のクエリ（なくても読めます）</label>
+      <textarea id="sql" class="short" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="sqlHelp"></textarea>
+      <p class="small" id="sqlHelp">クエリも貼ると、表の別名を表の名前に直し、WHERE・JOIN・ORDER BY から索引の候補を出します。</p>
+      <label class="opt"><input type="checkbox" id="keep"><span><b>貼った内容をこの端末に残す</b><br><span class="small">オフのときは、画面を閉じると消えます</span></span></label>
+      <div class="row gap"><button class="btn pri wide" type="button" id="go">診断する</button><button class="btn ghost" type="button" id="clear">空にする</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-kekka">
+  <button class="back" type="button" data-back>← 戻る</button>
+  <p class="small" id="rFmt"></p>
+  <h1 id="rHead">診断結果</h1>
+  <div class="kpi" id="kpi"></div>
+  <div class="side res">
+    <div>
+      <h2>実行計画の木</h2>
+      <p class="small" id="barNote"></p>
+      <div class="panel"><ul class="tree" id="tree"></ul></div>
+      <h2>処理ごとの数字</h2>
+      <div class="scroll"><table class="stack" id="nums"><thead><tr><th scope="col">処理</th><th scope="col">推定の行</th><th scope="col">実測の行</th><th scope="col">時間</th><th scope="col">判定</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div>
+      <h2>指摘と直し方の候補</h2>
+      <div id="flags"></div>
+      <h2>複合索引の候補</h2>
+      <div id="idx"></div>
+      <div class="row gap"><a class="btn pri" href="#kuraberu" id="toCmp">索引を足した後と比べる</a><button class="btn ghost" type="button" id="copyAll">結果を文章でコピー</button></div>
+      <p class="small">診断は出力の文字から読み取った目安です。索引は、本番に入れる前に検証環境で試してください。</p>
+    </div>
+  </div>
+  <div class="ad-slot" data-ad="result-bottom"></div>
+</section>
+
+<section class="view" id="v-kuraberu">
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>改善の前後を比べる</h1>
+  <p class="noad">この画面には広告を置きません（貼り付けたデータを比べるため）</p>
+  <p class="lead">索引を足す前と後の EXPLAIN（できれば EXPLAIN ANALYZE）を並べ、時間・読む行・指摘の差を出します。</p>
+  <div class="two">
+    <div><label class="fl" for="cA">前の計画（診断した計画が入ります）</label><textarea id="cA" class="mid" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+    <div><label class="fl" for="cB">後の計画</label><textarea id="cB" class="mid" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+  </div>
+  <div class="row gap"><button class="btn pri" type="button" id="cGo">比べる</button><button class="btn ghost" type="button" id="cSwap">前と後を入れ替える</button><button class="btn ghost" type="button" id="cSample">例を入れる</button></div>
+  <div class="err" id="cErr" role="alert" hidden></div>
+  <div id="cOut" aria-live="polite"></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/zenken-sousa.html">全件走査の読み方</a><a href="guide/filesort-temporary.html">filesort と temporary</a><a href="guide/explain-analyze.html">EXPLAIN ANALYZE の読み方</a><span>MySQL は Oracle Corporation およびその関連会社の商標です。このツールは Oracle と関係がありません。</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/plan.js"></script>
+<script src="assets/samples.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
