@@ -1458,7 +1458,7 @@
   }
 
   // ---------- 画面の部品 ----------
-  const overlays = ['loading', 'title', 'rivals', 'howto', 'pause', 'over', 'ending'];
+  const overlays = ['loading', 'title', 'rivals', 'chars', 'howto', 'pause', 'over', 'ending'];
   function showOverlay(name) {
     for (const o of overlays) $('#' + o).hidden = o !== name;
     hideBanner();
@@ -1584,6 +1584,72 @@
     document.body.classList.remove('playing');
     refreshTitle();
     showOverlay('title');
+  }
+
+  // キャラ紹介（2026-12-22 ユーザー決定「キャラ立ち絵・全身紹介ができるようにしたい」）。
+  // まだ仲間になっていないライバルも紹介する（勝つと仲間になることを書き添える）
+  const SLOT_LABEL = { skill: '技', move: '駆', special: '必' };
+  let charId = 'tsubaki';
+  function buildCharTabs() {
+    const box = $('#charTabs');
+    for (const id of R.ROSTER) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'char-tab';
+      b.dataset.char = id;
+      b.setAttribute('aria-label', R.HEROES[id].name);
+      const face = document.createElement('span');
+      face.className = 'pick-face';
+      face.dataset.hero = id;
+      b.append(face);
+      b.addEventListener('click', () => { S.sfx('swap'); showChar(id, 1); });
+      box.append(b);
+    }
+    for (const b of document.querySelectorAll('.char-sw')) b.addEventListener('click', () => { S.sfx('swap'); showChar(charId, Number(b.dataset.art)); });
+  }
+  function showChar(id, art) {
+    charId = id;
+    const h = R.HEROES[id];
+    for (const b of document.querySelectorAll('.char-tab')) b.setAttribute('aria-pressed', String(b.dataset.char === id));
+    for (const b of document.querySelectorAll('.char-sw')) b.setAttribute('aria-pressed', String(Number(b.dataset.art) === art));
+    const img = $('#charArt');
+    img.src = 'assets/heroes/' + id + '-art' + art + '.jpg';
+    img.alt = h.name + 'の' + (art === 1 ? '立ち絵' : '全身');
+    $('#charCard').dataset.hero = id;
+    $('#charName').textContent = h.name;
+    $('#charWeapon').textContent = h.weapon;
+    $('#charStyle').textContent = h.style;
+    $('#charLock').hidden = !R.RIVALS.includes(id) || SAVE.unlocked.includes(id);
+    const dl = $('#charSkills');
+    dl.textContent = '';
+    for (const slot of ['skill', 'move', 'special']) {
+      const sk = h.skills[slot];
+      const dt = document.createElement('dt');
+      dt.textContent = SLOT_LABEL[slot];
+      const dd = document.createElement('dd');
+      const b = document.createElement('b');
+      b.textContent = sk.name;
+      dd.append(b, document.createElement('br'), sk.note);
+      dl.append(dt, dd);
+    }
+    const ul = $('#charTraits');
+    ul.textContent = '';
+    for (const t of h.traits) {
+      const li = document.createElement('li');
+      li.textContent = t;
+      ul.append(li);
+    }
+    const faces = $('#charFaces');
+    faces.textContent = '';
+    HE.TALK.forEach((f, i) => {
+      const sp = document.createElement('span');
+      sp.className = 'pick-face';
+      sp.dataset.hero = id;
+      sp.style.setProperty('--x', (i * 100 / (HE.TALK.length - 1)).toFixed(4) + '%');
+      sp.setAttribute('role', 'img');
+      sp.setAttribute('aria-label', faceLabel[f]);
+      faces.append(sp);
+    });
   }
 
   // タイトル: 使えるキャラからチームの 2 人を選ぶ。押したキャラが先に出て、それまで先だったキャラが相棒になる
@@ -2039,6 +2105,9 @@
     $('#btnStart').addEventListener('click', () => begin(0));
     $('#btnCont').addEventListener('click', () => begin(SAVE.reached));
     $('#btnHowto').addEventListener('click', () => showOverlay('howto'));
+    buildCharTabs();
+    $('#btnChars').addEventListener('click', () => { showChar(pickTeam[0], 1); showOverlay('chars'); });
+    $('#btnCharsBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnHowtoBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnResume').addEventListener('click', resume);
     $('#btnQuit').addEventListener('click', toTitle);

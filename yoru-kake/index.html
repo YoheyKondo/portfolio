@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -135,6 +135,7 @@
       <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 7</span>）</button>
     </div>
     <div class="ov-links">
+      <button type="button" class="b b-sm" id="btnChars">キャラ紹介</button>
       <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
       <a class="b b-sm" href="../">ほかのアプリ</a>
       <a class="b b-sm" href="about.html">このサイトについて</a>
@@ -176,6 +177,33 @@
       </button>
     </div>
     <div class="ov-btns"><button type="button" class="b" id="btnRivalsBack">もどる</button></div>
+  </div>
+
+  <!-- キャラ紹介: 9 人の顔を並べ、押したキャラの大きな立ち絵（上・全身）・得物・技・固有の動き・表情を出す（中身は game.js の showChar） -->
+  <div class="ov ov-chars" id="chars" hidden>
+    <p class="ov-head">キャラ紹介</p>
+    <div class="char-tabs" id="charTabs" role="group" aria-label="紹介するキャラを選ぶ"></div>
+    <div class="char-card" id="charCard">
+      <div class="char-art">
+        <img id="charArt" src="assets/heroes/tsubaki-art1.jpg" alt="" width="240" height="449">
+        <div class="char-switch" role="group" aria-label="絵を切り替える">
+          <button type="button" class="char-sw" data-art="1" aria-pressed="true">立ち絵</button>
+          <button type="button" class="char-sw" data-art="2" aria-pressed="false">全身</button>
+        </div>
+      </div>
+      <div class="char-info">
+        <p class="char-name"><b id="charName">ツバキ</b><span class="char-weapon" id="charWeapon">鎖</span></p>
+        <p class="char-style" id="charStyle"></p>
+        <p class="char-lock" id="charLock" hidden>ライバル戦で勝つと仲間になります</p>
+        <p class="char-sub">技</p>
+        <dl class="char-skills" id="charSkills"></dl>
+        <p class="char-sub">固有の動き</p>
+        <ul class="char-traits" id="charTraits"></ul>
+        <p class="char-sub">表情</p>
+        <div class="char-faces" id="charFaces"></div>
+      </div>
+    </div>
+    <div class="ov-btns"><button type="button" class="b" id="btnCharsBack">もどる</button></div>
   </div>
 
   <div class="ov ov-doc" id="howto" hidden>

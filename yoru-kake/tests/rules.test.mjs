@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
 
 const R = createRequire(import.meta.url)('../assets/rules.js')
 
@@ -207,4 +208,13 @@ test('リン・スミレ・ホノカは、作風に合う固有の動きを持�
   assert.ok(ho[3].reach >= R.COMBO[3].reach * 1.45, 'ホノカのフィニッシュの炎は遠くまで届く')
   assert.ok(R.physics('honoka').glide > 0 && R.physics('honoka').glide < 7, 'ホノカは押したまま落ちるとゆっくり')
   for (const id of ['rin', 'sumire', 'honoka']) assert.ok(R.RIVALS.includes(id), `${id} はライバル戦で仲間になる`)
+})
+
+test('キャラ紹介: 9 人とも得物・固有の動き・大きな絵 2 枚を持つ', () => {
+  for (const id of R.ROSTER) {
+    const h = R.HEROES[id]
+    assert.ok(typeof h.weapon === 'string' && h.weapon.length > 0, `${id} の得物`)
+    assert.ok(Array.isArray(h.traits) && h.traits.length >= 1, `${id} の固有の動き`)
+    for (const n of [1, 2]) assert.ok(existsSync(new URL(`../assets/heroes/${id}-art${n}.jpg`, import.meta.url)), `${id}-art${n}.jpg`)
+  }
 })
