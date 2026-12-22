@@ -23,7 +23,8 @@ function loadStore() {
     if (raw && typeof raw === 'object') {
       base.game = SIM.loadSave(raw.game);
       base.muted = raw.muted === true;
-      if (WD.HERO_IDS.includes(raw.helper)) base.helper = raw.helper;
+      const helper = WD.HERO_IDS.includes(raw.helper) ? raw.helper : WD.LEGACY_HEROES[raw.helper];
+      if (WD.HERO_IDS.includes(helper)) base.helper = helper;
     }
   } catch (e) {}
   return base;
@@ -389,7 +390,7 @@ function render() {
     if (it.k === 'p') ART.drawHero(g, it.o, t, view.coop || view.helper ? it.i : undefined);
     else ART.drawEnemy(g, it.o, t);
   }
-  for (const sh of view.shots) if (seen(sh.x, sh.y, 16)) ART.drawShot(g, sh, t);
+  for (const sh of view.shots) if (seen(sh.x, sh.y, 16)) ART.drawShot(g, sh, t, view.players);
   for (const f of view.fx) if (f.k === 'snd' || seen(f.x, f.y, 40)) ART.drawFx(g, f);
   // ここからは画面の座標で描く
   g.setTransform(ART.SC, 0, 0, ART.SC, 0, 0);
@@ -540,7 +541,7 @@ function openSelect() {
 
 // 仲間（ヘルプ）を選ぶ画面。'start' は主人公を選んだ続き、'settings' はタイトルの「仲間の設定」から
 let helperMode = 'start';
-let chosenHero = 'ken';
+let chosenHero = WD.HERO_IDS[0];
 function openHelper(kind) {
   helperMode = kind;
   const self = kind === 'start' ? chosenHero : (store.game && store.game.hero) || '';
@@ -565,7 +566,7 @@ function pickHelper(id) {
 function begin(save, hero) {
   AU.init();
   const sv = save ? Object.assign({}, save, { hero: hero || save.hero }) : null;
-  const me1 = hero || (sv && sv.hero) || 'ken';
+  const me1 = hero || (sv && sv.hero) || WD.HERO_IDS[0];
   // 仲間が自分と同じ主人公なら連れて行かない（同じ人が 2 人にならないように）
   const helper = store.helper && store.helper !== me1 ? store.helper : '';
   S = SIM.newState({ save: sv, heroes: [me1], helper, seed: (Date.now() & 0x7fffffff) || 1 });
@@ -909,7 +910,7 @@ function onOpen() {
   mode = 'lobby';
   showLobby();
   if (NET.role === 'host') {
-    NET.lobby = { host: (store.game && store.game.hero) || 'ken', guest: '' };
+    NET.lobby = { host: (store.game && store.game.hero) || WD.HERO_IDS[0], guest: '' };
     sendLobby();
     drawLobby();
   }
@@ -1046,7 +1047,7 @@ function setMuteButton() {
 }
 
 // 主人公の札を並べる（1 人のときの主人公選び・仲間選びと、2 人のときの主人公選びで使う）。
-// 札には絵と名前と武器だけを出し、特徴は札に触れたときに下の desc に出す（8 人の札が枠に収まるように）
+// 札には絵と名前と武器だけを出し、特徴は札に触れたときに下の desc に出す（10 人の札が枠に収まるように）
 function buildCards(wrap, onPick, tagged, desc) {
   for (const id of WD.HERO_IDS) {
     const h = WD.HEROES[id];
@@ -1055,14 +1056,14 @@ function buildCards(wrap, onPick, tagged, desc) {
     b.className = 'hero';
     b.dataset.hero = id;
     const pic = document.createElement('canvas');
-    pic.width = 64; pic.height = 80;
+    pic.width = 66; pic.height = 88;
     pic.className = 'hero-pic';
     pic.setAttribute('aria-hidden', 'true');
     ART.portrait(pic, id);
     const name = document.createElement('b');
     name.textContent = h.name;
     const wp = document.createElement('small');
-    wp.textContent = '武器：' + h.weapon;
+    wp.textContent = '得物：' + h.weapon;
     const tr = document.createElement('span');
     tr.textContent = h.trait;
     b.append(pic, name, wp, tr);

@@ -144,13 +144,16 @@ function newHeroRecord(id) {
   return { lv: 1, xp: 0, hp: st.maxHp, mp: st.maxMp };
 }
 
+// 攻撃の作り（world.js の kind）。主人公の名前とは別に、攻撃の種類で動きを決める
+const kindOf = (p) => HEROES[p.hero].kind;
+
 function statsOf(s, p) {
   return WD.heroStats(p.hero, s.heroes[p.hero].lv);
 }
 
 function newPlayer(i, hero, x, y) {
   return {
-    i, hero, x, y, dir: 'd', walk: 0,
+    i, hero, x, y, dir: 'd', face: 'r', walk: 0,
     held: false, cd: 0, atk: 0, atkKind: '', atkId: 0, charge: 0,
     inv: 0, kx: 0, ky: 0, down: false, revive: 0, dash: 0, dvx: 0, dvy: 0, hurt: 0,
     dashHeld: false, dcd: 0, dleft: WD.heroStats(hero, 1).dashes,
@@ -183,7 +186,7 @@ function newState(opts) {
     const st = WD.heroStats(id, rec ? rec.lv : 1);
     heroes[id] = rec ? { lv: rec.lv, xp: rec.xp, hp: st.maxHp, mp: st.maxMp } : newHeroRecord(id);
   }
-  const picks = (o.heroes && o.heroes.length ? o.heroes : [save ? save.hero : 'ken']).slice(0, 2);
+  const picks = (o.heroes && o.heroes.length ? o.heroes : [save ? save.hero : HERO_IDS[0]]).slice(0, 2);
   const helper = picks.length === 1 && HERO_IDS.includes(o.helper) && o.helper !== picks[0] ? o.helper : '';
   if (helper) picks.push(helper);
   const s = {
@@ -221,11 +224,19 @@ function saveData(s) {
 // 保存値の形を確かめる。形が違う所は既定値に戻す（壊れた保存値でもゲームが始まるように）
 function loadSave(raw) {
   if (!SAVE_KEYS_OK(raw) || raw.v !== 1) return null;
-  const out = { v: 1, heroes: {}, inv: { herb: 2, ether: 1 }, lit: {}, opened: {}, checkpoint: WD.START_ROOM, beaten: {}, hero: 'ken' };
+  const out = { v: 1, heroes: {}, inv: { herb: 2, ether: 1 }, lit: {}, opened: {}, checkpoint: WD.START_ROOM, beaten: {}, hero: HERO_IDS[0] };
   const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
   const missing = [];
+  // 前の顔ぶれの保存は、今の主人公に置き換えて読む（2 人が 1 人にまとまるときは高いレベルの方）
+  const rawHeroes = SAVE_KEYS_OK(raw.heroes) ? Object.assign({}, raw.heroes) : {};
+  for (const [old, now] of Object.entries(WD.LEGACY_HEROES)) {
+    const h = rawHeroes[old];
+    if (!SAVE_KEYS_OK(h) || HERO_IDS.includes(old)) continue;
+    const cur = rawHeroes[now];
+    if (!SAVE_KEYS_OK(cur) || !(cur.lv >= h.lv)) rawHeroes[now] = h;
+  }
   for (const id of HERO_IDS) {
-    const h = SAVE_KEYS_OK(raw.heroes) && raw.heroes[id];
+    const h = rawHeroes[id];
     if (!h) missing.push(id);
     out.heroes[id] = h && nat(h.lv, WD.MAX_LV) && h.lv >= 1 && nat(h.xp, 1e6) ? { lv: h.lv, xp: Math.min(h.xp, WD.xpToNext(h.lv) - 1) } : { lv: 1, xp: 0 };
   }
@@ -244,7 +255,8 @@ function loadSave(raw) {
   // 倒したボス。エリアが 1 つだった頃の保存（true）は、森のボスを倒した物として読む
   if (raw.beaten === true) out.beaten.mori = true;
   else if (SAVE_KEYS_OK(raw.beaten)) for (const a of AREA_IDS) if (bool(raw.beaten[a])) out.beaten[a] = true;
-  if (HERO_IDS.includes(raw.hero)) out.hero = raw.hero;
+  const hero = HERO_IDS.includes(raw.hero) ? raw.hero : WD.LEGACY_HEROES[raw.hero];
+  if (HERO_IDS.includes(hero)) out.hero = hero;
   return out;
 }
 
@@ -420,11 +432,15 @@ function attackBoxes(p) {
     case 'yari2':
       if (f >= 2 && f <= 18) return [{ x: p.x + fx_ * 10, y: p.y + fy * 10, w: 22, h: 22, mult: 2.2 }];
       return [];
-    case 'tsume':
-      if (f >= 2 && f <= 5) return [{ x: p.x + fx_ * 10, y: p.y + fy * 10, w: 22, h: 22, mult: 0.85 }];
+    case 'mizu2':
+      // 大きな鎖で前を広くなぎ払う（前の半分だけ。周り全部は打たない）
+      if (f >= 6 && f <= 14) return [{ x: p.x + fx_ * 20, y: p.y + fy * 20, w: fy ? 60 : 40, h: fy ? 40 : 60, mult: 2 }];
       return [];
-    case 'tsume2':
-      if (f >= 1 && f <= 13) return [{ x: p.x + fx_ * 6, y: p.y + fy * 6, w: 22, h: 22, mult: 2 }];
+    case 'fude':
+      if (f >= 5 && f <= 10) return [{ x: p.x + fx_ * 15, y: p.y + fy * 15, w: fy ? 34 : 22, h: fy ? 22 : 34, mult: 1.15 }];
+      return [];
+    case 'fude2':
+      if (f >= 6 && f <= 12) return [{ x: p.x, y: p.y, w: 72, h: 72, mult: 1.3 }];
       return [];
     case 'muchi':
       if (f >= 7 && f <= 10) return [{ x: p.x + fx_ * 28, y: p.y + fy * 28, w: fy ? 8 : 36, h: fy ? 36 : 8, mult: 1.2 }];
@@ -449,12 +465,14 @@ const KAKU2_HITS = [4, 9, 14];
 const KAKU2_LAST = 20;
 const ATK_LEN = {
   ken: 14, ken2: 26, yari: 18, yari2: 20, jutsu: 16, jutsu2: 22, bume: 12, bume2: 16, kaku: 9, kaku2: 30,
-  yumi: 14, yumi2: 18, tsume: 10, tsume2: 16, muchi: 18, muchi2: 28,
+  yumi: 14, yumi2: 18, muchi: 18, muchi2: 28, mizu: 16, mizu2: 22, fude: 16, fude2: 22, hono: 16, hono2: 20,
 };
 const ATK_CD = {
   ken: 4, ken2: 12, yari: 8, yari2: 14, jutsu: 8, jutsu2: 16, bume: 6, bume2: 10, kaku: 2, kaku2: 12,
-  yumi: 8, yumi2: 14, tsume: 3, tsume2: 12, muchi: 8, muchi2: 14,
+  yumi: 8, yumi2: 14, muchi: 8, muchi2: 14, mizu: 8, mizu2: 14, fude: 6, fude2: 14, hono: 8, hono2: 14,
 };
+// 墨の輪で遅くなる長さ（刻み）。遅い間、敵は 2 刻みに 1 回しか動かない
+const SLOW_FRAMES = 150;
 
 function startAttack(s, p, kind) {
   p.atkKind = kind;
@@ -465,16 +483,11 @@ function startAttack(s, p, kind) {
     const [dx, dy] = DIRV[p.dir];
     p.dash = 18; p.dvx = dx * 3.2; p.dvy = dy * 3.2;
     snd(s, 'dash');
-  } else if (kind === 'tsume2') {
-    // 爪使いの溜め：向いている方へ飛びかかる（その間は攻撃を受けない）
-    const [dx, dy] = DIRV[p.dir];
-    p.dash = 12; p.dvx = dx * 3.6; p.dvy = dy * 3.6;
-    snd(s, 'dash');
   } else if (kind === 'kaku' || kind === 'kaku2') snd(s, 'punch');
-  else if (kind === 'muchi2') snd(s, 'spin');
+  else if (kind === 'muchi2' || kind === 'mizu2' || kind === 'fude2') snd(s, 'spin');
   else if (kind === 'ken2') snd(s, 'spin');
   else if (kind === 'jutsu2') snd(s, 'heal');
-  else if (kind === 'jutsu') snd(s, 'bolt');
+  else if (kind === 'jutsu' || kind === 'mizu' || kind === 'hono' || kind === 'hono2') snd(s, 'bolt');
   else snd(s, 'swing');
 }
 
@@ -539,8 +552,8 @@ function hurtPlayer(s, p, atk, fromX, fromY) {
   p.charge = 0;
   const dx = p.x - fromX, dy = p.y - fromY;
   const len = Math.hypot(dx, dy) || 1;
-  p.kx = (dx / len) * KNOCK;
-  p.ky = (dy / len) * KNOCK;
+  p.kx = (dx / len) * KNOCK * st.kb;
+  p.ky = (dy / len) * KNOCK * st.kb;
   fx(s, 'num', p.x, p.y - 14, -dmg);
   snd(s, 'hurt');
   if (h.hp <= 0) {
@@ -670,6 +683,9 @@ function updatePlayer(s, p, inp) {
 
   // 攻撃中は向きを変えない。斜めに歩くときは、今向いている向きが含まれていればそのまま（向きがちらつかないように）
   if (!p.atk && (mx || my)) p.dir = facing(p.dir, mx, my);
+  // 絵は横向きだけなので、左右どちらを向いて描くかは、最後に左右へ動いた向きで決める
+  if (!p.atk && Math.abs(mx) > 0.2) p.face = mx < 0 ? 'l' : 'r';
+  else if (!p.atk && (p.dir === 'l' || p.dir === 'r')) p.face = p.dir;
 
   // ダッシュ：押した瞬間に、歩いている向き（止まっていれば向いている向き）へ短く飛び出す
   if (p.dcd > 0) { p.dcd--; if (p.dcd === 0) p.dleft = st.dashes; }
@@ -719,6 +735,10 @@ function updatePlayer(s, p, inp) {
     if (p.atkKind === 'yumi' && p.atkFrame === 6) shootArrow(s, p, st, 0);
     if (p.atkKind === 'yumi2' && p.atkFrame === 6) for (const a of [-0.28, 0, 0.28]) shootArrow(s, p, st, a);
     if (p.atkKind === 'bume2' && p.atkFrame === 5) throwBoom(s, p, st, true);
+    if (p.atkKind === 'mizu' && p.atkFrame === 5) shootBolt(s, p, st, 1, 0);
+    if (p.atkKind === 'hono' && p.atkFrame === 5) shootBolt(s, p, st, 1.1, 0);
+    if (p.atkKind === 'hono2' && p.atkFrame === 6) blowFlame(s, p, st);
+    if (p.atkKind === 'fude2' && p.atkFrame === 6) inkRing(s, p);
     // 連続突きは 1 発ごとに別の攻撃として当てる（同じ敵に何度も当たるように）
     if (p.atkKind === 'kaku2' && (KAKU2_HITS.includes(p.atkFrame) || p.atkFrame === KAKU2_LAST)) {
       p.atkId = s.nextId++;
@@ -731,7 +751,7 @@ function updatePlayer(s, p, inp) {
     }
     if (p.atk === 0) { p.cd = ATK_CD[p.atkKind]; p.atkKind = ''; }
   } else if (pressed && p.cd <= 0 && !boomOut(s, p)) {
-    startAttack(s, p, p.hero);
+    startAttack(s, p, kindOf(p));
     p.charge = 0;
   } else if (p.held && p.cd <= 0) {
     // ブーメランが飛んでいる間も溜められる（押した瞬間に投げた 1 本目を待たずに、大きいのを投げられるように）
@@ -742,12 +762,12 @@ function updatePlayer(s, p, inp) {
     }
   } else if (released) {
     if (p.charge >= CHARGE_FULL) {
-      if (p.hero === 'jutsu' && h.mp < HEAL_MP) {
+      if (kindOf(p) === 'jutsu' && h.mp < HEAL_MP) {
         say(s, 'MP が足りない（霊薬で戻る）');
         startAttack(s, p, 'jutsu');
       } else {
-        if (p.hero === 'jutsu') h.mp -= HEAL_MP;
-        startAttack(s, p, p.hero + '2');
+        if (kindOf(p) === 'jutsu') h.mp -= HEAL_MP;
+        startAttack(s, p, kindOf(p) + '2');
       }
     }
     p.charge = 0;
@@ -820,7 +840,7 @@ function throwBoom(s, p, st, big) {
 
 // 自分のブーメランが飛んでいる間は、次の小さいのを投げない（溜めた大きいのは投げられる）
 function boomOut(s, p) {
-  return p.hero === 'bume' && s.shots.some((sh) => sh.owner === p.i && (sh.k === 'boom' || sh.k === 'boom2'));
+  return kindOf(p) === 'bume' && s.shots.some((sh) => sh.owner === p.i && (sh.k === 'boom' || sh.k === 'boom2'));
 }
 
 function updateBoom(s, sh) {
@@ -855,6 +875,20 @@ function updateBoom(s, sh) {
   }
 }
 
+// 炎の波：前へまっすぐ進み、敵を通り抜けて、並んだ敵にまとめて当たる（同じ敵には 1 度だけ）
+function blowFlame(s, p, st) {
+  const [dx, dy] = DIRV[p.dir];
+  s.shots.push({ id: s.nextId++, k: 'flame', x: p.x + dx * 10, y: p.y + dy * 10 - 2, vx: dx * 3.2, vy: dy * 3.2, t: 36, atk: st.atk, mult: 1.8, mine: true, owner: p.i, hid: s.nextId++ });
+}
+
+// 墨の輪：まわりの敵の動きを、しばらく遅くする（打つのは attackBoxes の fude2）
+function inkRing(s, p) {
+  fx(s, 'ink', p.x, p.y, 0);
+  for (const e of s.enemies) {
+    if (e.hp > 0 && Math.abs(e.x - p.x) < 36 + ENEMIES[e.type].r && Math.abs(e.y - p.y) < 36 + ENEMIES[e.type].r) e.slow = SLOW_FRAMES;
+  }
+}
+
 function healRing(s, p) {
   fx(s, 'ring', p.x, p.y, 0);
   for (const q of s.players) {
@@ -870,7 +904,7 @@ function healRing(s, p) {
 /* ---------- ヘルプの仲間（コンピューターが動かす） ----------
    倒れた仲間がいれば起こしに行き、敵がいれば縦か横に並んで届く距離から攻撃し、いなければ自分の後ろについて歩く。
    攻撃は 4 方向なので、斜めから近づかずに縦か横へそろえてから打つ */
-const REACH = { ken: 14, yari: 24, jutsu: 70, bume: 50, kaku: 12, yumi: 80, tsume: 13, muchi: 30 };
+const REACH = { ken: 14, yari: 24, jutsu: 70, bume: 50, kaku: 12, yumi: 80, muchi: 30, mizu: 70, fude: 16, hono: 60 };
 
 function helperInput(s, p) {
   const ai = p.ai || (p.ai = { atkT: 0, stuck: 0, alt: 0, lx: p.x, ly: p.y });
@@ -894,7 +928,7 @@ function helperInput(s, p) {
       if (d < bd) { bd = d; best = e; }
     }
     if (best) {
-      const reach = REACH[p.hero] || 14;
+      const reach = REACH[kindOf(p)] || 14;
       const dx = best.x - p.x, dy = best.y - p.y;
       // 縦か横の近い方にそろえる
       const alongX = Math.abs(dx) >= Math.abs(dy);
@@ -960,9 +994,11 @@ function updateEnemy(s, e) {
     if (Math.abs(e.kx) < 0.1) e.kx = 0;
     if (Math.abs(e.ky) < 0.1) e.ky = 0;
   }
+  // 墨で遅くなっている間は、2 刻みに 1 回だけ動く（体当たりの痛みはそのまま）
+  const still = e.slow > 0 && (e.slow-- % 2 === 1);
   const near = nearestPlayer(s, e);
-  if (e.t > 0) e.t--;
-  if (d.ai === 'koke') koke(s, e, near);
+  if (!still && e.t > 0) e.t--;
+  if (still) { /* 遅い間の休み */ } else if (d.ai === 'koke') koke(s, e, near);
   else if (d.ai === 'toge') toge(s, e, near);
   else if (d.ai === 'kinoko') kinoko(s, e, near);
   else if (d.ai === 'kitsune') kitsune(s, e, near);
@@ -1182,9 +1218,24 @@ function bossAI(s, e, near) {
 
 /* ---------- 飛び道具・拾い物 ---------- */
 
+function updateFlame(s, sh) {
+  sh.x += sh.vx;
+  sh.y += sh.vy;
+  sh.t--;
+  if (shotStop(s, Math.floor(sh.x / TILE), Math.floor(sh.y / TILE))) sh.t = 0;
+  if (sh.t <= 0) return;
+  for (const e of s.enemies) {
+    if (e.hp > 0 && overlap({ x: sh.x, y: sh.y, r: 8 }, e.x, e.y, ENEMIES[e.type].r)) {
+      if (!e.hitBy.includes(sh.hid)) fx(s, 'spark', sh.x, sh.y, 0);
+      damageEnemy(s, e, sh.atk, sh.mult, sh.x - sh.vx * 4, sh.y - sh.vy * 4, sh.hid);
+    }
+  }
+}
+
 function updateShots(s) {
   for (const sh of s.shots) {
     if (sh.k === 'boom' || sh.k === 'boom2') { updateBoom(s, sh); continue; }
+    if (sh.k === 'flame') { updateFlame(s, sh); continue; }
     sh.x += sh.vx;
     sh.y += sh.vy;
     sh.t--;
@@ -1316,13 +1367,13 @@ function snapshot(s) {
     opened: Object.keys(s.opened).filter((k) => s.opened[k]),
     heroes: Object.fromEntries(HERO_IDS.map((id) => [id, { lv: s.heroes[id].lv, xp: s.heroes[id].xp, hp: s.heroes[id].hp, mp: s.heroes[id].mp }])),
     players: s.players.map((p) => ({
-      hero: p.hero, x: r1(p.x), y: r1(p.y), dir: p.dir, walk: r1(p.walk), atk: p.atk, atkKind: p.atkKind, atkFrame: p.atkFrame || 0,
+      hero: p.hero, x: r1(p.x), y: r1(p.y), dir: p.dir, face: p.face, walk: r1(p.walk), atk: p.atk, atkKind: p.atkKind, atkFrame: p.atkFrame || 0,
       charge: p.charge, inv: p.inv, down: p.down, revive: p.revive, hurt: p.hurt,
       dash: p.dash, dcd: p.dcd, dleft: p.dleft, boomOut: boomOut(s, p),
     })),
     enemies: s.enemies.map((e) => ({ id: e.id, type: e.type, x: r1(e.x), y: r1(e.y), z: r1(e.z || 0), hp: e.hp, maxHp: e.maxHp, dir: e.dir, st: e.st, t: e.t, hurt: e.hurt })),
-    // a は飛ぶ向き（矢の絵の向きに使う）
-    shots: s.shots.map((sh) => ({ k: sh.k, x: r1(sh.x), y: r1(sh.y), a: r1(Math.atan2(sh.vy || 0, sh.vx || 0)) })),
+    // a は飛ぶ向き（矢の絵の向きに使う）。o は撃った主人公の番号（主人公の飛び道具は、その人の得物の絵で描く。敵の弾は -1）
+    shots: s.shots.map((sh) => ({ k: sh.k, x: r1(sh.x), y: r1(sh.y), a: r1(Math.atan2(sh.vy || 0, sh.vx || 0)), o: sh.mine ? sh.owner : -1 })),
     pickups: s.pickups.map((it) => ({ k: it.k, x: r1(it.x), y: r1(it.y), t: it.t })),
     fx: s.fx.map((f) => ({ id: f.id, k: f.k, x: f.x, y: f.y, v: f.v, t: f.t })),
   };

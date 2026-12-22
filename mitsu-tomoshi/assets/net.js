@@ -169,9 +169,9 @@ const HERO_IDS = WD.HERO_IDS;
 const ROOM_IDS = Object.keys(WD.ROOMS);
 const ENEMY_IDS = Object.keys(WD.ENEMIES);
 const DIRS = ['u', 'd', 'l', 'r'];
-const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2', 'bume', 'bume2', 'kaku', 'kaku2', 'yumi', 'yumi2', 'tsume', 'tsume2', 'muchi', 'muchi2'];
+const ATK_KINDS = ['', 'ken', 'ken2', 'yari', 'yari2', 'jutsu', 'jutsu2', 'bume', 'bume2', 'kaku', 'kaku2', 'yumi', 'yumi2', 'muchi', 'muchi2', 'mizu', 'mizu2', 'fude', 'fude2', 'hono', 'hono2'];
 const ENEMY_ST = ['idle', 'hop', 'rush', 'aim', 'dizzy', 'puff', 'lunge', 'crouch', 'wake', 'tired', 'seeds', 'roots', 'summon', 'jump'];
-const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2', 'arrow', 'wisp', 'ember', 'bubble'];
+const SHOT_KINDS = ['bolt', 'spore', 'seed', 'boom', 'boom2', 'arrow', 'wisp', 'ember', 'bubble', 'flame'];
 const PICK_KINDS = ['herb', 'ether'];
 const FX_KINDS = ['num', 'heal', 'lvup', 'poof', 'spark', 'lit', 'chest', 'pick', 'sparkle', 'ring', 'mark', 'root', 'splash', 'flame', 'swap', 'snd'];
 const SOUNDS = ['swing', 'spin', 'dash', 'bolt', 'hit', 'parry', 'down', 'hurt', 'fall', 'ready', 'heal', 'revive', 'lvup', 'lit', 'chest', 'pick', 'swap', 'rush', 'puff', 'root', 'roar', 'bossdown', 'punch'];
@@ -207,7 +207,7 @@ function cleanPlayer(p) {
   const kind = pick(p.atkKind, ATK_KINDS);
   if (!hero || x === null || y === null || !dir || kind === null) return null;
   return {
-    hero, x, y, dir, atkKind: kind,
+    hero, x, y, dir, face: p.face === 'l' ? 'l' : 'r', atkKind: kind,
     walk: num(p.walk, 0, 1e7) || 0, atk: int(p.atk, 0, 60) || 0, atkFrame: int(p.atkFrame, 0, 60) || 0,
     charge: int(p.charge, 0, 60) || 0, inv: int(p.inv, 0, 120) || 0, down: p.down === true, revive: int(p.revive, 0, 200) || 0, hurt: int(p.hurt, 0, 30) || 0,
     dash: int(p.dash, 0, 30) || 0, dcd: int(p.dcd, 0, 600) || 0, dleft: int(p.dleft, 0, 3) || 0, boomOut: p.boomOut === true,
@@ -251,7 +251,7 @@ function cleanSnapshot(m) {
   }
   const players = list(m.players, 2, cleanPlayer);
   const enemies = list(m.enemies, 64, cleanEnemy);
-  const shots = list(m.shots, 80, (s) => (isObj(s) && pick(s.k, SHOT_KINDS) && num(s.x, -16, WD.MAP_W + 16) !== null && num(s.y, -16, WD.MAP_H + 16) !== null ? { k: s.k, x: s.x, y: s.y, a: num(s.a, -4, 4) || 0 } : null));
+  const shots = list(m.shots, 80, (s) => (isObj(s) && pick(s.k, SHOT_KINDS) && num(s.x, -16, WD.MAP_W + 16) !== null && num(s.y, -16, WD.MAP_H + 16) !== null ? { k: s.k, x: s.x, y: s.y, a: num(s.a, -4, 4) || 0, o: int(s.o, -1, 1) === null ? -1 : int(s.o, -1, 1) } : null));
   const pickups = list(m.pickups, 20, (p) => (isObj(p) && pick(p.k, PICK_KINDS) && num(p.x, 0, WD.MAP_W) !== null && num(p.y, 0, WD.MAP_H) !== null ? { k: p.k, x: p.x, y: p.y, t: int(p.t, 0, 9999) || 0 } : null));
   const fx = list(m.fx, 120, cleanFx);
   const lit = list(m.lit, ROOM_IDS.length, (id) => pick(id, WD.LANTERN_ROOMS));

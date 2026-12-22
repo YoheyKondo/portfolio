@@ -140,6 +140,12 @@ test('すべての門が開くと、すべての敵・灯籠・宝箱・泉に�
   }
 })
 
+test('どの主人公にも攻撃の作りがあり、前の顔ぶれの名前はすべて今の主人公に置き換わる', () => {
+  const kinds = ['ken', 'yari', 'jutsu', 'bume', 'kaku', 'yumi', 'muchi', 'mizu', 'fude', 'hono']
+  assert.deepEqual(WD.HERO_IDS.map((id) => WD.HEROES[id].kind).sort(), [...kinds].sort(), '10 人が別々の攻撃の作り')
+  for (const now of Object.values(WD.LEGACY_HEROES)) assert.ok(WD.HERO_IDS.includes(now), now)
+})
+
 test('レベルが上がるほど強くなり、次のレベルまでの経験値も増える', () => {
   for (const id of WD.HERO_IDS) {
     const a = WD.heroStats(id, 1), b = WD.heroStats(id, 10)
@@ -147,7 +153,6 @@ test('レベルが上がるほど強くなり、次のレベルまでの経験�
     assert.deepEqual(WD.heroStats(id, 99), WD.heroStats(id, WD.MAX_LV))
   }
   assert.ok(WD.xpToNext(5) > WD.xpToNext(1))
-  // 術師だけが MP を持つ
-  assert.ok(WD.heroStats('jutsu', 1).maxMp > 0)
-  assert.equal(WD.heroStats('ken', 1).maxMp, 0)
+  // 回復の輪を出すユキだけが MP を持つ
+  assert.deepEqual(WD.HERO_IDS.filter((id) => WD.heroStats(id, 1).maxMp > 0), ['yuki'])
 })
