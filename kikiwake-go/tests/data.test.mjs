@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url)
 const V = require('../assets/vehicles.js')
 const PICS = fileURLToPath(new URL('../assets/pics/', import.meta.url))
 const S = require('../assets/sounds.js')
+const R = require('../assets/ruby.js')
 
 const ids = V.VEHICLES.map((v) => v.id)
 
@@ -39,8 +40,10 @@ test('図鑑に出す文（名前・読み・音・紹介・使われ方・ヒ�
 
 test('クイズのヒントには、その乗り物の名前も読みも書かれていない（答えがばれない）', () => {
   for (const v of V.VEHICLES) {
-    assert.ok(!v.hint.includes(v.name), `${v.id} のヒントに名前`)
-    assert.ok(!v.hint.includes(v.yomi), `${v.id} のヒントに読み`)
+    const hint = R.plain(v.hint)
+    assert.ok(!hint.includes(v.name), `${v.id} のヒントに名前`)
+    assert.ok(!hint.includes(v.yomi), `${v.id} のヒントに読み`)
+    for (const seg of R.parse(v.hint)) if (seg.rt) assert.ok(!seg.rt.includes(v.yomi), `${v.id} のヒントのふりがなに読み`)
   }
 })
 

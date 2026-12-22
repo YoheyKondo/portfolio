@@ -6,9 +6,9 @@
   var KINDS = ['sound', 'picture', 'usage'];
   var MODES = [
     { id: 'mix', name: 'まぜこぜ', kinds: KINDS },
-    { id: 'sound', name: '音だけ', kinds: ['sound'] },
-    { id: 'picture', name: '絵だけ', kinds: ['picture'] },
-    { id: 'usage', name: '使われ方だけ', kinds: ['usage'] }
+    { id: 'sound', name: '{音|おと}だけ', kinds: ['sound'] },
+    { id: 'picture', name: '{絵|え}だけ', kinds: ['picture'] },
+    { id: 'usage', name: '{使|つか}われ{方|かた}だけ', kinds: ['usage'] }
   ];
   var COUNT = 10;
   var CHOICES = 4;
@@ -100,10 +100,10 @@
   function message(correct, total) {
     if (total <= 0) return '';
     var r = correct / total;
-    if (r === 1) return 'ぜんぶ正解！ 音の名人です。';
-    if (r >= 0.8) return 'すごい！ もう少しで満点です。';
-    if (r >= 0.5) return 'いい調子！ 図鑑で音を聞いて、もう一回。';
-    return '図鑑で音を聞いてから、もう一回やってみよう。';
+    if (r === 1) return 'ぜんぶ{正解|せいかい}！ {音|おと}の{名人|めいじん}です。';
+    if (r >= 0.8) return 'すごい！ もう{少|すこ}しで{満点|まんてん}です。';
+    if (r >= 0.5) return 'いい{調子|ちょうし}！ {図鑑|ずかん}で{音|おと}を{聞|き}いて、もう{一回|いっかい}。';
+    return '{図鑑|ずかん}で{音|おと}を{聞|き}いてから、もう{一回|いっかい}やってみよう。';
   }
 
   /* 保存してある「いちばんいい点」を読む。形が違う・範囲外の値は捨てて 0 に戻す */

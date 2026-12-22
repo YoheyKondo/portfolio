@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var V = window.KikiVehicles, S = window.KikiSounds, Q = window.KikiQuiz;
+  var V = window.KikiVehicles, S = window.KikiSounds, Q = window.KikiQuiz, R = window.KikiRuby;
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, cls, text) {
@@ -11,6 +11,23 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  /* {漢字|かな} の書き方の文を、<ruby> 付きで要素の中に入れる。
+     5歳の子どもでも読めるよう、画面に出す漢字にはすべてひらがなのふりがなを付ける */
+  function fill(n, s) {
+    n.textContent = '';
+    R.parse(s || '').forEach(function (seg) {
+      if (!seg.rt) { n.appendChild(document.createTextNode(seg.text)); return; }
+      var rb = document.createElement('ruby');
+      rb.appendChild(document.createTextNode(seg.text));
+      rb.appendChild(el('rt', '', seg.rt));
+      n.appendChild(rb);
+    });
+    return n;
+  }
+  function rb(tag, cls, s) { return fill(el(tag, cls), s); }
+  /* 名前の漢字には読みから作ったふりがなを付ける。カタカナの名前は、ひらがなの読みを別の行に出す */
+  function nameOf(v) { return R.fromYomi(v.name, v.yomi); }
+  function needsYomi(v) { return /[\u30a1-\u30fa]/.test(v.name); }
   /* 乗り物の絵（作者が用意した「はたらく車 図鑑」から1台ずつ切り出した画像。320×200 の WebP）。
      label を渡すと読み上げる名前になり、渡さないとカードの名前と重なるので読み上げない飾りにする */
   function pic(id, label, eager) {
@@ -34,7 +51,7 @@
     btn.classList.toggle('on', on);
     var ic = btn.querySelector('.pl-ic'), tx = btn.querySelector('.pl-tx');
     if (ic) ic.textContent = on ? '■' : '▶';
-    if (tx && btn.dataset.label) tx.textContent = on ? '止める' : btn.dataset.label;
+    if (tx && btn.dataset.label) fill(tx, on ? '{止|と}める' : btn.dataset.label);
   }
   function toggleSound(btn, id) {
     if (playingBtn === btn && S.playing()) { S.stop(); return; }
@@ -54,7 +71,7 @@
     b.dataset.label = label || '';
     b.setAttribute('aria-pressed', 'false');
     b.appendChild(el('span', 'pl-ic', '▶')).setAttribute('aria-hidden', 'true');
-    if (label) b.appendChild(el('span', 'pl-tx', label));
+    if (label) b.appendChild(rb('span', 'pl-tx', label));
     b.addEventListener('click', function (ev) { ev.stopPropagation(); toggleSound(b, id); });
     return b;
   }
@@ -73,7 +90,7 @@
     var box = $('groupChips');
     box.textContent = '';
     [{ id: 'all', name: 'すべて' }].concat(V.GROUPS).forEach(function (g) {
-      var b = el('button', 'chip', g.name);
+      var b = rb('button', 'chip', g.name);
       b.type = 'button';
       b.setAttribute('aria-pressed', groupFilter === g.id ? 'true' : 'false');
       b.addEventListener('click', function () { groupFilter = g.id; renderChips(); renderGrid(); });
@@ -90,8 +107,8 @@
       open.type = 'button';
       open.setAttribute('aria-label', v.name + 'の説明を開く');
       open.appendChild(pic(v.id));
-      open.appendChild(el('span', 'card-name', v.name));
-      open.appendChild(el('span', 'card-yomi', v.yomi));
+      open.appendChild(rb('span', 'card-name', nameOf(v)));
+      if (needsYomi(v)) open.appendChild(el('span', 'card-yomi', v.yomi));
       open.addEventListener('click', function () { openDetail(v.id); });
       li.appendChild(open);
       var foot = el('div', 'card-foot');
@@ -113,19 +130,20 @@
     box.textContent = '';
     box.appendChild(pic(v.id, v.name + 'の絵', true));
     var g = V.groupOf(v.id);
-    $('dGroup').textContent = g ? g.name : '';
-    $('dName').textContent = v.name;
-    $('dYomi').textContent = v.yomi;
-    $('dIntro').textContent = v.intro;
+    fill($('dGroup'), g ? g.name : '');
+    fill($('dName'), nameOf(v));
+    $('dYomi').textContent = needsYomi(v) ? v.yomi : '';
+    $('dYomi').hidden = !needsYomi(v);
+    fill($('dIntro'), v.intro);
     var snd = V.soundOf(v.id);
     $('dWord').textContent = snd.word;
-    $('dNote').textContent = snd.note;
+    fill($('dNote'), snd.note);
     var ul = $('dUsage');
     ul.textContent = '';
-    v.usage.forEach(function (u) { ul.appendChild(el('li', '', u)); });
-    $('dTrivia').textContent = v.trivia;
+    v.usage.forEach(function (u) { ul.appendChild(rb('li', '', u)); });
+    fill($('dTrivia'), v.trivia);
     var old = $('dPlay'), b = old.cloneNode(true);
-    b.dataset.label = '音を聞く';
+    b.dataset.label = '{音|おと}を{聞|き}く';
     old.parentNode.replaceChild(b, old);
     setBtn(b, false);
     b.addEventListener('click', function () { toggleSound(b, v.id); });
@@ -164,8 +182,8 @@
       r.checked = m.id === mode;
       r.addEventListener('change', function () { mode = m.id; });
       lab.appendChild(r);
-      lab.appendChild(el('span', 'mode-name', m.name));
-      lab.appendChild(el('span', 'mode-best', best[m.id] ? 'さいこう ' + best[m.id] + '問' : 'まだ遊んでいない'));
+      lab.appendChild(rb('span', 'mode-name', m.name));
+      lab.appendChild(rb('span', 'mode-best', best[m.id] ? 'さいこう ' + best[m.id] + '{問|もん}' : 'まだ{遊|あそ}んでいない'));
       box.appendChild(lab);
     });
   }
@@ -194,7 +212,11 @@
     clash: function (kind, answer, other) { return kind === 'sound' && other.sound === answer.sound; }
   };
 
-  var PROMPTS = { sound: 'この音は、どの乗り物？', picture: 'この乗り物の名前は？', usage: 'この使われ方をするのは、どの乗り物？' };
+  var PROMPTS = {
+    sound: 'この{音|おと}は、どの{乗|の}り{物|もの}？',
+    picture: 'この{乗|の}り{物|もの}の{名前|なまえ}は？',
+    usage: 'この{使|つか}われ{方|かた}をするのは、どの{乗|の}り{物|もの}？'
+  };
 
   function ask(fromUser) {
     var q = round[at], v = V.byId(q.answer);
@@ -202,7 +224,7 @@
     $('qNum').textContent = String(at + 1);
     $('qScore').textContent = String(Q.tally(results));
     $('qBar').style.transform = 'scaleX(' + (at / round.length) + ')';
-    $('qPrompt').textContent = PROMPTS[q.kind];
+    fill($('qPrompt'), PROMPTS[q.kind]);
     $('qFb').textContent = '';
     $('qNext').hidden = true;
     var stim = $('qStim');
@@ -210,12 +232,12 @@
     stim.className = 'q-stim is-' + q.kind;
     var soundBtn = null;
     if (q.kind === 'sound') {
-      soundBtn = playButton(v.id, '音を聞く', 'huge');
+      soundBtn = playButton(v.id, '{音|おと}を{聞|き}く', 'huge');
       stim.appendChild(soundBtn);
     } else if (q.kind === 'picture') {
       stim.appendChild(pic(v.id, 'どの乗り物かを当てる絵', true));
     } else {
-      stim.appendChild(el('p', 'q-hint', v.hint));
+      stim.appendChild(rb('p', 'q-hint', v.hint));
     }
     var box = $('qOpts');
     box.textContent = '';
@@ -224,7 +246,8 @@
       b.type = 'button';
       b.dataset.id = id;
       if (q.kind !== 'picture') b.appendChild(pic(id, '', true));
-      b.appendChild(el('span', 'opt-name', o.name));
+      b.appendChild(rb('span', 'opt-name', nameOf(o)));
+      if (needsYomi(o)) b.appendChild(el('span', 'opt-yomi', o.yomi));
       b.addEventListener('click', function () { answer(id); });
       box.appendChild(b);
     });
@@ -253,13 +276,13 @@
     var fb = $('qFb');
     fb.textContent = '';
     fb.className = 'q-fb ' + (ok ? 'ok' : 'ng');
-    fb.appendChild(el('p', 'fb-head', ok ? 'せいかい！ ' + v.name : 'ざんねん。正解は ' + v.name));
+    fb.appendChild(rb('p', 'fb-head', (ok ? 'せいかい！ ' : 'ざんねん。{正解|せいかい}は ') + nameOf(v)));
     var line = el('div', 'fb-line');
     line.appendChild(playButton(v.id, V.soundOf(v.id).word, 'mini wide'));
     fb.appendChild(line);
-    fb.appendChild(el('p', 'fb-note', q.kind === 'usage' ? V.soundOf(v.id).note : v.hint));
+    fb.appendChild(rb('p', 'fb-note', q.kind === 'usage' ? V.soundOf(v.id).note : v.hint));
     var next = $('qNext');
-    next.textContent = at + 1 < round.length ? '次の問題' : '結果を見る';
+    fill(next, at + 1 < round.length ? '{次|つぎ}の{問題|もんだい}' : '{結果|けっか}を{見|み}る');
     next.hidden = false;
     next.focus();
   }
@@ -275,19 +298,19 @@
     var ok = Q.tally(results), m = Q.modeOf(mode);
     var up = Q.updateBest(loadBest(), mode, ok);
     saveBest(up.best);
-    $('eMode').textContent = m.name + 'の結果';
+    fill($('eMode'), m.name + 'の{結果|けっか}');
     $('eScore').textContent = String(ok);
     $('eTotal').textContent = String(round.length);
-    $('eMsg').textContent = Q.message(ok, round.length);
-    $('eBest').textContent = up.improved ? 'じぶんのさいこう記録です！' : 'さいこう記録は ' + up.best[m.id] + '問';
+    fill($('eMsg'), Q.message(ok, round.length));
+    fill($('eBest'), up.improved ? 'じぶんのさいこう{記録|きろく}です！' : 'さいこう{記録|きろく}は ' + up.best[m.id] + '{問|もん}');
     var list = $('eList');
     list.textContent = '';
     results.forEach(function (r) {
       var v = V.byId(r.answer), li = el('li', r.correct ? 'ok' : 'ng');
       li.appendChild(el('span', 'mk', r.correct ? '○' : '×'));
-      li.appendChild(el('span', 'nm', v.name));
-      li.appendChild(el('span', 'kd', { sound: '音', picture: '絵', usage: '使われ方' }[r.kind]));
-      if (!r.correct) li.appendChild(el('span', 'ch', '（えらんだのは ' + V.byId(r.chosen).name + '）'));
+      li.appendChild(rb('span', 'nm', nameOf(v)));
+      li.appendChild(rb('span', 'kd', { sound: '{音|おと}', picture: '{絵|え}', usage: '{使|つか}われ{方|かた}' }[r.kind]));
+      if (!r.correct) li.appendChild(rb('span', 'ch', '（えらんだのは ' + nameOf(V.byId(r.chosen)) + '）'));
       list.appendChild(li);
     });
     show('quizEnd');
