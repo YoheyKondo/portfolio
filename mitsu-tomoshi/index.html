@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="10">
+<meta name="app-version" content="11">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -73,7 +73,7 @@
       <p class="ov-note">記録は灯籠を灯したときと泉で、この端末に残ります</p>
     </div>
 
-    <div class="ov" id="select" hidden>
+    <div class="ov ov-pick" id="select" hidden>
       <p class="ov-head">誰で行く？</p>
       <div class="heroes" id="heroCards"></div>
       <p class="hero-desc" id="heroDesc" aria-live="polite">札に触れると、得意なことが出ます</p>
@@ -81,7 +81,7 @@
       <div class="ov-btns"><button type="button" class="b b-sm" id="btnSelectBack">もどる</button></div>
     </div>
 
-    <div class="ov" id="helper" hidden>
+    <div class="ov ov-pick" id="helper" hidden>
       <p class="ov-head">仲間を連れて行く？</p>
       <div class="heroes" id="helperCards"></div>
       <p class="hero-desc" id="helperDesc" aria-live="polite">連れて行った仲間はコンピューターが動かし、敵を攻撃して、倒れたら起こしに来ます</p>

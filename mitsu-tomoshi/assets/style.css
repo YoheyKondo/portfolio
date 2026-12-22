@@ -127,22 +127,32 @@ header nav a:hover{color:var(--ink)}
 .b-hot{color:var(--paper-ink);background:var(--amber)}
 .b-sm{min-width:5em;font-size:clamp(13px,2cqi,16px)}
 
-/* 主人公を選ぶ札 */
-.heroes{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(4px,1cqi,10px)}
-.hero{width:clamp(54px,10.6cqi,118px);min-height:44px;padding:.45em .3em .5em;display:flex;flex-direction:column;align-items:center;gap:.2em;cursor:pointer;
-  border:1px solid var(--moss3);border-top:3px solid var(--amber-deep);border-radius:0;background:var(--moss);color:var(--ink);font:400 clamp(10px,1.8cqi,14px)/1.45 var(--f-body);text-align:center}
+/* 主人公を選ぶ札：10 人を 5 人ずつ 2 段に並べ、枠に収まる大きさにする */
+.heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9cqi,10px);width:min(100%,64cqi)}
+.hero{min-width:0;min-height:44px;padding:.35em .2em .4em;display:flex;flex-direction:column;align-items:center;gap:.15em;cursor:pointer;
+  border:1px solid var(--moss3);border-top:3px solid var(--amber-deep);border-radius:0;background:var(--moss);color:var(--ink);font:400 clamp(10px,1.7cqi,14px)/1.4 var(--f-body);text-align:center}
 .hero:hover,.hero:focus-visible{background:var(--moss2);border-top-color:var(--amber)}
-.hero-pic{width:clamp(28px,7cqi,56px);height:auto;image-rendering:pixelated}
-.hero b{font:700 clamp(11px,1.8cqi,17px)/1.2 var(--f-head);color:var(--amber);word-break:break-all}
-.hero small{font:clamp(9px,1.4cqi,12px)/1.2 var(--f-dot);color:var(--sub)}
-/* 特徴は札の下の 1 行に出す（8 人の札が枠に収まるように） */
+.hero-pic{width:clamp(24px,5.5cqi,52px);height:auto;image-rendering:pixelated}
+.hero b{font:700 clamp(10px,1.7cqi,16px)/1.2 var(--f-head);color:var(--amber);word-break:break-all}
+.hero small{font:clamp(9px,1.3cqi,12px)/1.2 var(--f-dot);color:var(--sub)}
+/* 特徴は札の下の 1 行に出す（10 人の札が枠に収まるように） */
 .hero span{display:none}
-.hero-desc{margin:0;min-height:2.9em;max-width:40em;font:clamp(10px,1.8cqi,14px)/1.45 var(--f-body);color:var(--sub);text-align:center}
-@container (max-width:620px){
-  .heroes{gap:4px}
-  .hero{width:calc(25% - 4px);min-width:0;padding:.3em .1em .35em}
+.hero-desc{margin:0;min-height:1.45em;max-width:40em;font:clamp(10px,1.7cqi,14px)/1.45 var(--f-body);color:var(--sub);text-align:center}
+.ov-pick{gap:clamp(4px,1.1cqi,12px)}
+.ov-pick .ov-head{font-size:clamp(20px,4.4cqi,46px)}
+@container (max-width:760px){
   .hero small{display:none}
-  .hero b{font-size:clamp(9px,2.4cqi,13px);letter-spacing:-.04em;word-break:break-all}
+  .hero b{letter-spacing:-.04em}
+}
+/* 枠に収まらない狭い画面（縦持ちのスマホなど）では、主人公選びを画面いっぱいに出す（2 人で遊ぶつなぎ方の画面と同じ） */
+@media (max-width:760px) and (orientation:portrait),(max-width:560px){
+  .ov-pick{position:fixed;inset:0;z-index:55;background:var(--night);padding:16px 12px calc(16px + env(safe-area-inset-bottom));justify-content:center}
+  .ov-pick .ov-head{font-size:28px}
+  .ov-pick .heroes{width:100%;gap:6px}
+  .ov-pick .hero{font-size:12px}
+  .ov-pick .hero b{font-size:13px}
+  .ov-pick .hero-pic{width:min(100%,56px)}
+  .ov-pick .hero-desc,.ov-pick .ov-note{font-size:14px}
 }
 .hero{position:relative}
 .hero:disabled{opacity:.45;cursor:not-allowed}
@@ -162,7 +172,9 @@ header nav a:hover{color:var(--ink)}
   .ov-net{position:fixed;inset:0;z-index:55;background:var(--night);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
   .ov-net .ov-head{font-size:30px}
   .ov-net .ov-note,.ov-net .net-steps{font-size:14px}
-  .ov-net .hero{width:calc(33% - 8px);font-size:12px}
+  .ov-net .heroes{width:100%;gap:6px}
+  .ov-net .hero{font-size:12px}
+  .ov-net .hero-pic{width:min(100%,56px)}
 }
 .stale{position:absolute;left:50%;top:22%;margin:0;transform:translateX(-50%);padding:.4em .9em;max-width:88%;pointer-events:none;
   font:clamp(11px,2cqi,15px)/1.5 var(--f-body);font-weight:700;color:var(--paper-ink);background:var(--paper);border-left:.35em solid var(--ember)}
