@@ -117,7 +117,7 @@ function metaOf(n, plan) {
   if (n.never) out.push('実行されませんでした');
   if (n.ms !== null) out.push(P.fmtMs(n.ms) + (n.children.length && n.selfMs !== undefined ? '（この処理だけで ' + P.fmtMs(n.selfMs) + '）' : ''));
   if (n.filtered !== null && P.ACCESS.has(n.op)) out.push('filtered ' + n.filtered + '%');
-  if (n.cond) out.push('条件 ' + n.cond);
+  if (n.cond && n.op !== 'filter') out.push('条件 ' + n.cond);
   return out;
 }
 function barOf(n, plan, maxReads) {
