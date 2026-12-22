@@ -1615,7 +1615,8 @@
     const img = $('#charArt');
     img.src = 'assets/heroes/' + id + '-art' + art + '.jpg';
     img.alt = h.name + 'の' + (art === 1 ? '立ち絵' : '全身');
-    $('#charCard').dataset.hero = id;
+    // data-hero は立ち絵の背景を付ける印（style.css）なので、カードには別の名前で付ける
+    $('#charCard').dataset.char = id;
     $('#charName').textContent = h.name;
     $('#charWeapon').textContent = h.weapon;
     $('#charStyle').textContent = h.style;
