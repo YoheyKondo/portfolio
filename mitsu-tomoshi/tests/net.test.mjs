@@ -67,22 +67,22 @@ test('ゲストの入力は範囲に収め、形の違う物は捨てる', () =>
   assert.equal(NL.cleanMessage('x'.repeat(70000)), null)
   // 2 人のときは交代がないので、アイテムだけを受け付ける
   assert.deepEqual(NL.cleanMessage({ t: 'act', k: 'item', item: 'herb' }), { t: 'act', k: 'item', item: 'herb' })
-  assert.equal(NL.cleanMessage({ t: 'act', k: 'swap', hero: 'ken' }), null)
+  assert.equal(NL.cleanMessage({ t: 'act', k: 'swap', hero: 'rin' }), null)
   assert.equal(NL.cleanMessage({ t: 'act', k: 'item', item: 'gold' }), null)
 })
 
 test('主人公選びのメッセージは、決まった主人公で、2 人が別々のときだけ受け付ける', () => {
-  assert.deepEqual(NL.cleanMessage({ t: 'pick', hero: 'jutsu' }), { t: 'pick', hero: 'jutsu' })
+  assert.deepEqual(NL.cleanMessage({ t: 'pick', hero: 'yuki' }), { t: 'pick', hero: 'yuki' })
   assert.deepEqual(NL.cleanMessage({ t: 'pick', hero: '' }), { t: 'pick', hero: '' })
   assert.equal(NL.cleanMessage({ t: 'pick', hero: 'boss' }), null)
-  assert.deepEqual(NL.cleanMessage({ t: 'lobby', host: 'ken', guest: '' }), { t: 'lobby', host: 'ken', guest: '' })
-  assert.deepEqual(NL.cleanMessage({ t: 'start', heroes: ['ken', 'yari'] }), { t: 'start', heroes: ['ken', 'yari'] })
-  assert.equal(NL.cleanMessage({ t: 'start', heroes: ['ken', 'ken'] }), null)
-  assert.equal(NL.cleanMessage({ t: 'start', heroes: ['ken'] }), null)
+  assert.deepEqual(NL.cleanMessage({ t: 'lobby', host: 'rin', guest: '' }), { t: 'lobby', host: 'rin', guest: '' })
+  assert.deepEqual(NL.cleanMessage({ t: 'start', heroes: ['rin', 'touka'] }), { t: 'start', heroes: ['rin', 'touka'] })
+  assert.equal(NL.cleanMessage({ t: 'start', heroes: ['rin', 'rin'] }), null)
+  assert.equal(NL.cleanMessage({ t: 'start', heroes: ['rin'] }), null)
 })
 
 function coopSnapshot() {
-  const s = SIM.newState({ seed: 3, heroes: ['ken', 'jutsu'] })
+  const s = SIM.newState({ seed: 3, heroes: ['rin', 'yuki'] })
   for (let i = 0; i < 90; i++) SIM.step(s, [{ mx: 1, atk: i % 10 < 3 }, { my: -1, atk: i % 20 < 2 }])
   return { s, snap: JSON.parse(JSON.stringify(SIM.snapshot(s))) }
 }
@@ -112,8 +112,8 @@ test('壊れた様子・ありえない値の様子は捨てる', () => {
   assert.equal(bad({ players: [snap.players[0]] }), null, '1 人だけの様子')
   assert.equal(bad({ players: [{ ...snap.players[0], hero: 'boss' }, snap.players[1]] }), null)
   assert.equal(bad({ enemies: new Array(65).fill(snap.enemies[0] || { id: 1, type: 'koke', x: 1, y: 1, hp: 1, maxHp: 1, dir: 'd', st: 'idle' }) }), null)
-  assert.equal(bad({ heroes: { ...snap.heroes, ken: { lv: 99, xp: 0, hp: 1, mp: 0 } } }), null)
-  assert.equal(bad({ heroes: { ...snap.heroes, ken: { lv: 1, xp: 0, hp: 999, mp: 0 } } }), null, '最大より多い体力')
+  assert.equal(bad({ heroes: { ...snap.heroes, rin: { lv: 99, xp: 0, hp: 1, mp: 0 } } }), null)
+  assert.equal(bad({ heroes: { ...snap.heroes, rin: { lv: 1, xp: 0, hp: 999, mp: 0 } } }), null, '最大より多い体力')
   assert.equal(bad({ inv: { herb: 50, ether: 0 } }), null)
   assert.equal(bad({ fx: [{ id: 1, k: 'snd', x: 0, y: 0, v: 'alert(1)', t: 0 }] }), null)
   assert.equal(bad({ mode: 'win' }), null)
@@ -122,7 +122,7 @@ test('壊れた様子・ありえない値の様子は捨てる', () => {
 })
 
 test('ゲストの入力を送り合う形で渡すと、ホストの進みで 2 人目が動く', () => {
-  const s = SIM.newState({ seed: 8, heroes: ['ken', 'yari'] })
+  const s = SIM.newState({ seed: 8, heroes: ['rin', 'touka'] })
   s.enemies = []
   const before = s.players[1].x
   for (let i = 0; i < 30; i++) {
@@ -148,8 +148,8 @@ test('ゲストの入力はダッシュボタンを通し、true 以外は押し
   assert.equal(NL.cleanMessage(JSON.stringify({ t: 'in', mx: 0, my: 0, atk: false, dash: 'yes', menu: false })).dash, false)
 })
 
-test('ブーメラン使いと格闘家の様子（投げたブーメラン・連続突き・ダッシュ）も、形の確かめを通る', () => {
-  const s = SIM.newState({ seed: 5, heroes: ['bume', 'kaku'] })
+test('マオとスズの様子（投げたブーメラン・連続突き・ダッシュ）も、形の確かめを通る', () => {
+  const s = SIM.newState({ seed: 5, heroes: ['mao', 'suzu'] })
   for (let i = 0; i < 8; i++) SIM.step(s, [{ atk: i === 0, mx: 1 }, { dash: i === 0, my: 1 }])
   const m = NL.cleanMessage(JSON.stringify({ t: 'st', s: SIM.snapshot(s) }))
   assert.ok(m, '様子が断られた')

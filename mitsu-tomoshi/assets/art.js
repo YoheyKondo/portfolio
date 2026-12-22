@@ -1,10 +1,11 @@
 /* ミツトモシ：絵（地形・主人公・敵・ボス・飛び道具・拾い物・効果・暗がりと灯り）。
-   画面は 4 倍の細かさの Canvas に、ゲームの座標（1 マス 16）のまま scale(4) をかけて描く。主人公・敵・地形のドット絵は heroes-art.js と field-art.js が作る。描くだけで、ゲームの進みには触らない */
+   画面は 4 倍の細かさの Canvas に、ゲームの座標（1 マス 16）のまま scale(4) をかけて描く。地形のドット絵は field-art.js、
+   主人公・敵・飛び道具の絵はヨルカケと同じ物を yoru-art.js が用意する。描くだけで、ゲームの進みには触らない */
 (function () {
 'use strict';
 const WD = window.MAWorld;
 const { TILE, COLS, ROWS, W, H } = WD;
-const HA = window.MAHeroArt, FA = window.MAFieldArt, HS = window.MAHeroSheet;
+const FA = window.MAFieldArt, YA = window.MAYoruArt;
 // 画面の細かさ（ゲームの 1 点を何点で描くか）
 const SC = 4;
 
@@ -43,14 +44,6 @@ function shadow(g, cx, cy, r) {
 function disc(g, cx, cy, r, c) {
   g.fillStyle = c;
   g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-}
-
-// 点の並び（pix.js）を Canvas にして覚えておく
-const bmpCache = new Map();
-function cached(key, make) {
-  let cv = bmpCache.get(key);
-  if (!cv) { cv = make().toCanvas(); bmpCache.set(key, cv); }
-  return cv;
 }
 
 /* ---------- 地形 ---------- */
@@ -135,205 +128,157 @@ function animTiles(g, cam, t) {
 }
 
 /* ---------- 主人公 ----------
-   絵は heroes-art.js（横 64 × 縦 80 点）。画面では横 16 × 縦 20 の大きさで、足もとを当たり判定の下の端に合わせる。
-   こまは 0 立ち・1 と 2 歩き */
-function heroSprite(hero, dir, frame) {
-  return cached('h' + hero + dir + frame, () => HA.build(hero, dir, frame));
-}
-const HW = HA.SW / SC, HH = HA.SH / SC;
-HS.load('assets/heroes/');
-// 描いた画像シート（hero-sheet.js）がある主人公はそのこまを、無ければコードで描いた絵を使う。
-// 返す絵は、足もとを (x, footY) に合わせて描く長方形と組にする
-function heroPic(p, dir, x, footY) {
-  const sheet = HS.frame(p.hero, dir, HS.column(p));
-  if (sheet) return { img: sheet, ...HS.dest(x, footY) };
-  const frame = p.walk ? 1 + Math.floor(p.walk / 7) % 2 : 0;
-  return { img: heroSprite(p.hero, dir, frame), x: x - HW / 2, y: footY - HH, w: HW, h: HH };
+   絵はヨルカケの 10 人（yoru-art.js）。横向きのこまを、ヨルカケの絵の 1 点を Canvas の 2 点の大きさで、
+   足もとを当たり判定の下の端に合わせて描く。読み込みの前は、何も描かない（影と印だけ） */
+YA.load();
+function heroPic(p, t, x, footY) {
+  const frame = YA.heroFrame(p, t);
+  const face = p.face === 'l' ? 'l' : 'r';
+  const img = YA.frameCanvas(p.hero, frame, face);
+  return img ? { img, ...YA.heroRect(p.hero, frame, face, x, footY) } : null;
 }
 
 const DV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 
-function weapon(g, p, t) {
+// 攻撃の光と軌跡。得物はキャラの絵が持っているので、ここでは振った跡と、鎖・爪・墨のような得物の伸びた所だけを描く
+function weapon(g, p) {
   const [dx, dy] = DV[p.dir];
-  const x = p.x, y = p.y - 3;
+  const x = p.x, y = p.y - 5;
   const f = p.atkFrame;
+  const k = p.atkKind;
   g.save();
-  g.lineCap = 'square';
-  if (p.atkKind === 'ken') {
+  g.lineCap = 'round';
+  if (k === 'ken') {
+    // リンの剣：氷の色の弧
     const base = Math.atan2(dy, dx);
     const a = base - 1.3 + Math.min(1, f / 9) * 2.6;
-    g.strokeStyle = '#e8ecf2'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4); g.lineTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16); g.stroke();
-    if (f >= 3 && f <= 9) {
-      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3;
-      g.beginPath(); g.arc(x, y, 14, base - 1.3, a); g.stroke();
+    if (f >= 2 && f <= 10) {
+      g.strokeStyle = 'rgba(168,196,232,.75)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(x, y, 15, base - 1.3, a); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1;
+      g.beginPath(); g.arc(x, y, 16, Math.max(base - 1.3, a - 0.6), a); g.stroke();
     }
-  } else if (p.atkKind === 'ken2') {
+  } else if (k === 'ken2') {
     const a = (f / 22) * Math.PI * 2.2 + Math.atan2(dy, dx);
-    g.strokeStyle = 'rgba(255,240,180,.6)'; g.lineWidth = 4;
-    g.beginPath(); g.arc(x, y + 2, 22, a - 2.2, a); g.stroke();
-    g.strokeStyle = '#f4f6fa'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(x + Math.cos(a) * 5, y + 2 + Math.sin(a) * 5); g.lineTo(x + Math.cos(a) * 22, y + 2 + Math.sin(a) * 22); g.stroke();
-  } else if (p.atkKind === 'yari' || p.atkKind === 'yari2') {
-    const reach = p.atkKind === 'yari2' ? 22 : f < 5 ? 6 + f : f <= 12 ? 30 : Math.max(8, 30 - (f - 12) * 4);
-    const sx = x - dx * 6, sy = y - dy * 6;
-    g.strokeStyle = C.woodL; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(sx, sy); g.lineTo(x + dx * reach, y + dy * reach); g.stroke();
-    px(g, x + dx * reach - 1 + dx * 2, y + dy * reach - 1 + dy * 2, 3, 3, '#e8ecf2');
-    if (p.atkKind === 'yari2') {
-      g.fillStyle = 'rgba(160,230,170,.35)';
-      for (let k = 1; k <= 3; k++) g.fillRect(x - dx * k * 8 - 4, y - dy * k * 8 - 4, 9, 11);
+    g.strokeStyle = 'rgba(226,240,255,.7)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(x, y + 2, 23, a - 2.2, a); g.stroke();
+    g.strokeStyle = 'rgba(168,196,232,.5)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y + 2, 18, a - 1.6, a); g.stroke();
+  } else if (k === 'yari' || k === 'yari2') {
+    // トウカの戟：絵の戟の先に光る穂先と房。溜めは紅い炎をまとって突進する
+    const reach = k === 'yari2' ? 24 : f >= 5 && f <= 12 ? 30 : 0;
+    if (reach) {
+      px(g, x + dx * reach - 1, y + dy * reach - 1, 3, 3, '#f0e4ff');
+      px(g, x + dx * (reach - 6) - dy * 2 - 1, y + dy * (reach - 6) + dx * 2 - 1, 2, 2, '#d94a62');
     }
-  } else if (p.hero === 'yari') {
-    // 構えた槍を背中に立てて持つ
-    g.strokeStyle = C.woodL; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x + 6 * (p.dir === 'l' ? -1 : 1), y + 8); g.lineTo(x + 6 * (p.dir === 'l' ? -1 : 1), y - 12); g.stroke();
-    px(g, x + 6 * (p.dir === 'l' ? -1 : 1) - 1, y - 15, 3, 3, '#e8ecf2');
-  } else if (p.hero === 'jutsu') {
-    const side = p.dir === 'l' ? -1 : 1;
-    const cast = p.atkKind === 'jutsu' || p.atkKind === 'jutsu2';
-    const tx = cast ? x + dx * 10 : x + 7 * side, ty = cast ? y + dy * 10 - 4 : y - 9;
-    g.strokeStyle = C.woodD; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x + 6 * side, y + 9); g.lineTo(tx, ty); g.stroke();
-    const glow = cast ? '#fff6b8' : (t >> 3) % 2 ? '#9fe8ff' : '#7fd0f0';
-    px(g, tx - 1, ty - 1, 3, 3, glow);
-  } else if (p.atkKind === 'yumi' || p.atkKind === 'yumi2') {
-    // 弓：前に構え、引いた弦を放つ
-    const bx = x + dx * 7, by = y + dy * 7;
-    const pull = f < 6 ? f : 0;
-    g.strokeStyle = '#8a5a30'; g.lineWidth = 2;
-    g.beginPath(); g.arc(bx - dx * 2, by - dy * 2, 6, Math.atan2(dy, dx) - 1.2, Math.atan2(dy, dx) + 1.2); g.stroke();
-    g.strokeStyle = '#e8e2d0'; g.lineWidth = 1;
-    const ex = -dy * 6, ey = dx * 6;
-    g.beginPath(); g.moveTo(bx + ex + dx * 1, by + ey + dy * 1); g.lineTo(bx - dx * pull, by - dy * pull); g.lineTo(bx - ex + dx * 1, by - ey + dy * 1); g.stroke();
-  } else if (p.atkKind === 'tsume' || p.atkKind === 'tsume2') {
-    // 爪：赤い 3 本の引っかき跡。1 振りごとに左右を入れ替える
-    const on = p.atkKind === 'tsume2' ? f <= 13 : f >= 2 && f <= 6;
-    if (on) {
-      const side = p.atkId % 2 ? 1 : -1;
-      const cx = x + dx * 10, cy = y + 2 + dy * 10;
-      g.strokeStyle = 'rgba(240,80,96,.9)'; g.lineWidth = 1;
-      for (let k = -1; k <= 1; k++) {
-        const ox = -dy * k * 3, oy = dx * k * 3;
+    if (k === 'yari2') {
+      for (let n = 1; n <= 4; n++) disc(g, x - dx * n * 7, y + 3 - dy * n * 7, 4 - n * 0.6, n % 2 ? 'rgba(255,122,60,.55)' : 'rgba(217,74,98,.5)');
+    }
+  } else if (k === 'muchi' || k === 'mizu2') {
+    // ツバキの鎖（シズクの溜めは、水色の大きな鎖を前へ広く振る）
+    const big = k === 'mizu2';
+    const reach = big ? 30 : f < 7 ? -4 : f <= 10 ? 38 : Math.max(4, 38 - (f - 10) * 5);
+    if (big) {
+      const base = Math.atan2(dy, dx), a = base - 1.4 + Math.min(1, f / 14) * 2.8;
+      g.strokeStyle = 'rgba(75,184,230,.45)'; g.lineWidth = 6;
+      g.beginPath(); g.arc(x, y, reach, base - 1.4, a); g.stroke();
+      chain(g, x, y, x + Math.cos(a) * reach, y + Math.sin(a) * reach, '#9ae4fa');
+    } else if (reach > 0) {
+      chain(g, x + dx * 4, y + 2 + dy * 4, x + dx * reach, y + 2 + dy * reach, '#d7d2e6');
+      if (f >= 7 && f <= 10) px(g, x + dx * reach - 1.5, y + 2 + dy * reach - 1.5, 3, 3, '#d94a62');
+    }
+  } else if (k === 'muchi2') {
+    const a = (f / 22) * Math.PI * 4 + Math.atan2(dy, dx);
+    g.strokeStyle = 'rgba(217,74,98,.4)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(x, y + 2, 28, a - 1.6, a); g.stroke();
+    chain(g, x, y + 2, x + Math.cos(a) * 30, y + 2 + Math.sin(a) * 30, '#d7d2e6');
+  } else if (k === 'kaku' || k === 'kaku2') {
+    // スズの爪：金色の 3 本の引っかき跡。溜めの最後は大きな爪
+    const k2 = k === 'kaku2';
+    const hitF = k2 ? [4, 9, 14, 20].find((h) => f >= h && f <= h + 4) : (f <= 6 ? 2 : undefined);
+    if (hitF !== undefined) {
+      const big = k2 && hitF === 20;
+      const side = (p.atkId + (k2 ? hitF : 0)) % 2 ? 1 : -1;
+      const cx = x + dx * 11, cy = y + 3 + dy * 11, len = big ? 10 : 6;
+      g.strokeStyle = big ? 'rgba(255,210,90,.95)' : 'rgba(255,243,196,.9)'; g.lineWidth = big ? 2 : 1;
+      for (let n = -1; n <= 1; n++) {
+        const ox = -dy * n * 3, oy = dx * n * 3;
         g.beginPath();
-        g.moveTo(cx + ox - dy * 6 * side - dx * 4, cy + oy + dx * 6 * side - dy * 4);
-        g.lineTo(cx + ox + dy * 6 * side + dx * 4, cy + oy - dx * 6 * side + dy * 4);
+        g.moveTo(cx + ox - dy * len * side - dx * 4, cy + oy + dx * len * side - dy * 4);
+        g.lineTo(cx + ox + dy * len * side + dx * 4, cy + oy - dx * len * side + dy * 4);
         g.stroke();
       }
     }
-  } else if (p.atkKind === 'muchi') {
-    // 鞭：振りかぶってから前へ伸ばし、また手もとへ戻す
-    const reach = f < 7 ? -6 : f <= 10 ? 36 : Math.max(4, 36 - (f - 10) * 5);
-    g.strokeStyle = '#3a1a22'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(x + dx * 4, y + 2 + dy * 4);
-    g.quadraticCurveTo(x + dx * reach * 0.5 - dy * 4, y + 2 + dy * reach * 0.5 + dx * 4, x + dx * reach, y + 2 + dy * reach);
-    g.stroke();
-    if (f >= 7 && f <= 10) px(g, Math.round(x + dx * reach) - 1, Math.round(y + 2 + dy * reach) - 1, 3, 3, '#f06070');
-  } else if (p.atkKind === 'muchi2') {
-    // 溜め：鞭を振り回して周りを打つ
-    const a = (f / 22) * Math.PI * 4 + Math.atan2(dy, dx);
-    g.strokeStyle = 'rgba(240,96,112,.45)'; g.lineWidth = 3;
-    g.beginPath(); g.arc(x, y + 2, 28, a - 1.6, a); g.stroke();
-    g.strokeStyle = '#3a1a22'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x + Math.cos(a) * 30, y + 2 + Math.sin(a) * 30); g.stroke();
-  } else if (p.hero === 'yumi') {
-    // 背中の弓
-    const side = p.dir === 'l' ? 1 : -1;
-    g.strokeStyle = '#8a5a30'; g.lineWidth = 1;
-    g.beginPath(); g.arc(x + 4 * side, y + 2, 7, -1.3, 1.3); g.stroke();
-  } else if (p.atkKind === 'kaku' || p.atkKind === 'kaku2') {
-    // 拳（グローブ）：前へ突き出す。連続突きは左右の手を交互に出し、最後の一撃は大きく光る
-    const k2 = p.atkKind === 'kaku2';
-    const hitF = k2 ? [4, 9, 14, 20].find((h) => f >= h && f <= h + 4) : (f <= 6 ? 2 : undefined);
-    if (hitF !== undefined) {
-      const reach = 6 + Math.min(6, (f - hitF + 1) * 3);
-      const side = k2 && [9, 20].includes(hitF) ? -1 : 1;
-      const hx = x + dx * reach + dy * 3 * side, hy = y + 2 + dy * reach + dx * 3 * side;
-      // 白いグローブ（縁を少し暗く）
-      px(g, Math.round(hx) - 2, Math.round(hy) - 2, 5, 5, '#b9bcc6');
-      px(g, Math.round(hx) - 1, Math.round(hy) - 1, 3, 3, '#f6f7fb');
-      if (k2 && hitF === 20) {
-        g.strokeStyle = 'rgba(255,240,180,.8)'; g.lineWidth = 2;
-        g.beginPath(); g.arc(hx + dx * 3, hy + dy * 3, 6 + (f - 20), 0, Math.PI * 2); g.stroke();
-      } else {
-        g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(hx - dx * 6 + dy * 2, hy - dy * 6 + dx * 2); g.lineTo(hx - dx * 2 + dy * 2, hy - dy * 2 + dx * 2); g.stroke();
-      }
+  } else if (k === 'fude') {
+    // スミレの大筆：墨の太い一筆
+    if (f >= 4 && f <= 12) {
+      const base = Math.atan2(dy, dx), a = base - 1.2 + Math.min(1, (f - 4) / 6) * 2.4;
+      g.strokeStyle = 'rgba(16,16,22,.85)'; g.lineWidth = 5;
+      g.beginPath(); g.arc(x, y + 2, 15, base - 1.2, a); g.stroke();
+      g.strokeStyle = 'rgba(138,138,158,.6)'; g.lineWidth = 1;
+      g.beginPath(); g.arc(x, y + 2, 17, base - 1.2, a); g.stroke();
     }
-  } else if (p.atkKind === 'bume' || p.atkKind === 'bume2') {
-    // 投げる手：振りかぶってから前へ
-    const reach = f < 4 ? -4 : 7;
-    px(g, Math.round(x + dx * reach) - 1, Math.round(y + 2 + dy * reach) - 1, 3, 3, '#f3cfae');
-  } else if (p.hero === 'bume') {
-    // 背中のブーメラン（投げている間は持っていない）
-    if (!p.boomOut) {
-      const side = p.dir === 'l' ? 1 : -1;
-      g.strokeStyle = '#c98a2a'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(x + 5 * side, y - 4); g.lineTo(x + 7 * side, y + 1); g.lineTo(x + 3 * side, y + 3); g.stroke();
-    }
-  } else if (p.hero === 'ken') {
-    const side = p.dir === 'l' ? 1 : -1;
-    px(g, x + 6 * side, y + 6, 1, 6, '#c9ced6');
-    px(g, x + 6 * side - 1, y + 6, 3, 1, C.gold);
   }
   g.restore();
+}
+// 鎖：丸い輪を点で並べる
+function chain(g, x0, y0, x1, y1, col) {
+  const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    px(g, x0 + (x1 - x0) * t - 1, y0 + (y1 - y0) * t - 1, 2, 2, i % 2 ? col : '#5b3a7e');
+  }
 }
 
 function drawHero(g, p, t, idx) {
   // やられた後の無敵の間は点滅させる
   if (p.inv > 0 && !p.down && (t >> 2) % 2) return;
   const x = Math.round(p.x), y = Math.round(p.y);
-  if (!p.noShadow) shadow(g, x, y + 7, 5);
+  if (!p.noShadow) shadow(g, x, y + 7, 6);
+  const pic = heroPic(p, t, x, y + 7);
   if (p.down) {
-    g.save();
-    g.translate(x, y + 2);
-    g.rotate(Math.PI / 2);
-    { const d = heroPic({ hero: p.hero }, 'r', 0, 0); g.drawImage(d.img, d.x, d.y + d.h / 2 - 2, d.w, d.h); }
-    g.restore();
+    if (pic) g.drawImage(pic.img, pic.x, pic.y, pic.w, pic.h);
     if (p.revive > 0) {
-      g.strokeStyle = '#8ff0a0'; g.lineWidth = 2;
-      g.beginPath(); g.arc(x, y - 14, 5, -Math.PI / 2, -Math.PI / 2 + (p.revive / 90) * Math.PI * 2); g.stroke();
+      g.strokeStyle = '#ffe08a'; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y - 10, 5, -Math.PI / 2, -Math.PI / 2 + (p.revive / 90) * Math.PI * 2); g.stroke();
     }
     return;
   }
-  // 足は 7 画素進むごとに踏みかえる（歩く速さと足の運びを合わせる）。止まっているときは立ちのこま。シートの絵にはダッシュのこまがある
-  const pic = heroPic(p, p.dir, x, y + 7);
   // ダッシュ中は、来た向きに薄い残像を 2 つ残す
-  if (p.dash > 0) {
+  if (p.dash > 0 && pic) {
     const [dx, dy] = DV[p.dir];
     g.globalAlpha = 0.3;
     for (let k = 2; k >= 1; k--) g.drawImage(pic.img, pic.x - dx * k * 6, pic.y - dy * k * 6, pic.w, pic.h);
     g.globalAlpha = 1;
   }
   const behind = p.dir === 'u';
-  if (behind) weapon(g, p, t);
-  g.drawImage(pic.img, pic.x, pic.y, pic.w, pic.h);
-  if (p.hurt > 0 && (t >> 1) % 2) {
-    px(g, x - 5, y - 12, 10, 19, 'rgba(255,90,80,.35)');
-  }
-  if (!behind) weapon(g, p, t);
+  if (behind) weapon(g, p);
+  if (pic) g.drawImage(pic.img, pic.x, pic.y, pic.w, pic.h);
+  if (!behind) weapon(g, p);
   // 溜め：足もとの円が埋まっていき、溜まりきると光る
   if (p.charge > 0) {
     const full = p.charge >= 45;
-    g.strokeStyle = full ? ((t >> 2) % 2 ? '#fff6b8' : '#ffb347') : 'rgba(255,240,190,.8)';
+    g.strokeStyle = full ? ((t >> 2) % 2 ? '#fff6b8' : '#ff8fd0') : 'rgba(233,220,255,.85)';
     g.lineWidth = 2;
     g.beginPath(); g.ellipse(x, y + 7, 9, 4, 0, -Math.PI / 2, -Math.PI / 2 + Math.min(1, p.charge / 45) * Math.PI * 2); g.stroke();
   }
   // 2 人のときは頭の上に 1P・2P の印
   if (idx !== undefined) {
-    const top = Math.min(y - 14, pic.y); // シートの絵は今の絵より背が高いので、印をこまの上の端より上に出す
-    g.fillStyle = idx === 0 ? '#ffd27a' : '#8fd8ff';
+    const top = Math.min(y - 16, pic ? pic.y : y - 16);
+    g.fillStyle = idx === 0 ? '#ff8fd0' : '#9ae4fa';
     g.beginPath(); g.moveTo(x - 2, top - 2); g.lineTo(x + 2, top - 2); g.lineTo(x, top); g.fill();
   }
 }
 
 /* ---------- 敵 ---------- */
 
-// 敵の絵の足もと（点の並びの中で、敵の場所に重ねる点）
-const ANCHOR = {
-  koke: [32, 36], toge: [32, 32], kinoko: [36, 40], kitsune: [36, 40],
-  kaeru: [32, 38], hebi: [32, 36], hotaru: [32, 36], hinezumi: [36, 40], iwakame: [32, 34], hibana: [32, 34],
-};
+// 敵の絵（yoru-art.js：ヨルカケの敵の絵を、敵ごとに色を変えた物）。足もとを敵の場所の少し下に合わせ、左を向くときは反転する
+function enemyImage(e, t, flash) {
+  const look = YA.ENEMY_LOOK[e.type];
+  const list = YA.enemyPics(e.type);
+  const img = list[YA.enemyFrame(e, t, look.pic) % list.length];
+  return { img: YA.pixCanvas(flash ? YA.whiteOf(img) : img, e.dir === 'l'), w: img.w, h: img.h, scale: look.scale || 2 };
+}
 
 function drawEnemy(g, e, t) {
   const x = Math.round(e.x), y = Math.round(e.y);
@@ -342,96 +287,65 @@ function drawEnemy(g, e, t) {
   if (ai === 'boss') return drawBoss(g, e, t, flash);
   shadow(g, x, y + 6, 6);
   const z = Math.round(e.z || 0);
-  // 姿を決める（同じ姿の絵は 1 度だけ作る）
-  const st = {};
-  if (ai === 'koke') st.sq = e.st === 'hop' ? 0 : Math.sin(t / 8 + e.id) > 0 ? 3 : 0;
-  else if (ai === 'toge') st.aim = e.st === 'aim' && (t >> 2) % 2;
-  else if (ai === 'kinoko') st.puff = e.st === 'puff' ? 1 + Math.round((24 - e.t) / 8) : 0;
-  else if (ai === 'kitsune') { st.crouch = e.st === 'crouch'; st.dir = e.dir === 'l' ? 'l' : 'r'; st.glow = (t >> 3) % 4 !== 0; }
-  const key = e.type + JSON.stringify(st);
-  const cv = flash ? cached('f' + key, () => FA.flash(FA.ENEMY[e.type](st))) : cached('e' + key, () => FA.ENEMY[e.type](st));
-  const [ax, ay] = ANCHOR[e.type];
-  g.drawImage(cv, x - ax / SC, y - z - ay / SC, cv.width / SC, cv.height / SC);
+  const pic = enemyImage(e, t, flash);
+  const k = pic.scale / SC;
+  g.drawImage(pic.img, x - (pic.w * k) / 2, y + 7 - z - pic.h * k, pic.w * k, pic.h * k);
   if (ai === 'toge' && e.st === 'dizzy') {
     const a = t / 6;
-    disc(g, x + Math.cos(a) * 6, y - 11 + Math.sin(a) * 2, 1.2, '#ffe680');
-    disc(g, x - Math.cos(a) * 6, y - 11 - Math.sin(a) * 2, 1.2, '#ffe680');
+    disc(g, x + Math.cos(a) * 6, y - 13 + Math.sin(a) * 2, 1.2, '#ffe08a');
+    disc(g, x - Math.cos(a) * 6, y - 13 - Math.sin(a) * 2, 1.2, '#ffe08a');
   }
   if (e.hp < e.maxHp) {
-    px(g, x - 6, y - 13, 12, 1.5, 'rgba(0,0,0,.6)');
-    px(g, x - 6, y - 13, Math.max(0.5, 12 * e.hp / e.maxHp), 1.5, '#f06a5a');
+    px(g, x - 6, y - 15, 12, 1.5, 'rgba(27,16,41,.75)');
+    px(g, x - 6, y - 15, Math.max(0.5, 12 * e.hp / e.maxHp), 1.5, '#ff8fd0');
   }
 }
 
 function drawBoss(g, e, t, flash) {
   const x = Math.round(e.x), y = Math.round(e.y);
   const tired = e.st === 'tired';
-  if (e.type === 'nushi') {
-    // 根（ゆらゆら伸び縮みするので毎刻み描く）
-    g.fillStyle = '#3e2a1c';
-    for (let k = -3; k <= 3; k++) {
-      const len = 10 + Math.abs(Math.sin(t / 30 + k)) * 4;
-      g.fillRect(x + k * 6 - 1, y + 14, 2.5, len);
-      g.fillRect(x + k * 6 - 1 + Math.sign(k) * 1.5, y + 14 + len - 1.5, 2.5, 1.5);
-    }
-  }
   // 沼の主が跳んでいる間は、影だけが地面に残る
   const z = e.z || 0;
   shadow(g, x, y + 22, Math.max(8, 22 - z / 3));
-  const st = { tired, blink: (t >> 3) % 2 === 1, open: e.st === 'seeds' || e.st === 'summon' || e.st === 'wake' };
-  const key = e.type + JSON.stringify(st);
-  const make = () => FA.BOSS_ART[e.type](st);
-  const cv = flash ? cached('f' + key, () => FA.flash(make())) : cached('b' + key, make);
-  g.drawImage(cv, x - 88 / SC, y - z - 120 / SC, cv.width / SC, cv.height / SC);
+  const pic = enemyImage(e, t, flash);
+  const k = pic.scale / SC;
+  // 疲れている間は、少しつぶれて目を回す
+  const sq = tired ? 0.9 : 1;
+  g.drawImage(pic.img, x - (pic.w * k) / 2, y + 24 - z - pic.h * k * sq, pic.w * k, pic.h * k * sq);
+  if (tired) {
+    const a = t / 6;
+    for (let n = 0; n < 3; n++) disc(g, x + Math.cos(a + n * 2.1) * 14, y - 24 - z + Math.sin(a + n * 2.1) * 3, 1.6, '#ffe08a');
+  }
 }
-
 
 /* ---------- 飛び道具・拾い物 ---------- */
 
-function drawShot(g, sh, t) {
+// 飛び道具：主人公の弾は撃った人の得物の絵、敵の弾は色を変えた絵（yoru-art.js）。ブーメランの代わりのコウモリは回して描く
+function drawShot(g, sh, t, players) {
   const x = Math.round(sh.x), y = Math.round(sh.y);
-  if (sh.k === 'bolt') {
-    disc(g, x, y, 3, 'rgba(255,246,184,.45)');
-    px(g, x - 1, y - 1, 3, 3, (t >> 1) % 2 ? '#fff6b8' : '#ffffff');
-  } else if (sh.k === 'arrow') {
-    // 矢：飛ぶ向きに沿った細い棒と、明るい矢じり
-    const a = sh.a || 0, c = Math.cos(a), sn = Math.sin(a);
-    g.strokeStyle = '#d8c08a'; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x - c * 7, y - sn * 7); g.lineTo(x + c * 2, y + sn * 2); g.stroke();
-    px(g, Math.round(x + c * 3) - 1, Math.round(y + sn * 3) - 1, 2, 2, '#f4f6fa');
-    px(g, Math.round(x - c * 7), Math.round(y - sn * 7), 1, 1, '#e05050');
-  } else if (sh.k === 'boom' || sh.k === 'boom2') {
-    // ブーメラン：く の字の板が回る
-    const big = sh.k === 'boom2';
-    const r = big ? 7 : 4;
-    const a = t * 0.6;
-    g.save();
-    g.translate(x, y);
-    g.rotate(a);
-    g.lineCap = 'round';
-    g.strokeStyle = '#4a2a14'; g.lineWidth = big ? 4 : 3;
-    g.beginPath(); g.moveTo(-r, -r * 0.4); g.lineTo(0, 0); g.lineTo(-r * 0.4, r); g.stroke();
-    g.strokeStyle = big ? '#ffd27a' : '#e0a050'; g.lineWidth = big ? 2 : 1.5;
-    g.beginPath(); g.moveTo(-r, -r * 0.4); g.lineTo(0, 0); g.lineTo(-r * 0.4, r); g.stroke();
-    g.restore();
-    if (big) disc(g, x, y, 9, 'rgba(255,210,122,.18)');
-  } else if (sh.k === 'spore') {
-    disc(g, x, y, 2, '#c58bff');
-    px(g, x - 1, y - 1, 1, 1, '#f0dcff');
-  } else if (sh.k === 'wisp') {
-    disc(g, x, y, 3, 'rgba(110,210,240,.4)');
-    disc(g, x, y, 1.8, (t >> 2) % 2 ? '#c8f4ff' : '#8ae0ff');
-  } else if (sh.k === 'ember') {
-    disc(g, x, y, 3.2, 'rgba(255,120,30,.45)');
-    disc(g, x, y, 2, (t >> 1) % 2 ? '#ffd060' : '#ff8a20');
-  } else if (sh.k === 'bubble') {
-    g.strokeStyle = '#c8f0e0'; g.lineWidth = 0.75;
-    g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.stroke();
-    px(g, x - 1.5, y - 1.5, 1, 1, '#ffffff');
-  } else {
-    disc(g, x, y, 3, '#2a1a0e');
-    disc(g, x, y, 2, '#9a6a3a');
+  const owner = sh.o >= 0 && players && players[sh.o] ? players[sh.o].hero : '';
+  const img = YA.shotImage(YA.shotPic(sh, owner));
+  const big = sh.k === 'boom2' || sh.k === 'flame';
+  const k = (big ? 3 : 2) / SC;
+  const left = Math.cos(sh.a || 0) < -0.1;
+  const cv = YA.pixCanvas(img, left);
+  if (sh.k === 'flame') {
+    // 炎の波：火の玉を 3 つ重ねて、ゆらゆら伸ばす
+    for (let n = 2; n >= 0; n--) {
+      const ox = -Math.cos(sh.a || 0) * n * 5, oy = -Math.sin(sh.a || 0) * n * 5 + Math.sin(t / 3 + n) * 1.5;
+      g.globalAlpha = 1 - n * 0.25;
+      g.drawImage(cv, x + ox - (img.w * k) / 2, y + oy - (img.h * k) / 2, img.w * k, img.h * k);
+    }
+    g.globalAlpha = 1;
+    return;
   }
+  if (sh.k === 'boom' || sh.k === 'boom2') {
+    const bob = Math.sin(t / 2) * 1.5;
+    g.drawImage(cv, x - (img.w * k) / 2, y + bob - (img.h * k) / 2, img.w * k, img.h * k);
+    if (big) disc(g, x, y, 9, 'rgba(185,139,230,.18)');
+    return;
+  }
+  g.drawImage(cv, x - (img.w * k) / 2, y - (img.h * k) / 2, img.w * k, img.h * k);
 }
 
 function drawPickup(g, it, t) {
@@ -512,8 +426,15 @@ function drawFx(g, f) {
       }
       break;
     case 'ring':
-      g.strokeStyle = 'rgba(143,240,160,' + (1 - k) + ')'; g.lineWidth = 2;
+      g.strokeStyle = 'rgba(255,143,200,' + (1 - k) + ')'; g.lineWidth = 2;
       g.beginPath(); g.ellipse(f.x, f.y + 4, 8 + f.t * 1.4, 4 + f.t * 0.7, 0, 0, Math.PI * 2); g.stroke();
+      break;
+    case 'ink':
+      // 墨の輪：黒い輪が広がって薄れる
+      g.strokeStyle = 'rgba(16,16,22,' + (0.8 - k * 0.8) + ')'; g.lineWidth = 3;
+      g.beginPath(); g.ellipse(f.x, f.y + 4, 8 + f.t * 1.2, 4 + f.t * 0.6, 0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(138,138,158,' + (0.6 - k * 0.6) + ')'; g.lineWidth = 1;
+      g.beginPath(); g.ellipse(f.x, f.y + 4, 10 + f.t * 1.2, 5 + f.t * 0.6, 0, 0, Math.PI * 2); g.stroke();
       break;
     case 'mark':
       if (f.t < 40) {
@@ -570,7 +491,7 @@ function lights(g, view, t, cam) {
   d.clearRect(0, 0, W, H);
   // 映っている升ごとに暗さを塗る
   for (const [cx, cy] of visibleCells(cam)) {
-    d.fillStyle = 'rgba(8,10,30,' + roomDark(WD.roomAtCell(cx, cy), view) + ')';
+    d.fillStyle = 'rgba(18,8,38,' + roomDark(WD.roomAtCell(cx, cy), view) + ')';
     d.fillRect(Math.round(cx * W - cam.x), Math.round(cy * H - cam.y), W, H);
   }
   d.globalCompositeOperation = 'destination-out';
@@ -634,7 +555,7 @@ function drawRing(g, cx, cy, entries, sel, open01, t) {
     g.globalAlpha = en.ok ? 1 : 0.35;
     if (en.k === 'item' && en.item === 'herb') herbIcon(g, x, y);
     else if (en.k === 'item') etherIcon(g, x, y);
-    else if (en.k === 'swap') g.drawImage(HS.frame(en.hero, 'd', 0) || heroSprite(en.hero, 'd', 0), x - 5.6, y - 8, 11.2, 14);
+    else if (en.k === 'swap') face(g, en.hero, x - 6, y - 8, 12, 16);
     else { px(g, x - 3, y - 3, 1, 1, '#ddd'); g.strokeStyle = '#ddd'; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
     g.globalAlpha = 1;
     if (en.k === 'item') text(g, en.count, x + 6, y + 3, '#fff6d0');
@@ -643,14 +564,23 @@ function drawRing(g, cx, cy, entries, sel, open01, t) {
   g.restore();
 }
 
-// 主人公を選ぶ画面などに出す絵（下向きの立ちのこまをそのまま写す。どちらの絵も横 4 : 縦 5）
+// 主人公の顔：ヨルカケの会話用の立ち絵（1 枚目の表情）の上の方を写す。読み込み前は何も描かない
+function face(g, hero, x, y, w, h) {
+  const im = YA.talkImage(hero);
+  if (!im) return;
+  const TW = 66;
+  g.drawImage(im, 0, 0, TW, Math.round(TW * h / w), x, y, w, h);
+}
+
+// 主人公を選ぶ画面などに出す絵（会話用の立ち絵の 1 枚目）。読み込みが終わってから描き直す
 function portrait(cv, hero) {
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, cv.width, cv.height);
-  const sheet = HS.frame(hero, 'd', 0);
-  g.drawImage(sheet || heroSprite(hero, 'd', 0), 0, 0, cv.width, cv.height);
-  if (!sheet) HS.onReady(hero, () => portrait(cv, hero));
+  const im = YA.talkImage(hero);
+  if (im) { g.drawImage(im, 0, 0, 66, 88, 0, 0, cv.width, cv.height); return; }
+  const wait = () => (YA.talkImage(hero) ? portrait(cv, hero) : setTimeout(wait, 200));
+  setTimeout(wait, 200);
 }
 
 window.MAArt = { SC, renderCell, cellKey, visibleCells, animTiles, drawHero, drawEnemy, drawShot, drawPickup, drawFx, lights, drawRing, portrait, text, C };

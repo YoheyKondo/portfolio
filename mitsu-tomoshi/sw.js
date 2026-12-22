@@ -16,7 +16,7 @@ const PREFIX = 'pwa:' + SCOPE + 'v'; // キャッシュは同じドメインの�
 const CACHE = PREFIX + VERSION;
 const NETWORK_TIMEOUT = 4000;
 
-// 描いた主人公の絵（assets/heroes/*.png）は、まだ無い主人公もいるのでここには書かない（一度読めたときに下の fetch で保存される）。
+// 主人公の絵と敵の点の並びは、ヨルカケ（../yoru-kake/）の物を読む（同じ絵を 2 か所に置かない）。
 // 最初に保存するファイル。フォントの分割ファイルは数が多いので、ページが実際に読んだ物だけを
 // ページからのメッセージ（cache-urls）で保存する
 const PRECACHE = [
@@ -30,9 +30,31 @@ const PRECACHE = [
   'assets/net.js',
   'assets/audio.js',
   'assets/pix.js',
-  'assets/heroes-art.js',
   'assets/field-art.js',
-  'assets/hero-sheet.js',
+  'assets/yoru-art.js',
+  '../yoru-kake/assets/pixel.js',
+  '../yoru-kake/assets/enemies.js',
+  '../yoru-kake/assets/heroes.js',
+  '../yoru-kake/assets/heroes/tsubaki.png',
+  '../yoru-kake/assets/heroes/tsubaki-talk.png',
+  '../yoru-kake/assets/heroes/yuki.png',
+  '../yoru-kake/assets/heroes/yuki-talk.png',
+  '../yoru-kake/assets/heroes/kirara.png',
+  '../yoru-kake/assets/heroes/kirara-talk.png',
+  '../yoru-kake/assets/heroes/shizuku.png',
+  '../yoru-kake/assets/heroes/shizuku-talk.png',
+  '../yoru-kake/assets/heroes/mao.png',
+  '../yoru-kake/assets/heroes/mao-talk.png',
+  '../yoru-kake/assets/heroes/suzu.png',
+  '../yoru-kake/assets/heroes/suzu-talk.png',
+  '../yoru-kake/assets/heroes/rin.png',
+  '../yoru-kake/assets/heroes/rin-talk.png',
+  '../yoru-kake/assets/heroes/sumire.png',
+  '../yoru-kake/assets/heroes/sumire-talk.png',
+  '../yoru-kake/assets/heroes/honoka.png',
+  '../yoru-kake/assets/heroes/honoka-talk.png',
+  '../yoru-kake/assets/heroes/touka.png',
+  '../yoru-kake/assets/heroes/touka-talk.png',
   'assets/art.js',
   'assets/game.js',
   'assets/update.js',
@@ -40,7 +62,7 @@ const PRECACHE = [
   'icons/icon-512.png',
   'icons/maskable-512.png',
   'icons/apple-touch-icon.png',
-  '../fonts/kaisei-opti/font.css',
+  '../fonts/zen-maru-gothic/font.css',
   '../fonts/dotgothic16/font.css'
 ];
 

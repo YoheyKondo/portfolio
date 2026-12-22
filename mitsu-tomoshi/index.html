@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ミツトモシ｜灯りの消えた森を進む見下ろし型アクションRPG</title>
-<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。8人の旅人から主人公を選び、コンピューターが動かす仲間を1人連れて、溜め攻撃とダッシュを使い、森・霧の沼・灰の山の灯籠を灯して、それぞれのエリアの主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
+<meta name="description" content="ブラウザですぐ遊べる見下ろし型のアクションRPG。10人の旅人から主人公を選び、コンピューターが動かす仲間を1人連れて、溜め攻撃とダッシュを使い、森・霧の沼・灰の山の灯籠を灯して、それぞれのエリアの主に挑みます。招待リンクを送れば2人で協力プレイも。キーボード・ゲームパッド・スマホのタッチに対応。">
 <meta property="og:title" content="ミツトモシ｜見下ろし型アクションRPG">
-<meta property="og:description" content="8人の旅人から選んで、森・霧の沼・灰の山の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
+<meta property="og:description" content="10人の旅人から選んで、森・霧の沼・灰の山の灯籠を灯していく、ブラウザの見下ろし型アクションRPG。招待リンクで2人協力も。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/mitsu-tomoshi/">
-<meta name="theme-color" content="#0c1612">
+<meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="9">
+<meta name="app-version" content="10">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -20,11 +20,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="ミツトモシ">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230c1612'/%3E%3Crect x='6' y='1' width='4' height='2' fill='%23716b5f'/%3E%3Crect x='3' y='3' width='10' height='2' fill='%23716b5f'/%3E%3Crect x='4' y='5' width='8' height='5' fill='%238a8577'/%3E%3Crect x='6' y='6' width='4' height='3' fill='%23ffd27a'/%3E%3Crect x='7' y='10' width='2' height='3' fill='%238a8577'/%3E%3Crect x='5' y='13' width='6' height='2' fill='%23716b5f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231b1029'/%3E%3Crect x='6' y='1' width='4' height='2' fill='%236c47a3'/%3E%3Crect x='3' y='3' width='10' height='2' fill='%236c47a3'/%3E%3Crect x='4' y='5' width='8' height='5' fill='%239064cc'/%3E%3Crect x='6' y='6' width='4' height='3' fill='%23ffd27a'/%3E%3Crect x='7' y='10' width='2' height='3' fill='%239064cc'/%3E%3Crect x='5' y='13' width='6' height='2' fill='%236c47a3'/%3E%3C/svg%3E">
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="logo" href="./" aria-label="ミツトモシ トップへ"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#716b5f"/><rect x="3" y="3" width="10" height="2" fill="#716b5f"/><rect x="4" y="5" width="8" height="5" fill="#8a8577"/><rect x="6" y="6" width="4" height="3" fill="#ffd27a"/><rect x="7" y="10" width="2" height="3" fill="#8a8577"/><rect x="5" y="13" width="6" height="2" fill="#716b5f"/></svg>ミツトモシ</a>
+  <a class="logo" href="./" aria-label="ミツトモシ トップへ"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1" width="4" height="2" fill="#6c47a3"/><rect x="3" y="3" width="10" height="2" fill="#6c47a3"/><rect x="4" y="5" width="8" height="5" fill="#9064cc"/><rect x="6" y="6" width="4" height="3" fill="#ffe08a"/><rect x="7" y="10" width="2" height="3" fill="#9064cc"/><rect x="5" y="13" width="6" height="2" fill="#6c47a3"/></svg>ミツトモシ</a>
   <nav aria-label="メイン"><a href="#howto">遊び方</a><a href="about.html">このサイトについて</a><a href="../">ほかのアプリ</a></nav>
 </div></header>
 
@@ -37,7 +37,7 @@
 
     <div class="hud" id="hud" hidden>
       <div class="hp-box" id="hudP0" role="img" aria-label="">
-        <p class="hp-head"><span class="hp-name">剣士</span><span class="hp-lv">Lv1</span></p>
+        <p class="hp-head"><span class="hp-name">ツバキ</span><span class="hp-lv">Lv1</span></p>
         <p class="row"><small>HP</small><i class="gauge g-hp"></i><b class="num-hp">24/24</b></p>
         <p class="row row-mp" hidden><small>MP</small><i class="gauge g-mp"></i><b class="num-mp">0/0</b></p>
         <p class="row row-dash"><small>走</small><i class="gauge g-dash"></i><b class="num-dash">●</b></p>
@@ -48,7 +48,7 @@
         <span class="hud-items"><span title="灯った灯籠">灯 <b id="hudLit">0/5</b></span><span title="回復の実">実 <b id="hudHerb">0</b></span><span title="霊薬">薬 <b id="hudEther">0</b></span></span>
       </div>
       <div class="hp-box hp-box-2" id="hudP1" role="img" aria-label="" hidden>
-        <p class="hp-head"><span class="hp-name">槍使い</span><span class="hp-lv">Lv1</span></p>
+        <p class="hp-head"><span class="hp-name">ユキ</span><span class="hp-lv">Lv1</span></p>
         <p class="row"><small>HP</small><i class="gauge g-hp"></i><b class="num-hp">28/28</b></p>
         <p class="row row-mp" hidden><small>MP</small><i class="gauge g-mp"></i><b class="num-mp">0/0</b></p>
         <p class="row row-dash"><small>走</small><i class="gauge g-dash"></i><b class="num-dash">●</b></p>
@@ -253,16 +253,18 @@
       </div>
 
       <div class="card">
-        <h3>八人の旅人</h3>
+        <h3>十人の旅人</h3>
         <dl class="list">
-          <dt>剣士</dt><dd>振りが速い近接。溜めると周りをまとめて斬る回転斬り。</dd>
-          <dt>槍使い</dt><dd>遠くまで届くが振りは遅い。溜めると前へ突っ込む突進突き（突進中は攻撃を受けない）。</dd>
-          <dt>術師</dt><dd>光の玉を遠くへ飛ばす。溜めると周りの仲間ごと回復する光（MP を 4 使う）。</dd>
-          <dt>ブーメラン使い</dt><dd>弧を描いて戻るブーメランで、行きと帰りに当てる。溜めると大きなブーメランを遠くへ投げ、飛んでくる物も払う。</dd>
-          <dt>格闘家</dt><dd>素早い拳の連打。溜めると連続突きから強い一撃。ダッシュを 2 回続けられる。</dd>
-          <dt>弓使い</dt><dd>速い矢で遠くの敵を射る。溜めると 3 本の矢を広げて放つ。</dd>
-          <dt>爪使い</dt><dd>左右の爪で素早く引っかく。溜めると前へ飛びかかる（その間は攻撃を受けない）。</dd>
-          <dt>鞭使い</dt><dd>誰よりも遠くまで届く鞭。溜めると鞭を振り回して周りを打つ。</dd>
+          <dt>ツバキ（鎖）</dt><dd>鎖を遠くまで伸ばして打つ。溜めると鎖を振り回して周りをなぎ払う。</dd>
+          <dt>ユキ（ハート）</dt><dd>ハートを遠くへ飛ばす。溜めると足もとに輪を広げ、周りの仲間ごと体力を戻す（MP を 4 使う）。</dd>
+          <dt>キララ（星）</dt><dd>星を速く飛ばす。溜めると 3 つの星を広げて放つ。</dd>
+          <dt>シズク（水と鎖）</dt><dd>水の弾を飛ばす。溜めると大きな鎖で前を広くなぎ払う。</dd>
+          <dt>マオ（コウモリ）</dt><dd>コウモリを飛ばし、戻ってくるまでの行きと帰りに当てる。溜めると大きなコウモリが遠くまで飛び、飛んでくる物も払う。</dd>
+          <dt>スズ（鈴と爪）</dt><dd>爪で素早く引っかく。溜めると大きな爪で 3 回引き裂いてから強い一撃。ダッシュを 2 回続けられる。</dd>
+          <dt>リン（剣）</dt><dd>剣で素早く斬る。足が速い。溜めると周りをまとめて回転斬り。</dd>
+          <dt>スミレ（大筆）</dt><dd>大筆で前を広く払う。打たれても押されにくい。溜めると墨の輪で周りを打ち、しばらく敵の動きを遅くする。</dd>
+          <dt>ホノカ（炎）</dt><dd>火の玉を飛ばす。溜めると長い炎を前へ吹き、並んだ敵をまとめて焼く。</dd>
+          <dt>トウカ（戟）</dt><dd>長い戟で遠くまで突くが振りは遅い。溜めると前へ突進して突く（突進中は攻撃を受けない）。</dd>
         </dl>
         <p class="sub">メニューの「交代」で、いつでも入れ替われます。経験値は控えの仲間にも半分入ります。</p>
         <p class="sub">1 人のときは、主人公を選んだあとに仲間を 1 人連れて行けます（タイトルの「仲間の設定」でも選び直せます）。仲間はコンピューターが動かし、近くの敵を攻撃して、あなたが倒れると起こしに来ます。</p>
@@ -274,7 +276,7 @@
         <dl class="list">
           <dt>主人公</dt><dd>2 人で別々の主人公を選びます。交代はできません。</dd>
           <dt>記録</dt><dd>招待した人の記録の続きから遊び、その人の端末にだけ残ります。</dd>
-          <dt>倒れたとき</dt><dd>仲間がそばに立つと起き上がります。術師の回復の光でも起きます。2 人とも倒れると灯りからやり直し。</dd>
+          <dt>倒れたとき</dt><dd>仲間がそばに立つと起き上がります。ユキの回復の輪でも起きます。2 人とも倒れると灯りからやり直し。</dd>
           <dt>敵</dt><dd>2 人のときは、敵が少し打たれ強くなります。</dd>
         </dl>
       </div>
@@ -282,10 +284,10 @@
       <div class="card">
         <h3>森の住人と持ち物</h3>
         <dl class="list">
-          <dt>苔玉</dt><dd>間を置いて、こちらへ跳ねてくる。</dd>
-          <dt>棘虫</dt><dd>縦か横に並ぶと一直線に突っ込む。壁にぶつかると目を回す。</dd>
-          <dt>胞子茸</dt><dd>動かずに胞子を飛ばす。剣や槍を振ると胞子を払える。</dd>
-          <dt>影狐</dt><dd>周りを回り、身をかがめてから飛びかかる。</dd>
+          <dt>ぷにゅ</dt><dd>間を置いて、こちらへ跳ねてくる。</dd>
+          <dt>ぬいぐるみ兵</dt><dd>縦か横に並ぶと一直線に突っ込む。壁にぶつかると目を回す。</dd>
+          <dt>ともしび</dt><dd>動かずに弾を飛ばす。近くで振る攻撃（剣・戟・鎖・爪・大筆）で弾を払える。</dd>
+          <dt>ヨルバ</dt><dd>周りを回り、身をかがめてから飛びかかる。</dd>
           <dt>回復の実</dt><dd>体力を半分戻す。</dd>
           <dt>霊薬</dt><dd>MP を満たす。</dd>
           <dt>泉</dt><dd>立っていると体力と MP が戻る。</dd>
@@ -304,9 +306,11 @@
 <script src="assets/net.js"></script>
 <script src="assets/audio.js"></script>
 <script src="assets/pix.js"></script>
-<script src="assets/heroes-art.js"></script>
 <script src="assets/field-art.js"></script>
-<script src="assets/hero-sheet.js"></script>
+<script src="../yoru-kake/assets/pixel.js"></script>
+<script src="../yoru-kake/assets/enemies.js"></script>
+<script src="../yoru-kake/assets/heroes.js"></script>
+<script src="assets/yoru-art.js"></script>
 <script src="assets/art.js"></script>
 <script src="assets/game.js"></script>
 <script src="assets/update.js"></script>

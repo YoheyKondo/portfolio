@@ -398,49 +398,64 @@ const LANTERN_ROOMS = Object.keys(ROOMS).filter((id) => ROOMS[id].rows.some((r) 
 const AREA_LANTERNS = Object.fromEntries(AREA_IDS.map((a) => [a, LANTERN_ROOMS.filter((id) => ROOMS[id].area === a)]));
 
 /* ---------- 主人公 ----------
-   spd は 1 刻み（1/60 秒）に進む画素。grow は 1 レベルごとの伸び。dashes は続けてダッシュできる回数（書かなければ 1） */
+   顔ぶれと絵はヨルカケ（../yoru-kake/）の 10 人と同じ。名前と得物はヨルカケに合わせる（テストで確かめている）。
+   kind は攻撃の作り（sim.js の攻撃の種類）。ヨルカケの得物と技に近い物を割り当て、合う物がない 3 人（水と鎖・大筆・炎）は新しく作った。
+   spd は 1 刻み（1/60 秒）に進む画素。grow は 1 レベルごとの伸び。dashes は続けてダッシュできる回数（書かなければ 1）。
+   kb は攻撃を受けたときに押し戻される強さ（書かなければ 1） */
 const HEROES = {
-  ken: {
-    name: '剣士', weapon: '剣', short: '剣',
-    trait: '振りが速い近接。溜めると周りを回転斬り',
-    base: { hp: 24, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.3,
+  tsubaki: {
+    name: 'ツバキ', weapon: '鎖', short: '鎖', kind: 'muchi',
+    trait: '鎖を遠くまで伸ばして打つ。溜めると鎖を振り回して周りをなぎ払う',
+    base: { hp: 24, atk: 4, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.25,
   },
-  yari: {
-    name: '槍使い', weapon: '槍', short: '槍',
-    trait: '遠くまで届くが振りは遅い。溜めると突進突き',
-    base: { hp: 28, atk: 4, def: 2, mp: 0 }, grow: { hp: 6, atk: 1, def: 0.5, mp: 0 }, spd: 1.15,
-  },
-  jutsu: {
-    name: '術師', weapon: '杖', short: '術',
-    trait: '光の玉を飛ばす。溜めると仲間ごと回復（MP 4）',
+  yuki: {
+    name: 'ユキ', weapon: 'ハート', short: '心', kind: 'jutsu',
+    trait: 'ハートを飛ばす。溜めると足もとに輪を広げ、まわりの仲間ごと体力を戻す（MP 4）',
     base: { hp: 18, atk: 3, def: 0, mp: 12 }, grow: { hp: 3, atk: 1, def: 0.25, mp: 2 }, spd: 1.2,
   },
-  bume: {
-    name: 'ブーメラン使い', weapon: 'ブーメラン', short: '投',
-    trait: '弧を描いて戻るブーメランを投げ、行きと帰りで当てる。溜めると大きく遠くへ',
-    base: { hp: 22, atk: 3, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.25,
-  },
-  kaku: {
-    name: '格闘家', weapon: 'グローブ', short: '拳',
-    trait: '素早い拳の連打。溜めると連続突き。ダッシュを 2 回続けられる',
-    base: { hp: 26, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.35, dashes: 2,
-  },
-  yumi: {
-    name: '弓使い', weapon: '弓', short: '弓',
-    trait: '速い矢で遠くの敵を射る。溜めると 3 本の矢を広げて放つ',
+  kirara: {
+    name: 'キララ', weapon: '星', short: '星', kind: 'yumi',
+    trait: '星を速く飛ばす。溜めると 3 つの星を広げて放つ',
     base: { hp: 20, atk: 3, def: 0, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.25, mp: 0 }, spd: 1.25,
   },
-  tsume: {
-    name: '爪使い', weapon: '鉤爪', short: '爪',
-    trait: '左右の爪で素早く引っかく。溜めると前へ飛びかかる（その間は攻撃を受けない）',
-    base: { hp: 22, atk: 4, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.4,
+  shizuku: {
+    name: 'シズク', weapon: '水と鎖', short: '水', kind: 'mizu',
+    trait: '水の弾を飛ばす。溜めると大きな鎖で前を広くなぎ払う',
+    base: { hp: 22, atk: 3, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.2,
   },
-  muchi: {
-    name: '鞭使い', weapon: '鞭', short: '鞭',
-    trait: '誰よりも遠くまで届く鞭。溜めると鞭を振り回して周りを打つ',
-    base: { hp: 24, atk: 4, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.2,
+  mao: {
+    name: 'マオ', weapon: 'コウモリ', short: '蝠', kind: 'bume',
+    trait: 'コウモリを飛ばす。前へ飛んで戻ってきて、行きと帰りで当たる。溜めると大きなコウモリが遠くまで飛び、飛んでくる物も払う',
+    base: { hp: 22, atk: 3, def: 1, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.5, mp: 0 }, spd: 1.25,
+  },
+  suzu: {
+    name: 'スズ', weapon: '鈴と爪', short: '爪', kind: 'kaku',
+    trait: '爪で素早く引っかく。溜めると大きな爪で 3 回引き裂いてから強い一撃。ダッシュを 2 回続けられる',
+    base: { hp: 24, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.4, dashes: 2,
+  },
+  rin: {
+    name: 'リン', weapon: '剣', short: '剣', kind: 'ken',
+    trait: '剣で素早く斬る。足が速い。溜めると周りをまとめて回転斬り',
+    base: { hp: 24, atk: 3, def: 1, mp: 0 }, grow: { hp: 5, atk: 1, def: 0.5, mp: 0 }, spd: 1.4,
+  },
+  sumire: {
+    name: 'スミレ', weapon: '大筆', short: '筆', kind: 'fude',
+    trait: '大筆で前を広く払う。打たれても押されにくいが、足は少し遅い。溜めると墨の輪で周りを打ち、しばらく敵の動きを遅くする',
+    base: { hp: 30, atk: 4, def: 2, mp: 0 }, grow: { hp: 6, atk: 1, def: 0.5, mp: 0 }, spd: 1.05, kb: 0.4,
+  },
+  honoka: {
+    name: 'ホノカ', weapon: '炎', short: '炎', kind: 'hono',
+    trait: '火の玉を飛ばす。溜めると長い炎を前へ吹き、並んだ敵をまとめて焼く',
+    base: { hp: 20, atk: 3, def: 0, mp: 0 }, grow: { hp: 4, atk: 1, def: 0.25, mp: 0 }, spd: 1.25,
+  },
+  touka: {
+    name: 'トウカ', weapon: '戟', short: '戟', kind: 'yari',
+    trait: '長い戟で遠くを突くが振りは遅い。溜めると前へ突進して突く（突進中は攻撃を受けない）',
+    base: { hp: 28, atk: 4, def: 2, mp: 0 }, grow: { hp: 6, atk: 1, def: 0.5, mp: 0 }, spd: 1.15,
   },
 };
+// 前の顔ぶれ（剣士・槍使い…）の保存を読むときの、今の主人公への置き換え。爪使いは同じ爪のスズへまとめる
+const LEGACY_HEROES = { ken: 'rin', yari: 'touka', jutsu: 'yuki', bume: 'mao', kaku: 'suzu', yumi: 'kirara', tsume: 'suzu', muchi: 'tsubaki' };
 const HERO_IDS = Object.keys(HEROES);
 const MAX_LV = 20;
 
@@ -454,6 +469,7 @@ function heroStats(id, lv) {
     maxMp: h.base.mp + h.grow.mp * n,
     spd: h.spd,
     dashes: h.dashes || 1,
+    kb: h.kb || 1,
   };
 }
 
@@ -466,17 +482,17 @@ function xpToNext(lv) {
 /* ai は動き方（koke 跳ねる / toge 並ぶと突進 / kinoko その場から撃つ / kitsune 回り込んで飛びかかる / boss ボス）。
    shot は撃つ物の種類。エリアが進むほど強い */
 const ENEMIES = {
-  koke: { name: '苔玉', hp: 4, atk: 3, def: 0, xp: 2, r: 6, ai: 'koke' },
-  toge: { name: '棘虫', hp: 6, atk: 4, def: 1, xp: 4, r: 6, ai: 'toge' },
-  kinoko: { name: '胞子茸', hp: 5, atk: 3, def: 0, xp: 3, r: 6, ai: 'kinoko', shot: 'spore' },
-  kitsune: { name: '影狐', hp: 10, atk: 5, def: 1, xp: 7, r: 6, ai: 'kitsune' },
-  kaeru: { name: '沼蛙', hp: 11, atk: 6, def: 1, xp: 8, r: 6, ai: 'koke' },
-  hebi: { name: '泥蛇', hp: 14, atk: 7, def: 2, xp: 10, r: 6, ai: 'toge' },
-  hotaru: { name: '鬼火', hp: 10, atk: 6, def: 1, xp: 9, r: 6, ai: 'kinoko', shot: 'wisp' },
-  hinezumi: { name: '火鼠', hp: 20, atk: 9, def: 2, xp: 15, r: 6, ai: 'kitsune' },
-  iwakame: { name: '岩亀', hp: 26, atk: 9, def: 4, xp: 16, r: 7, ai: 'toge' },
-  hibana: { name: '火の粉', hp: 16, atk: 8, def: 2, xp: 14, r: 6, ai: 'kinoko', shot: 'ember' },
-  nushi: { name: '朽ち木の主', hp: 110, atk: 6, def: 2, xp: 60, r: 18, ai: 'boss', shot: 'seed', kid: 'koke', strike: 'root' },
+  koke: { name: 'ぷにゅ', hp: 4, atk: 3, def: 0, xp: 2, r: 6, ai: 'koke' },
+  toge: { name: 'ぬいぐるみ兵', hp: 6, atk: 4, def: 1, xp: 4, r: 6, ai: 'toge' },
+  kinoko: { name: 'ともしび', hp: 5, atk: 3, def: 0, xp: 3, r: 6, ai: 'kinoko', shot: 'spore' },
+  kitsune: { name: 'ヨルバ', hp: 10, atk: 5, def: 1, xp: 7, r: 6, ai: 'kitsune' },
+  kaeru: { name: '沼ぷにゅ', hp: 11, atk: 6, def: 1, xp: 8, r: 6, ai: 'koke' },
+  hebi: { name: '苔ぬいぐるみ', hp: 14, atk: 7, def: 2, xp: 10, r: 6, ai: 'toge' },
+  hotaru: { name: '青ともしび', hp: 10, atk: 6, def: 1, xp: 9, r: 6, ai: 'kinoko', shot: 'wisp' },
+  hinezumi: { name: '火ヨルバ', hp: 20, atk: 9, def: 2, xp: 15, r: 6, ai: 'kitsune' },
+  iwakame: { name: '石ぬいぐるみ', hp: 26, atk: 9, def: 4, xp: 16, r: 7, ai: 'toge' },
+  hibana: { name: '火ともしび', hp: 16, atk: 8, def: 2, xp: 14, r: 6, ai: 'kinoko', shot: 'ember' },
+  nushi: { name: '森の主', hp: 110, atk: 6, def: 2, xp: 60, r: 18, ai: 'boss', shot: 'seed', kid: 'koke', strike: 'root' },
   oogama: { name: '沼の主', hp: 190, atk: 9, def: 3, xp: 140, r: 18, ai: 'boss', shot: 'bubble', kid: 'kaeru', strike: 'splash' },
   enryu: { name: '火の主', hp: 280, atk: 12, def: 4, xp: 240, r: 18, ai: 'boss', shot: 'ember', kid: 'hibana', strike: 'flame' },
 };
@@ -493,6 +509,6 @@ function tileAt(gx, gy) {
 return {
   TILE, COLS, ROWS, W, H, MAP_CX, MAP_CY, MAP_COLS, MAP_ROWS, MAP_W, MAP_H, AREAS, AREA_IDS, AREA_LANTERNS,
   SOLID, SHOT_SOLID, ROOMS, START_ROOM, START_POS, LANTERN_ROOMS,
-  HEROES, HERO_IDS, MAX_LV, heroStats, xpToNext, ENEMIES, BOSS_IDS, tileAt, roomAt, roomAtCell, roomOrigin, fillArea,
+  HEROES, HERO_IDS, LEGACY_HEROES, MAX_LV, heroStats, xpToNext, ENEMIES, BOSS_IDS, tileAt, roomAt, roomAtCell, roomOrigin, fillArea,
 };
 });
