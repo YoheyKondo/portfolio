@@ -517,7 +517,9 @@
       // ハートショット・スターショットなど（弾の絵はキャラごと）
       S.sfx('shot');
       const kind = R.HEROES[G.hero].shot;
-      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * 4.4, life: 52, dmg: 2, facing: p.facing, t: 0 });
+      // リンの氷の刃（クリスタルピアース）は速く、遠くまで飛ぶ
+      const fast = kind === 'crystal';
+      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * (fast ? 6.4 : 4.4), life: fast ? 46 : 52, dmg: 2, facing: p.facing, t: 0 });
     }
   }
   // 鎖の一振り。scale は楕円の大きさ（シズクの必殺は大きい）。links が false なら鎖そのものは描かない（絵に鎖があるため）
