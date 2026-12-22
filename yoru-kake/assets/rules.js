@@ -7,8 +7,12 @@
     tsubaki: {
       name: 'ツバキ',
       style: '近い間合いで畳みかける',
+      // キャラ紹介の画面に出す得物と、ほかのキャラと違う動き
+      weapon: '鎖',
+      traits: ['2 段ジャンプができる', '技の鎖は楕円を描いて振り下ろし、弧の内側にも当たる', '必殺のあと、しばらく攻撃が 2 倍の強さになる'],
       hp: 5,
       jumps: 2, // 2026-12-21 ユーザー決定「つばきは２段ジャンプ可能に、ゆきはジャンプ１段まで」
+      kinds: { skill: 'chain', move: 'burst', special: 'overdrive' },
       skills: {
         skill: { name: 'チェーンスラッシュ', note: '前方を鎖でなぎ払う（中距離・範囲）', frame: 'sk1', cd: 54 },
         move: { name: 'バーストステップ', note: '一瞬で前へ抜け、通った敵を打つ（高速移動）', frame: 'sk2', cd: 48 },
@@ -18,16 +22,187 @@
     yuki: {
       name: 'ユキ',
       style: '離れて撃ち、守って立て直す',
+      weapon: 'ハート',
+      traits: ['ジャンプは 1 段', '離れて撃つ弾と、体力を戻す輪で立て直す'],
       hp: 5,
       jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'field' },
+      shot: 'heart',
       skills: {
         skill: { name: 'ハートショット', note: 'ハートを飛ばす（遠距離）', frame: 'sk1', cd: 26 },
         move: { name: 'ハートジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
         special: { name: 'ハートフィールド', note: '足もとに輪を広げ、中の敵を削り、自分の体力を戻す（範囲・補助）', frame: 'sk2' },
       },
     },
+    // ここから下の 4 人は、ライバル戦で勝つと使えるようになる（2026-12-21 ユーザー決定）。
+    // 技はシートの「スキル例」の 3 つ: 1 つ目（遠距離）を「技」、3 つ目（移動・攻撃）を「駆」、2 つ目を「必」にする
+    kirara: {
+      name: 'キララ',
+      style: '星を撃ち、星の輪で守る',
+      weapon: '星',
+      traits: ['星の輪（必殺）がキララについて動く'],
+      hp: 5,
+      jumps: 1,
+      kinds: { skill: 'shot', move: 'hop', special: 'field' },
+      shot: 'star',
+      skills: {
+        skill: { name: 'スターショット', note: '星を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'スタージャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        // 2026-12-21 ユーザー決定「２つ目のスキルは、自身の周りに追随するように」: 輪がキララについて動く
+        special: { name: 'スターフィールド', note: '自分のまわりに星の輪をまとい、中の敵を削り、体力を戻す（範囲・補助）', frame: 'sk2', follow: true },
+      },
+    },
+    shizuku: {
+      name: 'シズク',
+      style: '水を撃ち、大きな鎖でなぎ払う',
+      weapon: '水と鎖',
+      traits: ['跳ぶ高さはそのままで、宙にいる時間が 1.4 倍', '必殺の鎖はツバキの技の 1.35 倍の大きさで、敵を浮かせる'],
+      hp: 5,
+      jumps: 1,
+      // 2026-12-21 ユーザー決定「ジャンプの滞空時間を伸ばして」: 高さは同じまま、宙にいる時間を 1.4 倍に
+      body: { hang: 1.4 },
+      kinds: { skill: 'shot', move: 'hop', special: 'bigchain' },
+      shot: 'aqua',
+      skills: {
+        skill: { name: 'アクアショット', note: '水の弾を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'アクアジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        // 2026-12-21 ユーザー決定: 2 枚あったシートのうち、2 つ目の技はチェーンスラッシュの方にする
+        special: { name: 'チェーンスラッシュ', note: '大きな鎖で前を広くなぎ払う（中距離・範囲）', frame: 'sk2' },
+      },
+    },
+    mao: {
+      name: 'マオ',
+      style: 'コウモリを飛ばし、高く跳ぶ',
+      weapon: 'コウモリ',
+      traits: ['ジャンプの高さが 1.5 倍', '技を出すと、コウモリが 2 匹羽ばたいて飛んでいく'],
+      hp: 5,
+      jumps: 1,
+      // 2026-12-21 ユーザー決定「ジャンプの高さを他キャラの1.5倍」「スキル時にコウモリが飛んで攻撃するように」
+      body: { jumpHeight: 1.5 },
+      kinds: { skill: 'shot', move: 'hop', special: 'batwave' },
+      shot: 'batShot',
+      skills: {
+        skill: { name: 'モンスターショット', note: 'コウモリを飛ばして打つ（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'モンスタージャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: 'バットウェーブ', note: 'コウモリの群れを前へ飛ばし、通った敵を打つ（前方）', frame: 'sk2' },
+      },
+    },
+    suzu: {
+      name: 'スズ',
+      style: '素早く駆け、大きな爪で引き裂く',
+      weapon: '鈴と爪',
+      traits: ['駆のダッシュを 2 回続けて出せる', '2 段ジャンプができる'],
+      hp: 5,
+      // 2026-12-21 ユーザー決定「ダッシュが２連でできる（二段ジャンプも）」
+      jumps: 2,
+      kinds: { skill: 'shot', move: 'dash', special: 'claw' },
+      shot: 'bell',
+      skills: {
+        skill: { name: 'ベルショット', note: '鈴を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        // シートの 3 つ目の技は「キャットジャンプ」だが、本人の指示でダッシュにした（跳ぶのは 2 段ジャンプで足りる）
+        move: { name: 'キャットダッシュ', note: '前へ素早く駆け抜け、通った敵を打つ。2 回続けて出せる（高速移動）', frame: 'dash', cd: 50, chain: 2 },
+        special: { name: 'ギガキャットクロー', note: '大きな爪で前を 3 回引き裂く（大技）', frame: 'sk2' },
+      },
+    },
+    // ここから下の 3 人も、ライバル戦で勝つと使えるようになる（2026-12-22 ユーザー決定「以下キャラを追加して。
+    // スキル以外の固有モーション（２段ジャンプや攻撃範囲など）もキャラスタイルに合うものを適用して」）。
+    // body の reach は通常攻撃 4 段の届く距離の倍率、atkH は当たりの高さの倍率、run は走る速さの倍率、
+    // glide は跳ぶボタンを押したまま落ちるときの速さの上限、kb は攻撃を受けて飛ばされる強さの倍率
+    rin: {
+      name: 'リン',
+      style: '剣の長い間合いで、素早く斬り込む',
+      weapon: '剣',
+      traits: ['通常攻撃が 1.3 倍遠くまで届く', '走る速さが 1.15 倍', '2 段ジャンプができる'],
+      hp: 5,
+      jumps: 2, // 身軽な剣士なので 2 段ジャンプ
+      body: { reach: 1.3, run: 1.15 },
+      kinds: { skill: 'shot', move: 'dash', special: 'shadow' },
+      shot: 'crystal',
+      skills: {
+        skill: { name: 'クリスタルピアース', note: '氷の刃を速く飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'ファントムスラスト', note: '前へ突進して突き、通った敵を打つ（突進）', frame: 'sk3', cd: 46, chain: 1, dmg: 2 },
+        special: { name: 'シャドウストライク', note: '前のいちばん近い敵の背後へ回り込み、大きく斬る（急襲）', frame: 'sk2' },
+      },
+    },
+    sumire: {
+      name: 'スミレ',
+      style: '大筆で上下に広く払い、踏みとどまる',
+      weapon: '大筆',
+      traits: ['通常攻撃の当たりが上下に 1.4 倍広い', '攻撃を受けても飛ばされにくい（走るのは少し遅い）', '墨の輪の中の敵は動きが遅くなる'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: 1.15, atkH: 1.4, run: 0.9, kb: 0.5 },
+      kinds: { skill: 'shot', move: 'hop', special: 'field' },
+      shot: 'ink',
+      skills: {
+        skill: { name: '墨ショット', note: '墨の玉を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: '墨ジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: '墨フィールド', note: '足もとに墨の輪を広げ、中の敵を削って動きを遅くし、体力を戻す（範囲・補助）', frame: 'sk2', slow: true },
+      },
+    },
+    honoka: {
+      name: 'ホノカ',
+      style: '炎を遠くまで伸ばし、炎の羽でふわりと降りる',
+      weapon: '炎',
+      traits: ['3 段目とフィニッシュの炎が 1.5 倍遠くまで届く', '跳ぶボタンを押したまま落ちると、炎の羽でゆっくり降りる'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: [1, 1, 1.5, 1.5], glide: 1.8 },
+      kinds: { skill: 'shot', move: 'hop', special: 'flame' },
+      shot: 'fire',
+      skills: {
+        skill: { name: 'ファイアショット', note: '火の玉を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'フレイムジャンプ', note: '炎をまとって前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: 'ファイアウェーブ', note: '前へ長い炎を吹き、通った敵を焼く（前方）', frame: 'sk2' },
+      },
+    },
+    // 2026-12-22 ユーザー決定「キャラクターの修正と追加を対応して」（シート 2 枚。黒髪ボブはツバキの描き直し、薙刀の子が新しいライバル）。
+    // 名前は仮。長い戟なので、通常攻撃は遠くまで届くが上下は狭い。技の穂先は敵を貫き、駆と必殺はどちらも前への突進
+    touka: {
+      name: 'トウカ',
+      style: '長い戟で遠くを突き、紅い炎で突き進む',
+      weapon: '戟',
+      traits: ['通常攻撃が戟の長さで 1.4〜1.7 倍遠くまで届く（上下は少し狭い）', '技の房の穂先は敵を貫いて、並んだ敵にまとめて当たる', '必殺は紅い炎をまとって前へ突進し、通った敵を焼く'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: [1.4, 1.4, 1.5, 1.7], atkH: 0.8, run: 0.95 },
+      kinds: { skill: 'shot', move: 'dash', special: 'charge' },
+      shot: 'tassel',
+      skills: {
+        skill: { name: 'タッセルピアース', note: '房の付いた穂先を飛ばし、敵を貫く（遠距離）', frame: 'sk1', cd: 30, pierce: true },
+        move: { name: 'ランタンラッシュ', note: '灯籠の光をまとって前へ突進し、戟の先まで当たる（突進）', frame: 'sk3', cd: 46, chain: 1, dmg: 2, tip: 40 },
+        special: { name: '紅蓮戟撃', note: '紅い炎をまとって前へ長く突進し、通った敵を焼く（突進・大技）', frame: 'sk2' },
+      },
+    },
   };
-  const PARTNER = { tsubaki: 'yuki', yuki: 'tsubaki' };
+  // はじめから使える 2 人と、ライバル戦で勝つと使えるようになる 8 人
+  const STARTERS = ['tsubaki', 'yuki'];
+  const RIVALS = ['kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka', 'touka'];
+  const ROSTER = STARTERS.concat(RIVALS);
+  const RIVAL_HP = 40;
+  // 使えるキャラ（はじめの 2 人と、勝ったライバル）
+  function usable(unlocked) {
+    return ROSTER.filter((id) => STARTERS.includes(id) || (unlocked || []).includes(id));
+  }
+  // チームの 2 人を選ぶ。選んだキャラが先に出る。もう 1 人は、それまで先に出ていたキャラ（同じなら入れ替え）
+  function pickTeam(team, id, unlocked) {
+    const ok = usable(unlocked);
+    const cur = validTeam(team, unlocked);
+    if (!ok.includes(id)) return cur;
+    if (id === cur[0]) return cur;
+    if (id === cur[1]) return [cur[1], cur[0]];
+    return [id, cur[0]];
+  }
+  // 保存されたチームが使えないキャラを含むときは、はじめの 2 人に戻す
+  function validTeam(team, unlocked) {
+    const ok = usable(unlocked);
+    if (Array.isArray(team) && team.length === 2 && team[0] !== team[1] && team.every((id) => ok.includes(id))) return team.slice();
+    return STARTERS.slice();
+  }
+  // 相棒（チームのもう 1 人）
+  function mateOf(team, id) {
+    return team[0] === id ? team[1] : team[0];
+  }
 
   // 通常攻撃の 4 段（シートの「通常攻撃 1〜3」と「コンボフィニッシュ」）。
   // dur は動きの長さ、act は当たりが出ている間（刻み）、next はこの刻みから次の段を受け付ける。
@@ -88,7 +263,7 @@
   // 保存。形が想定と違えば既定値に戻す
   const STORE = 'yoru-kake-v1';
   function parseSave(text, stageCount) {
-    const def = { best: 0, reached: 0, cleared: false, muted: false, hero: 'tsubaki' };
+    const def = { best: 0, reached: 0, cleared: false, muted: false, team: STARTERS.slice(), unlocked: [] };
     let v;
     try {
       v = JSON.parse(text || 'null');
@@ -96,13 +271,18 @@
       return def;
     }
     if (!v || typeof v !== 'object' || Array.isArray(v)) return def;
-    return {
+    const out = {
       best: Number.isFinite(v.best) && v.best >= 0 ? Math.min(Math.floor(v.best), 99999999) : 0,
       reached: Number.isInteger(v.reached) && v.reached >= 0 && v.reached < stageCount ? v.reached : 0,
       cleared: v.cleared === true,
       muted: v.muted === true,
-      hero: v.hero === 'yuki' ? 'yuki' : 'tsubaki',
+      team: STARTERS.slice(),
+      unlocked: Array.isArray(v.unlocked) ? RIVALS.filter((id) => v.unlocked.includes(id)) : [],
     };
+    // 前の版は先に出るキャラ（hero）だけを持っていた
+    const team = Array.isArray(v.team) ? v.team : v.hero === 'yuki' ? ['yuki', 'tsubaki'] : null;
+    out.team = validTeam(team, out.unlocked);
+    return out;
   }
 
   // 当たり判定（矩形どうし）
@@ -143,6 +323,30 @@
     return used < (HEROES[hero] ? HEROES[hero].jumps : 1) - 1;
   }
 
+  // キャラごとの跳び方。jumpHeight は跳ぶ高さの倍率、hang は宙にいる時間の倍率（高さは変えない）。
+  // 重さを 1/hang² に、跳ぶ速さを √jumpHeight / hang にすると、高さは jumpHeight 倍・宙にいる時間は hang 倍になる
+  function physics(hero) {
+    const b = (HEROES[hero] && HEROES[hero].body) || {};
+    const jh = b.jumpHeight || 1;
+    const hang = b.hang || 1;
+    return { grav: 1 / (hang * hang), jump: Math.sqrt(jh) / hang, fall: 1 / hang, run: b.run || 1, glide: b.glide || 0, kb: b.kb || 1 };
+  }
+  // キャラごとの通常攻撃 4 段（届く距離と高さを body の倍率で変える）
+  const comboCache = {};
+  function comboFor(hero) {
+    if (comboCache[hero]) return comboCache[hero];
+    const b = (HEROES[hero] && HEROES[hero].body) || {};
+    const mul = (i) => (Array.isArray(b.reach) ? b.reach[i] : b.reach) || 1;
+    comboCache[hero] = COMBO.map((c, i) => ({ ...c, reach: Math.round(c.reach * mul(i)), h: Math.round(c.h * (b.atkH || 1)) }));
+    return comboCache[hero];
+  }
+
+  // キャラ紹介の大きな絵のファイル。n は 1（上半身）か 2（全身）。JPEG 以外の絵は HEROES.*.artExt に [1 枚目, 2 枚目] の拡張子を書く
+  function artFile(hero, n) {
+    const ext = (HEROES[hero] && HEROES[hero].artExt && HEROES[hero].artExt[n - 1]) || 'jpg';
+    return 'assets/heroes/' + hero + '-art' + n + '.' + ext;
+  }
+
   // バーストステップの弧: 経過の割合 t（0〜1）で、地面から浮く高さ（上が負）
   function hopOffset(t, height) {
     const k = Math.max(0, Math.min(1, t));
@@ -153,6 +357,25 @@
   const CLEAR_LINES = {
     tsubaki: ['よし、次。夜はまだ長いよ', 'ふふ、ちょろいね', 'ユキ、ちゃんとついてきてる？', 'この調子で塔まで行こう'],
     yuki: ['やったー！ハートで大勝利！', 'ツバキちゃん、見てた見てた？', 'えへへ、次もいっくよー！', 'もこもこパワー、全開だよ！'],
+    kirara: ['キラッと決まったね！', '星が味方してくれたみたい', 'まだまだ輝けるよ！', 'ふふ、今夜は星がきれい'],
+    shizuku: ['水の流れのままに、ね', 'きれいに決まったかな？', '鎖さばきも上手でしょ？', 'さ、次の舞台へ行こう'],
+    mao: ['夜はわたしの時間だよ', 'コウモリたち、よくやった！', 'もっと強いのはいないの？', 'ふふん、楽勝だね'],
+    suzu: ['にゃっ、勝ったよ！', '鈴の音、聞こえた？', 'ごろごろ…ちょっと休憩', '次もがんばるにゃ！'],
+    rin: ['…終わり。次へ行こう', '刃に迷いはない', '悪くない手ごたえだね', '夜の風が気持ちいい'],
+    sumire: ['一筆、書き上げました', '墨の跡も美しく、ね', 'ふう、良い運筆でした', 'さあ、次の頁へ参りましょう'],
+    honoka: ['燃えちゃった、えへへ', 'あったかい勝利だね！', 'まだまだ燃えられるよ', 'きらきらの炎、見てくれた？'],
+    touka: ['この戟の届く先が、わたしの間合い', '灯りが道を照らしてくれたね', 'ふふ、紅い炎はきれいでしょう？', 'さあ、次の夜へ参りましょう'],
+  };
+  // ライバルに勝って、仲間になったときのひとこと
+  const JOIN_LINES = {
+    kirara: '負けちゃった。わたしも一緒に連れてって！',
+    shizuku: 'あなたたちの踊り、気に入ったよ。仲間に入れて',
+    mao: 'くっ…強いね。いいよ、手を貸してあげる',
+    suzu: 'まいったにゃ。これからよろしくね！',
+    rin: '見事だ。その腕、隣で見せてもらう',
+    sumire: '参りました。わたくしの筆、お貸しいたします',
+    honoka: '負けちゃった！一緒に夜を明るくしようね',
+    touka: 'お見事です。この戟、あなたのために振るいましょう',
   };
   const CLEAR_ARTS = 2;
   // rnd は 0 以上 1 未満の数（Math.random）。絵の番号（1 か 2）とひとことを選ぶ
@@ -163,8 +386,8 @@
   }
 
   const api = {
-    HEROES, PARTNER, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
-    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
+    HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
+    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, comboFor, artFile, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};
   root.Yoru.Rules = api;

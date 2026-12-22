@@ -662,6 +662,12 @@
   var CACHE_KEY = "portfolio-apps-v1";
   var CACHE_MS = 10 * 60 * 1000;
 
+  // Folders that are shared parts, not apps. GitHub Pages turns a folder's README.md
+  // into an index.html, so without this list devkit would show up under "そのほか".
+  // Renaming the folder to start with "_" would also hide it, but every dev tool
+  // loads ../devkit/, so the list is the smaller change.
+  var NOT_APPS = { devkit: true };
+
   // Folder name -> category. The categories match the tables in README.md.
   // A folder not listed here still shows, under "そのほか", until it is added.
   var CATEGORY = {
@@ -701,6 +707,7 @@
     "koori-dandori": "life",
     "susuharai-cho": "life",
     "netsu-tanka": "life",
+    "ichi-keshi": "life",
     "hashiri-motari": "play",
     "kagebashiri": "play",
     "hoshikuzu-hiko": "play",
@@ -755,7 +762,7 @@
       })
       .then(function (items) {
         return items
-          .filter(function (it) { return it.type === "dir" && !/^[._]/.test(it.name); })
+          .filter(function (it) { return it.type === "dir" && !/^[._]/.test(it.name) && !NOT_APPS[it.name]; })
           .map(function (it) { return it.name; })
           .sort();
       });

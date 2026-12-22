@@ -135,6 +135,90 @@
     P.dots(img, 3, 3, ['ww', 'w.'], { w: '#ffffff' });
     return [P.outline(img, LINE, null, false)];
   }
+  // ライバル 4 人の弾（シートの「スキル例」の 1 つ目）とコウモリの群れ。右へ飛ぶ向きで描く
+  function star() {
+    const img = P.create(15, 15);
+    const C = ['#fffbe0', '#ffe27a', '#ffb43c', '#c76a1a'];
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 ? 2.8 : 6.8;
+      pts.push([7.5 + Math.cos(a) * r, 7.8 + Math.sin(a) * r]);
+    }
+    P.poly(img, pts, C, 1);
+    P.dots(img, 6, 5, ['w'], { w: '#ffffff' });
+    return [P.outline(img, LINE, null, false)];
+  }
+  function aqua() {
+    const img = P.create(17, 12);
+    const C = ['#e8fbff', '#9ae4fa', '#4bb8e6', '#2a74b8'];
+    P.ball(img, 11, 6, 4.6, 4.2, C, 1);
+    P.poly(img, [[1, 6], [9, 2.4], [9, 9.6]], C.slice(1), 1);
+    P.dots(img, 10, 4, ['ww', 'w.'], { w: '#ffffff' });
+    return [P.outline(img, LINE, null, false)];
+  }
+  function fire() {
+    const img = P.create(17, 13);
+    const C = ['#fff1b0', '#ffc24a', '#ff7a3c', '#b33a2a'];
+    P.ball(img, 11, 6.5, 4.6, 4.6, C, 1);
+    P.poly(img, [[1, 3], [9, 3.4], [9, 9.6], [2, 10]], C.slice(1), 1);
+    P.dots(img, 11, 5, ['ww', 'w.'], { w: '#fffbe0' });
+    return [P.outline(img, LINE, null, false)];
+  }
+  function bell() {
+    const img = P.create(14, 15);
+    const C = ['#fff3c4', '#ffd25a', '#e4a12a', '#a8681a'];
+    P.ball(img, 7, 8, 5.6, 5.4, C, 1);
+    P.rect(img, 6, 1, 2, 2, C[2]);
+    P.rect(img, 2, 9, 10, 1, C[3]);
+    P.dots(img, 6, 11, ['kk'], { k: LINE });
+    P.dots(img, 5, 5, ['ww'], { w: '#ffffff' });
+    return [P.outline(img, LINE, null, false)];
+  }
+  function batShot() {
+    return [0, 1].map((f) => {
+      const img = P.create(18, 12);
+      const C = ['#b98be6', '#7a4cb4', '#4a2a78', '#2c1a45'];
+      P.ball(img, 9, 6.5, 3.2, 3, C, 1);
+      const up = f ? 0 : 3;
+      P.poly(img, [[8, 6], [1, 2 + up], [3, 9]], C.slice(1), 1);
+      P.poly(img, [[10, 6], [17, 2 + up], [15, 9]], C.slice(1), 1);
+      P.dots(img, 8, 6, ['r.r'], { r: '#ff6a7a' });
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  // リン・スミレ・トウカの弾。ホノカはマオの火の玉と同じ絵を使う
+  function crystal() {
+    const img = P.create(18, 9);
+    const C = ['#ffffff', '#e2f0ff', '#a8c4e8', '#4a5a78'];
+    P.poly(img, [[1, 4.5], [6, 1.2], [17, 4.5], [6, 7.8]], C, 1);
+    P.rect(img, 6, 4, 9, 1, '#ffffff');
+    return [P.outline(img, LINE, null, false)];
+  }
+  // トウカのタッセルピアース: 銀の穂先と、うしろになびく薄紫の房
+  function tassel() {
+    return [0, 1].map((f) => {
+      const img = P.create(22, 11);
+      const S = ['#ffffff', '#e4e8f0', '#a8b0c4', '#4a5068'];
+      P.poly(img, [[9, 5.5], [13, 2], [21, 5.5], [13, 9]], S, 1);
+      P.rect(img, 6, 5, 5, 1, '#c89a3a');
+      const T = ['#f0e4ff', '#c8a8f0', '#9070c8', '#5a3a8a'];
+      P.ball(img, 4, f ? 4.5 : 6.5, 2.6, 2, T, 1);
+      P.ball(img, 1.8, f ? 6.5 : 4.5, 1.4, 1.4, T.slice(1), 1);
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  function ink() {
+    return [0, 1].map((f) => {
+      const img = P.create(17, 13);
+      const C = ['#8a8a9e', '#4a4a5c', '#26262f', '#101016'];
+      P.ball(img, 11, 6.5, 4.8, 4.6, C, 1);
+      P.ball(img, 4, f ? 4 : 9, 2, 2, C.slice(1), 1);
+      P.ball(img, 2, f ? 9 : 5, 1.4, 1.4, C.slice(2), 1);
+      P.dots(img, 10, 4, ['w'], { w: '#c8c8d8' });
+      return P.outline(img, LINE, null, false);
+    });
+  }
   function shard() {
     return [0, 1].map((f) => {
       const img = P.create(12, 15);
@@ -146,6 +230,6 @@
   }
 
   root.Yoru = root.Yoru || {};
-  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, shard, LINE };
+  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, crystal, ink, tassel, shard, LINE };
   if (typeof module === 'object' && module.exports) module.exports = root.Yoru.Enemies;
 })(typeof window !== 'undefined' ? window : globalThis);

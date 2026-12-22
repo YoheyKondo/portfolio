@@ -108,6 +108,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [コオリダンドリ](https://yoheykondo.github.io/portfolio/koori-dandori/) | 冷凍作り置きの段取り表・買い物リスト・ラベルを作る | [koori-dandori/](koori-dandori/) |
 | [ススハライ帖](https://yoheykondo.github.io/portfolio/susuharai-cho/) | 大晦日までの大掃除を日割りの段取り表にする | [susuharai-cho/](susuharai-cho/) |
 | [ネツタンカ](https://yoheykondo.github.io/portfolio/netsu-tanka/) | 部屋の広さ・外の寒さ・燃料の単価から、エアコン・灯油・ガス・電気ヒーター・こたつの暖房費を1時間と1か月でくらべる | [netsu-tanka/](netsu-tanka/) |
+| [イチケシ](https://yoheykondo.github.io/portfolio/ichi-keshi/) | 写真に入った撮影場所の緯度・経度や撮影日時・機種などの撮影情報（Exif）を一覧にし、位置情報だけ、またはまるごと消した写真を、圧縮し直さずに作る | [ichi-keshi/](ichi-keshi/) |
 
 ### 趣味・ゲーム
 

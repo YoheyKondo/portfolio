@@ -62,6 +62,14 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .talk{width:66px;height:88px;border:2px solid var(--outline);border-radius:10px;box-shadow:0 0 0 2px var(--lav2)}
 [data-hero=tsubaki]{background-image:url("heroes/tsubaki-talk.png")}
 [data-hero=yuki]{background-image:url("heroes/yuki-talk.png")}
+[data-hero=kirara]{background-image:url("heroes/kirara-talk.png")}
+[data-hero=shizuku]{background-image:url("heroes/shizuku-talk.png")}
+[data-hero=mao]{background-image:url("heroes/mao-talk.png")}
+[data-hero=suzu]{background-image:url("heroes/suzu-talk.png")}
+[data-hero=rin]{background-image:url("heroes/rin-talk.png")}
+[data-hero=sumire]{background-image:url("heroes/sumire-talk.png")}
+[data-hero=honoka]{background-image:url("heroes/honoka-talk.png")}
+[data-hero=touka]{background-image:url("heroes/touka-talk.png")}
 .talk[data-hero=tsubaki]{box-shadow:0 0 0 2px var(--crimson)}
 .talk[data-hero=yuki]{box-shadow:0 0 0 2px var(--pink)}
 .hud-main{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
@@ -176,6 +184,12 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .b-hot{color:var(--ink);background:var(--tab);box-shadow:0 4px 0 var(--outline),0 0 0 2px var(--lav2)}
 .b-sm{min-height:44px;min-width:7em;font-size:15px}
 .b[hidden]{display:none}
+/* 合言葉の入力画面: ほかの重ねる画面より上 */
+.gate{z-index:20;background:var(--night)}
+.gate-form{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gate-pin{width:8em;min-height:48px;padding:0 .6em;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);
+  font:20px/1 var(--f-dot);letter-spacing:.3em;text-align:center}
+.gate-pin:focus{border-color:var(--focus)}
 /* はじめのキャラを選ぶ札。シートの立ち絵カードと同じ形 */
 .picks{display:flex;gap:12px}
 .pick{display:flex;flex-direction:column;align-items:center;gap:4px;width:136px;padding:10px 8px 12px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit}
@@ -184,7 +198,55 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .pick .pick-face{width:99px;height:132px;border:2px solid var(--outline);border-radius:10px}
 .pick[aria-pressed=true]{border-color:var(--lav);box-shadow:0 0 0 3px var(--tab),0 0 18px var(--tab)}
 .pick[aria-pressed=true] .pick-face{--x:14.2857%}
+.pick[hidden]{display:none}
+.pick-role{font-style:normal;font-size:12px;font-weight:700;min-height:1.4em;color:var(--lav)}
+.pick.is-mate{border-color:var(--lav2)}
+.picks.many{flex-wrap:wrap;justify-content:center;gap:8px;max-width:330px}
+.picks.many .pick{width:100px;padding:6px 4px 8px}
+.picks.many .pick .pick-face{width:66px;height:88px}
+.picks.many .pick small{display:none}
+/* 7 人以上使えるときは、札をもう一回り小さくして 3 列に並べる（タイトルが 1 画面に収まるように） */
+.picks.lots{gap:6px}
+.picks.lots .pick{width:96px;padding:4px 4px 6px;gap:2px}
+.picks.lots .pick .pick-face{width:50px;height:66px}
+.picks.lots .pick b{font-size:14px}
+.rivals{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px}
+.rival{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;text-align:left}
+.rival .pick-face{width:50px;height:66px;border:2px solid var(--outline);border-radius:8px}
+.rival-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rival-text b{font:900 16px/1.2 var(--f-head)}
+.rival-text small{font-size:11px;line-height:1.4;color:var(--sub)}
+.rival-state{font-style:normal;font-size:11px;font-weight:700;color:var(--pink)}
+.rival.won{border-color:var(--lav)}
+.rival.won .rival-state{color:var(--lav)}
 .ov-doc{justify-content:flex-start}
+/* キャラ紹介: 上に 9 人の顔、下に大きな絵と説明を左右に並べる */
+.ov-chars{justify-content:flex-start;gap:10px}
+.char-tabs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;max-width:440px}
+.char-tab{padding:2px;border:2px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.char-tab .pick-face{width:100%;height:auto;aspect-ratio:3/4;border-radius:5px}
+.char-tab[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.char-card{display:flex;gap:12px;width:100%;max-width:440px;text-align:left}
+.char-art{flex:0 0 44%;display:flex;flex-direction:column;gap:6px}
+.char-art img{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;border:3px solid var(--outline);border-radius:12px;background:var(--panel);box-shadow:0 0 0 2px var(--line)}
+.char-switch{display:flex;gap:4px}
+.char-sw{flex:1;min-height:36px;border:2px solid var(--outline);border-radius:999px;background:var(--panel);color:var(--sub);font:900 13px/1 var(--f-head);cursor:pointer}
+.char-sw[aria-pressed=true]{background:var(--lav);color:var(--outline)}
+.char-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.55}
+.char-info p{margin:0}
+.char-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px}
+.char-name b{font:900 24px/1.2 var(--f-head);color:var(--ink);text-shadow:2px 2px 0 var(--outline)}
+.char-weapon{padding:1px 8px;border-radius:999px;background:var(--tab);color:var(--ink);font:12px/1.6 var(--f-dot)}
+.char-style{color:var(--sub)}
+.char-lock{color:var(--pink);font-weight:700}
+.char-info .char-sub{margin-top:4px;font:900 12px/1.4 var(--f-head);color:var(--gold)}
+.char-skills{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 6px}
+.char-skills dt{font:900 12px/1.55 var(--f-head);color:var(--lav2)}
+.char-skills dd{margin:0;color:var(--ink)}
+.char-skills dd b{font-weight:900}
+.char-traits{margin:0;padding-left:1.2em;color:var(--ink)}
+.char-faces{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.char-faces .pick-face{width:100%;height:auto;aspect-ratio:3/4;border-radius:4px}
 .list{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;text-align:left;font-size:14px;line-height:1.7;max-width:26em}
 .list dt{font:900 15px/1.7 var(--f-head);color:var(--gold);white-space:nowrap}
 .list dd{margin:0;color:var(--ink)}

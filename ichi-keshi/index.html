@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>イチケシ｜写真の位置情報（Exif・GPS）を確かめて消す</title>
+<meta name="description" content="写真を選ぶと、撮影場所の緯度・経度や撮影日時、機種などの撮影情報（Exif）を一覧にし、位置情報だけ、またはまるごと消した写真を保存できます。写真は送信せず、画質も落とさずにブラウザの中だけで処理します。">
+<meta property="og:title" content="イチケシ｜写真の位置情報を確かめて消す">
+<meta property="og:description" content="SNS やフリマに載せる前に、写真に入った撮影場所を確かめて消す。写真はどこにも送らず、圧縮し直さないので画質も変わりません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/ichi-keshi/">
+<meta name="theme-color" content="#161513">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23161513'/%3E%3Cpath d='M16 5a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8z' fill='none' stroke='%23f4f0e6' stroke-width='2.4'/%3E%3Cpath d='M5 21L27 9' stroke='%23d0473a' stroke-width='3.2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#photos">写真を選ぶへ移動</a>
+<header class="bar"><div class="col">
+  <a class="logo" href="#top" aria-label="イチケシ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4"/><path class="l-pin" d="M16 5a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8z"/><path class="l-cut" d="M5 21L27 9"/></svg>イチケシ</a>
+  <nav aria-label="メイン"><a href="#photos">写真</a><a href="#mode">消し方</a><a href="#result">確かめる</a><a href="#guides">読みもの</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="col">
+  <div class="hero-text">
+    <p class="eyebrow">載せる前に、場所を消す</p>
+    <h1><span class="ph">その写真、</span><span class="ph">撮った場所まで</span><span class="ph">写っていませんか。</span></h1>
+    <p class="lead">スマホで撮った写真には、目に見えない形で撮影場所の緯度・経度や撮影日時、機種の名前が入っていることがあります。写真を選ぶと、何が入っているかを一覧にし、位置情報を消した写真を保存できます。</p>
+    <div class="row"><a class="btn pri" href="#photos">写真を選んで確かめる</a><a class="btn sec" href="guide/shikumi.html">位置情報が入るしくみ</a></div>
+    <p class="sub">写真は、このブラウザの中だけで読みます。サーバーへは送らず、保存もしません。圧縮し直さないので、画質も変わりません。</p>
+  </div>
+  <figure class="dossier" aria-hidden="true">
+    <div class="d-head"><span>撮影情報</span><span class="d-no">IMG_0420.JPG</span></div>
+    <dl>
+      <div><dt>撮影場所</dt><dd><span class="mono">35.67500, 139.76389</span><i class="bar1"></i></dd></div>
+      <div><dt>高度</dt><dd><span class="mono">12.5 m</span><i class="bar2"></i></dd></div>
+      <div><dt>撮影日時</dt><dd><span class="mono">2026:12:20 10:11</span></dd></div>
+      <div><dt>機種</dt><dd><span class="mono">Phone 99</span></dd></div>
+    </dl>
+    <span class="stamp">消去</span>
+  </figure>
+</div></section>
+<div class="col"><div class="ad-slot" data-ad="top"></div></div>
+
+<section class="sec-block" id="photos"><div class="col">
+  <h2><span class="no">一</span>写真を選ぶ</h2>
+  <div class="grid">
+    <div class="card">
+      <label class="drop" id="drop">
+        <b>ここに写真を置く</b>
+        <span>または押して選ぶ（いくつでも）</span>
+        <input id="fileInput" class="sr" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif">
+      </label>
+      <p class="msg" id="fileMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <p class="lbl">読める形式</p>
+      <ul class="plain">
+        <li><b>JPEG</b>（.jpg）・<b>PNG</b>・<b>WebP</b>：撮影情報を読んで、消せます。</li>
+        <li><b>HEIC</b>（iPhone の標準）：中身を読めません。iPhone の写真アプリで位置情報を外す方法を<a href="guide/settei.html">設定の解説</a>にまとめました。</li>
+      </ul>
+      <p class="sub">スマホのアルバムから選ぶと、ブラウザやスマホが変換した写しが渡されることがあります。イチケシは、受け取ったファイルに実際に入っている情報を表示します。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec-block" id="mode"><div class="col">
+  <h2><span class="no">二</span>消し方を選ぶ</h2>
+  <div class="grid">
+    <div class="card">
+      <fieldset>
+        <legend class="lbl">消す範囲</legend>
+        <label class="ck"><input type="radio" name="mode" value="gps"> <span><b>位置情報だけ消す</b><br><span class="sub">撮影場所（緯度・経度・高度・方角）と、場所が書かれた XMP・IPTC を消します。撮影日時や機種は残ります。</span></span></label>
+        <label class="ck"><input type="radio" name="mode" value="all"> <span><b>撮影情報をまるごと消す</b><br><span class="sub">位置情報に加えて、撮影日時・機種・レンズ・シリアル番号・編集ソフト・コメント・縮小画像も消します。</span></span></label>
+      </fieldset>
+      <label class="ck" id="keepBox"><input type="checkbox" id="keepOrientation"> <span>写真の向きの情報は残す<br><span class="sub">消すと、写真が横倒しで表示されることがあります。</span></span></label>
+    </div>
+    <div class="card">
+      <p class="lbl">どちらを選ぶか</p>
+      <p>SNS・フリマ・ブログに載せるだけなら、<b>位置情報だけ</b>で足ります。いつ・どの機種で撮ったかも知られたくないとき、仕事の資料に使うときは<b>まるごと</b>を選んでください。</p>
+      <p class="sub">写真の色の情報（ICC プロファイル）と画像そのものは、どちらでも残します。詳しくは<a href="guide/nokosu.html">何を消して、何を残すか</a>。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec-block" id="result"><div class="col">
+  <h2><span class="no">三</span>確かめて保存する</h2>
+  <div class="kpi" aria-live="polite">
+    <div><span class="k">選んだ写真</span><b class="v" id="kCount">0</b></div>
+    <div><span class="k">位置情報があった</span><b class="v" id="kPlace">—</b></div>
+    <div><span class="k">消したあとに残っている</span><b class="v" id="kLeft">—</b></div>
+  </div>
+  <p class="meta" id="emptyMsg">写真を選ぶと、ここに 1 枚ずつ、入っていた情報と消したあとの結果が並びます。</p>
+  <div class="row" id="bulkRow" hidden>
+    <button type="button" class="pri" id="saveAll">まとめて保存（ZIP）</button>
+    <button type="button" class="sec" id="shareAll" hidden>まとめて共有・写真に保存</button>
+    <button type="button" class="sec small" id="clearAll">一覧を空にする</button>
+  </div>
+  <div class="photos" id="list"></div>
+  <p class="sub">消したあとのファイルは、もう一度読み直して、場所の手がかりが残っていないことを確かめてから保存できるようにしています。写真に写っている景色や看板からも場所はわかるので、載せる前に写真そのものも見直してください。</p>
+</div></section>
+
+<section class="sec-block" id="guides"><div class="col">
+  <h2><span class="no">四</span>読みもの</h2>
+  <ul class="guides">
+    <li><a href="guide/shikumi.html"><b>写真に位置情報が入るしくみ</b><span>Exif と GPS。何が書かれ、どこまでわかるか</span></a></li>
+    <li><a href="guide/settei.html"><b>スマホで位置情報を付けない・外す設定</b><span>iPhone と Android の、撮るときと共有するときの設定</span></a></li>
+    <li><a href="guide/nokosu.html"><b>何を消して、何を残すか</b><span>向き・色の情報・付属の画像と、圧縮し直さない理由</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="bottom"></div>
+  <p class="sub">イチケシは、ファイルに入った撮影情報を取り除く道具です。写っているものから場所が推測されるのを防ぐものではありません。</p>
+</div></section>
+</main>
+
+<footer class="foot"><div class="col"><a href="guide/shikumi.html">位置情報のしくみ</a><a href="guide/settei.html">スマホの設定</a><a href="guide/nokosu.html">消すもの・残すもの</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/meta.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

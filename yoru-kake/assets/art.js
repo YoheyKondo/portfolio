@@ -89,14 +89,23 @@
       plush: frames(E.plush()),
       heart: frames(E.heart()),
       shard: frames(E.shard()),
-      slashT: frames([crescent(20, 6, ['#ffffff', '#ff9fb0', '#e2465f', '#a8304a'])]),
-      slashY: frames([crescent(20, 6, ['#ffffff', '#ffc4e6', '#ff7ac4', '#d64d9a'])]),
-      finT: frames([crescent(30, 9, ['#ffffff', '#ffb3c0', '#ff5470', '#b8263f'])]),
-      finY: frames([crescent(30, 9, ['#ffffff', '#ffd6ef', '#ff8fd0', '#e04ea8'])]),
+      star: frames(E.star()),
+      aqua: frames(E.aqua()),
+      fire: frames(E.fire()),
+      bell: frames(E.bell()),
+      batShot: frames(E.batShot()),
+      crystal: frames(E.crystal()),
+      ink: frames(E.ink()),
+      tassel: frames(E.tassel()),
       orb: frames([orb(['#fffbe0', '#ffe08a', '#ffb35a'])]),
       dark: frames([orb(['#e8d2ff', '#a57ce0', '#5b3a8e'])]),
       link: frames([chainLink()]),
     };
+    // 通常攻撃の弧はキャラごとの色（heroes.js の FX）
+    for (const [id, c] of Object.entries(H.FX)) {
+      SPR['slash_' + id] = frames([crescent(20, 6, c.slash)]);
+      SPR['fin_' + id] = frames([crescent(30, 9, c.fin)]);
+    }
     return SPR;
   }
   // 三日月の太刀筋（通常攻撃の光）。右向き
