@@ -1,11 +1,13 @@
-// キキワケ号の乗り物データ・絵・音 (assets/vehicles.js, pictures.js, sounds.js) のテスト
+// キキワケ号の乗り物データ・絵のファイル・音 (assets/vehicles.js, pics/, sounds.js) のテスト
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const V = require('../assets/vehicles.js')
-const P = require('../assets/pictures.js')
+const PICS = fileURLToPath(new URL('../assets/pics/', import.meta.url))
 const S = require('../assets/sounds.js')
 
 const ids = V.VEHICLES.map((v) => v.id)
@@ -16,14 +18,19 @@ test('乗り物の id は重ならず、どれも決まった仲間のどれか�
   for (const v of V.VEHICLES) assert.ok(groups.has(v.group), `${v.id} の仲間 ${v.group}`)
 })
 
-test('どの仲間にも乗り物が1台以上あり、4択の選択肢が作れるだけの台数がある', () => {
-  for (const g of V.GROUPS) assert.ok(V.VEHICLES.some((v) => v.group === g.id), g.id)
-  assert.ok(V.VEHICLES.length >= 4)
+test('乗り物は50種類以上あり、どの仲間にも4台以上ある', () => {
+  assert.ok(V.VEHICLES.length >= 50, `${V.VEHICLES.length}種類`)
+  for (const g of V.GROUPS) assert.ok(V.VEHICLES.filter((v) => v.group === g.id).length >= 4, g.id)
+})
+
+test('名前は重ならない', () => {
+  const names = V.VEHICLES.map((v) => v.name)
+  assert.equal(new Set(names).size, names.length)
 })
 
 test('図鑑に出す文（名前・読み・音・紹介・使われ方・ヒント・豆知識）がそろっている', () => {
   for (const v of V.VEHICLES) {
-    for (const k of ['name', 'yomi', 'sound', 'soundNote', 'intro', 'hint', 'trivia']) {
+    for (const k of ['name', 'yomi', 'intro', 'hint', 'trivia']) {
       assert.ok(typeof v[k] === 'string' && v[k].length > 0, `${v.id}.${k}`)
     }
     assert.ok(Array.isArray(v.usage) && v.usage.length >= 2, `${v.id}.usage`)
@@ -42,35 +49,67 @@ test('ヒントは乗り物ごとに違う文になっている', () => {
   assert.equal(new Set(hints).size, hints.length)
 })
 
-test('byId と groupOf は知らない id に null を返す', () => {
+test('byId・groupOf・soundOf は知らない id に null を返す', () => {
   assert.equal(V.byId('ambulance').name, '救急車')
-  assert.equal(V.groupOf('ambulance').id, 'kinkyu')
+  assert.equal(V.groupOf('ambulance').id, 'hataraku')
+  assert.equal(V.groupOf('rescue').id, 'kinkyu')
+  assert.equal(V.soundOf('ambulance').word, 'ピーポー ピーポー')
   assert.equal(V.byId('ufo'), null)
   assert.equal(V.groupOf('ufo'), null)
+  assert.equal(V.soundOf('ufo'), null)
+  assert.equal(V.isSoundLead('ufo'), false)
 })
 
-test('どの乗り物にも絵があり、viewBox つきの SVG になる', () => {
-  for (const id of ids) {
-    const s = P.svg(id)
-    assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'), id)
-    assert.ok(s.includes(`viewBox="0 0 ${P.W} ${P.H}"`), id)
+test('どの乗り物の音の種類にも、聞こえ方の言葉と楽譜がある', () => {
+  for (const v of V.VEHICLES) {
+    assert.ok(V.SOUNDS[v.sound]?.word && V.SOUNDS[v.sound]?.note, `${v.id}: ${v.sound}`)
+    assert.ok(S.RECIPES[v.sound], `${v.id}: ${v.sound} の楽譜`)
   }
-  assert.deepEqual([...P.ids].sort(), [...ids].sort())
+  for (const k of Object.keys(S.RECIPES)) assert.ok(V.SOUNDS[k], `楽譜 ${k} の聞こえ方`)
 })
 
-test('絵は名前を渡すと読み上げ用の名前になり、渡さないと読み上げない飾りになる', () => {
-  assert.match(P.svg('car', '乗り物の絵'), /role="img" aria-label="乗り物の絵"/)
-  assert.match(P.svg('car'), /aria-hidden="true"/)
-  assert.ok(!P.svg('car', '<b>"x"</b>').includes('<b>'))
-  assert.equal(P.svg('ufo'), '')
+test('音の問題の正解にする乗り物は、音の種類ごとにちょうど1台', () => {
+  const leads = V.VEHICLES.filter((v) => V.isSoundLead(v.id))
+  assert.equal(leads.length, new Set(V.VEHICLES.map((v) => v.sound)).size)
+  assert.equal(new Set(leads.map((v) => v.sound)).size, leads.length)
+  assert.equal(V.isSoundLead('ambulance'), true)
+  assert.equal(V.isSoundLead('ladder'), false)
 })
 
-test('クイズの絵の問題で答えがばれないよう、絵の中に乗り物の名前の文字を描かない', () => {
-  for (const v of V.VEHICLES) assert.ok(!P.svg(v.id).includes(v.name), v.id)
+/* WebP（RIFF の VP8 / VP8L / VP8X）の幅と高さを読む */
+function webpSize(buf) {
+  assert.equal(buf.toString('ascii', 0, 4), 'RIFF')
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP')
+  const kind = buf.toString('ascii', 12, 16)
+  if (kind === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff]
+  if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1] }
+  if (kind === 'VP8X') return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1]
+  throw new Error('知らない WebP の形式 ' + kind)
+}
+
+test('どの乗り物にも絵がちょうど1枚あり、余分な絵のファイルはない', () => {
+  const files = readdirSync(PICS).filter((f) => !f.startsWith('.'))
+  assert.deepEqual(files.sort(), ids.map((id) => id + '.webp').sort())
 })
 
-test('どの乗り物にも音があり、長さは1秒から5秒のあいだ', () => {
+test('絵はどれも 320×200 の WebP で、1枚 40KB 以下に収まっている', () => {
   for (const id of ids) {
+    const buf = readFileSync(PICS + id + '.webp')
+    assert.deepEqual(webpSize(buf), [320, 200], id)
+    assert.ok(buf.length <= 40 * 1024, `${id} は ${buf.length} バイト`)
+  }
+})
+
+test('仲間と並びは、作者の「はたらく車 図鑑」と同じ（はたらく車50・きんきゅう車4・まちの車10・せんろ8・そらとうみ7）', () => {
+  const count = (g) => V.VEHICLES.filter((v) => v.group === g).length
+  assert.deepEqual(V.GROUPS.map((g) => [g.id, count(g.id)]), [['hataraku', 50], ['kinkyu', 4], ['machi', 10], ['senro', 8], ['soraumi', 7]])
+  assert.equal(V.VEHICLES.length, 79)
+  assert.equal(ids[0], 'ambulance')
+  assert.equal(ids[78], 'tug')
+})
+
+test('どの音の種類にも楽譜があり、長さは1秒から5秒のあいだ', () => {
+  for (const id of Object.keys(S.RECIPES)) {
     assert.ok(Array.isArray(S.RECIPES[id]) && S.RECIPES[id].length > 0, id)
     const d = S.duration(id)
     assert.ok(d >= 1 && d <= 5, `${id}: ${d}秒`)
@@ -79,7 +118,7 @@ test('どの乗り物にも音があり、長さは1秒から5秒のあいだ', 
 })
 
 test('音のどの部分も、開始が0秒以上・長さと音量が正で、周波数は耳に聞こえる範囲（30Hz〜8kHz）に収まる', () => {
-  for (const id of ids) {
+  for (const id of Object.keys(S.RECIPES)) {
     for (const e of S.RECIPES[id]) {
       assert.ok(e.t >= 0, `${id} t`)
       assert.ok(e.gain > 0 && e.gain <= 1, `${id} gain`)
@@ -100,7 +139,7 @@ test('救急車の音は、960Hz と 770Hz の2つの高さを交互に鳴らす
 })
 
 test('消防車の音には、サイレンに鐘（カンカン）が重なっている', () => {
-  const kinds = new Set(S.RECIPES.firetruck.map((e) => e.k))
+  const kinds = new Set(S.RECIPES.fire.map((e) => e.k))
   assert.ok(kinds.has('tone') && kinds.has('bell'))
 })
 
