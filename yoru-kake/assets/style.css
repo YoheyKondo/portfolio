@@ -219,6 +219,33 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .rival.won{border-color:var(--lav)}
 .rival.won .rival-state{color:var(--lav)}
 .ov-doc{justify-content:flex-start}
+/* キャラ紹介: 上に 9 人の顔、下に大きな絵と説明を左右に並べる */
+.ov-chars{justify-content:flex-start;gap:10px}
+.char-tabs{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:100%;max-width:440px}
+.char-tab{padding:2px;border:2px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.char-tab .pick-face{width:100%;height:auto;aspect-ratio:3/4;border-radius:5px}
+.char-tab[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.char-card{display:flex;gap:12px;width:100%;max-width:440px;text-align:left}
+.char-art{flex:0 0 44%;display:flex;flex-direction:column;gap:6px}
+.char-art img{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;border:3px solid var(--outline);border-radius:12px;background:var(--panel);box-shadow:0 0 0 2px var(--line)}
+.char-switch{display:flex;gap:4px}
+.char-sw{flex:1;min-height:36px;border:2px solid var(--outline);border-radius:999px;background:var(--panel);color:var(--sub);font:900 13px/1 var(--f-head);cursor:pointer}
+.char-sw[aria-pressed=true]{background:var(--lav);color:var(--outline)}
+.char-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.55}
+.char-info p{margin:0}
+.char-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px}
+.char-name b{font:900 24px/1.2 var(--f-head);color:var(--ink);text-shadow:2px 2px 0 var(--outline)}
+.char-weapon{padding:1px 8px;border-radius:999px;background:var(--tab);color:var(--ink);font:12px/1.6 var(--f-dot)}
+.char-style{color:var(--sub)}
+.char-lock{color:var(--pink);font-weight:700}
+.char-info .char-sub{margin-top:4px;font:900 12px/1.4 var(--f-head);color:var(--gold)}
+.char-skills{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 6px}
+.char-skills dt{font:900 12px/1.55 var(--f-head);color:var(--lav2)}
+.char-skills dd{margin:0;color:var(--ink)}
+.char-skills dd b{font-weight:900}
+.char-traits{margin:0;padding-left:1.2em;color:var(--ink)}
+.char-faces{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.char-faces .pick-face{width:100%;height:auto;aspect-ratio:3/4;border-radius:4px}
 .list{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;text-align:left;font-size:14px;line-height:1.7;max-width:26em}
 .list dt{font:900 15px/1.7 var(--f-head);color:var(--gold);white-space:nowrap}
 .list dd{margin:0;color:var(--ink)}
