@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141210">
+<title>このサイトについて・プライバシーポリシー｜ケイカクヨミ</title>
+<meta name="description" content="ケイカクヨミの運営方針、貼り付けた実行計画とクエリの扱い、外部送信、商標、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ケイカクヨミ">
+<meta property="og:description" content="貼り付けた実行計画とクエリはブラウザの中だけで処理し、外部へ送信しません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/keikaku-yomi/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="index.html" aria-label="ケイカクヨミ トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="10" height="7" rx="1.5" fill="#e04a2c"/><rect x="16" y="12" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="21" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10v5.5h9M7 15.5v9h9" fill="none" stroke="currentColor" stroke-width="2"/></svg>ケイカクヨミ</a>
+  <nav aria-label="メイン"><a href="index.html">トップ</a><a href="index.html#yomu">貼り付け</a><a href="index.html#kuraberu">前後比較</a><a href="guide/zenken-sousa.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<article>
+  <h1>このサイトについて</h1>
+  <p>ケイカクヨミは、MySQL の EXPLAIN の出力を貼り付けると、実行計画を木の形に並べ、全件走査やファイルソートなどの遅くなりやすい箇所と、複合索引の候補を日本語で示す無料の Web ツールです。改善前後の計画の比較もできます。個人が運営しています。</p>
+  <p>MySQL は、Oracle Corporation およびその関連会社の商標です。このサイトは Oracle Corporation およびその関連会社とは関係がなく、提供・承認・後援を受けたものではありません。MySQL の名前は、どの出力を読めるかを説明するためだけに使っています。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した内容の扱い</h3>
+  <p>貼り付けた実行計画と元のクエリは、お使いの端末のブラウザの中だけで処理します。アカウント登録はなく、運営者のサーバーやほかのサービスに送ることはありません。</p>
+  <p>書式の選択などの設定は、お使いの端末のブラウザ（localStorage）に保存します。貼り付けた内容は、「貼った内容をこの端末に残す」をオンにしたときだけ同じ場所に保存します。ブラウザの閲覧データを消去すると、保存した内容も消えます。共用の端末では、このオプションをオフのまま使うことをおすすめします。</p>
+  <p>実行計画やクエリには、表の名前・列の名前・条件の値が含まれます。お客様の個人情報やパスワードなど、条件の値に人に見せたくない値が入っている場合は、置き換えてから貼り付けてください。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IP アドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>指摘や索引の候補は、貼り付けた出力と元のクエリの文字を、決まった手順で読み取った<b>目安</b>です。表の中身・データの偏り・設定・バージョンによって、実際の効果は変わります。指摘が出ないことは、速さや正しさの保証ではありません。</p>
+  <p>索引の追加は、書き込みの速さ・ディスクの使用量・レプリカの遅れに影響します。<b>本番の環境に入れる前に、必ず検証環境で試してください</b>。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="small">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="guide/zenken-sousa.html">全件走査の読み方</a><a href="guide/filesort-temporary.html">filesort と temporary</a><a href="guide/explain-analyze.html">EXPLAIN ANALYZE の読み方</a><a href="about.html">このサイトについて・プライバシー</a><span>MySQL は Oracle Corporation およびその関連会社の商標です。このツールは Oracle と関係がありません。</span></div></footer>
+</body>
+</html>
