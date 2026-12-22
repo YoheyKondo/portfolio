@@ -187,6 +187,25 @@
       return P.outline(img, LINE, null, false);
     });
   }
+  // リン・スミレの弾。ホノカはマオの火の玉と同じ絵を使う
+  function crystal() {
+    const img = P.create(18, 9);
+    const C = ['#ffffff', '#e2f0ff', '#a8c4e8', '#4a5a78'];
+    P.poly(img, [[1, 4.5], [6, 1.2], [17, 4.5], [6, 7.8]], C, 1);
+    P.rect(img, 6, 4, 9, 1, '#ffffff');
+    return [P.outline(img, LINE, null, false)];
+  }
+  function ink() {
+    return [0, 1].map((f) => {
+      const img = P.create(17, 13);
+      const C = ['#8a8a9e', '#4a4a5c', '#26262f', '#101016'];
+      P.ball(img, 11, 6.5, 4.8, 4.6, C, 1);
+      P.ball(img, 4, f ? 4 : 9, 2, 2, C.slice(1), 1);
+      P.ball(img, 2, f ? 9 : 5, 1.4, 1.4, C.slice(2), 1);
+      P.dots(img, 10, 4, ['w'], { w: '#c8c8d8' });
+      return P.outline(img, LINE, null, false);
+    });
+  }
   function shard() {
     return [0, 1].map((f) => {
       const img = P.create(12, 15);
@@ -198,6 +217,6 @@
   }
 
   root.Yoru = root.Yoru || {};
-  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, shard, LINE };
+  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, crystal, ink, shard, LINE };
   if (typeof module === 'object' && module.exports) module.exports = root.Yoru.Enemies;
 })(typeof window !== 'undefined' ? window : globalThis);
