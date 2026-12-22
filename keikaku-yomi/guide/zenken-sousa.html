@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141210">
+<title>type=ALL（全件走査）は何の合図か：EXPLAIN の type・rows・filtered と直し方｜ケイカクヨミ</title>
+<meta name="description" content="MySQL の EXPLAIN で type が ALL のとき、何が起きているのか。type・key・rows・filtered・Extra の見方、全件走査でも困らない場合、WHERE と ORDER BY から複合索引を考える順番、索引を足しても ALL のままになるよくある理由をまとめます。">
+<meta property="og:title" content="type=ALL（全件走査）は何の合図か：EXPLAIN の見方と直し方">
+<meta property="og:description" content="EXPLAIN の type=ALL の意味と、rows・filtered・Extra の見方、複合索引の考え方、索引を足しても ALL のままになる理由。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/keikaku-yomi/guide/zenken-sousa.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ケイカクヨミ トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="10" height="7" rx="1.5" fill="#e04a2c"/><rect x="16" y="12" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="21" width="12" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10v5.5h9M7 15.5v9h9" fill="none" stroke="currentColor" stroke-width="2"/></svg>ケイカクヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">貼り付け</a><a href="../index.html#kuraberu">前後比較</a><a href="zenken-sousa.html" aria-current="page">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › 全件走査</p>
+<article>
+  <h1>type=ALL（全件走査）は何の合図か</h1>
+  <p class="lead">EXPLAIN の type 列が ALL なら、MySQL はその表を頭から最後まで読んでいます。小さな表なら気にしなくてかまいませんが、rows が大きく、条件で少ししか残らないときは、索引を見直す合図です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>まず見る5つの列</h2>
+  <table>
+    <thead><tr><th scope="col">列</th><th scope="col">分かること</th><th scope="col">気にしたい例</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">type</th><td>表の読み方の種類。おおまかに const・eq_ref・ref・range・index・ALL の順に読む量が増えます</td><td>ALL、index</td></tr>
+      <tr><th scope="row">key</th><td>実際に使った索引。NULL なら索引を使っていません</td><td>possible_keys に候補があるのに NULL</td></tr>
+      <tr><th scope="row">rows</th><td>読むと見込んだ行の数（推定）</td><td>表の行数に近い大きな数</td></tr>
+      <tr><th scope="row">filtered</th><td>読んだ行のうち、条件で残ると見込んだ割合（%）</td><td>rows が大きく、filtered が小さい</td></tr>
+      <tr><th scope="row">Extra</th><td>追加の処理</td><td>Using filesort、Using temporary、Using join buffer</td></tr>
+    </tbody>
+  </table>
+  <p>rows × filtered ÷ 100 が、その表から次の処理へ渡す行の見込みです。rows が 80 万で filtered が 0.15% なら、80 万行を読んで 1,200 行ほどしか使わない、という読み方になります。ここが一番の無駄です。</p>
+  <p>結合では、後ろの表は前の表から来た行の数だけくり返し読まれます。後ろの表が ALL のままだと、くり返しの回数だけ全件を読むことになり、急に遅くなります（ハッシュ結合が使われると、まとめて1回で突き合わせます）。</p>
+
+  <h2>全件走査でも困らないとき</h2>
+  <ul>
+    <li>表が小さい（数百〜数千行ほど）。索引をたどるより、まとめて読むほうが速いことがあります</li>
+    <li>結果に表の大部分を返す。条件に合う行が多いと、オプティマイザは索引を使わず全件を読むほうを選びます</li>
+    <li>夜間の集計など、たまにしか動かず、時間に余裕がある</li>
+  </ul>
+
+  <h2>直し方は WHERE と ORDER BY から考える</h2>
+  <p>複合索引（複数の列をまとめた索引）は、左の列から順にしか使えません。次の順で列を並べるのが基本です。</p>
+  <ol>
+    <li><b>等号で絞る列</b>（<code>shop_id = 17</code>、<code>status = 'shipped'</code>）。等号どうしの順番は、そのクエリの速さにはほとんど影響しません</li>
+    <li><b>範囲で絞る列</b>（<code>created_at &gt;= …</code>、<code>BETWEEN</code>、前方一致の <code>LIKE 'abc%'</code>）。範囲に使えるのは基本的に1列までです</li>
+    <li>範囲の列がなければ、<b>ORDER BY の列</b>。並べ替えも索引の順で済み、ファイルソートが消えることがあります</li>
+  </ol>
+<pre>-- 例：店と状態で絞って、新しい順に並べる
+SELECT id, total FROM orders
+WHERE shop_id = 17 AND status = 'shipped'
+ORDER BY created_at DESC;
+
+ALTER TABLE orders ADD INDEX idx_shop_status_created (shop_id, status, created_at);</pre>
+  <p>足す前に <code>SHOW INDEX FROM orders;</code> で、同じ列から始まる索引がすでにないか確かめます。<code>(shop_id)</code> だけの索引があるなら、<code>(shop_id, status, created_at)</code> を足すことで前のほうは不要になる場合もあります。</p>
+  <p>索引は書き込みのたびに更新されるため、増やすほど INSERT・UPDATE が少しずつ重くなります。また大きな表に足すときは時間と I/O がかかり、レプリカの遅れにもつながります。本番に入れる前に、同じくらいのデータの検証環境で試してください。</p>
+
+  <h2>索引を足しても ALL のままのとき</h2>
+  <ul>
+    <li><b>列を関数や計算で包んでいる</b>：<code>DATE(created_at) = '2026-12-01'</code> は、<code>created_at &gt;= '2026-12-01' AND created_at &lt; '2026-12-02'</code> と書き直すと索引を使えます</li>
+    <li><b>型が違う値と比べている</b>：文字列の列を数値と比べると、列のほうが変換されて索引で絞れなくなります（<code>WHERE code = 123</code> ではなく <code>WHERE code = '123'</code>）</li>
+    <li><b>先頭が % の LIKE</b>：<code>LIKE '%abc'</code> は索引の並びを使えません</li>
+    <li><b>別々の列を OR でつないでいる</b>：<code>a = 1 OR b = 2</code> は1つの索引では絞りにくく、UNION に分けると速くなることがあります</li>
+    <li><b>条件に合う行が多い</b>：オプティマイザが「全件読むほうが速い」と判断しています。統計が古いと判断を誤るので、<code>ANALYZE TABLE</code> で取り直してから確かめます</li>
+    <li><b>結合する列の型や照合順序が違う</b>：片方が INT、もう片方が BIGINT や VARCHAR だと、結合に索引を使えないことがあります</li>
+  </ul>
+  <p>直したら、<a href="explain-analyze.html">EXPLAIN ANALYZE</a> で前後を比べると、読む行と時間がどれだけ減ったかを確かめられます。</p>
+  <p class="row gap"><a class="btn pri" href="../index.html#yomu">自分の EXPLAIN で試す</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <p class="small">この記事は、MySQL の公開されている仕様をもとに、個人がまとめた解説です。動きはバージョンや設定で変わることがあります。MySQL は Oracle Corporation およびその関連会社の商標です。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="zenken-sousa.html">全件走査の読み方</a><a href="filesort-temporary.html">filesort と temporary</a><a href="explain-analyze.html">EXPLAIN ANALYZE の読み方</a><span>MySQL は Oracle Corporation およびその関連会社の商標です。このツールは Oracle と関係がありません。</span></div></footer>
+</body>
+</html>
