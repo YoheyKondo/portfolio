@@ -9,6 +9,8 @@
       style: '近い間合いで畳みかける',
       // キャラ紹介の画面に出す得物と、ほかのキャラと違う動き
       weapon: '鎖',
+      // キャラ紹介の全身の絵（2 枚目）は、シートの大きな絵で脚が切れているため、三面図の正面を拡大した PNG
+      artExt: ['jpg', 'png'],
       traits: ['2 段ジャンプができる', '技の鎖は楕円を描いて振り下ろし、弧の内側にも当たる', '必殺のあと、しばらく攻撃が 2 倍の強さになる'],
       hp: 5,
       jumps: 2, // 2026-12-21 ユーザー決定「つばきは２段ジャンプ可能に、ゆきはジャンプ１段まで」
@@ -112,6 +114,7 @@
       name: 'リン',
       style: '剣の長い間合いで、素早く斬り込む',
       weapon: '剣',
+      artExt: ['jpg', 'png'],
       traits: ['通常攻撃が 1.3 倍遠くまで届く', '走る速さが 1.15 倍', '2 段ジャンプができる'],
       hp: 5,
       jumps: 2, // 身軽な剣士なので 2 段ジャンプ
@@ -323,6 +326,12 @@
     return comboCache[hero];
   }
 
+  // キャラ紹介の大きな絵のファイル。n は 1（上半身）か 2（全身）
+  function artFile(hero, n) {
+    const ext = (HEROES[hero] && HEROES[hero].artExt && HEROES[hero].artExt[n - 1]) || 'jpg';
+    return 'assets/heroes/' + hero + '-art' + n + '.' + ext;
+  }
+
   // バーストステップの弧: 経過の割合 t（0〜1）で、地面から浮く高さ（上が負）
   function hopOffset(t, height) {
     const k = Math.max(0, Math.min(1, t));
@@ -361,7 +370,7 @@
 
   const api = {
     HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
-    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, comboFor, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
+    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, comboFor, artFile, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};
   root.Yoru.Rules = api;

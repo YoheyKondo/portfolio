@@ -1602,7 +1602,7 @@
       face.className = 'pick-face';
       face.dataset.hero = id;
       b.append(face);
-      b.addEventListener('click', () => { S.sfx('swap'); showChar(id, 1); });
+      b.addEventListener('click', () => { S.sfx('swap'); showChar(id, 2); });
       box.append(b);
     }
     for (const b of document.querySelectorAll('.char-sw')) b.addEventListener('click', () => { S.sfx('swap'); showChar(charId, Number(b.dataset.art)); });
@@ -1613,8 +1613,8 @@
     for (const b of document.querySelectorAll('.char-tab')) b.setAttribute('aria-pressed', String(b.dataset.char === id));
     for (const b of document.querySelectorAll('.char-sw')) b.setAttribute('aria-pressed', String(Number(b.dataset.art) === art));
     const img = $('#charArt');
-    img.src = 'assets/heroes/' + id + '-art' + art + '.jpg';
-    img.alt = h.name + 'の' + (art === 1 ? '立ち絵' : '全身');
+    img.src = R.artFile(id, art);
+    img.alt = h.name + 'の' + (art === 2 ? '全身' : '上半身');
     // data-hero は立ち絵の背景を付ける印（style.css）なので、カードには別の名前で付ける
     $('#charCard').dataset.char = id;
     $('#charName').textContent = h.name;
@@ -2107,7 +2107,8 @@
     $('#btnCont').addEventListener('click', () => begin(SAVE.reached));
     $('#btnHowto').addEventListener('click', () => showOverlay('howto'));
     buildCharTabs();
-    $('#btnChars').addEventListener('click', () => { showChar(pickTeam[0], 1); showOverlay('chars'); });
+    // 全身（脚まで）を先に出す（2026-12-22 ユーザー決定「立ち絵は全身(脚含め)に」）
+    $('#btnChars').addEventListener('click', () => { showChar(pickTeam[0], 2); showOverlay('chars'); });
     $('#btnCharsBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnHowtoBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnResume').addEventListener('click', resume);
