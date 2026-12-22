@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -114,13 +114,25 @@
         <span class="pick-face" data-hero="suzu"></span>
         <b>スズ</b><small>素早く駆け、大きな爪で引き裂く</small><i class="pick-role"></i>
       </button>
+      <button type="button" class="pick" data-hero-pick="rin" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="rin"></span>
+        <b>リン</b><small>剣の長い間合いで、素早く斬り込む</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="sumire" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="sumire"></span>
+        <b>スミレ</b><small>大筆で上下に広く払い、踏みとどまる</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="honoka" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="honoka"></span>
+        <b>ホノカ</b><small>炎を遠くまで伸ばし、ふわりと降りる</small><i class="pick-role"></i>
+      </button>
     </div>
     <p class="ov-note" id="teamLine">ツバキが先に出て、ユキが相棒</p>
     <p class="ov-note">押したキャラが先に出ます。途中でいつでも相棒と交代できます</p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnStart">はじめから</button>
       <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">ステージ2</span>）</button>
-      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 4</span>）</button>
+      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 7</span>）</button>
     </div>
     <div class="ov-links">
       <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
@@ -150,6 +162,18 @@
         <span class="pick-face" data-hero="suzu"></span>
         <span class="rival-text"><b>スズ</b><small>素早く駆け、大きな爪で引き裂く</small><i class="rival-state">勝つと仲間になる</i></span>
       </button>
+      <button type="button" class="rival" data-rival="rin">
+        <span class="pick-face" data-hero="rin"></span>
+        <span class="rival-text"><b>リン</b><small>剣の長い間合いで、素早く斬り込む</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="sumire">
+        <span class="pick-face" data-hero="sumire"></span>
+        <span class="rival-text"><b>スミレ</b><small>大筆で上下に広く払い、踏みとどまる</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="honoka">
+        <span class="pick-face" data-hero="honoka"></span>
+        <span class="rival-text"><b>ホノカ</b><small>炎を遠くまで伸ばし、ふわりと降りる</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
     </div>
     <div class="ov-btns"><button type="button" class="b" id="btnRivalsBack">もどる</button></div>
   </div>
@@ -164,7 +188,7 @@
       <dt>駆</dt><dd>ツバキはバーストステップ（前へ抜ける）、ユキはハートジャンプ（高く跳んで蹴る）</dd>
       <dt>必</dt><dd>ゲージが満ちたら。ツバキはオーバードライブ（まわりを吹き飛ばし、しばらく攻撃が倍）、ユキはハートフィールド（輪の中の敵を削り、体力を戻す）</dd>
       <dt>替</dt><dd>相棒と交代。体力は 2 人で別々。片方が倒れたら、もう片方が出る。倒れた相棒は月の灯に触れると戻ってくる</dd>
-      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる</dd>
+      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズ・リン・スミレ・ホノカと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる。リンは剣で遠くまで斬れて 2 段ジャンプ、技の結晶の刃・突進・背後に回り込む斬撃を使う。スミレは大筆で上下に広く払え、攻撃を受けても飛ばされにくく、墨の輪の中の敵は動きが遅くなる。ホノカは 3 段目からの炎が遠くまで届き、跳ぶボタンを押したまま落ちるとゆっくり降り、必殺は長い炎</dd>
     </dl>
     <p class="ov-note">ハートで体力が戻り、星のかけらでゲージが少したまります。得点と進んだステージは、この端末のブラウザにだけ保存します。</p>
     <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>

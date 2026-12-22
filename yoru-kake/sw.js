@@ -57,6 +57,18 @@ const PRECACHE = [
   'assets/heroes/suzu-talk.png',
   'assets/heroes/suzu-clear1.png',
   'assets/heroes/suzu-clear2.png',
+  'assets/heroes/rin.png',
+  'assets/heroes/rin-talk.png',
+  'assets/heroes/rin-clear1.png',
+  'assets/heroes/rin-clear2.png',
+  'assets/heroes/sumire.png',
+  'assets/heroes/sumire-talk.png',
+  'assets/heroes/sumire-clear1.png',
+  'assets/heroes/sumire-clear2.png',
+  'assets/heroes/honoka.png',
+  'assets/heroes/honoka-talk.png',
+  'assets/heroes/honoka-clear1.png',
+  'assets/heroes/honoka-clear2.png',
 ];
 
 const abs = (path) => new URL(path, self.registration.scope).href;

@@ -91,10 +91,56 @@
         special: { name: 'ギガキャットクロー', note: '大きな爪で前を 3 回引き裂く（大技）', frame: 'sk2' },
       },
     },
+    // ここから下の 3 人も、ライバル戦で勝つと使えるようになる（2026-12-22 ユーザー決定「以下キャラを追加して。
+    // スキル以外の固有モーション（２段ジャンプや攻撃範囲など）もキャラスタイルに合うものを適用して」）。
+    // body の reach は通常攻撃 4 段の届く距離の倍率、atkH は当たりの高さの倍率、run は走る速さの倍率、
+    // glide は跳ぶボタンを押したまま落ちるときの速さの上限、kb は攻撃を受けて飛ばされる強さの倍率
+    rin: {
+      name: 'リン',
+      style: '剣の長い間合いで、素早く斬り込む',
+      hp: 5,
+      jumps: 2, // 身軽な剣士なので 2 段ジャンプ
+      body: { reach: 1.3, run: 1.15 },
+      kinds: { skill: 'shot', move: 'dash', special: 'shadow' },
+      shot: 'crystal',
+      skills: {
+        skill: { name: 'クリスタルピアース', note: '氷の刃を速く飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'ファントムスラスト', note: '前へ突進して突き、通った敵を打つ（突進）', frame: 'sk3', cd: 46, chain: 1, dmg: 2 },
+        special: { name: 'シャドウストライク', note: '前のいちばん近い敵の背後へ回り込み、大きく斬る（急襲）', frame: 'sk2' },
+      },
+    },
+    sumire: {
+      name: 'スミレ',
+      style: '大筆で上下に広く払い、踏みとどまる',
+      hp: 5,
+      jumps: 1,
+      body: { reach: 1.15, atkH: 1.4, run: 0.9, kb: 0.5 },
+      kinds: { skill: 'shot', move: 'hop', special: 'field' },
+      shot: 'ink',
+      skills: {
+        skill: { name: '墨ショット', note: '墨の玉を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: '墨ジャンプ', note: '前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: '墨フィールド', note: '足もとに墨の輪を広げ、中の敵を削って動きを遅くし、体力を戻す（範囲・補助）', frame: 'sk2', slow: true },
+      },
+    },
+    honoka: {
+      name: 'ホノカ',
+      style: '炎を遠くまで伸ばし、炎の羽でふわりと降りる',
+      hp: 5,
+      jumps: 1,
+      body: { reach: [1, 1, 1.5, 1.5], glide: 1.8 },
+      kinds: { skill: 'shot', move: 'hop', special: 'flame' },
+      shot: 'fire',
+      skills: {
+        skill: { name: 'ファイアショット', note: '火の玉を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'フレイムジャンプ', note: '炎をまとって前へ高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk3', cd: 50 },
+        special: { name: 'ファイアウェーブ', note: '前へ長い炎を吹き、通った敵を焼く（前方）', frame: 'sk2' },
+      },
+    },
   };
-  // はじめから使える 2 人と、ライバル戦で勝つと使えるようになる 4 人
+  // はじめから使える 2 人と、ライバル戦で勝つと使えるようになる 7 人
   const STARTERS = ['tsubaki', 'yuki'];
-  const RIVALS = ['kirara', 'shizuku', 'mao', 'suzu'];
+  const RIVALS = ['kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka'];
   const ROSTER = STARTERS.concat(RIVALS);
   const RIVAL_HP = 40;
   // 使えるキャラ（はじめの 2 人と、勝ったライバル）
@@ -246,7 +292,16 @@
     const b = (HEROES[hero] && HEROES[hero].body) || {};
     const jh = b.jumpHeight || 1;
     const hang = b.hang || 1;
-    return { grav: 1 / (hang * hang), jump: Math.sqrt(jh) / hang, fall: 1 / hang };
+    return { grav: 1 / (hang * hang), jump: Math.sqrt(jh) / hang, fall: 1 / hang, run: b.run || 1, glide: b.glide || 0, kb: b.kb || 1 };
+  }
+  // キャラごとの通常攻撃 4 段（届く距離と高さを body の倍率で変える）
+  const comboCache = {};
+  function comboFor(hero) {
+    if (comboCache[hero]) return comboCache[hero];
+    const b = (HEROES[hero] && HEROES[hero].body) || {};
+    const mul = (i) => (Array.isArray(b.reach) ? b.reach[i] : b.reach) || 1;
+    comboCache[hero] = COMBO.map((c, i) => ({ ...c, reach: Math.round(c.reach * mul(i)), h: Math.round(c.h * (b.atkH || 1)) }));
+    return comboCache[hero];
   }
 
   // バーストステップの弧: 経過の割合 t（0〜1）で、地面から浮く高さ（上が負）
@@ -263,6 +318,9 @@
     shizuku: ['水の流れのままに、ね', 'きれいに決まったかな？', '鎖さばきも上手でしょ？', 'さ、次の舞台へ行こう'],
     mao: ['夜はわたしの時間だよ', 'コウモリたち、よくやった！', 'もっと強いのはいないの？', 'ふふん、楽勝だね'],
     suzu: ['にゃっ、勝ったよ！', '鈴の音、聞こえた？', 'ごろごろ…ちょっと休憩', '次もがんばるにゃ！'],
+    rin: ['…終わり。次へ行こう', '刃に迷いはない', '悪くない手ごたえだね', '夜の風が気持ちいい'],
+    sumire: ['一筆、書き上げました', '墨の跡も美しく、ね', 'ふう、良い運筆でした', 'さあ、次の頁へ参りましょう'],
+    honoka: ['燃えちゃった、えへへ', 'あったかい勝利だね！', 'まだまだ燃えられるよ', 'きらきらの炎、見てくれた？'],
   };
   // ライバルに勝って、仲間になったときのひとこと
   const JOIN_LINES = {
@@ -270,6 +328,9 @@
     shizuku: 'あなたたちの踊り、気に入ったよ。仲間に入れて',
     mao: 'くっ…強いね。いいよ、手を貸してあげる',
     suzu: 'まいったにゃ。これからよろしくね！',
+    rin: '見事だ。その腕、隣で見せてもらう',
+    sumire: '参りました。わたくしの筆、お貸しいたします',
+    honoka: '負けちゃった！一緒に夜を明るくしようね',
   };
   const CLEAR_ARTS = 2;
   // rnd は 0 以上 1 未満の数（Math.random）。絵の番号（1 か 2）とひとことを選ぶ
@@ -281,7 +342,7 @@
 
   const api = {
     HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
-    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
+    overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, comboFor, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};
   root.Yoru.Rules = api;
