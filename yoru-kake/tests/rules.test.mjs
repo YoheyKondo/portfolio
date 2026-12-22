@@ -91,9 +91,9 @@ test('攻撃の当たりは、向いている側に伸びる', () => {
   assert.ok(!R.overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 5, h: 5 }))
 })
 
-test('9 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれかで、技の種類が決まっている', () => {
-  assert.deepEqual(R.ROSTER, ['tsubaki', 'yuki', 'kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka'])
-  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop', 'dash'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw', 'shadow', 'flame'] }
+test('10 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれかで、技の種類が決まっている', () => {
+  assert.deepEqual(R.ROSTER, ['tsubaki', 'yuki', 'kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka', 'touka'])
+  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop', 'dash'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw', 'shadow', 'flame', 'charge'] }
   for (const id of R.ROSTER) {
     const h = R.HEROES[id]
     assert.deepEqual(Object.keys(h.skills), ['skill', 'move', 'special'])
@@ -101,7 +101,7 @@ test('9 人とも技を 3 つずつ持ち、絵のこまはシートの「スキ
     const frames = Object.values(h.skills).map((s) => s.frame).sort()
     assert.deepEqual(frames, id === 'suzu' ? ['dash', 'sk1', 'sk2'] : ['sk1', 'sk2', 'sk3'], id)
     for (const [slot, list] of Object.entries(kinds)) assert.ok(list.includes(h.kinds[slot]), `${id} ${slot}`)
-    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell', 'batShot', 'crystal', 'ink'].includes(h.shot), `${id} の弾`)
+    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell', 'batShot', 'crystal', 'ink', 'tassel'].includes(h.shot), `${id} の弾`)
     assert.ok(R.CLEAR_LINES[id].length >= 4, `${id} のクリアのひとこと`)
   }
   for (const id of R.RIVALS) assert.ok(R.JOIN_LINES[id], `${id} が仲間になるときのひとこと`)
@@ -210,7 +210,26 @@ test('リン・スミレ・ホノカは、作風に合う固有の動きを持�
   for (const id of ['rin', 'sumire', 'honoka']) assert.ok(R.RIVALS.includes(id), `${id} はライバル戦で仲間になる`)
 })
 
-test('キャラ紹介: 9 人とも得物・固有の動き・大きな絵 2 枚を持つ', () => {
+test('トウカは戟で遠くまで突け（上下は狭い）、技の穂先は敵を貫き、駆と必殺は前への突進', () => {
+  const tk = R.comboFor('touka')
+  tk.forEach((c, i) => {
+    assert.ok(c.reach >= R.COMBO[i].reach * 1.35, `戟は遠くまで届く（${i + 1} 段目）`)
+    assert.ok(c.h < R.COMBO[i].h, `上下の当たりは狭い（${i + 1} 段目）`)
+  })
+  assert.ok(tk[3].reach > tk[0].reach, 'フィニッシュがいちばん遠い')
+  const sk = R.HEROES.touka.skills
+  assert.equal(R.HEROES.touka.shot, 'tassel')
+  assert.ok(sk.skill.pierce, 'タッセルピアースは敵を貫く')
+  assert.equal(R.HEROES.touka.kinds.move, 'dash')
+  assert.equal(sk.move.chain, 1, 'ランタンラッシュは 1 回ずつ')
+  assert.ok(sk.move.tip > 26, '戟の先まで当たる（リンの剣より長い）')
+  assert.equal(R.HEROES.touka.kinds.special, 'charge')
+  assert.ok(!R.canAirJump('touka', false, 0, 0), 'ジャンプは 1 段')
+  assert.ok(R.RIVALS.includes('touka') && !R.STARTERS.includes('touka'), 'ライバル戦で勝つと仲間になる')
+  assert.ok(R.JOIN_LINES.touka && R.CLEAR_LINES.touka.length === 4)
+})
+
+test('キャラ紹介: 10 人とも得物・固有の動き・大きな絵 2 枚を持つ', () => {
   for (const id of R.ROSTER) {
     const h = R.HEROES[id]
     assert.ok(typeof h.weapon === 'string' && h.weapon.length > 0, `${id} の得物`)

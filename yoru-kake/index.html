@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="11">
+<meta name="app-version" content="12">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -126,13 +126,17 @@
         <span class="pick-face" data-hero="honoka"></span>
         <b>ホノカ</b><small>炎を遠くまで伸ばし、ふわりと降りる</small><i class="pick-role"></i>
       </button>
+      <button type="button" class="pick" data-hero-pick="touka" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="touka"></span>
+        <b>トウカ</b><small>長い戟で遠くを突き、紅い炎で突き進む</small><i class="pick-role"></i>
+      </button>
     </div>
     <p class="ov-note" id="teamLine">ツバキが先に出て、ユキが相棒</p>
     <p class="ov-note">押したキャラが先に出ます。途中でいつでも相棒と交代できます</p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnStart">はじめから</button>
       <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">ステージ2</span>）</button>
-      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 7</span>）</button>
+      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 8</span>）</button>
     </div>
     <div class="ov-links">
       <button type="button" class="b b-sm" id="btnChars">キャラ紹介</button>
@@ -175,17 +179,21 @@
         <span class="pick-face" data-hero="honoka"></span>
         <span class="rival-text"><b>ホノカ</b><small>炎を遠くまで伸ばし、ふわりと降りる</small><i class="rival-state">勝つと仲間になる</i></span>
       </button>
+      <button type="button" class="rival" data-rival="touka">
+        <span class="pick-face" data-hero="touka"></span>
+        <span class="rival-text"><b>トウカ</b><small>長い戟で遠くを突き、紅い炎で突き進む</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
     </div>
     <div class="ov-btns"><button type="button" class="b" id="btnRivalsBack">もどる</button></div>
   </div>
 
-  <!-- キャラ紹介: 9 人の顔を並べ、押したキャラの大きな絵（全身・上半身）・得物・技・固有の動き・表情を出す（中身は game.js の showChar） -->
+  <!-- キャラ紹介: 10 人の顔を並べ、押したキャラの大きな絵（全身・上半身）・得物・技・固有の動き・表情を出す（中身は game.js の showChar） -->
   <div class="ov ov-chars" id="chars" hidden>
     <p class="ov-head">キャラ紹介</p>
     <div class="char-tabs" id="charTabs" role="group" aria-label="紹介するキャラを選ぶ"></div>
     <div class="char-card" id="charCard">
       <div class="char-art">
-        <img id="charArt" src="assets/heroes/tsubaki-art2.jpg" alt="" width="240" height="371">
+        <img id="charArt" src="assets/heroes/tsubaki-art2.jpg" alt="" width="240" height="356">
         <div class="char-switch" role="group" aria-label="絵を切り替える">
           <button type="button" class="char-sw" data-art="2" aria-pressed="true">全身</button>
           <button type="button" class="char-sw" data-art="1" aria-pressed="false">上半身</button>
@@ -216,7 +224,7 @@
       <dt>駆</dt><dd>ツバキはバーストステップ（前へ抜ける）、ユキはハートジャンプ（高く跳んで蹴る）</dd>
       <dt>必</dt><dd>ゲージが満ちたら。ツバキはオーバードライブ（まわりを吹き飛ばし、しばらく攻撃が倍）、ユキはハートフィールド（輪の中の敵を削り、体力を戻す）</dd>
       <dt>替</dt><dd>相棒と交代。体力は 2 人で別々。片方が倒れたら、もう片方が出る。倒れた相棒は月の灯に触れると戻ってくる</dd>
-      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズ・リン・スミレ・ホノカと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる。リンは剣で遠くまで斬れて 2 段ジャンプ、技の結晶の刃・突進・背後に回り込む斬撃を使う。スミレは大筆で上下に広く払え、攻撃を受けても飛ばされにくく、墨の輪の中の敵は動きが遅くなる。ホノカは 3 段目からの炎が遠くまで届き、跳ぶボタンを押したまま落ちるとゆっくり降り、必殺は長い炎</dd>
+      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズ・リン・スミレ・ホノカ・トウカと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる。リンは剣で遠くまで斬れて 2 段ジャンプ、技の結晶の刃・突進・背後に回り込む斬撃を使う。スミレは大筆で上下に広く払え、攻撃を受けても飛ばされにくく、墨の輪の中の敵は動きが遅くなる。ホノカは 3 段目からの炎が遠くまで届き、跳ぶボタンを押したまま落ちるとゆっくり降り、必殺は長い炎。トウカは戟で遠くまで突けて、技の穂先は敵を貫き、駆と必殺は前への突進（必殺は紅い炎をまとう）</dd>
     </dl>
     <p class="ov-note">ハートで体力が戻り、星のかけらでゲージが少したまります。得点と進んだステージは、この端末のブラウザにだけ保存します。</p>
     <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>

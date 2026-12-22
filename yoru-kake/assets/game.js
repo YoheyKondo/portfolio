@@ -29,6 +29,8 @@
   const SHADOW = { range: 230, reach: 64, h: 60 };
   // ホノカのファイアウェーブ: 炎の届く長さと太さ
   const FLAME = { reach: 150, h: 30 };
+  // トウカの紅蓮戟撃: 突進する刻み（t0〜t1）、1 刻みに進む距離、戟の先の当たりの幅と高さ
+  const CHARGE = { t0: 8, t1: 30, speed: 5.5, reach: 46, h: 40 };
   // スズの必殺のギガキャットクロー: 体の前の当たりの幅と高さ
   const CLAW = { reach: 92, h: 70 };
   const MAX_FALL = 7;
@@ -517,9 +519,10 @@
       // ハートショット・スターショットなど（弾の絵はキャラごと）
       S.sfx('shot');
       const kind = R.HEROES[G.hero].shot;
-      // リンの氷の刃（クリスタルピアース）は速く、遠くまで飛ぶ
+      // リンの氷の刃（クリスタルピアース）は速く、遠くまで飛ぶ。トウカの房の穂先（タッセルピアース）は敵を貫く
       const fast = kind === 'crystal';
-      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * (fast ? 6.4 : 4.4), life: fast ? 46 : 52, dmg: 2, facing: p.facing, t: 0 });
+      const pierce = !!HDEF().skills.skill.pierce;
+      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * (fast ? 6.4 : pierce ? 5.2 : 4.4), life: fast ? 46 : 52, dmg: 2, facing: p.facing, t: 0, pierce, hits: pierce ? new Set() : null });
     }
   }
   // 鎖の一振り。scale は楕円の大きさ（シズクの必殺は大きい）。links が false なら鎖そのものは描かない（絵に鎖があるため）
@@ -568,8 +571,8 @@
       const mv = HDEF().skills.move;
       if (p.actT % 3 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: mv.frame, x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 10 });
       L.fx.push({ kind: 'trail', x: p.x + p.w / 2 - p.facing * 6, y: p.y + p.h - 18, t: 0, life: 14, c1: FXC(G.hero).fin[3], c2: FXC(G.hero).fin[1] });
-      // リンのファントムスラストは、剣の先まで当たる
-      const tip = mv.dmg ? 26 : 8;
+      // リンのファントムスラストは剣の先まで、トウカのランタンラッシュは戟の先まで当たる
+      const tip = mv.tip || (mv.dmg ? 26 : 8);
       hitEnemies(p, p.facing > 0 ? { x: p.x - 8, y: p.y - 4, w: p.w + 8 + tip, h: p.h + 8 } : { x: p.x - tip, y: p.y - 4, w: p.w + 8 + tip, h: p.h + 8 }, mv.dmg || 1, 2.4, 'move');
       if (p.actT >= DASH.dur) endMove(p);
     } else if (KIND(G.hero, 'move') === 'burst') {
@@ -599,7 +602,7 @@
     p.combo = -1;
     p.skillT = 90;
     p.inv = Math.max(p.inv, 50);
-    startAct(p, 'special', { batwave: 52, claw: 34, bigchain: 34, shadow: 30, flame: 52 }[KIND(G.hero, 'special')] || 42);
+    startAct(p, 'special', { batwave: 52, claw: 34, bigchain: 34, shadow: 30, flame: 52, charge: 42 }[KIND(G.hero, 'special')] || 42);
     S.sfx('special');
     shake(8);
   }
@@ -654,6 +657,17 @@
           p.hits = new Set();
           hitEnemies(p, R.hitBox(p, FLAME.reach, FLAME.h, 2), 1, 1.4, 'special');
         }
+      }
+      return;
+    }
+    if (kind === 'charge') {
+      // トウカの紅蓮戟撃: 構えてから、紅い炎をまとって前へ長く突進し、通った敵を 1 回ずつ焼く（壁に当たれば止まる）
+      if (p.actT >= CHARGE.t0 && p.actT < CHARGE.t1) {
+        if (p.actT === CHARGE.t0) { S.sfx('fin'); shake(5); }
+        moveX(p, p.facing * CHARGE.speed);
+        if (p.actT % 2 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: 'sk2', x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 10 });
+        flameBeam(p, 40, col);
+        hitEnemies(p, R.hitBox(p, CHARGE.reach, CHARGE.h, 4), 5, 3.4, 'special', 2);
       }
       return;
     }
@@ -1093,6 +1107,18 @@
         if (!b.hits.has(p) && R.overlap(box, p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
       }
       if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
+    } else if (kind === 'charge') {
+      // トウカ: 構えてから、紅い炎をまとってプレイヤーの方へ長く突進する（当たりは腰の高さまでなので、跳べばかわせる）
+      if (b.t === 24) { face(); S.sfx('fin'); }
+      const rush = b.t >= 24 && b.t < 48;
+      b.vx = rush ? b.facing * 4.6 : 0;
+      if (rush) {
+        if (b.t % 2 === 0) L.fx.push({ kind: 'after', id: b.id, frame: 'sk2', x: b.x + b.w / 2, y: b.y + b.h, facing: b.facing, t: 0, life: 10, shadow: b.shadow });
+        flameBeam(b, 36, col);
+        const box = { x: b.facing > 0 ? b.x + b.w - 8 : b.x - 30, y: b.y + b.h - 30, w: 38, h: 30 };
+        if (!b.hits.has(p) && R.overlap(box, p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
+      }
+      if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
     } else if (kind === 'bigchain') {
       // シズク: 大きな鎖で前を広くなぎ払う
       b.vx = 0;
@@ -1158,7 +1184,7 @@
       if (solidAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T))) s.life = 0;
       const mul = L.player.over > 0 ? 2 : 1;
       if (s.pierce) {
-        // バットウェーブ: 敵を突き抜け、1 匹に 1 回ずつ当たる
+        // バットウェーブ・タッセルピアース: 敵を突き抜け、1 匹に 1 回ずつ当たる
         for (const e of L.enemies) if (!e.dead && e.active && !s.hits.has(e) && R.overlap(s, e)) { s.hits.add(e); damageEnemy(e, s.dmg * mul, 1.6, s.facing, 'shot'); }
         if (L.boss && !L.boss.dead && !s.hits.has(L.boss) && R.overlap(s, L.boss)) { s.hits.add(L.boss); damageBoss(L.boss, s.dmg, 'shot'); }
       } else {

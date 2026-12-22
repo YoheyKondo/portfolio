@@ -96,6 +96,7 @@
       batShot: frames(E.batShot()),
       crystal: frames(E.crystal()),
       ink: frames(E.ink()),
+      tassel: frames(E.tassel()),
       orb: frames([orb(['#fffbe0', '#ffe08a', '#ffb35a'])]),
       dark: frames([orb(['#e8d2ff', '#a57ce0', '#5b3a8e'])]),
       link: frames([chainLink()]),
