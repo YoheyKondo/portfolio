@@ -735,7 +735,17 @@ function accessOrder(plan) {
 
 function analyze(plan, sqlText) {
   const findings = [];
-  const add = (sev, code, node, title, body, table) => findings.push({sev, code, node: node ? node.id : null, table: table || (node && node.table) || null, title, body});
+  const sql = sqlText && String(sqlText).trim() ? parseSql(sqlText) : null;
+  // クエリがあれば、計画に出ている別名を「表の名前（別名）」で見せる
+  const disp = t => {
+    if (!t || !sql || !sql.ok || !Object.prototype.hasOwnProperty.call(sql.tables, t)) return t;
+    const r = sql.tables[t];
+    return r && r !== t ? r + '（' + t + '）' : t;
+  };
+  const tidy = x => String(x).replace(/）\s+/g, '）');
+  for (const n of plan.nodes) if (n.table && !isVirtual(n.table)) n.label = tidy(labelOf(Object.assign({}, n, {table: disp(n.table)})));
+  const add = (sev, code, node, title, body, table) => findings.push({sev, code, node: node ? node.id : null, table: table || (node && node.table) || null, title: tidy(title), body: tidy(body)});
+  const T = n => disp(n.table);
   const N = plan.nodes, act = plan.hasActual;
   const rootMs = plan.totalMs;
   const share = n => rootMs && n.ms !== null ? n.ms / rootMs : null;
@@ -757,10 +767,10 @@ function analyze(plan, sqlText) {
       let body = (per !== null ? fmtRows(per) + ' 行' + est + 'の表を' : '表を') + (loops > 1 ? ' ' + fmtInt(loops) + ' 回くり返して' : '') + '頭から最後まで読んでいます' + (loops > 1 && rows !== null ? '（合計 約 ' + fmtInt(rows) + ' 行）' : '') + pct(share(n)) + '。';
       if (ratio !== null && ratio < 0.5) body += 'そのうち条件に合うのは約 ' + (ratio < 0.001 ? '0.1% 未満' : Math.round(ratio * 1000) / 10 + '%') + 'です。';
       body += sev === 'info' ? '小さな表なので、今のところ問題になりにくい読み方です。' : 'WHERE や結合で絞る列に使える索引がないか、索引があっても使えない書き方になっている可能性があります。';
-      add(sev, 'scan', n, n.table + ' を全件読んでいます', body);
+      add(sev, 'scan', n, T(n) + ' を全件読んでいます', body);
     }
     if (n.op === 'index_scan' && !isVirtual(n.table) && !within(n, 'limit')) {
-      if (rows !== null && rows >= 10000) add('mid', 'index_scan', n, n.table + ' の索引を端から端まで読んでいます',
+      if (rows !== null && rows >= 10000) add('mid', 'index_scan', n, T(n) + ' の索引を端から端まで読んでいます',
         '索引' + (n.key ? ' ' + n.key : '') + ' を使っていますが、絞り込みではなく全部の読み出しです（約 ' + fmtInt(rows) + ' 行' + est + '）' + pct(share(n)) + '。並べ替えを省くためや、索引だけで足りる（カバリング）ために選ばれることがあります。WHERE の列から始まる索引があると、範囲だけを読めます。');
     }
     if (n.op === 'sort') {
@@ -776,7 +786,7 @@ function analyze(plan, sqlText) {
     }
     if (act && (ACCESS.has(n.op) || n.op === 'filter') && n.estRows !== null && n.actRows !== null && !isVirtual(n.table)) {
       const e = n.estRows, a = n.actRows, hi = Math.max(e, a), lo = Math.max(Math.min(e, a), 1);
-      if (hi >= 100 && hi / lo >= 10) add('mid', 'estimate', n, (n.table ? n.table + ' の' : '') + '推定と実測が ' + fmtInt(hi / lo) + ' 倍ずれています',
+      if (hi >= 100 && hi / lo >= 10) add('mid', 'estimate', n, (n.table ? T(n) + ' の' : '') + '推定と実測が ' + fmtInt(hi / lo) + ' 倍ずれています',
         'オプティマイザは1回あたり ' + fmtRows(e) + ' 行と見込みましたが、実際は ' + fmtRows(a) + ' 行でした。統計が古い、値の偏りが大きいなどで見込みを外すと、結合の順番や索引の選び方を誤ることがあります。ANALYZE TABLE で統計を取り直す、偏りの大きい列にヒストグラムを作る（MySQL 8.0 以降の ANALYZE TABLE … UPDATE HISTOGRAM）などを試します。');
     }
     if (n.op === 'filter' && n.children[0] && !['scan'].includes(n.children[0].op)) {
@@ -789,11 +799,11 @@ function analyze(plan, sqlText) {
         (n.actLoops !== null && n.actLoops > 1 ? fmtInt(n.actLoops) + ' 回実行されています。' : '') + '相関サブクエリ（DEPENDENT SUBQUERY）は、外側の1行ごとに実行されます。JOIN や EXISTS への書き換え、サブクエリ側の条件の列への索引で軽くなることがあります。');
     }
     if (n.extra && n.extra.some(x => /join buffer/i.test(x))) {
-      add(rows !== null && rows >= 1000 ? 'mid' : 'info', 'join_buffer', n, n.table + ' を結合するときに索引を使っていません',
+      add(rows !== null && rows >= 1000 ? 'mid' : 'info', 'join_buffer', n, T(n) + ' を結合するときに索引を使っていません',
         '結合の条件に使える索引がないため、行をメモリにためてまとめて突き合わせています（' + n.extra.find(x => /join buffer/i.test(x)).replace(/^Using /i, '') + '）。結合に使う列に索引があると、1行ずつ索引で引けるようになります。');
     }
     if (ACCESS.has(n.op) && n.op === 'scan' && n.possibleKeys && !n.key) {
-      add('info', 'unused_key', n, n.table + ' の索引の候補を使わなかった',
+      add('info', 'unused_key', n, T(n) + ' の索引の候補を使わなかった',
         '使えそうな索引（' + n.possibleKeys + '）がありますが、オプティマイザは全件読むほうが速いと判断しました。条件に合う行が多い、統計が古い、などが考えられます。');
     }
     if (n.extra && n.extra.some(x => /impossible where|no matching (min\/max )?row/i.test(x))) {
@@ -802,7 +812,6 @@ function analyze(plan, sqlText) {
   }
 
   // 条件の書き方（関数で包んだ列、前方が % の LIKE）
-  const sql = sqlText && String(sqlText).trim() ? parseSql(sqlText) : null;
   const conds = condsFor(plan, sql);
   const seen = new Set();
   for (const c of conds) {
@@ -818,7 +827,7 @@ function analyze(plan, sqlText) {
   const counts = {bad: 0, mid: 0, info: 0};
   findings.forEach(f => counts[f.sev]++);
   const suggestions = suggest(plan, findings, sql, conds);
-  return {findings, counts, suggestions, sql, headline: headline(plan, findings)};
+  return {findings, counts, suggestions, sql, headline: tidy(headline(plan, findings, disp))};
 }
 
 function condsFor(plan, sql) {
@@ -836,13 +845,13 @@ function condsFor(plan, sql) {
   return out;
 }
 
-function headline(plan, findings) {
+function headline(plan, findings, disp) {
   const top = findings[0];
   if (!top || top.sev === 'info') return findings.length ? '大きな問題は見つかりませんでした（参考の指摘が ' + findings.length + ' 件あります）' : '目立った問題は見つかりませんでした';
   const n = plan.nodes.find(x => x.id === top.node);
   if (top.code === 'scan' && n && plan.totalMs && n.ms !== null) {
     const p = n.ms / plan.totalMs;
-    if (p >= 0.5) return top.table + ' の全件走査が、時間の ' + Math.round(p * 100) + '% を占めています';
+    if (p >= 0.5) return disp(top.table) + ' の全件走査が、時間の ' + Math.round(p * 100) + '% を占めています';
   }
   return top.title;
 }

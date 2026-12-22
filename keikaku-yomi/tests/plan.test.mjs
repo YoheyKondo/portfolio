@@ -161,6 +161,15 @@ test('索引の候補：等号の列、結合の列、並べ替えの列（範�
   assert.ok(rng.result.suggestions.list[0].notes.some((n) => /並べ替えまでは省けない/.test(n)))
 })
 
+test('クエリがあれば、計画の別名を「表の名前（別名）」で見せる', () => {
+  const r = P.run(S.TREE_BEFORE, { sql: S.SQL_ORDERS })
+  assert.equal(r.result.headline, 'orders（o）の全件走査が、時間の 76% を占めています')
+  assert.equal(r.result.findings[0].title, 'orders（o）を全件読んでいます')
+  assert.equal(r.plan.nodes.find((n) => n.op === 'ref').label, 'order_items（i）を索引 idx_order_id で引く')
+  // クエリがなければ計画の名前のまま
+  assert.equal(P.run(S.TREE_BEFORE).result.findings[0].title, 'o を全件読んでいます')
+})
+
 test('クエリがないときは計画の条件と別名で考え、そのことを書き添える', () => {
   const r = P.run(S.TREE_BEFORE)
   assert.equal(r.result.suggestions.usedSql, false)
