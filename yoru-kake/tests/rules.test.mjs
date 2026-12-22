@@ -215,6 +215,6 @@ test('キャラ紹介: 9 人とも得物・固有の動き・大きな絵 2 枚�
     const h = R.HEROES[id]
     assert.ok(typeof h.weapon === 'string' && h.weapon.length > 0, `${id} の得物`)
     assert.ok(Array.isArray(h.traits) && h.traits.length >= 1, `${id} の固有の動き`)
-    for (const n of [1, 2]) assert.ok(existsSync(new URL(`../assets/heroes/${id}-art${n}.jpg`, import.meta.url)), `${id}-art${n}.jpg`)
+    for (const n of [1, 2]) assert.ok(existsSync(new URL('../' + R.artFile(id, n), import.meta.url)), R.artFile(id, n))
   }
 })
