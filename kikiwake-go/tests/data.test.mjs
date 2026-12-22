@@ -1,11 +1,13 @@
-// キキワケ号の乗り物データ・絵・音 (assets/vehicles.js, pictures.js, sounds.js) のテスト
+// キキワケ号の乗り物データ・絵のファイル・音 (assets/vehicles.js, pics/, sounds.js) のテスト
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const V = require('../assets/vehicles.js')
-const P = require('../assets/pictures.js')
+const PICS = fileURLToPath(new URL('../assets/pics/', import.meta.url))
 const S = require('../assets/sounds.js')
 
 const ids = V.VEHICLES.map((v) => v.id)
@@ -49,7 +51,8 @@ test('ヒントは乗り物ごとに違う文になっている', () => {
 
 test('byId・groupOf・soundOf は知らない id に null を返す', () => {
   assert.equal(V.byId('ambulance').name, '救急車')
-  assert.equal(V.groupOf('ambulance').id, 'kinkyu')
+  assert.equal(V.groupOf('ambulance').id, 'hataraku')
+  assert.equal(V.groupOf('rescue').id, 'kinkyu')
   assert.equal(V.soundOf('ambulance').word, 'ピーポー ピーポー')
   assert.equal(V.byId('ufo'), null)
   assert.equal(V.groupOf('ufo'), null)
@@ -73,43 +76,36 @@ test('音の問題の正解にする乗り物は、音の種類ごとにちょ�
   assert.equal(V.isSoundLead('ladder'), false)
 })
 
-test('どの乗り物にも、よこから・はたらく場面・アップの3枚のイラストがあり、viewBox つきの SVG になる', () => {
-  assert.deepEqual([...P.ids].sort(), [...ids].sort())
-  assert.equal(P.VIEWS.length, 3)
+/* WebP（RIFF の VP8 / VP8L / VP8X）の幅と高さを読む */
+function webpSize(buf) {
+  assert.equal(buf.toString('ascii', 0, 4), 'RIFF')
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP')
+  const kind = buf.toString('ascii', 12, 16)
+  if (kind === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff]
+  if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return [(b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1] }
+  if (kind === 'VP8X') return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1]
+  throw new Error('知らない WebP の形式 ' + kind)
+}
+
+test('どの乗り物にも絵がちょうど1枚あり、余分な絵のファイルはない', () => {
+  const files = readdirSync(PICS).filter((f) => !f.startsWith('.'))
+  assert.deepEqual(files.sort(), ids.map((id) => id + '.webp').sort())
+})
+
+test('絵はどれも 320×200 の WebP で、1枚 40KB 以下に収まっている', () => {
   for (const id of ids) {
-    for (const view of [0, 1, 2]) {
-      const s = P.svg(id, '', view)
-      assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'), `${id} ${view}`)
-      assert.match(s, /viewBox="[\d.-]+ [\d.-]+ [\d.]+ [\d.]+"/, `${id} ${view}`)
-    }
-    assert.notEqual(P.svg(id, '', 1), P.svg(id, '', 0), `${id} のはたらく場面は、よこからと違う絵`)
+    const buf = readFileSync(PICS + id + '.webp')
+    assert.deepEqual(webpSize(buf), [320, 200], id)
+    assert.ok(buf.length <= 40 * 1024, `${id} は ${buf.length} バイト`)
   }
 })
 
-test('アップの切り取り範囲は絵の中に収まり、背景の場面は用意したものから選ぶ', () => {
-  for (const id of ids) {
-    const m = P.meta[id]
-    const [x, y, w] = m.crop
-    const h = w * P.H / P.W
-    assert.ok(x >= 0 && y >= 0 && x + w <= P.W && y + h <= P.H + 0.5 && w >= 60, `${id} の切り取り ${m.crop}`)
-    assert.ok(P.scenes.includes(m.scene), `${id} の場面 ${m.scene}`)
-  }
-})
-
-test('どの仲間にも、仲間の目印の絵がある', () => {
-  for (const g of V.GROUPS) assert.ok(P.emblem(g.id).startsWith('<svg'), g.id)
-  assert.equal(P.emblem('ufo'), '')
-})
-
-test('絵は名前を渡すと読み上げ用の名前になり、渡さないと読み上げない飾りになる', () => {
-  assert.match(P.svg('car', '乗り物の絵'), /role="img" aria-label="乗り物の絵"/)
-  assert.match(P.svg('car'), /aria-hidden="true"/)
-  assert.ok(!P.svg('car', '<b>"x"</b>').includes('<b>'))
-  assert.equal(P.svg('ufo'), '')
-})
-
-test('クイズの絵の問題で答えがばれないよう、どの絵の中にも乗り物の名前の文字を描かない', () => {
-  for (const v of V.VEHICLES) for (const view of [0, 1, 2]) assert.ok(!P.svg(v.id, '', view).includes(v.name), `${v.id} ${view}`)
+test('仲間と並びは、作者の「はたらく車 図鑑」と同じ（はたらく車50・きんきゅう車4・まちの車10・せんろ8・そらとうみ7）', () => {
+  const count = (g) => V.VEHICLES.filter((v) => v.group === g).length
+  assert.deepEqual(V.GROUPS.map((g) => [g.id, count(g.id)]), [['hataraku', 50], ['kinkyu', 4], ['machi', 10], ['senro', 8], ['soraumi', 7]])
+  assert.equal(V.VEHICLES.length, 79)
+  assert.equal(ids[0], 'ambulance')
+  assert.equal(ids[78], 'tug')
 })
 
 test('どの音の種類にも楽譜があり、長さは1秒から5秒のあいだ', () => {

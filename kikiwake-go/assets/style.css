@@ -24,95 +24,10 @@
   --num: "Space Grotesk", "Hiragino Sans", "Yu Gothic", sans-serif;
   --body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
 
-  /* 乗り物の絵の色（pictures.js の class が使う） */
-  --v-white: #fdfdfb;
-  --v-red: #d9332b;
+  /* 再生ボタンの影と、仲間の色 */
   --v-shade: #a8231d;
-  --v-light: #ef3b2f;
-  --v-black: #23262b;
-  --v-dark: #3a3f45;
-  --v-glass: #9cc9e6;
-  --v-steel: #8e959c;
-  --v-tire: #2a2c30;
-  --v-hub: #c7ccd1;
-  --v-blue: #2f6fb8;
   --v-orange: #e98a2a;
-  --v-gray: #d3d8dc;
-  --v-silver: #e1e5e8;
-  --v-door: #c9cfd4;
-  --v-green: #2e8b57;
-  --v-cream: #f5e8c4;
-  --v-gold: #e2b531;
-  --v-yellow: #f4d23c;
-  --v-lamp: #f7d774;
-  --v-smoke: #cfcac2;
   --v-sea: #3d7fb5;
-  --v-navy: #24426b;
-  --v-cloud: #ffffff;
-  --v-road: #6b6f74;
-  --v-wing: #d7dde3;
-  --v-wood: #8a6a4a;
-  --v-ground: #b9ad92;
-  --v-edge: #a9a291;
-  --v-skyday: #cfe6f3;
-  --v-bldg: #dfe3e6;
-  --v-bldg2: #c9d0d6;
-  --v-bldgnight: #2c3550;
-  --v-winlit: #f7d774;
-  --v-night: #1d2540;
-  --v-moon: #f4efc8;
-  --v-flame: #f0662a;
-  --v-water: #6fb7e6;
-  --v-foam: #f7f7f2;
-  --v-light2: #fff2a8;
-  --v-hill: #9fc98a;
-  --v-hill2: #7fb06d;
-  --v-grass: #8cc46e;
-  --v-dirt: #b08a5a;
-  --v-soil: #7a5a3a;
-  --v-cabbage: #7cc24a;
-  --v-carrot: #f08a24;
-  --v-taxi: #f2b632;
-  --v-bus: #f4f1e6;
-  --v-tour: #4a7fc1;
-  --v-tourdark: #34609a;
-  --v-snow: #f4f8fb;
-  --v-snowsky: #b8c9d8;
-  --v-tree: #4f9a4a;
-  --v-garbage: #3f7fb8;
-  --v-garbagedark: #2d5f8c;
-  --v-amber: #f5a623;
-  --v-brush: #6b5a3a;
-  --v-clean: #8a8f95;
-  --v-container: #c9503c;
-  --v-container2: #2f7f8f;
-  --v-cshade: #00000026;
-  --v-concrete: #b7bcc1;
-  --v-moto: #2b6cb0;
-  --v-gravel: #9a948a;
-  --v-dumpbed: #d9a42b;
-  --v-dumpcab: #e2e2dc;
-  --v-asphalt: #3b3f44;
-  --v-steam: #eef0f2;
-  --v-forkbody: #e8a31e;
-  --v-cardboard: #c9a06a;
-  --v-tractor: #d9442b;
-  --v-combine: #e8742a;
-  --v-seedtray: #6fbf4a;
-  --v-paddy: #8fb9a8;
-  --v-platform: #c8c2b4;
-  --v-dl: #c4452f;
-  --v-dldark: #8e2f20;
-  --v-freight: #6b4a3a;
-  --v-ef: #2f62a8;
-  --v-efdark: #234a80;
-  --v-mono: #f2f4f6;
-  --v-cable: #d9483b;
-  --v-tug: #c43c2a;
-  --v-navy2: #3a4f6e;
-  --v-car2: #e46a5a;
-  --v-car3: #6aa0d8;
-  --v-zoombg: #fffdf7;
 }
 
 * { box-sizing: border-box; }
@@ -161,7 +76,6 @@ h1 { margin: 0; font-family: var(--head); font-weight: 900; font-size: clamp(2.4
     linear-gradient(to bottom, transparent 0 62%, var(--road) 62%);
 }
 .hero-road .pic-wrap { flex: 1 1 0; max-width: 220px; }
-.hero-road .s-ground { display: none; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .vol { margin: 14px 0 0; font-size: 0.88rem; color: var(--sub); }
 
@@ -192,7 +106,7 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .card::before { content: ""; height: 8px; background: var(--g, var(--blue)); }
 .card.g-kinkyu { --g: var(--red); }
 .card.g-machi { --g: var(--blue); }
-.card.g-koji { --g: var(--v-orange); }
+.card.g-hataraku { --g: var(--v-orange); }
 .card.g-senro { --g: var(--ok); }
 .card.g-soraumi { --g: var(--v-sea); }
 .card-open { display: grid; justify-items: center; gap: 0; padding: 10px 12px 4px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: center; }
@@ -203,12 +117,8 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .card-word { font-family: var(--head); font-weight: 900; color: var(--red); font-size: 1.05rem; }
 
 .pic-wrap { display: block; width: 100%; }
-.pic { display: block; width: 100%; height: auto; transition: transform 0.2s; }
-.pic.emblem { opacity: 0.75; }
-.pic.is-scene, .pic.is-zoom { border-radius: 12px; }
-.d-pic { display: flex; gap: 10px; max-width: none; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
-.d-shot { flex: 0 0 86%; margin: 0; scroll-snap-align: center; }
-.d-shot figcaption { margin-top: 2px; font-size: 0.8rem; font-weight: 700; color: var(--sub); text-align: center; }
+.pic { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 12px; background: #fff; transition: transform 0.2s; }
+.d-pic { max-width: 420px; margin-inline: auto; }
 
 /* 再生ボタン */
 .play {
@@ -233,7 +143,7 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .detail::backdrop { background: rgb(20 30 45 / 60%); }
 .d-inner { position: relative; padding: 18px 20px 24px; }
 .d-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--bg); font-size: 1.5rem; line-height: 1; cursor: pointer; color: var(--ink); }
-.d-pic { margin: 8px 0 0; }
+.d-pic { margin: 8px auto 0; }
 .d-group { margin: 6px 0 0; font-weight: 700; color: var(--red); font-size: 0.9rem; }
 .d-name { margin: 0; font-family: var(--head); font-weight: 900; font-size: 2.2rem; line-height: 1.25; color: var(--blue-deep); }
 .d-yomi { margin: 0 0 8px; color: var(--sub); }
@@ -310,136 +220,6 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .foot { padding: 28px 0 40px; background: var(--ink); color: #e9e6dc; font-size: 0.9rem; }
 .foot a { color: #fff; }
 
-/* ---- 乗り物の絵の色 ---- */
-.k-white { fill: var(--v-white); stroke: var(--v-edge); stroke-width: 1.2; }
-.k-body { fill: var(--v-white); stroke: var(--v-edge); stroke-width: 2; stroke-linejoin: round; }
-.k-red { fill: var(--v-red); }
-.k-shade { fill: var(--v-shade); }
-.k-light { fill: var(--v-light); }
-.k-black { fill: var(--v-black); }
-.k-dark { fill: var(--v-dark); }
-.k-glass { fill: var(--v-glass); }
-.k-steel { fill: var(--v-steel); }
-.k-tire { fill: var(--v-tire); }
-.k-hub { fill: var(--v-hub); }
-.k-blue { fill: var(--v-blue); }
-.k-orange { fill: var(--v-orange); }
-.k-gray { fill: var(--v-gray); }
-.k-silver { fill: var(--v-silver); }
-.k-door { fill: var(--v-door); }
-.k-green { fill: var(--v-green); }
-.k-cream { fill: var(--v-cream); }
-.k-gold { fill: var(--v-gold); }
-.k-yellow { fill: var(--v-yellow); }
-.k-lamp { fill: var(--v-lamp); }
-.k-smoke { fill: var(--v-smoke); }
-.k-sea { fill: var(--v-sea); }
-.k-seafront { fill: var(--v-sea); opacity: 0.92; }
-.k-navy { fill: var(--v-navy); }
-.k-cloud { fill: var(--v-cloud); }
-.k-road { fill: var(--v-road); }
-.k-wing { fill: var(--v-wing); }
-.k-wood { fill: var(--v-wood); }
-.k-blur { fill: var(--v-steel); opacity: 0.35; }
-.k-text-red { fill: var(--v-red); font-family: var(--head); font-weight: 900; font-size: 20px; }
-.s-ground { stroke: var(--v-ground); stroke-width: 3; stroke-linecap: round; }
-.s-wire { stroke: var(--v-dark); stroke-width: 1.5; }
-.s-dark { fill: none; stroke: var(--v-dark); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.s-tire { fill: none; stroke: var(--v-tire); stroke-width: 6; }
-.s-spoke { stroke: var(--v-steel); stroke-width: 1.2; }
-.s-frame { fill: none; stroke: var(--v-red); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
-.s-wave { fill: none; stroke: var(--v-white); stroke-width: 2; opacity: 0.6; }
-.k-skyday { fill: var(--v-skyday); }
-.k-bldg { fill: var(--v-bldg); }
-.k-bldg2 { fill: var(--v-bldg2); }
-.k-bldgnight { fill: var(--v-bldgnight); }
-.k-winlit { fill: var(--v-winlit); }
-.k-night { fill: var(--v-night); }
-.k-moon { fill: var(--v-moon); }
-.k-flame { fill: var(--v-flame); }
-.k-foam { fill: var(--v-foam); stroke: var(--v-edge); stroke-width: 1; }
-.k-light2 { fill: var(--v-light2); }
-.k-beam { fill: var(--v-light2); opacity: 0.45; }
-.k-glow { fill: var(--v-lamp); opacity: 0.35; }
-.k-hill { fill: var(--v-hill); }
-.k-hill2 { fill: var(--v-hill2); }
-.k-grass { fill: var(--v-grass); }
-.k-dirt { fill: var(--v-dirt); }
-.k-soil { fill: var(--v-soil); }
-.k-cabbage { fill: var(--v-cabbage); }
-.k-carrot { fill: var(--v-carrot); }
-.k-taxi { fill: var(--v-taxi); }
-.k-busbody { fill: var(--v-bus); stroke: var(--v-edge); stroke-width: 2; }
-.k-tour { fill: var(--v-tour); }
-.k-tourdark { fill: var(--v-tourdark); }
-.k-snow { fill: var(--v-snow); }
-.k-snowsky { fill: var(--v-snowsky); }
-.k-snowflake { fill: var(--v-white); }
-.k-tree { fill: var(--v-tree); }
-.k-garbage { fill: var(--v-garbage); }
-.k-garbagedark { fill: var(--v-garbagedark); }
-.k-amber { fill: var(--v-amber); }
-.k-brush { fill: var(--v-brush); }
-.k-clean { fill: var(--v-clean); opacity: 0.5; }
-.k-yellow2 { fill: var(--v-yellow); }
-.k-text-danger { fill: var(--v-black); font-family: var(--head); font-weight: 900; font-size: 10px; }
-.k-car2 { fill: var(--v-car2); }
-.k-car3 { fill: var(--v-car3); }
-.k-container { fill: var(--v-container); }
-.k-container2 { fill: var(--v-container2); }
-.k-cshade { fill: var(--v-cshade); }
-.k-concrete { fill: var(--v-concrete); }
-.k-moto { fill: var(--v-moto); }
-.k-gravel { fill: var(--v-gravel); }
-.k-gravel2 { fill: var(--v-gravel); }
-.k-dumpbed { fill: var(--v-dumpbed); }
-.k-dumpcab { fill: var(--v-dumpcab); stroke: var(--v-edge); stroke-width: 1.5; }
-.k-craneboom { fill: var(--v-orange); }
-.k-asphalt { fill: var(--v-asphalt); }
-.k-steam { fill: var(--v-steam); opacity: 0.85; }
-.k-forkbody { fill: var(--v-forkbody); }
-.k-cardboard { fill: var(--v-cardboard); }
-.k-tractor { fill: var(--v-tractor); }
-.k-combine { fill: var(--v-combine); }
-.k-seedtray { fill: var(--v-seedtray); }
-.k-paddy { fill: var(--v-paddy); }
-.k-platform { fill: var(--v-platform); }
-.k-dl { fill: var(--v-dl); }
-.k-dldark { fill: var(--v-dldark); }
-.k-freight { fill: var(--v-freight); }
-.k-ef { fill: var(--v-ef); }
-.k-efdark { fill: var(--v-efdark); }
-.k-mono { fill: var(--v-mono); stroke: var(--v-edge); stroke-width: 1.5; }
-.k-cable { fill: var(--v-cable); }
-.k-tug { fill: var(--v-tug); }
-.k-navy2 { fill: var(--v-navy2); }
-.k-zoombg { fill: var(--v-zoombg); }
-.s-hose { fill: none; stroke: var(--v-dark); stroke-width: 4; stroke-linecap: round; }
-.s-waterjet { fill: none; stroke: var(--v-water); stroke-width: 5; stroke-linecap: round; opacity: 0.9; }
-.s-foamjet { fill: none; stroke: var(--v-foam); stroke-width: 7; stroke-linecap: round; }
-.s-spray { fill: none; stroke: var(--v-water); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 4 4; }
-.s-snowjet { fill: none; stroke: var(--v-snow); stroke-width: 10; stroke-linecap: round; opacity: 0.95; }
-.s-concrete { fill: none; stroke: var(--v-concrete); stroke-width: 6; stroke-linecap: round; }
-.s-darkline { fill: none; stroke: var(--v-dark); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.s-motion { stroke: var(--v-steel); stroke-width: 2.5; stroke-linecap: round; opacity: 0.8; }
-.s-arrow { fill: none; stroke: var(--v-red); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.s-arrowlit { fill: none; stroke: var(--v-amber); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.s-bristle { stroke: var(--v-yellow); stroke-width: 2; }
-.s-frameline { fill: none; stroke: var(--v-steel); stroke-width: 3; }
-.s-auger { stroke: var(--v-steel); stroke-width: 3; }
-.s-auger2 { fill: none; stroke: var(--v-combine); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-.s-boom { fill: none; stroke: var(--v-dark); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.s-boomY { fill: none; stroke: var(--v-yellow); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
-.s-boomPump { fill: none; stroke: var(--v-orange); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-.s-hosegray { stroke: var(--v-dark); stroke-width: 4; stroke-linecap: round; }
-.s-crane { fill: none; stroke: var(--v-orange); stroke-width: 5; }
-.s-drumstripe { fill: none; stroke: var(--v-orange); stroke-width: 5; }
-.s-stalk { stroke: var(--v-gold); stroke-width: 2; }
-.s-seedling { stroke: var(--v-green); stroke-width: 3; stroke-linecap: round; }
-.s-gull { fill: none; stroke: var(--v-dark); stroke-width: 2; }
-.s-shine { fill: none; stroke: var(--v-white); stroke-width: 5; stroke-linecap: round; opacity: 0.6; }
-.s-ray { stroke: var(--v-light); stroke-width: 5; stroke-linecap: round; }
-.s-skid { fill: none; stroke: var(--v-dark); stroke-width: 4; stroke-linecap: round; }
 
 /* ---- 開いたときの動き（1回だけ） ---- */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

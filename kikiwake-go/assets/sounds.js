@@ -301,6 +301,24 @@
     ];
   }
 
+  function vacuum() {
+    // 太いホースで吸い上げるポンプの「ブォーン」。低いうなりに、吸いこむ空気の音が重なる
+    return [
+      tone(0, 3.2, [[0, 70], [0.6, 95], [3.2, 95]], { wave: 'sawtooth', gain: 0.14, lp: 500, attack: 0.5, release: 0.4, am: { rate: 9, depth: 0.3 } }),
+      noise(0.3, 2.9, 'bandpass', 900, { f2: 1300, q: 0.9, gain: 0.32, attack: 0.6, release: 0.5, am: { rate: 2.2, depth: 0.4 } })
+    ];
+  }
+
+  function melody() {
+    // 移動販売の車が来たことを知らせる、明るい短い曲（ド・ミ・ソ・ド・ソ・ミ・ド）
+    var notes = [523, 659, 784, 1047, 784, 659, 523], ev = [];
+    for (var i = 0; i < notes.length; i++) {
+      ev.push(tone(i * 0.32, 0.3, flat(notes[i], 0.3), { wave: 'triangle', gain: 0.16, attack: 0.01, release: 0.12 }));
+      ev.push(bell(i * 0.32, notes[i], { gain: 0.05, decay: 0.3 }));
+    }
+    return ev;
+  }
+
   /* 音の種類（vehicles.js の sound）ごとの楽譜 */
   var RECIPES = {
     ambulance: ambulance(), fire: firetruck(), police: police(),
@@ -309,7 +327,8 @@
     airHorn: airHorn(), bike: bike(), diesel: diesel(), mixer: mixer(), forklift: forklift(), tractor: tractor(),
     train: train(), shinkansen: shinkansen(), tram: tram(), steam: steam(),
     dieselLoco: dieselLoco(), eloco: eloco(), monorail: monorail(), cable: cable(),
-    jet: airplane(), prop: prop(), heli: helicopter(), shipHorn: ship(), boat: boat()
+    jet: airplane(), prop: prop(), heli: helicopter(), shipHorn: ship(), boat: boat(),
+    vacuum: vacuum(), melody: melody()
   };
 
   function eventEnd(e) { return e.k === 'bell' ? e.t + e.decay : e.t + e.dur; }

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var V = window.KikiVehicles, P = window.KikiPictures, S = window.KikiSounds, Q = window.KikiQuiz;
+  var V = window.KikiVehicles, S = window.KikiSounds, Q = window.KikiQuiz;
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, cls, text) {
@@ -11,17 +11,19 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  /* pictures.js の SVG は自前の固定の文字列だけでできていて、利用者の入力を含まない */
-  function svgWrap(html) {
+  /* 乗り物の絵（作者が用意した「はたらく車 図鑑」から1台ずつ切り出した画像。320×200 の WebP）。
+     label を渡すと読み上げる名前になり、渡さないとカードの名前と重なるので読み上げない飾りにする */
+  function pic(id, label, eager) {
     var w = el('span', 'pic-wrap');
-    w.innerHTML = html;
+    var img = el('img', 'pic');
+    img.src = 'assets/pics/' + id + '.webp';
+    img.width = 320;
+    img.height = 200;
+    img.alt = label || '';
+    img.decoding = 'async';
+    if (!eager) img.loading = 'lazy';
+    w.appendChild(img);
     return w;
-  }
-  /* 乗り物のイラスト。view は 0 よこから・1 はたらく場面・2 アップ */
-  function pic(id, label, view) {
-    if (P.ids.indexOf(id) >= 0) return svgWrap(P.svg(id, label, view || 0));
-    var v = V.byId(id);
-    return svgWrap(P.emblem(v ? v.group : ''));
   }
 
   /* ---------- 音のボタン ---------- */
@@ -63,7 +65,7 @@
   }
 
   /* ---------- トップの道 ---------- */
-  ['ambulance', 'firetruck', 'police'].forEach(function (id) { $('heroRoad').appendChild(pic(id)); });
+  ['ambulance', 'firetruck', 'police'].forEach(function (id) { $('heroRoad').appendChild(pic(id, '', true)); });
 
   /* ---------- 図鑑 ---------- */
   var groupFilter = 'all';
@@ -109,12 +111,7 @@
     stopAll();
     var box = $('dPic');
     box.textContent = '';
-    P.VIEWS.forEach(function (name, i) {
-      var fig = el('figure', 'd-shot');
-      fig.appendChild(pic(v.id, v.name + '（' + name + '）', i));
-      fig.appendChild(el('figcaption', '', name));
-      box.appendChild(fig);
-    });
+    box.appendChild(pic(v.id, v.name + 'の絵', true));
     var g = V.groupOf(v.id);
     $('dGroup').textContent = g ? g.name : '';
     $('dName').textContent = v.name;
@@ -188,11 +185,10 @@
     ask(true);
   }
 
-  /* 音の問題は音の種類ごとに1台だけを正解にし、同じ音の乗り物を選択肢に並べない。絵の問題はイラストのある乗り物だけ */
+  /* 音の問題は音の種類ごとに1台だけを正解にし、同じ音の乗り物を選択肢に並べない */
   var RULES = {
     canAsk: function (kind, v) {
       if (kind === 'sound') return V.isSoundLead(v.id);
-      if (kind === 'picture') return P.ids.indexOf(v.id) >= 0;
       return true;
     },
     clash: function (kind, answer, other) { return kind === 'sound' && other.sound === answer.sound; }
@@ -217,7 +213,7 @@
       soundBtn = playButton(v.id, '音を聞く', 'huge');
       stim.appendChild(soundBtn);
     } else if (q.kind === 'picture') {
-      stim.appendChild(pic(v.id, 'どの乗り物かを当てる絵', Math.floor(Math.random() * P.VIEWS.length)));
+      stim.appendChild(pic(v.id, 'どの乗り物かを当てる絵', true));
     } else {
       stim.appendChild(el('p', 'q-hint', v.hint));
     }
@@ -227,7 +223,7 @@
       var o = V.byId(id), b = el('button', 'opt');
       b.type = 'button';
       b.dataset.id = id;
-      if (q.kind !== 'picture') b.appendChild(pic(id));
+      if (q.kind !== 'picture') b.appendChild(pic(id, '', true));
       b.appendChild(el('span', 'opt-name', o.name));
       b.addEventListener('click', function () { answer(id); });
       box.appendChild(b);
