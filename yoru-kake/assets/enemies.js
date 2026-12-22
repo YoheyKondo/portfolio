@@ -187,13 +187,26 @@
       return P.outline(img, LINE, null, false);
     });
   }
-  // リン・スミレの弾。ホノカはマオの火の玉と同じ絵を使う
+  // リン・スミレ・トウカの弾。ホノカはマオの火の玉と同じ絵を使う
   function crystal() {
     const img = P.create(18, 9);
     const C = ['#ffffff', '#e2f0ff', '#a8c4e8', '#4a5a78'];
     P.poly(img, [[1, 4.5], [6, 1.2], [17, 4.5], [6, 7.8]], C, 1);
     P.rect(img, 6, 4, 9, 1, '#ffffff');
     return [P.outline(img, LINE, null, false)];
+  }
+  // トウカのタッセルピアース: 銀の穂先と、うしろになびく薄紫の房
+  function tassel() {
+    return [0, 1].map((f) => {
+      const img = P.create(22, 11);
+      const S = ['#ffffff', '#e4e8f0', '#a8b0c4', '#4a5068'];
+      P.poly(img, [[9, 5.5], [13, 2], [21, 5.5], [13, 9]], S, 1);
+      P.rect(img, 6, 5, 5, 1, '#c89a3a');
+      const T = ['#f0e4ff', '#c8a8f0', '#9070c8', '#5a3a8a'];
+      P.ball(img, 4, f ? 4.5 : 6.5, 2.6, 2, T, 1);
+      P.ball(img, 1.8, f ? 6.5 : 4.5, 1.4, 1.4, T.slice(1), 1);
+      return P.outline(img, LINE, null, false);
+    });
   }
   function ink() {
     return [0, 1].map((f) => {
@@ -217,6 +230,6 @@
   }
 
   root.Yoru = root.Yoru || {};
-  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, crystal, ink, shard, LINE };
+  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, crystal, ink, tassel, shard, LINE };
   if (typeof module === 'object' && module.exports) module.exports = root.Yoru.Enemies;
 })(typeof window !== 'undefined' ? window : globalThis);

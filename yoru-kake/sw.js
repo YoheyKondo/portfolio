@@ -69,6 +69,10 @@ const PRECACHE = [
   'assets/heroes/honoka-talk.png',
   'assets/heroes/honoka-clear1.png',
   'assets/heroes/honoka-clear2.png',
+  'assets/heroes/touka.png',
+  'assets/heroes/touka-talk.png',
+  'assets/heroes/touka-clear1.png',
+  'assets/heroes/touka-clear2.png',
   'assets/heroes/tsubaki-art1.jpg',
   'assets/heroes/tsubaki-art2.jpg',
   'assets/heroes/yuki-art1.jpg',
@@ -87,6 +91,8 @@ const PRECACHE = [
   'assets/heroes/sumire-art2.jpg',
   'assets/heroes/honoka-art1.jpg',
   'assets/heroes/honoka-art2.jpg',
+  'assets/heroes/touka-art1.jpg',
+  'assets/heroes/touka-art2.jpg',
 ];
 
 const abs = (path) => new URL(path, self.registration.scope).href;
