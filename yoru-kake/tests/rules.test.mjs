@@ -58,10 +58,10 @@ test('歩きは待機・歩き・走りのこまを順に回し、跳ぶこま�
 })
 
 test('保存が壊れていても既定値に戻し、知らないキャラはチームに入れない', () => {
-  const def = { best: 0, reached: 0, cleared: false, muted: false, team: ['tsubaki', 'yuki'], unlocked: [] }
+  const def = { best: 0, points: 0, reached: 0, cleared: false, muted: false, team: ['tsubaki', 'yuki'], unlocked: [] }
   for (const t of [null, '', '{', '[]', '5', 'null', '"x"']) assert.deepEqual(R.parseSave(t, 3), def, String(t))
   assert.deepEqual(R.parseSave(JSON.stringify({ best: 12.7, reached: 2, cleared: true, muted: true, team: ['mao', 'yuki'], unlocked: ['mao', 'nobody'] }), 3),
-    { best: 12, reached: 2, cleared: true, muted: true, team: ['mao', 'yuki'], unlocked: ['mao'] })
+    { best: 12, points: 0, reached: 2, cleared: true, muted: true, team: ['mao', 'yuki'], unlocked: ['mao'] })
   const bad = R.parseSave(JSON.stringify({ best: -1, reached: 3, cleared: 'yes', team: ['mao', 'yuki'] }), 3)
   assert.deepEqual(bad, def, 'まだ勝っていないライバルはチームに入れない')
   assert.deepEqual(R.parseSave(JSON.stringify({ hero: 'yuki' }), 3).team, ['yuki', 'tsubaki'], '前の版の保存（先に出るキャラだけ）も読める')
@@ -262,4 +262,21 @@ test('2026-12-23 に加わった 7 人は、得物に合った固有の動きを
   }
   for (const id of ['kanon', 'mai', 'hibiki', 'kei', 'akira', 'rena', 'hana']) assert.ok(R.RIVALS.includes(id) && R.JOIN_LINES[id], `${id} はライバル戦で仲間になる`)
   assert.deepEqual(R.comboFor('tsubaki').map((c) => c.dmg), base.map((c) => c.dmg), 'ほかのキャラの強さはそのまま')
+})
+
+test('ポイント: 保存に足され、後から加わった子ほど値段が高く、足りれば解放できる（2026-12-23 ユーザー決定）', () => {
+  const sv = R.parseSave(JSON.stringify({ best: 10, points: 4200, unlocked: ['kirara'] }), 9)
+  assert.equal(sv.points, 4200)
+  assert.equal(R.parseSave(JSON.stringify({ points: -5 }), 9).points, 0, '壊れた値は 0')
+  assert.equal(R.parseSave(null, 9).points, 0)
+  for (const id of R.RIVALS) assert.ok(R.priceOf(id) > 0, id + ' に値段がある')
+  for (const id of R.STARTERS) assert.equal(R.priceOf(id), 0, id + ' ははじめから使える')
+  assert.ok(R.priceOf('kirara') < R.priceOf('rin') && R.priceOf('rin') < R.priceOf('touka') && R.priceOf('touka') < R.priceOf('hana'), '後から加わった子ほど高い')
+  const r1 = R.buy(sv, 'shizuku')
+  assert.ok(r1.ok)
+  assert.equal(r1.save.points, 4200 - R.priceOf('shizuku'))
+  assert.ok(r1.save.unlocked.includes('shizuku'))
+  assert.equal(sv.points, 4200, 'もとの保存は変えない')
+  assert.ok(!R.buy(sv, 'hana').ok, '足りなければ解放できない')
+  assert.ok(!R.buy(sv, 'kirara').ok, 'もういる子は買えない')
 })

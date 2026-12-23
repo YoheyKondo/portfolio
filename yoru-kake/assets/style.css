@@ -305,3 +305,13 @@ body.doc-page{overflow:auto}
 .doc h2{display:inline-block;margin:1.8em 0 .4em;padding:2px 14px;border-radius:999px;font:900 20px/1.5 var(--f-head);color:var(--ink);background:var(--tab)}
 .doc h3{font-size:16px;margin:1.2em 0 .3em;color:var(--lav)}
 .doc p{color:var(--ink)}
+/* 物語の会話: ゲーム画面の下に重ねる吹き出し（2026-12-23 ユーザー決定「ストーリー・RPG系としたい」） */
+.story{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;padding:8px;border:3px solid var(--outline);border-radius:14px;background:var(--panel);box-shadow:0 0 0 2px var(--line)}
+.story-face{flex:0 0 auto;width:54px;height:72px;border:2px solid var(--outline);border-radius:8px}
+.story-body{flex:1;margin:0;display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px;line-height:1.5;color:var(--ink)}
+.story-body b{font:900 14px/1.3 var(--f-head);color:var(--gold)}
+.story-next{flex:0 0 auto;align-self:flex-end}
+/* まだ仲間でない子の札: 顔を暗くし、値段を出す。押して値段を見ているときは枠を光らせる */
+.pick.locked .pick-face{filter:grayscale(.85) brightness(.6)}
+.pick.locked .pick-role{color:var(--gold)}
+.pick.buying{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}

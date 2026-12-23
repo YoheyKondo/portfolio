@@ -935,8 +935,10 @@
   // ライバル（rivalId）: シートの絵のままのキャラ。自分の技を使い、勝つと使えるようになる（2026-12-21 ユーザー決定）
   function startBoss(rivalId) {
     const at = L.bossAt;
-    const id = rivalId || mate();
-    const hp = rivalId ? R.RIVAL_HP : 44;
+    // 章の終わりのボス: 部屋の boss に書いたキャラ（mate なら相棒）の影
+    const bc = (L.def && L.def.boss) || { mate: true, hp: 44 };
+    const id = rivalId || (bc.mate ? mate() : bc.id);
+    const hp = rivalId ? R.RIVAL_HP : bc.hp;
     L.boss = {
       id, x: at.x, y: at.y, w: 16, h: 44, vx: 0, vy: 0, facing: -1, onGround: false, hp, maxHp: hp, dead: false, deathT: 0,
       state: 'intro', st: 70, frame: 'idleA', flash: 0, combo: 0, hits: new Set(), raged: false, shots: 0,
@@ -957,7 +959,7 @@
       if (b.deathT % 6 === 0) burst(b.x + 8, b.y + 22, b.rival ? [FXC(b.id).fin[2], '#ffffff', '#fff1b8'] : ['#6a3f95', '#d9b8ff', '#2c1a45'], 4, 1.6, -0.05);
       b.vy = Math.min(MAX_FALL, b.vy + GRAV);
       moveY(b, b.vy);
-      if (b.deathT === (b.rival ? 110 : 150)) { if (b.rival) rivalWon(b.id); else finishGame(); }
+      if (b.deathT === (b.rival ? 110 : 150)) { if (b.rival) rivalWon(b.id); else if (L.def.final) finishGame(); else chapterWon(); }
       return;
     }
     const fast = b.hp <= b.maxHp / 2 ? 0.7 : 1;
@@ -1379,6 +1381,12 @@
     showBanner(STAGES[G.stage].name, 'クリア');
     showClearCard();
   }
+  // 章の終わりのボスを倒した: ボスを倒したあとの会話を見せてから、ステージのクリアと同じように次の章へ進む
+  function chapterWon() {
+    const key = L.def.after;
+    if (!noStory && key && LV.STORY[key]) showStory(key, reachGoal);
+    else reachGoal();
+  }
   // クリアしたキャラの、シート左の大きな立ち絵（上下 2 枚のどちらか）とひとこと（2026-12-21 ユーザー決定）
   // id と line を渡すと、そのキャラとひとことで出す（ライバルが仲間になったとき）
   function showClearCard(id = G.hero, line) {
@@ -1448,8 +1456,55 @@
     }
   }
 
+  // ---------- 物語の会話 ----------
+  // 2026-12-23 ユーザー決定「ストーリー・RPG系としたい」。章の始めとボスのあとに、チームの 2 人の会話を 1 行ずつ出す。
+  // 跳ぶか攻撃、または「つぎへ」で進む。会話の間はゲームを止める
+  let story = null;
+  // 動作確認用（?debug の begin）では、会話を飛ばせる
+  let noStory = false;
+  function showStory(key, done) {
+    story = { lines: LV.STORY[key], i: 0, t: 0, done, back: mode };
+    mode = 'story';
+    G.seen.add(key);
+    S.stopMusic();
+    $('#story').hidden = false;
+    showStoryLine();
+  }
+  function showStoryLine() {
+    const ln = story.lines[story.i];
+    const id = ln.who === 'mate' ? mate() : G.hero;
+    $('#storyFace').dataset.hero = id;
+    $('#storyName').textContent = R.HEROES[id].name;
+    $('#storyText').textContent = ln.text;
+    story.t = 0;
+  }
+  function nextStoryLine() {
+    if (!story || story.t < 12) return;
+    story.i++;
+    if (story.i < story.lines.length) { showStoryLine(); return; }
+    const done = story.done;
+    story = null;
+    $('#story').hidden = true;
+    done();
+  }
+  function updateStory() {
+    story.t++;
+    updateParts();
+    if (pressed.jump || pressed.attack) nextStoryLine();
+  }
+
   function startStage() {
     hideClearCard();
+    const def = STAGES[G.stage];
+    const cp0 = G.cp || { stage: G.stage };
+    // 章の始め（その章の最初から始めたとき）は、先に会話を見せる
+    if (!noStory && !G.rival && !cp0.room && cp0.x === undefined && def.story && !G.seen.has(def.story) && LV.STORY[def.story]) {
+      L = loadLevel(G.stage, false);
+      L.player = makePlayer(L.start.x, L.start.y);
+      updateCamera(true);
+      showStory(def.story, startStage);
+      return;
+    }
     const cp = G.cp || { stage: G.stage };
     L = loadLevel(G.stage, !!cp.room);
     const p = makePlayer(L.start.x, L.start.y);
@@ -1466,8 +1521,8 @@
       showBanner('ライバル戦', R.HEROES[G.rival].name + 'があらわれた');
       startBoss(G.rival);
     } else if (L.room) {
-      showBanner('塔のてっぺん', '影の分身があらわれた');
       startBoss();
+      showBanner(L.def.name, $('#bossName').textContent + 'があらわれた');
     } else {
       $('#bossBar').hidden = true;
       showBanner(STAGES[G.stage].name, STAGES[G.stage].no);
@@ -1477,22 +1532,28 @@
   // team は [先に出るキャラ, 相棒]。rival を渡すと、塔のてっぺんの部屋でそのライバルと戦う
   function newRun(stage, team, rival = null) {
     G = {
-      stage, team: team.slice(), hero: team[0], start: team[0], score: 0, shards: 0, gauge: 0, rival,
+      stage, team: team.slice(), hero: team[0], start: team[0], score: 0, banked: 0, seen: new Set(), shards: 0, gauge: 0, rival,
       cp: rival ? { stage, room: true } : { stage },
       party: { [team[0]]: { hp: R.HEROES[team[0]].hp }, [team[1]]: { hp: R.HEROES[team[1]].hp } },
     };
     startStage();
   }
 
+  // 得点を記録し、まだためていない分をポイントに足す（2026-12-23 ユーザー決定「ポイントは加算で」）。
+  // ステージのクリア・ゲームオーバー・エンディング・タイトルへ戻るときに呼ぶ。途中でやめても、それまでの分はたまる
   function recordBest() {
     if (G && G.score > SAVE.best) SAVE.best = G.score;
+    if (G) {
+      SAVE.points = Math.min(R.POINTS_MAX, SAVE.points + G.score - G.banked);
+      G.banked = G.score;
+    }
     save();
   }
   function gameOver() {
     mode = 'over';
     recordBest();
     $('#overScore').textContent = G.score.toLocaleString('ja-JP');
-    $('#retryLabel').textContent = G.rival ? R.HEROES[G.rival].name + 'とのライバル戦' : G.cp.room ? '影の分身の部屋' : (G.cp.x !== undefined ? '月の灯' : STAGES[G.stage].no + 'の最初');
+    $('#retryLabel').textContent = G.rival ? R.HEROES[G.rival].name + 'とのライバル戦' : G.cp.room ? STAGES[G.stage].room.name : (G.cp.x !== undefined ? '月の灯' : STAGES[G.stage].no + 'の最初');
     showOverlay('over');
   }
   function retry() {
@@ -1598,7 +1659,7 @@
       $('#gauge').classList.toggle('full', full);
       document.querySelector('[data-act=special]').classList.toggle('ready', full);
     }
-    setText('hudStage', G.rival ? 'ライバル戦' : L.room ? '塔のてっぺん' : STAGES[G.stage].name);
+    setText('hudStage', G.rival ? 'ライバル戦' : L.room ? L.def.name : STAGES[G.stage].no + ' ' + STAGES[G.stage].name);
     setText('hudScore', G.score.toLocaleString('ja-JP'));
     setText('hudShards', G.shards);
     // 技のボタンに、使えるまでの残りを出す
@@ -1676,6 +1737,7 @@
     $('#charWeapon').textContent = h.weapon;
     $('#charStyle').textContent = h.style;
     $('#charLock').hidden = !R.RIVALS.includes(id) || SAVE.unlocked.includes(id);
+    $('#charLock').textContent = R.priceOf(id).toLocaleString('ja-JP') + ' ポイントで仲間になります（タイトルの札を押す）';
     const dl = $('#charSkills');
     dl.textContent = '';
     for (const slot of ['skill', 'move', 'special']) {
@@ -1712,18 +1774,21 @@
   function refreshTitle() {
     pickTeam = R.validTeam(pickTeam, SAVE.unlocked);
     const ok = R.usable(SAVE.unlocked);
+    // まだ仲間でない子も札を出し、ポイントの値段を書く（押すと解放できる）
     for (const b of document.querySelectorAll('[data-hero-pick]')) {
       const id = b.dataset.heroPick;
       const open = ok.includes(id);
-      b.hidden = !open;
+      b.hidden = false;
+      b.classList.toggle('locked', !open);
+      b.classList.toggle('buying', id === buying);
       b.setAttribute('aria-pressed', String(id === pickTeam[0]));
       b.classList.toggle('is-mate', id === pickTeam[1]);
-      b.querySelector('.pick-role').textContent = id === pickTeam[0] ? '先に出る' : id === pickTeam[1] ? '相棒' : '';
+      b.querySelector('.pick-role').textContent = !open ? R.priceOf(id).toLocaleString('ja-JP') + 'P' : id === pickTeam[0] ? '先に出る' : id === pickTeam[1] ? '相棒' : '';
     }
-    $('#picks').classList.toggle('many', ok.length > 2);
-    $('#picks').classList.toggle('lots', ok.length > 6 && ok.length <= 10);
-    $('#picks').classList.toggle('crowd', ok.length > 10);
-    $('#teamLine').textContent = R.HEROES[pickTeam[0]].name + 'が先に出て、' + R.HEROES[pickTeam[1]].name + 'が相棒';
+    $('#picks').classList.add('many', 'crowd');
+    $('#teamLine').textContent = teamNote || R.HEROES[pickTeam[0]].name + 'が先に出て、' + R.HEROES[pickTeam[1]].name + 'が相棒';
+    teamNote = '';
+    $('#titlePoints').textContent = SAVE.points.toLocaleString('ja-JP');
     $('#rivalCount').textContent = SAVE.unlocked.length + ' / ' + R.RIVALS.length;
     for (const b of document.querySelectorAll('[data-rival]')) {
       const won = SAVE.unlocked.includes(b.dataset.rival);
@@ -1732,9 +1797,39 @@
     }
     const cont = $('#btnCont');
     cont.hidden = SAVE.reached <= 0;
-    $('#contLabel').textContent = STAGES[SAVE.reached].no;
-    $('#titleBest').textContent = SAVE.best.toLocaleString('ja-JP');
+    $('#contLabel').textContent = STAGES[SAVE.reached].no + ' ' + STAGES[SAVE.reached].name;
     $('#titleCleared').hidden = !SAVE.cleared;
+  }
+  // まだ仲間でない子の札を押したとき: 1 回目は値段を見せ、もう一度押すとポイントで解放する（押しまちがいでポイントを使わないように）
+  let buying = null;
+  let teamNote = '';
+  function tapPick(id) {
+    if (R.usable(SAVE.unlocked).includes(id)) {
+      buying = null;
+      pickTeam = R.pickTeam(pickTeam, id, SAVE.unlocked);
+      refreshTitle();
+      return;
+    }
+    const name = R.HEROES[id].name;
+    const price = R.priceOf(id);
+    if (SAVE.points < price) {
+      buying = null;
+      teamNote = name + 'の解放には ' + price.toLocaleString('ja-JP') + ' ポイント（あと ' + (price - SAVE.points).toLocaleString('ja-JP') + '）';
+    } else if (buying !== id) {
+      buying = id;
+      teamNote = 'もう一度押すと、' + price.toLocaleString('ja-JP') + ' ポイントで' + name + 'が仲間になります';
+    } else {
+      const r = R.buy(SAVE, id);
+      buying = null;
+      if (r.ok) {
+        SAVE = r.save;
+        pickTeam = R.pickTeam(pickTeam, id, SAVE.unlocked);
+        save();
+        S.sfx('clear');
+        teamNote = name + 'が仲間になった！';
+      }
+    }
+    refreshTitle();
   }
 
   function begin(stage) {
@@ -2115,6 +2210,8 @@
       updateClear();
     } else if (mode === 'joined') {
       updateJoined();
+    } else if (mode === 'story') {
+      updateStory();
     } else if (mode === 'door') {
       updateDoor();
     } else if (mode === 'ending') {
@@ -2155,7 +2252,7 @@
     bindPad();
     guardTouch();
     for (const b of document.querySelectorAll('[data-hero-pick]')) {
-      b.addEventListener('click', () => { pickTeam = R.pickTeam(pickTeam, b.dataset.heroPick, SAVE.unlocked); refreshTitle(); });
+      b.addEventListener('click', () => tapPick(b.dataset.heroPick));
     }
     for (const b of document.querySelectorAll('[data-rival]')) b.addEventListener('click', () => beginRival(b.dataset.rival));
     $('#btnRivals').addEventListener('click', () => { refreshTitle(); showOverlay('rivals'); });
@@ -2169,6 +2266,7 @@
     $('#btnCharsBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnHowtoBack').addEventListener('click', () => { refreshTitle(); showOverlay('title'); });
     $('#btnResume').addEventListener('click', resume);
+    $('#btnStory').addEventListener('click', nextStoryLine);
     $('#btnQuit').addEventListener('click', toTitle);
     $('#btnRetry').addEventListener('click', retry);
     $('#btnOverTitle').addEventListener('click', toTitle);
@@ -2212,7 +2310,7 @@
       get mode() { return mode; },
       get L() { return L; },
       get G() { return G; },
-      begin(stage = 0, heroId = 'tsubaki', mateId) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; begin(stage); },
+      begin(stage = 0, heroId = 'tsubaki', mateId, withStory = false) { noStory = !withStory; pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; begin(stage); },
       run(frames, input) {
         frozen = true;
         forced = input || {};
@@ -2220,7 +2318,7 @@
         forced = null;
       },
       thaw() { frozen = false; },
-      room(heroId = 'tsubaki', mateId) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; begin(2); G.cp = { stage: 2, room: true }; startStage(); },
+      room(heroId = 'tsubaki', mateId, stage = STAGES.length - 1) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; begin(stage); G.seen.add(STAGES[stage].story); G.cp = { stage, room: true }; startStage(); },
       rival(id, heroId = 'tsubaki', mateId) { pickTeam = [heroId, mateId || (heroId === 'tsubaki' ? 'yuki' : 'tsubaki')]; beginRival(id); },
       unlock(ids) { SAVE.unlocked = ids.slice(); },
       get save() { return SAVE; },
