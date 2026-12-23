@@ -51,8 +51,10 @@ test('左右反転は 2 回で元に戻り、RGBA は空いた点を透明にす
   assert.equal(rgba[7], 0)
 })
 
-test('10 人の主人公は、ヨルカケの 10 人と同じ顔ぶれ・名前・得物で、絵がある', () => {
-  assert.deepEqual([...WD.HERO_IDS].sort(), Object.keys(YK.HEROES).sort())
+test('10 人の主人公は、ヨルカケのキャラから選んだ顔ぶれで、名前・得物が同じで、絵がある', () => {
+  // ヨルカケは 2026-12-23 に 17 人になったが、ミツトモシの仲間は攻撃の種類を作った 10 人のまま
+  assert.equal(WD.HERO_IDS.length, 10)
+  for (const id of WD.HERO_IDS) assert.ok(YK.HEROES[id], id + ' はヨルカケのキャラ')
   for (const id of WD.HERO_IDS) {
     assert.equal(WD.HEROES[id].name, YK.HEROES[id].name, id)
     assert.equal(WD.HEROES[id].weapon, YK.HEROES[id].weapon, id)

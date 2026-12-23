@@ -174,10 +174,124 @@
         special: { name: '紅蓮戟撃', note: '紅い炎をまとって前へ長く突進し、通った敵を焼く（突進・大技）', frame: 'sk2' },
       },
     },
+    // 2026-12-23 ユーザー決定「ヨルカケにキャラ追加・更新して」（シート 8 人分。細剣の子はリンの描き直しで、残りの 7 人を新しいライバルにした）。
+    // 名前はどれも仮。固有の動きは得物の見た目から決めた。power は通常攻撃の強さの倍率、push は通常攻撃で敵を押し返す強さの倍率
+    kanon: {
+      name: 'カノン',
+      style: '真珠の杖と音符で、遠くまで歌うように打つ',
+      weapon: '真珠の杖',
+      traits: ['杖が長く、通常攻撃が 1.25 倍遠くまで届く', '宙にいる時間が 1.2 倍長い', '必殺は前へまっすぐ伸びる光の帯'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: 1.25, hang: 1.2 },
+      kinds: { skill: 'shot', move: 'burst', special: 'flame' },
+      shot: 'pearl',
+      skills: {
+        skill: { name: 'アリア・パール', note: '真珠と音符の弾を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'アンサンブルステップ', note: '音の輪をまとい、弧を描いて前へ抜ける（移動・攻撃）', frame: 'sk2', cd: 40 },
+        special: { name: 'コーラルハーモニー', note: '前へ長い光の帯を放ち、通った敵を打つ（前方）', frame: 'sk3' },
+      },
+    },
+    mai: {
+      name: 'マイ',
+      style: '扇を投げて舞い、上下に広く払う',
+      weapon: '扇',
+      traits: ['扇の当たりが上下に 1.3 倍広い', '走る速さが 1.1 倍で、2 段ジャンプができる', '技の扇は敵を貫いて飛ぶ'],
+      hp: 5,
+      jumps: 2,
+      body: { atkH: 1.3, run: 1.1 },
+      kinds: { skill: 'shot', move: 'burst', special: 'claw' },
+      shot: 'fan',
+      skills: {
+        skill: { name: 'スターライトファン', note: '扇を投げ、敵を貫いて飛ばす（遠距離）', frame: 'sk1', cd: 28, pierce: true },
+        move: { name: 'プリズムダンス', note: 'くるりと舞いながら前へ抜ける（移動・攻撃）', frame: 'sk2', cd: 40 },
+        special: { name: 'クリスタルシャワー', note: '前へ結晶を 3 回浴びせる（前方・広範囲）', frame: 'sk3' },
+      },
+    },
+    hibiki: {
+      name: 'ヒビキ',
+      style: 'タンバリンの音で、敵を大きく押し返す',
+      weapon: 'タンバリン',
+      traits: ['通常攻撃で敵を 1.6 倍遠くへ押し返す', '通常攻撃が 1.1 倍遠くまで届く', '必殺は大きな音の波で、並んだ敵をまとめて貫く'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: 1.1, push: 1.6 },
+      kinds: { skill: 'shot', move: 'hop', special: 'blast' },
+      shot: 'beat',
+      skills: {
+        skill: { name: 'シャイニング・ビート', note: '音の輪を飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'フローラルステップ', note: '花びらをまとって高く跳び、蹴りで当たる（移動・攻撃）', frame: 'sk2', cd: 50 },
+        special: { name: 'アンジュ・クレッシェンド', note: '大きな音の波を前へ放ち、通った敵をまとめて打つ（前方・一掃）', frame: 'sk3', shot: 'ring' },
+      },
+    },
+    kei: {
+      name: 'ケイ',
+      style: '光る 2 本のスティックで刻み、身軽に跳ぶ',
+      weapon: '光るドラムスティック',
+      traits: ['走る速さが 1.15 倍', '2 段ジャンプができる', 'フィニッシュのクロス・バーストが 1.3 倍遠くまで届く'],
+      hp: 5,
+      jumps: 2,
+      body: { reach: [1, 1, 1, 1.3], run: 1.15 },
+      kinds: { skill: 'shot', move: 'burst', special: 'blast' },
+      shot: 'spark',
+      skills: {
+        skill: { name: 'スターバースト・ビート', note: '光る音の弾を飛ばす（遠距離）', frame: 'sk1', cd: 24 },
+        move: { name: 'ストリートスピン', note: 'スティックを回しながら前へ抜ける（移動・攻撃）', frame: 'sk2', cd: 40 },
+        special: { name: 'コスモ・クレッシェンド', note: '大きな衝撃波を前へ放ち、通った敵をまとめて打つ（前方・一掃）', frame: 'sk3', shot: 'ring' },
+      },
+    },
+    akira: {
+      name: 'アキラ',
+      style: '拳を短く重く打ち込み、一撃で決める',
+      weapon: 'ボクシンググローブ',
+      traits: ['通常攻撃の届く距離は 0.85 倍だが、強さが 2 倍', '攻撃を受けても飛ばされにくい', '技の拳圧は近くまでしか届かないが速い'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: 0.85, power: 2, kb: 0.6 },
+      kinds: { skill: 'shot', move: 'dash', special: 'blast' },
+      shot: 'punch',
+      skills: {
+        skill: { name: 'ソニック・ラッシュ', note: '拳圧を速く打ち出す（近距離）', frame: 'sk1', cd: 18, short: true },
+        move: { name: 'カウンター・ブラスト', note: '身をかわして前へ踏み込み、打ち返す（回避・迎撃）', frame: 'sk2', cd: 40, chain: 1, dmg: 2 },
+        special: { name: 'メテオ・ストレート', note: '渾身の一撃の衝撃波を前へ放つ（前方・一撃）', frame: 'sk3', shot: 'impact', dmg: 6 },
+      },
+    },
+    rena: {
+      name: 'レナ',
+      style: 'ハイキックで上まで蹴り上げ、高く跳ぶ',
+      weapon: '蹴り',
+      traits: ['蹴りが上下に 1.3 倍広く、1.15 倍遠くまで届く', 'ジャンプが 1.3 倍高い', '必殺は星をまとって前へ飛び蹴り'],
+      hp: 5,
+      jumps: 1,
+      body: { reach: 1.15, atkH: 1.3, jumpHeight: 1.3 },
+      kinds: { skill: 'shot', move: 'burst', special: 'charge' },
+      shot: 'heart',
+      skills: {
+        skill: { name: 'ハート・キック', note: '蹴りでハートを飛ばす（遠距離）', frame: 'sk1', cd: 26 },
+        move: { name: 'サイクロン・キック', note: '回し蹴りで風をまとい、前へ抜ける（移動・攻撃）', frame: 'sk2', cd: 40 },
+        special: { name: 'スター・キック', note: '星をまとって前へ長く飛び蹴りし、通った敵を打つ（突進・大技）', frame: 'sk3' },
+      },
+    },
+    hana: {
+      name: 'ハナ',
+      style: '花びらを散らす連打と、2 回続くステップ',
+      weapon: '花柄のグローブ',
+      traits: ['通常攻撃は 0.9 倍と少し短いが、強さが 1.5 倍', '駆を 2 回続けて出せ、2 段ジャンプができる', '必殺を出すと体力が 1 戻る'],
+      hp: 5,
+      jumps: 2,
+      body: { reach: 0.9, power: 1.5, run: 1.05 },
+      kinds: { skill: 'shot', move: 'dash', special: 'blast' },
+      shot: 'rose',
+      skills: {
+        skill: { name: 'ローズ・ブルーム', note: '花びらの拳圧を飛ばす（遠距離）', frame: 'sk1', cd: 24 },
+        move: { name: 'フローラル・ホイップ', note: '花のつるをまとって前へ抜ける。2 回まで続けて出せる（回避・迎撃）', frame: 'sk2', cd: 46, chain: 2 },
+        special: { name: 'チャーム・ハート', note: '大きなハートを前へ放ち、体力を 1 戻す（前方・一撃）', frame: 'sk3', shot: 'bigHeart', heal: 1 },
+      },
+    },
   };
-  // はじめから使える 2 人と、ライバル戦で勝つと使えるようになる 8 人
+  // はじめから使える 2 人と、ライバル戦で勝つと使えるようになる 15 人
   const STARTERS = ['tsubaki', 'yuki'];
-  const RIVALS = ['kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka', 'touka'];
+  const RIVALS = ['kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka', 'touka', 'kanon', 'mai', 'hibiki', 'kei', 'akira', 'rena', 'hana'];
   const ROSTER = STARTERS.concat(RIVALS);
   const RIVAL_HP = 40;
   // 使えるキャラ（はじめの 2 人と、勝ったライバル）
@@ -329,15 +443,15 @@
     const b = (HEROES[hero] && HEROES[hero].body) || {};
     const jh = b.jumpHeight || 1;
     const hang = b.hang || 1;
-    return { grav: 1 / (hang * hang), jump: Math.sqrt(jh) / hang, fall: 1 / hang, run: b.run || 1, glide: b.glide || 0, kb: b.kb || 1 };
+    return { grav: 1 / (hang * hang), jump: Math.sqrt(jh) / hang, fall: 1 / hang, run: b.run || 1, glide: b.glide || 0, kb: b.kb || 1, push: b.push || 1 };
   }
-  // キャラごとの通常攻撃 4 段（届く距離と高さを body の倍率で変える）
+  // キャラごとの通常攻撃 4 段（届く距離・高さ・強さを body の倍率で変える）
   const comboCache = {};
   function comboFor(hero) {
     if (comboCache[hero]) return comboCache[hero];
     const b = (HEROES[hero] && HEROES[hero].body) || {};
     const mul = (i) => (Array.isArray(b.reach) ? b.reach[i] : b.reach) || 1;
-    comboCache[hero] = COMBO.map((c, i) => ({ ...c, reach: Math.round(c.reach * mul(i)), h: Math.round(c.h * (b.atkH || 1)) }));
+    comboCache[hero] = COMBO.map((c, i) => ({ ...c, reach: Math.round(c.reach * mul(i)), h: Math.round(c.h * (b.atkH || 1)), dmg: Math.max(1, Math.round(c.dmg * (b.power || 1))) }));
     return comboCache[hero];
   }
 
@@ -365,6 +479,13 @@
     sumire: ['一筆、書き上げました', '墨の跡も美しく、ね', 'ふう、良い運筆でした', 'さあ、次の頁へ参りましょう'],
     honoka: ['燃えちゃった、えへへ', 'あったかい勝利だね！', 'まだまだ燃えられるよ', 'きらきらの炎、見てくれた？'],
     touka: ['この戟の届く先が、わたしの間合い', '灯りが道を照らしてくれたね', 'ふふ、紅い炎はきれいでしょう？', 'さあ、次の夜へ参りましょう'],
+    kanon: ['きれいな和音で終われたね', '真珠みたいに輝いてた？', 'アンコールはまた今度ね', '次の楽章へ行きましょう'],
+    mai: ['舞い終わり、です', '扇の風、気持ちよかった？', 'きらきらの結晶、見えた？', 'さあ、次の舞台へ'],
+    hibiki: ['いいリズムだったね！', 'タンバリン、鳴らしすぎた？', 'みんなの心に響いたかな', 'まだまだ叩けるよ！'],
+    kei: ['ビート、キマったね', '最後のクロス、見てた？', 'ちょっと休憩してから次ね', 'ノってきた、もう一曲！'],
+    akira: ['よし、一本！', '拳は正直だからね', '息が上がってきたかな', 'まだまだ打てるよ'],
+    rena: ['蹴りの角度、完璧だったでしょ', 'スカートでも高く跳べるの', 'ふふ、星が見えた？', '次も蹴っ飛ばしていこう'],
+    hana: ['花まるの勝利だね', 'バラの香り、残ったかな', 'ちょっとくたびれちゃった', 'まだ咲き続けるよ！'],
   };
   // ライバルに勝って、仲間になったときのひとこと
   const JOIN_LINES = {
@@ -376,6 +497,13 @@
     sumire: '参りました。わたくしの筆、お貸しいたします',
     honoka: '負けちゃった！一緒に夜を明るくしようね',
     touka: 'お見事です。この戟、あなたのために振るいましょう',
+    kanon: 'あなたたちの音、好きになっちゃった。一緒に奏でさせて',
+    mai: '負けました。わたしの扇、あなたたちと舞わせて',
+    hibiki: 'やられた〜！ねえ、わたしも一緒に鳴らしていい？',
+    kei: 'いいグルーヴだった。仲間に入れてよ',
+    akira: '参った！次は隣で一緒に打たせて',
+    rena: '強いね。わたしの蹴り、貸してあげる',
+    hana: '負けちゃった。これからはあなたたちのために咲くね',
   };
   const CLEAR_ARTS = 2;
   // rnd は 0 以上 1 未満の数（Math.random）。絵の番号（1 か 2）とひとことを選ぶ

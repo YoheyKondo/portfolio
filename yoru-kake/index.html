@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="12">
+<meta name="app-version" content="13">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -130,13 +130,41 @@
         <span class="pick-face" data-hero="touka"></span>
         <b>トウカ</b><small>長い戟で遠くを突き、紅い炎で突き進む</small><i class="pick-role"></i>
       </button>
+      <button type="button" class="pick" data-hero-pick="kanon" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="kanon"></span>
+        <b>カノン</b><small>真珠の杖と音符で、遠くまで歌うように打つ</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="mai" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="mai"></span>
+        <b>マイ</b><small>扇を投げて舞い、上下に広く払う</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="hibiki" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="hibiki"></span>
+        <b>ヒビキ</b><small>タンバリンの音で、敵を大きく押し返す</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="kei" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="kei"></span>
+        <b>ケイ</b><small>光る 2 本のスティックで刻み、身軽に跳ぶ</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="akira" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="akira"></span>
+        <b>アキラ</b><small>拳を短く重く打ち込み、一撃で決める</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="rena" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="rena"></span>
+        <b>レナ</b><small>ハイキックで上まで蹴り上げ、高く跳ぶ</small><i class="pick-role"></i>
+      </button>
+      <button type="button" class="pick" data-hero-pick="hana" aria-pressed="false" hidden>
+        <span class="pick-face" data-hero="hana"></span>
+        <b>ハナ</b><small>花びらを散らす連打と、2 回続くステップ</small><i class="pick-role"></i>
+      </button>
     </div>
     <p class="ov-note" id="teamLine">ツバキが先に出て、ユキが相棒</p>
     <p class="ov-note">押したキャラが先に出ます。途中でいつでも相棒と交代できます</p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnStart">はじめから</button>
       <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">ステージ2</span>）</button>
-      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 8</span>）</button>
+      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 15</span>）</button>
     </div>
     <div class="ov-links">
       <button type="button" class="b b-sm" id="btnChars">キャラ紹介</button>
@@ -183,11 +211,39 @@
         <span class="pick-face" data-hero="touka"></span>
         <span class="rival-text"><b>トウカ</b><small>長い戟で遠くを突き、紅い炎で突き進む</small><i class="rival-state">勝つと仲間になる</i></span>
       </button>
+      <button type="button" class="rival" data-rival="kanon">
+        <span class="pick-face" data-hero="kanon"></span>
+        <span class="rival-text"><b>カノン</b><small>真珠の杖と音符で、遠くまで歌うように打つ</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="mai">
+        <span class="pick-face" data-hero="mai"></span>
+        <span class="rival-text"><b>マイ</b><small>扇を投げて舞い、上下に広く払う</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="hibiki">
+        <span class="pick-face" data-hero="hibiki"></span>
+        <span class="rival-text"><b>ヒビキ</b><small>タンバリンの音で、敵を大きく押し返す</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="kei">
+        <span class="pick-face" data-hero="kei"></span>
+        <span class="rival-text"><b>ケイ</b><small>光る 2 本のスティックで刻み、身軽に跳ぶ</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="akira">
+        <span class="pick-face" data-hero="akira"></span>
+        <span class="rival-text"><b>アキラ</b><small>拳を短く重く打ち込み、一撃で決める</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="rena">
+        <span class="pick-face" data-hero="rena"></span>
+        <span class="rival-text"><b>レナ</b><small>ハイキックで上まで蹴り上げ、高く跳ぶ</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
+      <button type="button" class="rival" data-rival="hana">
+        <span class="pick-face" data-hero="hana"></span>
+        <span class="rival-text"><b>ハナ</b><small>花びらを散らす連打と、2 回続くステップ</small><i class="rival-state">勝つと仲間になる</i></span>
+      </button>
     </div>
     <div class="ov-btns"><button type="button" class="b" id="btnRivalsBack">もどる</button></div>
   </div>
 
-  <!-- キャラ紹介: 10 人の顔を並べ、押したキャラの大きな絵（全身・上半身）・得物・技・固有の動き・表情を出す（中身は game.js の showChar） -->
+  <!-- キャラ紹介: 17 人の顔を並べ、押したキャラの大きな絵（全身・上半身）・得物・技・固有の動き・表情を出す（中身は game.js の showChar） -->
   <div class="ov ov-chars" id="chars" hidden>
     <p class="ov-head">キャラ紹介</p>
     <div class="char-tabs" id="charTabs" role="group" aria-label="紹介するキャラを選ぶ"></div>
@@ -224,7 +280,7 @@
       <dt>駆</dt><dd>ツバキはバーストステップ（前へ抜ける）、ユキはハートジャンプ（高く跳んで蹴る）</dd>
       <dt>必</dt><dd>ゲージが満ちたら。ツバキはオーバードライブ（まわりを吹き飛ばし、しばらく攻撃が倍）、ユキはハートフィールド（輪の中の敵を削り、体力を戻す）</dd>
       <dt>替</dt><dd>相棒と交代。体力は 2 人で別々。片方が倒れたら、もう片方が出る。倒れた相棒は月の灯に触れると戻ってくる</dd>
-      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズ・リン・スミレ・ホノカ・トウカと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる。リンは剣で遠くまで斬れて 2 段ジャンプ、技の結晶の刃・突進・背後に回り込む斬撃を使う。スミレは大筆で上下に広く払え、攻撃を受けても飛ばされにくく、墨の輪の中の敵は動きが遅くなる。ホノカは 3 段目からの炎が遠くまで届き、跳ぶボタンを押したまま落ちるとゆっくり降り、必殺は長い炎。トウカは戟で遠くまで突けて、技の穂先は敵を貫き、駆と必殺は前への突進（必殺は紅い炎をまとう）</dd>
+      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズ・リン・スミレ・ホノカ・トウカ・カノン・マイ・ヒビキ・ケイ・アキラ・レナ・ハナと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる。リンは剣で遠くまで斬れて 2 段ジャンプ、技の結晶の刃・突進・背後に回り込む斬撃を使う。スミレは大筆で上下に広く払え、攻撃を受けても飛ばされにくく、墨の輪の中の敵は動きが遅くなる。ホノカは 3 段目からの炎が遠くまで届き、跳ぶボタンを押したまま落ちるとゆっくり降り、必殺は長い炎。トウカは戟で遠くまで突けて、技の穂先は敵を貫き、駆と必殺は前への突進（必殺は紅い炎をまとう）。カノンは杖で遠くまで打てて宙に長くいられ、マイは扇で上下に広く払えて 2 段ジャンプ、ヒビキはタンバリンで敵を大きく押し返し、ケイは速く走れて 2 段ジャンプ、アキラは拳が短いが 2 倍強く、レナは蹴りが上まで届いて高く跳べ、ハナは 2 回続くステップと 2 段ジャンプ。ヒビキ・ケイ・アキラ・ハナの必殺は大きな弾で並んだ敵をまとめて打つ</dd>
     </dl>
     <p class="ov-note">ハートで体力が戻り、星のかけらでゲージが少したまります。得点と進んだステージは、この端末のブラウザにだけ保存します。</p>
     <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>

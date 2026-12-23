@@ -59,23 +59,52 @@
       const im = await loadImage(s.img);
       images[id] = im;
       images[id + ':shadow'] = makeShadow(im);
+      images[id + ':hair'] = makeHair(im, s.frames);
     }));
   }
+  // 髪のなびき用に、揺らす髪の点だけを残した画像を作る（pixel.js の hairMask）
+  function makeHair(im, frames) {
+    const [c, g] = canvas(im.width, im.height);
+    g.drawImage(im, 0, 0);
+    try {
+      const d = g.getImageData(0, 0, im.width, im.height);
+      const m = P.hairMask(d.data, im.width, frames);
+      for (let k = 0; k < m.length; k++) if (!m[k]) d.data[k * 4 + 3] = 0;
+      g.putImageData(d, 0, 0);
+      return c;
+    } catch (e) {
+      // 読み出せない環境では揺らさない
+      return null;
+    }
+  }
+  // 体が動いているこま（毛先をうしろへ流す）
+  const MOVING = new Set(['walk', 'run', 'dash', 'jumpUp', 'jumpTop', 'jumpDown', 'atk1', 'atk2', 'atk3', 'fin', 'sk1', 'sk2', 'sk3', 'hurtL']);
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.06;
   // x は足もとの中心、y は足もと。facing が -1 なら左右反転
   function drawHero(g, id, frame, x, y, facing, alpha = 1, shadow = false) {
     const im = images[shadow ? id + ':shadow' : id];
     const f = H.SPRITES[id].frames[frame] || H.SPRITES[id].frames.idleA;
     if (!im) return;
     const [sx, sy, w, h, ax, ay] = f;
+    // 正面の絵は向きで反転しない
+    if (frame === 'front') facing = 1;
     if (alpha < 1) g.globalAlpha = alpha;
-    if (facing > 0) {
-      g.drawImage(im, sx, sy, w, h, Math.round(x - ax), Math.round(y - ay), w, h);
-    } else {
-      g.save();
-      g.scale(-1, 1);
-      g.drawImage(im, sx, sy, w, h, Math.round(-x - ax), Math.round(y - ay), w, h);
-      g.restore();
+    g.save();
+    if (facing < 0) { g.scale(-1, 1); x = -x; }
+    const dx = Math.round(x - ax);
+    const dy = Math.round(y - ay);
+    g.drawImage(im, sx, sy, w, h, dx, dy, w, h);
+    // 髪のなびき: 揺らす髪の点を、行ごとに左右へ 1 点ほどずらして重ねる（毛先ほど大きく）
+    const hair = !shadow && alpha >= 1 && images[id + ':hair'];
+    if (hair) {
+      const t = now();
+      const moving = MOVING.has(frame);
+      for (let yy = Math.floor(h * P.HAIR.top); yy < Math.ceil(h * P.HAIR.bottom); yy += 2) {
+        const off = P.hairOffset(yy, h, t, moving);
+        if (off) g.drawImage(hair, sx, sy + yy, w, 2, dx + off, dy + yy, w, 2);
+      }
     }
+    g.restore();
     if (alpha < 1) g.globalAlpha = 1;
   }
 
@@ -97,6 +126,15 @@
       crystal: frames(E.crystal()),
       ink: frames(E.ink()),
       tassel: frames(E.tassel()),
+      pearl: frames(E.pearl()),
+      fan: frames(E.fan()),
+      beat: frames(E.beat()),
+      spark: frames(E.spark()),
+      punch: frames(E.punch()),
+      rose: frames(E.rose()),
+      ring: frames(E.ring()),
+      impact: frames(E.impact()),
+      bigHeart: frames(E.bigHeart()),
       orb: frames([orb(['#fffbe0', '#ffe08a', '#ffb35a'])]),
       dark: frames([orb(['#e8d2ff', '#a57ce0', '#5b3a8e'])]),
       link: frames([chainLink()]),

@@ -208,6 +208,119 @@
       return P.outline(img, LINE, null, false);
     });
   }
+  // 2026-12-23 に足した 7 人の弾。どれも右向きに描く
+  // カノン: 真珠 2 粒と音符
+  function pearl() {
+    return [0, 1].map((f) => {
+      const img = P.create(18, 13);
+      const C = ['#ffffff', '#f4eee0', '#d8ccb0', '#8a7a5a'];
+      P.ball(img, 13, 7, 3.6, 3.6, C, 1);
+      P.ball(img, 6, f ? 5 : 8, 2.4, 2.4, C, 1);
+      P.rect(img, 2, f ? 2 : 4, 1, 6, '#e8c870');
+      P.ball(img, 1.6, f ? 8 : 10, 1.4, 1.2, ['#fff4d0', '#e8c870', '#8a6a2a'], 1);
+      P.dots(img, 12, 5, ['w'], { w: '#ffffff' });
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  // マイ: 開いた扇
+  function fan() {
+    return [0, 1].map((f) => {
+      const img = P.create(18, 16);
+      const C = ['#ffffff', '#e8f4ff', '#a8d0f0', '#4a6a90'];
+      const pts = [[3, 8]];
+      for (let i = 0; i <= 6; i++) {
+        const a = (-0.95 + (i * 1.9) / 6) + (f ? 0.15 : -0.15);
+        pts.push([3 + Math.cos(a) * 14, 8 + Math.sin(a) * 7.2]);
+      }
+      P.poly(img, pts, C, 1);
+      P.rect(img, 2, 7, 3, 2, '#4a6a90');
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  // ヒビキ: 音の輪（右へふくらむ 2 本の弧）
+  function arcs(w, h, C, n) {
+    const img = P.create(w, h);
+    for (let k = 0; k < n; k++) {
+      const pts = [];
+      const r = h / 2 - 1;
+      for (let i = 0; i <= 10; i++) {
+        const a = -1.2 + (i * 2.4) / 10;
+        pts.push([2 + k * 4 + Math.cos(a) * r * 0.55, h / 2 + Math.sin(a) * r]);
+      }
+      for (let i = 10; i >= 0; i--) {
+        const a = -1.2 + (i * 2.4) / 10;
+        pts.push([2 + k * 4 + Math.cos(a) * r * 0.55 - 2.4, h / 2 + Math.sin(a) * r * 0.86]);
+      }
+      P.poly(img, pts, C, 1);
+    }
+    return P.outline(img, LINE, null, false);
+  }
+  function beat() {
+    return [arcs(14, 15, ['#ffffff', '#ffd8ec', '#ff8ac4', '#c04a8a'], 2), arcs(14, 15, ['#ffffff', '#ffe4f2', '#ff9ccf', '#c8508f'], 2)];
+  }
+  // ケイ: 光る青い星
+  function spark() {
+    return [0, 1].map((f) => {
+      const img = P.create(16, 15);
+      const C = ['#ffffff', '#d8f4ff', '#6ad0ff', '#2a78c8'];
+      const pts = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (f ? 0.4 : 0) - Math.PI / 2 + (i * Math.PI) / 4;
+        const r = i % 2 ? 2.6 : 6.8;
+        pts.push([9 + Math.cos(a) * r, 7.5 + Math.sin(a) * r]);
+      }
+      P.poly(img, pts, C, 1);
+      P.rect(img, 0, 7, 3, 1, '#a8e4ff');
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  // アキラ: 白い拳圧（小さな三日月）
+  function punch() {
+    return [arcs(12, 14, ['#ffffff', '#f4f4f8', '#c8c8d8', '#6a6a80'], 1), arcs(12, 14, ['#ffffff', '#ffffff', '#d8d8e4', '#7a7a90'], 1)];
+  }
+  // ハナ: バラと花びら
+  function rose() {
+    return [0, 1].map((f) => {
+      const img = P.create(17, 13);
+      const C = ['#ffe0ea', '#ff7aa0', '#d83a64', '#8a1a38'];
+      P.ball(img, 11.5, 6.5, 4.6, 4.4, C, 1);
+      P.dots(img, 10, 5, ['.k.', 'k.k'], { k: C[3] });
+      P.ball(img, 4, f ? 3.5 : 9.5, 1.8, 1.5, C.slice(1), 1);
+      P.ball(img, 1.8, f ? 9 : 4, 1.3, 1.1, C.slice(1), 1);
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  // 必殺の大きな弾（ヒビキ・ケイの衝撃波、アキラの拳の衝撃、ハナの大きなハート）
+  function ring() {
+    return [arcs(24, 34, ['#ffffff', '#eef4ff', '#a8c8ff', '#5a6ab8'], 3), arcs(24, 34, ['#ffffff', '#f4f0ff', '#c0b0ff', '#6a5ab8'], 3)];
+  }
+  function impact() {
+    return [0, 1].map((f) => {
+      const img = P.create(26, 28);
+      const C = ['#ffffff', '#fff6e0', '#ffd890', '#b8803a'];
+      const pts = [];
+      for (let i = 0; i < 16; i++) {
+        const a = (f ? 0.2 : 0) + (i * Math.PI) / 8;
+        const r = i % 2 ? 6 : 12.5;
+        pts.push([13 + Math.cos(a) * r, 14 + Math.sin(a) * r]);
+      }
+      P.poly(img, pts, C, 1);
+      P.ball(img, 13, 14, 4.5, 4.5, ['#ffffff', '#ffffff', '#fff6e0'], 1);
+      return P.outline(img, LINE, null, false);
+    });
+  }
+  function bigHeart() {
+    return [0, 1].map((f) => {
+      const img = P.create(24, 22);
+      const C = ['#ffe4ee', '#ff9cc0', '#ff5a8c', '#b02a5a'];
+      const s = f ? 1 : 0.92;
+      P.ball(img, 12 - 5 * s, 8, 5.6 * s, 5.4 * s, C, 1);
+      P.ball(img, 12 + 5 * s, 8, 5.6 * s, 5.4 * s, C, 1);
+      P.poly(img, [[12 - 10.6 * s, 9], [12 + 10.6 * s, 9], [12, 9 + 11 * s]], C, 1);
+      P.dots(img, 6, 5, ['ww', 'w.'], { w: '#ffffff' });
+      return P.outline(img, LINE, null, false);
+    });
+  }
   function ink() {
     return [0, 1].map((f) => {
       const img = P.create(17, 13);
@@ -230,6 +343,6 @@
   }
 
   root.Yoru = root.Yoru || {};
-  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, crystal, ink, tassel, shard, LINE };
+  root.Yoru.Enemies = { slime, bat, ghost, plush, heart, star, aqua, fire, bell, batShot, crystal, ink, tassel, pearl, fan, beat, spark, punch, rose, ring, impact, bigHeart, shard, LINE };
   if (typeof module === 'object' && module.exports) module.exports = root.Yoru.Enemies;
 })(typeof window !== 'undefined' ? window : globalThis);

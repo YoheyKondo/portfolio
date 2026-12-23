@@ -70,6 +70,13 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 [data-hero=sumire]{background-image:url("heroes/sumire-talk.png")}
 [data-hero=honoka]{background-image:url("heroes/honoka-talk.png")}
 [data-hero=touka]{background-image:url("heroes/touka-talk.png")}
+[data-hero=kanon]{background-image:url("heroes/kanon-talk.png")}
+[data-hero=mai]{background-image:url("heroes/mai-talk.png")}
+[data-hero=hibiki]{background-image:url("heroes/hibiki-talk.png")}
+[data-hero=kei]{background-image:url("heroes/kei-talk.png")}
+[data-hero=akira]{background-image:url("heroes/akira-talk.png")}
+[data-hero=rena]{background-image:url("heroes/rena-talk.png")}
+[data-hero=hana]{background-image:url("heroes/hana-talk.png")}
 .talk[data-hero=tsubaki]{box-shadow:0 0 0 2px var(--crimson)}
 .talk[data-hero=yuki]{box-shadow:0 0 0 2px var(--pink)}
 .hud-main{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
@@ -210,6 +217,13 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .picks.lots .pick{width:96px;padding:4px 4px 6px;gap:2px}
 .picks.lots .pick .pick-face{width:50px;height:66px}
 .picks.lots .pick b{font-size:14px}
+/* 11 人以上使えるときは、顔と名前だけの小さな札を 5 列に並べる（17 人でもタイトルが 1 画面に収まるように） */
+.picks.crowd{gap:4px;max-width:330px}
+.picks.crowd .pick{width:60px;padding:3px 2px 4px;gap:1px;border-radius:10px}
+.picks.crowd .pick .pick-face{width:42px;height:56px;border-radius:7px}
+.picks.crowd .pick b{font-size:11px}
+.picks.crowd .pick .pick-role{font-size:9px}
+.picks.crowd .pick small{display:none}
 .rivals{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px}
 .rival{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;text-align:left}
 .rival .pick-face{width:50px;height:66px;border:2px solid var(--outline);border-radius:8px}
@@ -222,7 +236,7 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .ov-doc{justify-content:flex-start}
 /* キャラ紹介: 上に 9 人の顔、下に大きな絵と説明を左右に並べる */
 .ov-chars{justify-content:flex-start;gap:10px}
-.char-tabs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;max-width:440px}
+.char-tabs{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:100%;max-width:440px}
 .char-tab{padding:2px;border:2px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
 .char-tab .pick-face{width:100%;height:auto;aspect-ratio:3/4;border-radius:5px}
 .char-tab[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}

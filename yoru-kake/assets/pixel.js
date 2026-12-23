@@ -170,7 +170,71 @@
     return out;
   }
 
-  const api = { hex, shadeIndex, create, set, opaque, ball, poly, rect, dots, outline, mirror, shadowColor, shadowize, SHADOW_RAMP, LIGHT };
+  // 髪のなびき: こまの画像から、揺らしてよい髪の点を選ぶ（2026-12-23 ユーザー決定「待機時も動作時も、髪がなびくように」）。
+  // 原画を描き替えずに動かすため、髪の色に近い点のうち、頭から肩の高さで、その行の外側（顔の両脇・毛先）にある点だけを選ぶ。
+  // 顔の中の目や眉は髪と同じ暗い色のことがあるので、行の内側は選ばない（揺れると目が動いて見えるため）。
+  // data は RGBA、frames は { 名前: [x, y, 幅, 高さ, …] }。髪の色は正面の絵（front、なければ idleA）の頭の両脇から取る
+  const HAIR = { top: 0.16, bottom: 0.72, outer: 0.32, near: 58 };
+  function hairColor(data, width, f) {
+    const [sx, sy, w, h] = f;
+    const count = new Map();
+    for (let y = Math.floor(h * 0.12); y < Math.floor(h * 0.42); y++) {
+      let l = -1;
+      let r = -1;
+      for (let x = 0; x < w; x++) if (data[((sy + y) * width + sx + x) * 4 + 3] > 0) { if (l < 0) l = x; r = x; }
+      if (l < 0 || r - l < 6) continue;
+      for (const x of [l + 1, l + 2, r - 2, r - 1]) {
+        const i = ((sy + y) * width + sx + x) * 4;
+        const key = (data[i] >> 4) * 256 + (data[i + 1] >> 4) * 16 + (data[i + 2] >> 4);
+        const c = count.get(key) || [0, 0, 0, 0];
+        c[0]++; c[1] += data[i]; c[2] += data[i + 1]; c[3] += data[i + 2];
+        count.set(key, c);
+      }
+    }
+    let best = null;
+    for (const c of count.values()) if (!best || c[0] > best[0]) best = c;
+    return best ? [best[1] / best[0], best[2] / best[0], best[3] / best[0]] : null;
+  }
+  function hairMask(data, width, frames) {
+    const mask = new Uint8Array(data.length / 4);
+    const ref = hairColor(data, width, frames.front || frames.idleA);
+    if (!ref) return mask;
+    for (const f of Object.values(frames)) {
+      const [sx, sy, w, h] = f;
+      for (let y = Math.floor(h * HAIR.top); y < Math.floor(h * HAIR.bottom); y++) {
+        let l = -1;
+        let r = -1;
+        for (let x = 0; x < w; x++) if (data[((sy + y) * width + sx + x) * 4 + 3] > 0) { if (l < 0) l = x; r = x; }
+        if (l < 0) continue;
+        const zone = Math.max(3, Math.round((r - l + 1) * HAIR.outer));
+        for (let x = l; x <= r; x++) {
+          if (x >= l + zone && x <= r - zone) continue;
+          const i = ((sy + y) * width + sx + x) * 4;
+          if (data[i + 3] === 0) continue;
+          const d = Math.hypot(data[i] - ref[0], data[i + 1] - ref[1], data[i + 2] - ref[2]);
+          if (d < HAIR.near) mask[(sy + y) * width + sx + x] = 1;
+        }
+        // 髪のふちの暗い線も一緒に動かす（線だけ残ると二重に見えるため）
+        for (let x = l; x <= r; x++) {
+          const k = (sy + y) * width + sx + x;
+          if (mask[k]) continue;
+          const i = k * 4;
+          const lum = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+          if (data[i + 3] > 0 && lum < 70 && (mask[k - 1] === 1 || mask[k + 1] === 1) && (x < l + zone || x > r - zone)) mask[k] = 2;
+        }
+      }
+    }
+    return mask;
+  }
+  // 行 y（こまの上から）での髪のずれ（点）。t は刻み、moving は走り・攻撃など体が動いているとき（毛先がうしろへ流れる）
+  function hairOffset(y, h, t, moving) {
+    const k = Math.min(1, (y - h * HAIR.top) / (h * (HAIR.bottom - HAIR.top)));
+    if (k <= 0) return 0;
+    const wave = Math.sin(t * (moving ? 0.22 : 0.07) + y * 0.22);
+    return Math.round(k * (1.25 * wave - (moving ? 1 : 0)));
+  }
+
+  const api = { hex, shadeIndex, create, set, opaque, ball, poly, rect, dots, outline, mirror, shadowColor, shadowize, SHADOW_RAMP, LIGHT, HAIR, hairColor, hairMask, hairOffset };
   root.Yoru = root.Yoru || {};
   root.Yoru.Pixel = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

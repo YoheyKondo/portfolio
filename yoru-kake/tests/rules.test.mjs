@@ -91,9 +91,9 @@ test('攻撃の当たりは、向いている側に伸びる', () => {
   assert.ok(!R.overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 5, h: 5 }))
 })
 
-test('10 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれかで、技の種類が決まっている', () => {
-  assert.deepEqual(R.ROSTER, ['tsubaki', 'yuki', 'kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka', 'touka'])
-  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop', 'dash'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw', 'shadow', 'flame', 'charge'] }
+test('17 人とも技を 3 つずつ持ち、絵のこまはシートの「スキル例」のどれかで、技の種類が決まっている', () => {
+  assert.deepEqual(R.ROSTER, ['tsubaki', 'yuki', 'kirara', 'shizuku', 'mao', 'suzu', 'rin', 'sumire', 'honoka', 'touka', 'kanon', 'mai', 'hibiki', 'kei', 'akira', 'rena', 'hana'])
+  const kinds = { skill: ['chain', 'shot'], move: ['burst', 'hop', 'dash'], special: ['overdrive', 'field', 'bigchain', 'batwave', 'claw', 'shadow', 'flame', 'charge', 'blast'] }
   for (const id of R.ROSTER) {
     const h = R.HEROES[id]
     assert.deepEqual(Object.keys(h.skills), ['skill', 'move', 'special'])
@@ -101,7 +101,7 @@ test('10 人とも技を 3 つずつ持ち、絵のこまはシートの「ス�
     const frames = Object.values(h.skills).map((s) => s.frame).sort()
     assert.deepEqual(frames, id === 'suzu' ? ['dash', 'sk1', 'sk2'] : ['sk1', 'sk2', 'sk3'], id)
     for (const [slot, list] of Object.entries(kinds)) assert.ok(list.includes(h.kinds[slot]), `${id} ${slot}`)
-    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell', 'batShot', 'crystal', 'ink', 'tassel'].includes(h.shot), `${id} の弾`)
+    if (h.kinds.skill === 'shot') assert.ok(['heart', 'star', 'aqua', 'fire', 'bell', 'batShot', 'crystal', 'ink', 'tassel', 'pearl', 'fan', 'beat', 'spark', 'punch', 'rose'].includes(h.shot), `${id} の弾`)
     assert.ok(R.CLEAR_LINES[id].length >= 4, `${id} のクリアのひとこと`)
   }
   for (const id of R.RIVALS) assert.ok(R.JOIN_LINES[id], `${id} が仲間になるときのひとこと`)
@@ -177,7 +177,7 @@ test('ライバル 4 人は、それぞれ固有の動きを持つ', () => {
   const h = (b, v, g) => (b * v) ** 2 / (2 * g) // 跳ぶ速さ b・重さ g のときの高さ
   const t = (b, v, g) => (2 * b * v) / g // 宙にいる時間
   const base = R.physics('yuki')
-  assert.deepEqual(base, { grav: 1, jump: 1, fall: 1, run: 1, glide: 0, kb: 1 }, 'ユキはふつうの跳び方')
+  assert.deepEqual(base, { grav: 1, jump: 1, fall: 1, run: 1, glide: 0, kb: 1, push: 1 }, 'ユキはふつうの跳び方')
   const mao = R.physics('mao')
   assert.ok(Math.abs(h(7.6, mao.jump, 0.42 * mao.grav) / h(7.6, 1, 0.42) - 1.5) < 1e-9, 'マオのジャンプは 1.5 倍の高さ')
   const sz = R.physics('shizuku')
@@ -229,11 +229,37 @@ test('トウカは戟で遠くまで突け（上下は狭い）、技の穂先�
   assert.ok(R.JOIN_LINES.touka && R.CLEAR_LINES.touka.length === 4)
 })
 
-test('キャラ紹介: 10 人とも得物・固有の動き・大きな絵 2 枚を持つ', () => {
+test('キャラ紹介: 17 人とも得物・固有の動き・大きな絵 2 枚を持つ', () => {
   for (const id of R.ROSTER) {
     const h = R.HEROES[id]
     assert.ok(typeof h.weapon === 'string' && h.weapon.length > 0, `${id} の得物`)
     assert.ok(Array.isArray(h.traits) && h.traits.length >= 1, `${id} の固有の動き`)
     for (const n of [1, 2]) assert.ok(existsSync(new URL('../' + R.artFile(id, n), import.meta.url)), R.artFile(id, n))
   }
+})
+
+test('2026-12-23 に加わった 7 人は、得物に合った固有の動きを持つ', () => {
+  const base = R.COMBO
+  const ka = R.comboFor('kanon')
+  ka.forEach((c, i) => assert.ok(c.reach >= base[i].reach * 1.2, `カノンの杖は遠くまで届く（${i + 1} 段目）`))
+  assert.ok(R.physics('kanon').grav < 1, 'カノンは宙に長くいられる')
+  R.comboFor('mai').forEach((c, i) => assert.ok(c.h >= base[i].h * 1.25, `マイの扇は上下に広い（${i + 1} 段目）`))
+  assert.ok(R.canAirJump('mai', false, 0, 0) && R.HEROES.mai.skills.skill.pierce, 'マイは 2 段ジャンプで、扇は貫く')
+  assert.ok(R.physics('hibiki').push > 1.5, 'ヒビキは敵を遠くへ押し返す')
+  assert.ok(R.physics('kei').run > 1 && R.canAirJump('kei', false, 0, 0), 'ケイは速く走れて 2 段ジャンプ')
+  const ak = R.comboFor('akira')
+  ak.forEach((c, i) => {
+    assert.ok(c.reach < base[i].reach, `アキラの拳は短い（${i + 1} 段目）`)
+    assert.equal(c.dmg, base[i].dmg * 2, `アキラの拳は 2 倍強い（${i + 1} 段目）`)
+  })
+  assert.ok(R.physics('akira').kb < 1 && R.HEROES.akira.skills.skill.short, 'アキラは飛ばされにくく、拳圧は近くまで')
+  assert.ok(R.physics('rena').jump > 1 && R.comboFor('rena')[0].h > base[0].h, 'レナは高く跳べて、蹴りが上まで届く')
+  assert.ok(R.comboFor('hana')[3].dmg > base[3].dmg && R.HEROES.hana.skills.move.chain === 2, 'ハナは強い連打と 2 回のステップ')
+  assert.equal(R.HEROES.hana.skills.special.heal, 1, 'ハナの必殺で体力が 1 戻る')
+  for (const id of ['hibiki', 'kei', 'akira', 'hana']) {
+    assert.equal(R.HEROES[id].kinds.special, 'blast')
+    assert.ok(['ring', 'impact', 'bigHeart'].includes(R.HEROES[id].skills.special.shot), `${id} の必殺の弾の絵`)
+  }
+  for (const id of ['kanon', 'mai', 'hibiki', 'kei', 'akira', 'rena', 'hana']) assert.ok(R.RIVALS.includes(id) && R.JOIN_LINES[id], `${id} はライバル戦で仲間になる`)
+  assert.deepEqual(R.comboFor('tsubaki').map((c) => c.dmg), base.map((c) => c.dmg), 'ほかのキャラの強さはそのまま')
 })
