@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ヒモチ計｜キャッシュのヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で示す</title>
+<meta name="description" content="Cache-Control・Expires・ETag・Last-Modified・Age・Vary・Set-Cookie を貼ると、ブラウザと CDN それぞれで新鮮な時間・古いまま返す時間・再検証のタイミングを時間軸の帯で示し、Age を引いた残り時間も出します。事故になりやすい組み合わせの警告と、nginx・Apache・_headers の設定例の書き出しつき。処理はブラウザの中だけ。">
+<meta property="og:title" content="ヒモチ計｜そのレスポンス、ブラウザと CDN で何秒持つ？">
+<meta property="og:description" content="キャッシュ用のヘッダーを貼るだけで、ブラウザと CDN の新鮮な時間・古いまま返す時間・再検証を時間軸で示します。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/">
+<meta name="theme-color" content="#00463c">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect width='30' height='30' rx='6' fill='%2300463c'/%3E%3Ccircle cx='15' cy='15' r='10' fill='none' stroke='%23e6f5c8' stroke-width='2.5'/%3E%3Cpath d='M15 8v7l5 3' fill='none' stroke='%23ff6f59' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#shindan" data-nav="shindan">ヘッダーを診断</a>
+    <a href="#kekka" data-nav="kekka">時間軸</a>
+    <a href="#kakidashi" data-nav="kakidashi">設定を書き出す</a>
+    <a href="guide/cache-control.html">解説</a>
+  </nav>
+</div></header>
+
+<main id="main">
+
+<section class="view" id="v-top">
+  <div class="hero"><div class="w hero-in">
+    <div>
+      <p class="eyebrow">HTTP キャッシュの日持ちを測る</p>
+      <h1>そのレスポンス、<br>ブラウザと CDN で<span class="mark">何秒持つ？</span></h1>
+      <p class="lead">Cache-Control や ETag を貼るだけで、ブラウザと CDN それぞれの「新鮮」「古いまま返す」「再検証」の時間を一本の時間軸で示します。処理はすべてこのブラウザの中。貼ったヘッダーはどこにも送りません。</p>
+      <div class="row"><a class="btn pri" href="#shindan">ヘッダーを貼って診断</a><a class="btn ghost on-dark" href="guide/furui-hyouji.html">更新が反映されないとき</a></div>
+    </div>
+    <div class="tl-demo" role="img" aria-label="結果の見本。ブラウザは60秒新鮮で、その後300秒は古いまま返します。CDNは600秒新鮮で、その後300秒は古いまま返します">
+      <p class="demo-h">見本：<code>max-age=60, s-maxage=600, stale-while-revalidate=300</code></p>
+      <div class="lane"><b>ブラウザ</b><div class="bar"><span class="seg fresh w6">60秒</span><span class="seg stale w30">古いまま 300秒</span><span class="seg revalidate w64">確認（304 なら軽い）</span></div></div>
+      <div class="lane"><b>CDN（汎用の解釈）</b><div class="bar"><span class="seg fresh w60">新鮮 600秒</span><span class="seg stale w30">古いまま</span><span class="seg revalidate w10"></span></div></div>
+      <div class="ticks"><span>0</span><span>5分</span><span>10分</span><span>15分</span></div>
+    </div>
+  </div></div>
+  <div class="w">
+    <h2>こんなときに</h2>
+    <div class="feat">
+      <div><b>更新したのに古い表示</b><span>どの層が、あと何秒いまの内容を返し続けるかを、Age を引いた残り時間で示します。</span></div>
+      <div><b>指定の取り違え</b><span>no-cache と no-store、public と Set-Cookie、Vary: Cookie など、事故になりやすい組み合わせを警告します。</span></div>
+      <div><b>CDN による差</b><span>s-maxage や must-revalidate があると古い配信を止める実装と、汎用の解釈を並べて見せます。</span></div>
+      <div><b>サーバーごとの書き方</b><span>HTML・ハッシュ付きファイル・画像・API の方針から、nginx・Apache・_headers の設定例を書き出します。</span></div>
+    </div>
+    <div class="ad-slot" data-ad="top"></div>
+    <h2>読みもの</h2>
+    <div class="list">
+      <a href="guide/cache-control.html">Cache-Control の読み方<span>max-age・s-maxage・public・private と、時間が決まる順番</span></a>
+      <a href="guide/no-cache-no-store.html">no-cache と no-store の違い<span>「保存しない」と「毎回確認する」を取り違えないために</span></a>
+      <a href="guide/stale-while-revalidate.html">stale-while-revalidate はいつ効くのか<span>古いまま返す時間と、CDN で効かなくなる組み合わせ</span></a>
+      <a href="guide/etag-304.html">ETag と Last-Modified、304 が返る条件<span>再検証で転送を減らすしくみ</span></a>
+      <a href="guide/age.html">Age ヘッダーと残り時間の計算<span>CDN に置かれていた時間は、ブラウザの持ち時間からも引かれる</span></a>
+      <a href="guide/vary.html">Vary: Cookie でキャッシュが効かない理由<span>Vary がキャッシュを分ける単位</span></a>
+      <a href="guide/set-cookie.html">Set-Cookie と共有キャッシュの事故<span>別の人に Cookie が渡るしくみと防ぎ方</span></a>
+      <a href="guide/furui-hyouji.html">更新したのに古い表示が出るときの調べ方<span>ブラウザ・CDN・HTML のどこで止まっているかを切り分ける</span></a>
+    </div>
+    <p class="small note">時間軸は、貼ったヘッダーから RFC 9111 などの仕様をもとに計算した目安です。CDN の時間は、管理画面の設定（最小・最大の時間など）で変わることがあります。「汎用の解釈」は特定の CDN の動きではありません。</p>
+  </div>
+</section>
+
+<section class="view w" id="v-shindan">
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>ヘッダーを診断</h1>
+  <p class="noad">この画面には広告を置きません（貼り付けたデータを扱うため）</p>
+  <div class="side">
+    <div>
+      <label class="fl" for="hdr">レスポンスヘッダー</label>
+      <textarea id="hdr" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="hdrHelp err"></textarea>
+      <p class="small" id="hdrHelp"><code>curl -I</code> や <code>curl -v</code> の出力、開発者ツールの応答ヘッダーをそのまま貼れます。リダイレクトで応答が複数あるときは、最後の応答を読みます。処理はこの端末のブラウザの中だけで行います。</p>
+      <div class="err" id="err" role="alert" hidden></div>
+    </div>
+    <div class="panel">
+      <h2 class="h3">例を読み込む</h2>
+      <div class="chips" id="samples"></div>
+      <label class="fl" for="kind">このレスポンスは何ですか</label>
+      <select id="kind">
+        <option value="auto">Content-Type から見分ける</option>
+        <option value="html">HTML ページ</option>
+        <option value="hashed">ハッシュ付きの JS・CSS（app.3f9a.js など）</option>
+        <option value="static">ハッシュなしの JS・CSS・フォント</option>
+        <option value="image">画像</option>
+        <option value="api-private">API（ログインした人ごとの内容）</option>
+        <option value="api-public">API（誰が見ても同じ内容）</option>
+        <option value="other">そのほか</option>
+      </select>
+      <p class="small" id="kindNow" aria-live="polite"></p>
+      <label class="fl" for="layer">手前にあるキャッシュ</label>
+      <select id="layer">
+        <option value="cdn">CDN・リバースプロキシあり</option>
+        <option value="none">なし（ブラウザだけ）</option>
+      </select>
+      <label class="opt"><input type="checkbox" id="keep"><span><b>貼った内容をこの端末に残す</b><br><span class="small">オフのときは、画面を閉じると消えます</span></span></label>
+      <div class="row gap"><button class="btn pri wide" type="button" id="go">時間軸で診断する</button><button class="btn ghost" type="button" id="clear">空にする</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view w" id="v-kekka">
+  <button class="back" type="button" data-back>← 入力に戻る</button>
+  <p class="small" id="rMeta"></p>
+  <h1 id="rHead">時間軸</h1>
+  <p class="lead" id="rLead"></p>
+  <div class="kpi" id="kpi"></div>
+  <div class="tl-head">
+    <h2>時間軸</h2>
+    <label class="inline" for="range">表示する範囲
+      <select id="range">
+        <option value="auto">自動</option>
+        <option value="300">5分</option>
+        <option value="900">15分</option>
+        <option value="3600">1時間</option>
+        <option value="86400">1日</option>
+        <option value="604800">1週間</option>
+        <option value="2592000">30日</option>
+        <option value="31536000">1年</option>
+      </select>
+    </label>
+  </div>
+  <div class="panel tl" id="tl"></div>
+  <ul class="legend" aria-label="帯の色の意味">
+    <li><i class="seg fresh"></i>新鮮（確認せずに使う）</li>
+    <li><i class="seg stale"></i>古いまま返し、裏で取り直す</li>
+    <li><i class="seg revalidate"></i>使う前に確認（変わっていなければ 304）</li>
+    <li><i class="seg refetch"></i>全体を取り直す</li>
+    <li><i class="seg nostore"></i>保存しない</li>
+    <li><i class="now-key"></i>いま（Age の位置）</li>
+  </ul>
+  <div class="side res">
+    <div>
+      <h2>警告と気づいたこと</h2>
+      <div id="warn"></div>
+    </div>
+    <div>
+      <h2>読み取ったヘッダー</h2>
+      <div class="scroll"><table class="stack" id="hdrs"><thead><tr><th scope="col">ヘッダー</th><th scope="col">値</th><th scope="col">意味</th></tr></thead><tbody></tbody></table></div>
+      <div class="row gap"><a class="btn pri" href="#kakidashi">推奨の設定を書き出す</a><button class="btn ghost" type="button" id="copyAll">結果を文章でコピー</button></div>
+      <p class="small">CDN の計算は汎用の解釈です。実際の動きは、使っている CDN の説明と設定で確かめてください（<a href="guide/stale-while-revalidate.html#cdn">各社の説明へのリンク</a>）。</p>
+    </div>
+  </div>
+  <div class="ad-slot" data-ad="result-bottom"></div>
+</section>
+
+<section class="view w" id="v-kakidashi">
+  <button class="back" type="button" data-back>← 戻る</button>
+  <h1>推奨の設定を書き出す</h1>
+  <p class="lead">ファイルの種類ごとに方針を選ぶと、サーバーごとの書き方を出します。値とパスはひな形なので、自分のサイトに合わせて変えてください。</p>
+  <div class="scroll"><table class="stack pol" id="pol"><thead><tr><th scope="col">対象</th><th scope="col">方針</th><th scope="col">理由</th></tr></thead><tbody></tbody></table></div>
+  <div class="tabs" role="tablist" aria-label="書き出す形式">
+    <button type="button" role="tab" id="t-nginx" aria-controls="out" aria-selected="true" data-fmt="nginx">nginx</button>
+    <button type="button" role="tab" id="t-apache" aria-controls="out" aria-selected="false" data-fmt="apache">Apache（.htaccess）</button>
+    <button type="button" role="tab" id="t-headers" aria-controls="out" aria-selected="false" data-fmt="headers">_headers 形式</button>
+  </div>
+  <div class="pre-wrap"><pre id="out" role="tabpanel" aria-labelledby="t-nginx" tabindex="0"></pre><button class="btn copy" type="button" id="copyOut">コピー</button></div>
+  <p class="small">_headers 形式は、静的サイトのホスティングで使われるファイルの書き方です。対応しているかと細かい書き方は、使っているサービスの説明で確かめてください。</p>
+  <div class="ad-slot" data-ad="export-bottom"></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/cache-control.html">Cache-Control の読み方</a><a href="guide/no-cache-no-store.html">no-cache と no-store</a><a href="guide/stale-while-revalidate.html">stale-while-revalidate</a><a href="guide/furui-hyouji.html">古い表示の調べ方</a><span>時間軸と警告は、貼ったヘッダーから計算した目安です。</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/cache.js"></script>
+<script src="assets/samples.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

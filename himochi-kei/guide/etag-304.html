@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>ETag と Last-Modified、304 が返る条件｜ヒモチ計</title>
+<meta name="description" content="期限が切れたキャッシュは、ETag や Last-Modified を使ってオリジンに「変わったか」を確かめます。変わっていなければ 304 で済み、転送が減ります。強い ETag と弱い ETag の違いもまとめます。">
+<meta property="og:title" content="ETag と Last-Modified、304 が返る条件">
+<meta property="og:description" content="期限が切れたキャッシュは、ETag や Last-Modified を使ってオリジンに「変わったか」を確かめます。変わっていなければ 304 で済み、転送が減ります。強い ETag と弱い ETag の違いもまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/guide/etag-304.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#shindan">ヘッダーを診断</a><a href="../index.html#kakidashi">設定を書き出す</a><a href="cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › ETag と 304</p>
+<article>
+  <h1>ETag と Last-Modified、304 が返る条件</h1>
+  <p class="lead">期限が切れたキャッシュは、すぐに捨てるのではなく、オリジンに「前に受け取ったものから変わったか」を尋ねます。この確認（再検証）の手がかりになるのが ETag と Last-Modified です。変わっていなければ 304 が返り、本文の転送が省けます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>確認のやりとり</h2>
+  <ol>
+    <li>最初の応答に <code>ETag: "a1b2c3"</code> や <code>Last-Modified: …</code> が付いて届く</li>
+    <li>期限が切れたあと、キャッシュは <code>If-None-Match: "a1b2c3"</code> や <code>If-Modified-Since: …</code> を付けて問い合わせる</li>
+    <li>中身が同じなら、オリジンは <b>304 Not Modified</b> を本文なしで返す。違えば 200 で新しい中身を返す</li>
+  </ol>
+  <p>304 が返ると、キャッシュは保存していた中身を使い、新鮮な時間を数え直します。往復は1回ありますが、大きなファイルほど転送が減ります。</p>
+
+  <h2>ETag と Last-Modified の違い</h2>
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col">ETag</th><th scope="col">Last-Modified</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">中身</th><td>中身を表す目印の文字列</td><td>最後に変わった日時</td></tr>
+      <tr><th scope="row">細かさ</th><td>1バイトの違いでも区別できる</td><td>1秒より細かい変更は区別できない</td></tr>
+      <tr><th scope="row">注意</th><td>サーバーを複数台並べると、台ごとに違う ETag を作る設定だと確認が当たらない</td><td>デプロイのたびに日時が変わると、中身が同じでも 200 になる</td></tr>
+    </tbody>
+  </table>
+  <p>両方あるときは、ETag での確認が優先されます。</p>
+
+  <h2>強い ETag と弱い ETag</h2>
+  <p><code>W/"…"</code> のように W/ が付くのが弱い ETag で、「意味としては同じ中身」を表します。圧縮のしかたの違いなど、バイト単位の違いを区別しません。304 を返す確認には弱い ETag でも使えます。圧縮の途中で ETag を弱いものに書き換えるサーバーもあります。</p>
+
+  <h2>どちらもないとき</h2>
+  <p>ETag も Last-Modified もないと、期限が切れたあとの確認ができず、変わっていなくても毎回全体を取り直します。no-cache（毎回確認）の指定は、ETag か Last-Modified と組み合わせて初めて転送の節約になります。</p>
+
+  <h2>参考</h2>
+  <ul class="refs">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html" rel="noopener">RFC 9110 HTTP Semantics</a>（英語。ETag は 8.8.3、条件付きのリクエストは 13）</li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9111.html" rel="noopener">RFC 9111 HTTP Caching</a>（英語。再検証は 4.3）</li>
+  </ul>
+  <div class="cta"><p>手元の応答ヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で確かめられます。処理はブラウザの中だけです。</p><a class="btn pri" href="../index.html#shindan">ヘッダーを貼って診断する</a></div>
+  <h2>ほかの解説</h2>
+  <ul class="refs">
+    <li><a href="cache-control.html">Cache-Control の読み方</a></li>
+    <li><a href="no-cache-no-store.html">no-cache と no-store の違い</a></li>
+    <li><a href="stale-while-revalidate.html">stale-while-revalidate はいつ効くのか</a></li>
+    <li><a href="age.html">Age ヘッダーと残り時間の計算</a></li>
+    <li><a href="vary.html">Vary: Cookie でキャッシュが効かない理由</a></li>
+    <li><a href="set-cookie.html">Set-Cookie と共有キャッシュの事故</a></li>
+    <li><a href="furui-hyouji.html">更新したのに古い表示が出るときの調べ方</a></li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer><div class="w"><a href="../index.html">ヒモチ計</a><a href="cache-control.html">Cache-Control の読み方</a><a href="furui-hyouji.html">古い表示の調べ方</a><span>仕様（RFC 9111 など）をもとに、自分の言葉でまとめた解説です。CDN の動きは各社の説明で確かめてください。</span></div></footer>
+</body>
+</html>

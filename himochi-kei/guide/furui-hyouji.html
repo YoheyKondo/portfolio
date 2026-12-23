@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>更新したのに古い表示が出るときの調べ方：ブラウザ・CDN・HTML の切り分け｜ヒモチ計</title>
+<meta name="description" content="サイトを更新したのに古い内容が表示されるとき、ブラウザ・CDN・HTML のどこで止まっているかを、応答ヘッダーの Age・Cache-Control・ETag から切り分ける手順をまとめます。">
+<meta property="og:title" content="更新したのに古い表示が出るときの調べ方：ブラウザ・CDN・HTML の切り分け">
+<meta property="og:description" content="サイトを更新したのに古い内容が表示されるとき、ブラウザ・CDN・HTML のどこで止まっているかを、応答ヘッダーの Age・Cache-Control・ETag から切り分ける手順をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/guide/furui-hyouji.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#shindan">ヘッダーを診断</a><a href="../index.html#kakidashi">設定を書き出す</a><a href="cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › 古い表示の調べ方</p>
+<article>
+  <h1>更新したのに古い表示が出るときの調べ方</h1>
+  <p class="lead">サイトを更新したのに古い内容が表示されるとき、原因はたいてい「どこかのキャッシュがまだ新鮮だと思っている」ことです。ブラウザ・CDN・HTML のどこで止まっているかを、応答ヘッダーで順に切り分けます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>1. 応答ヘッダーを取る</h2>
+  <p>開発者ツールのネットワークの欄か、<code>curl -sI https://例/ページ</code> で応答ヘッダーを見ます。見るのは <code>Cache-Control</code>・<code>Age</code>・<code>ETag</code>・<code>Last-Modified</code>・<code>Date</code> と、CDN が付ける状態のヘッダー（HIT・MISS など）です。</p>
+
+  <h2>2. CDN か、ブラウザか</h2>
+  <ul>
+    <li><b>curl でも古い</b>：CDN（かその手前のキャッシュ）が古い内容を持っています。Age が大きければ、CDN に置かれたままです</li>
+    <li><b>curl では新しいのに、ブラウザだけ古い</b>：ブラウザのキャッシュです。開発者ツールで「キャッシュから」と出ていないか確かめます</li>
+  </ul>
+
+  <h2>3. あと何秒続くかを計算する</h2>
+  <p>CDN なら「s-maxage（なければ max-age）＋ stale-while-revalidate − Age」、ブラウザなら「max-age ＋ stale-while-revalidate − Age」が、待てば直るまでの最長の目安です。ヒモチ計にヘッダーを貼ると、この時間を時間軸で示します。待てない場合は、CDN の管理画面からその URL のキャッシュを消します。</p>
+
+  <h2>4. HTML が古いままになっていないか</h2>
+  <p>JS や CSS を更新したのに反映されない、という相談の多くは、古い HTML が古いファイル名を指しているのが原因です。HTML を長く持たせていると、新しいファイルを読みに行きません。</p>
+  <ul>
+    <li>HTML は <code>no-cache</code>（毎回確認）か、短い max-age にする</li>
+    <li>JS・CSS はファイル名にハッシュを入れて、<code>max-age=31536000, immutable</code> で長く持たせる</li>
+  </ul>
+  <p>この組み合わせなら、HTML の確認だけで新しいファイル名が届き、JS・CSS は名前が変わった分だけ取りに行きます。</p>
+
+  <h2>5. 再発を防ぐ</h2>
+  <ul>
+    <li>同じ URL のまま中身を差し替えるファイル（ロゴ画像など）は、短めの時間か、URL に版を入れる</li>
+    <li>CDN の管理画面の「最小の時間」が、応答の指定より長くなっていないか確かめる</li>
+    <li>デプロイの手順に、CDN のキャッシュを消す作業を入れる</li>
+  </ul>
+  <p>ヒモチ計の「設定を書き出す」では、HTML・ハッシュ付きファイル・画像・API ごとの方針から、nginx・Apache・_headers の設定例を作れます。</p>
+
+  <h2>参考</h2>
+  <ul class="refs">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9111.html" rel="noopener">RFC 9111 HTTP Caching</a>（英語）</li>
+    <li><a href="stale-while-revalidate.html#cdn">CDN 各社の説明へのリンク</a></li>
+  </ul>
+  <div class="cta"><p>手元の応答ヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で確かめられます。処理はブラウザの中だけです。</p><a class="btn pri" href="../index.html#shindan">ヘッダーを貼って診断する</a></div>
+  <h2>ほかの解説</h2>
+  <ul class="refs">
+    <li><a href="cache-control.html">Cache-Control の読み方</a></li>
+    <li><a href="no-cache-no-store.html">no-cache と no-store の違い</a></li>
+    <li><a href="stale-while-revalidate.html">stale-while-revalidate はいつ効くのか</a></li>
+    <li><a href="etag-304.html">ETag と Last-Modified、304 が返る条件</a></li>
+    <li><a href="age.html">Age ヘッダーと残り時間の計算</a></li>
+    <li><a href="vary.html">Vary: Cookie でキャッシュが効かない理由</a></li>
+    <li><a href="set-cookie.html">Set-Cookie と共有キャッシュの事故</a></li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer><div class="w"><a href="../index.html">ヒモチ計</a><a href="cache-control.html">Cache-Control の読み方</a><a href="furui-hyouji.html">古い表示の調べ方</a><span>仕様（RFC 9111 など）をもとに、自分の言葉でまとめた解説です。CDN の動きは各社の説明で確かめてください。</span></div></footer>
+</body>
+</html>

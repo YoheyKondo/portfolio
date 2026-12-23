@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>Age ヘッダーと残り時間の計算：CDN に置かれていた時間はブラウザでも引かれる｜ヒモチ計</title>
+<meta name="description" content="Age は応答が CDN などに置かれていた秒数です。max-age は応答が作られてからの時間なので、Age の分だけブラウザの持ち時間も短くなります。残り時間の計算のしかたをまとめます。">
+<meta property="og:title" content="Age ヘッダーと残り時間の計算：CDN に置かれていた時間はブラウザでも引かれる">
+<meta property="og:description" content="Age は応答が CDN などに置かれていた秒数です。max-age は応答が作られてからの時間なので、Age の分だけブラウザの持ち時間も短くなります。残り時間の計算のしかたをまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/guide/age.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#shindan">ヘッダーを診断</a><a href="../index.html#kakidashi">設定を書き出す</a><a href="cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › Age と残り時間</p>
+<article>
+  <h1>Age ヘッダーと残り時間の計算</h1>
+  <p class="lead">CDN を通った応答には、たいてい Age ヘッダーが付いています。これは応答がオリジンで作られてから、CDN などのキャッシュに置かれていた秒数です。max-age は「作られてから何秒」なので、Age の分だけブラウザの持ち時間も短くなります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>残り時間の計算</h2>
+  <p>ざっくりした計算は次のとおりです（実際には、受け取ってからの経過時間も足されます）。</p>
+  <pre><code>残り時間 ＝ 新鮮な時間（max-age など） − Age</code></pre>
+  <p>たとえば <code>max-age=600</code> で <code>Age: 540</code> なら、ブラウザで新鮮なのは残り 60 秒です。<code>Age</code> が max-age より大きければ、ブラウザに届いた時点ですでに期限切れで、次に使うときは確認に行きます。</p>
+
+  <h2>CDN とブラウザで時間を分けるとき</h2>
+  <p><code>max-age=60, s-maxage=600</code> のように書くと、CDN は 600 秒、ブラウザは 60 秒を新鮮な時間に使います。このとき CDN に 100 秒置かれていた応答は <code>Age: 100</code> で届くので、ブラウザでは max-age の 60 秒をすでに過ぎていて、すぐに確認に行きます。ブラウザでも少し持たせたいなら、max-age を Age が育つ分より長めにするか、ブラウザは no-cache で確認に任せるか、どちらかに決めておくと混乱しません。</p>
+
+  <h2>Age が想定より大きいとき</h2>
+  <ul>
+    <li>CDN の管理画面で、応答の指定より長い時間（最小の時間など）が設定されている</li>
+    <li>stale-while-revalidate や stale-if-error で、期限切れの内容が配られている</li>
+    <li>CDN とオリジンのあいだにもう1段キャッシュ（リバースプロキシなど）があり、そこに置かれていた時間も Age に足されている</li>
+  </ul>
+  <p>同じ URL を何度か取得して、Age が増えていくか、ある時点で 0 近くに戻るかを見ると、CDN がいつ取り直しているかが分かります。</p>
+
+  <h2>Age がないとき</h2>
+  <p>Age がない応答は、オリジンから直接届いたか、キャッシュが付けない設定になっています。ヒモチ計では Age を 0 秒として計算します。</p>
+
+  <h2>参考</h2>
+  <ul class="refs">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9111.html" rel="noopener">RFC 9111 HTTP Caching</a>（英語。Age は 5.1、経過時間の計算は 4.2.3）</li>
+  </ul>
+  <div class="cta"><p>手元の応答ヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で確かめられます。処理はブラウザの中だけです。</p><a class="btn pri" href="../index.html#shindan">ヘッダーを貼って診断する</a></div>
+  <h2>ほかの解説</h2>
+  <ul class="refs">
+    <li><a href="cache-control.html">Cache-Control の読み方</a></li>
+    <li><a href="no-cache-no-store.html">no-cache と no-store の違い</a></li>
+    <li><a href="stale-while-revalidate.html">stale-while-revalidate はいつ効くのか</a></li>
+    <li><a href="etag-304.html">ETag と Last-Modified、304 が返る条件</a></li>
+    <li><a href="vary.html">Vary: Cookie でキャッシュが効かない理由</a></li>
+    <li><a href="set-cookie.html">Set-Cookie と共有キャッシュの事故</a></li>
+    <li><a href="furui-hyouji.html">更新したのに古い表示が出るときの調べ方</a></li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer><div class="w"><a href="../index.html">ヒモチ計</a><a href="cache-control.html">Cache-Control の読み方</a><a href="furui-hyouji.html">古い表示の調べ方</a><span>仕様（RFC 9111 など）をもとに、自分の言葉でまとめた解説です。CDN の動きは各社の説明で確かめてください。</span></div></footer>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>stale-while-revalidate はいつ効くのか：古いまま返す時間と、CDN で効かなくなる組み合わせ｜ヒモチ計</title>
+<meta name="description" content="stale-while-revalidate は期限が切れた後も一定の時間、古い内容をすぐ返して裏で取り直す指定です。しくみと、must-revalidate・no-cache・s-maxage と一緒に書くと CDN で効かなくなる場合をまとめます。">
+<meta property="og:title" content="stale-while-revalidate はいつ効くのか：古いまま返す時間と、CDN で効かなくなる組み合わせ">
+<meta property="og:description" content="stale-while-revalidate は期限が切れた後も一定の時間、古い内容をすぐ返して裏で取り直す指定です。しくみと、must-revalidate・no-cache・s-maxage と一緒に書くと CDN で効かなくなる場合をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/guide/stale-while-revalidate.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#shindan">ヘッダーを診断</a><a href="../index.html#kakidashi">設定を書き出す</a><a href="cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › stale-while-revalidate</p>
+<article>
+  <h1>stale-while-revalidate はいつ効くのか</h1>
+  <p class="lead">stale-while-revalidate は、期限が切れた直後のしばらくのあいだ、古い内容をすぐに返し、その裏でオリジンに取り直しに行く指定です。利用者を待たせずに更新を進められますが、一緒に書いた指定しだいで、CDN では効かないことがあります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>しくみ</h2>
+  <p><code>max-age=60, stale-while-revalidate=300</code> なら、最初の 60 秒は新鮮、その後の 300 秒は「古いけれどすぐ返してよい」時間です。この 300 秒の間にリクエストが来ると、キャッシュは古い内容を返しつつ、裏でオリジンに問い合わせて保存を新しくします。次の利用者からは新しい内容になります。360 秒を過ぎると、ふつうの期限切れと同じく、確認するまで使いません。</p>
+  <p>つまり、更新が届くまでの最長の時間は「新鮮な時間 ＋ 古いまま返す時間」です。ヒモチ計の時間軸の山吹色の帯がこの時間です。</p>
+
+  <h2>効かなくなる組み合わせ</h2>
+  <ul>
+    <li><b><code>no-cache</code></b>：毎回確認する指定なので、古いまま返す時間はありません</li>
+    <li><b><code>must-revalidate</code></b>：期限が切れたら確認するまで使わない、という指定なので、古いまま返せません</li>
+    <li><b><code>proxy-revalidate</code></b>：共有キャッシュ（CDN）では must-revalidate と同じ扱いです</li>
+    <li><b><code>s-maxage</code></b>：仕様（RFC 9111）では、s-maxage は proxy-revalidate の意味も含みます。これを文字どおりに守る CDN では、s-maxage を書くと古い配信が止まり、期限切れのたびにオリジンへ取りに行きます</li>
+  </ul>
+  <p>最後の s-maxage の扱いは CDN によって分かれます。ヒモチ計は、s-maxage と stale-while-revalidate が一緒にあるときだけ、「汎用の解釈」と「s-maxage があると古い配信を止める実装」の2本の帯を並べます。</p>
+
+  <h2 id="cdn">CDN の説明を確かめる</h2>
+  <p>CDN は、管理画面の設定（最小・最大の時間や、古い内容を返すかどうか）でも動きが変わります。使っている CDN の公式の説明で確かめてください。</p>
+  <ul class="refs">
+    <li><a href="https://developers.cloudflare.com/cache/concepts/revalidation/" rel="noopener">Cloudflare：Revalidation</a>（英語。古い配信を止める指定の一覧があります）</li>
+    <li><a href="https://developers.cloudflare.com/cache/concepts/cache-control/" rel="noopener">Cloudflare：Cache-Control</a>（英語）</li>
+    <li><a href="https://docs.aws.amazon.com/ja_jp/AmazonCloudFront/latest/DeveloperGuide/Expiration.html" rel="noopener">Amazon CloudFront：コンテンツをキャッシュに保持する期間を管理する</a></li>
+    <li><a href="https://www.fastly.com/documentation/guides/concepts/cache/stale/" rel="noopener">Fastly：Staleness and revalidation</a>（英語）</li>
+  </ul>
+  <p>各社の名前は、それぞれの会社の商標です。ヒモチ計はこれらの会社と関係がありません。</p>
+
+  <h2>ブラウザでは</h2>
+  <p>ブラウザによって、stale-while-revalidate に対応しているかが分かれます。対応していないブラウザでは、期限が切れるとすぐ確認に行きます。ブラウザで古いまま返されて困ることは少ないので、主に CDN の時間として考えるとよいでしょう。</p>
+
+  <h2>stale-if-error との違い</h2>
+  <p><code>stale-if-error=秒</code> は、オリジンが落ちている・エラーを返すときに限って、古い内容を返してよい時間です。ふだんは使われません。stale-while-revalidate と一緒に書けます。</p>
+
+  <h2>参考</h2>
+  <ul class="refs">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc5861.html" rel="noopener">RFC 5861 HTTP Cache-Control Extensions for Stale Content</a>（英語）</li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9111.html" rel="noopener">RFC 9111 HTTP Caching</a>（英語。s-maxage は 5.2.2.10）</li>
+  </ul>
+  <div class="cta"><p>手元の応答ヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で確かめられます。処理はブラウザの中だけです。</p><a class="btn pri" href="../index.html#shindan">ヘッダーを貼って診断する</a></div>
+  <h2>ほかの解説</h2>
+  <ul class="refs">
+    <li><a href="cache-control.html">Cache-Control の読み方</a></li>
+    <li><a href="no-cache-no-store.html">no-cache と no-store の違い</a></li>
+    <li><a href="etag-304.html">ETag と Last-Modified、304 が返る条件</a></li>
+    <li><a href="age.html">Age ヘッダーと残り時間の計算</a></li>
+    <li><a href="vary.html">Vary: Cookie でキャッシュが効かない理由</a></li>
+    <li><a href="set-cookie.html">Set-Cookie と共有キャッシュの事故</a></li>
+    <li><a href="furui-hyouji.html">更新したのに古い表示が出るときの調べ方</a></li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer><div class="w"><a href="../index.html">ヒモチ計</a><a href="cache-control.html">Cache-Control の読み方</a><a href="furui-hyouji.html">古い表示の調べ方</a><span>仕様（RFC 9111 など）をもとに、自分の言葉でまとめた解説です。CDN の動きは各社の説明で確かめてください。</span></div></footer>
+</body>
+</html>
