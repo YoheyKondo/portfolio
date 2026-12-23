@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>Vary: Cookie でキャッシュが効かない理由｜ヒモチ計</title>
+<meta name="description" content="Vary は「この項目の値ごとにキャッシュを分ける」指定です。Vary: Cookie や Vary: User-Agent を付けると、CDN のキャッシュがほとんど当たらなくなる理由と、代わりの方法をまとめます。">
+<meta property="og:title" content="Vary: Cookie でキャッシュが効かない理由">
+<meta property="og:description" content="Vary は「この項目の値ごとにキャッシュを分ける」指定です。Vary: Cookie や Vary: User-Agent を付けると、CDN のキャッシュがほとんど当たらなくなる理由と、代わりの方法をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/guide/vary.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#shindan">ヘッダーを診断</a><a href="../index.html#kakidashi">設定を書き出す</a><a href="cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › Vary とキャッシュ</p>
+<article>
+  <h1>Vary: Cookie でキャッシュが効かない理由</h1>
+  <p class="lead">Vary は「リクエストのこの項目の値ごとに、キャッシュを分けて保存する」という指定です。値の種類が多い項目を並べると、キャッシュが細かく分かれすぎて、ほとんど当たらなくなります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>Vary のしくみ</h2>
+  <p><code>Vary: Accept-Encoding</code> なら、gzip を受け取れるブラウザと br を受け取れるブラウザに、別々の保存を返します。値の種類が数えるほどしかないので、キャッシュはよく当たります。</p>
+
+  <h2>Vary: Cookie が困る理由</h2>
+  <p>Cookie の値は人ごと、ときには訪問ごとに違います。<code>Vary: Cookie</code> にすると、Cookie の値ごとに別の保存になり、同じ Cookie を持つ人（＝ほぼ本人だけ）にしか当たりません。アクセス解析の Cookie が付くだけで値が変わるので、ログインしていない人でもキャッシュは分かれます。結果として、CDN のヒット率はほぼゼロになり、すべてオリジンに届きます。</p>
+  <p>人ごとに中身が変わるなら、共有キャッシュに保存させる意味はありません。<code>private</code> か <code>no-store</code> にするほうが意図がはっきりします。誰が見ても同じなら、Vary から Cookie を外し、中身を変える Cookie を見ない作りにします。</p>
+
+  <h2>Vary: User-Agent</h2>
+  <p>User-Agent はブラウザの版ごとに違う長い文字列なので、これも細かく分かれます。スマホと PC で出し分けるなら、CDN でスマホかどうかを判定して短いヘッダーにし、その項目で Vary する方法がよく使われます。</p>
+
+  <h2>Vary: *</h2>
+  <p><code>Vary: *</code> は「どのリクエストにも一致しないとみなす」という意味で、保存しても使い回されません。保存させたくないなら no-store のほうが伝わります。</p>
+
+  <h2>CDN ごとの違い</h2>
+  <p>CDN によっては、Vary の一部の値しか扱わなかったり、Vary があると保存しなかったりします。使っている CDN の説明で確かめてください（<a href="stale-while-revalidate.html#cdn">各社の説明へのリンク</a>）。</p>
+
+  <h2>参考</h2>
+  <ul class="refs">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html" rel="noopener">RFC 9110 HTTP Semantics</a>（英語。Vary は 12.5.5）</li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9111.html" rel="noopener">RFC 9111 HTTP Caching</a>（英語。Vary による照合は 4.1）</li>
+  </ul>
+  <div class="cta"><p>手元の応答ヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で確かめられます。処理はブラウザの中だけです。</p><a class="btn pri" href="../index.html#shindan">ヘッダーを貼って診断する</a></div>
+  <h2>ほかの解説</h2>
+  <ul class="refs">
+    <li><a href="cache-control.html">Cache-Control の読み方</a></li>
+    <li><a href="no-cache-no-store.html">no-cache と no-store の違い</a></li>
+    <li><a href="stale-while-revalidate.html">stale-while-revalidate はいつ効くのか</a></li>
+    <li><a href="etag-304.html">ETag と Last-Modified、304 が返る条件</a></li>
+    <li><a href="age.html">Age ヘッダーと残り時間の計算</a></li>
+    <li><a href="set-cookie.html">Set-Cookie と共有キャッシュの事故</a></li>
+    <li><a href="furui-hyouji.html">更新したのに古い表示が出るときの調べ方</a></li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer><div class="w"><a href="../index.html">ヒモチ計</a><a href="cache-control.html">Cache-Control の読み方</a><a href="furui-hyouji.html">古い表示の調べ方</a><span>仕様（RFC 9111 など）をもとに、自分の言葉でまとめた解説です。CDN の動きは各社の説明で確かめてください。</span></div></footer>
+</body>
+</html>

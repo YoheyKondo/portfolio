@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>no-cache と no-store の違い：「保存しない」と「毎回確認する」｜ヒモチ計</title>
+<meta name="description" content="no-cache は「保存してよいが使う前に毎回確認」、no-store は「どこにも保存しない」。名前と意味がずれていて取り違えやすい2つの指定の違いと、よくある書き方の落とし穴をまとめます。">
+<meta property="og:title" content="no-cache と no-store の違い：「保存しない」と「毎回確認する」">
+<meta property="og:description" content="no-cache は「保存してよいが使う前に毎回確認」、no-store は「どこにも保存しない」。名前と意味がずれていて取り違えやすい2つの指定の違いと、よくある書き方の落とし穴をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/guide/no-cache-no-store.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#shindan">ヘッダーを診断</a><a href="../index.html#kakidashi">設定を書き出す</a><a href="cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 解説 › no-cache と no-store</p>
+<article>
+  <h1>no-cache と no-store の違い</h1>
+  <p class="lead">no-cache は「キャッシュしない」ではなく「保存してよいが、使う前に毎回確認する」という意味です。保存そのものを止めたいなら no-store を使います。名前と意味がずれているので、いちばん取り違えの多い組み合わせです。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>2つの違い</h2>
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col"><code>no-cache</code></th><th scope="col"><code>no-store</code></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">保存</th><td>する</td><td>しない</td></tr>
+      <tr><th scope="row">使うとき</th><td>毎回オリジンに確認し、変わっていなければ 304 で保存したものを使う</td><td>毎回全体を取りに行く</td></tr>
+      <tr><th scope="row">向いているもの</th><td>HTML など、更新をすぐ届けたいが転送は減らしたいもの</td><td>口座の残高・個人情報など、端末にも残したくないもの</td></tr>
+    </tbody>
+  </table>
+  <p>no-cache は、<a href="etag-304.html">ETag や Last-Modified</a> があると力を発揮します。確認の往復は毎回ありますが、中身が変わっていなければ本文を送らずに済みます。</p>
+
+  <h2>よく見る書き方の落とし穴</h2>
+  <h3><code>no-cache, no-store, must-revalidate</code></h3>
+  <p>「とにかく残さない」ためによく書かれる組み合わせです。no-store がいちばん強いので、no-cache と must-revalidate は意味を持ちません。害はありませんが、意図が「毎回確認」なのか「保存しない」なのかが読み取れなくなります。保存させないなら <code>no-store</code> だけで足ります。</p>
+  <h3><code>no-cache</code> と <code>max-age</code> を一緒に書く</h3>
+  <p>no-cache があると、max-age の間も毎回確認します。「max-age の間は確認なしで使わせたい」のなら no-cache を外します。</p>
+  <h3><code>Pragma: no-cache</code> だけ</h3>
+  <p>Pragma は古い HTTP/1.0 のリクエスト用の項目で、応答に書いても仕様上は効きません。応答では Cache-Control を使います。</p>
+  <h3><code>Expires: 0</code></h3>
+  <p>日付として読めない Expires は「すでに期限切れ」と扱われます。Cache-Control に max-age があれば、Expires は使われません。</p>
+
+  <h2>no-cache に項目名を付ける書き方</h2>
+  <p><code>no-cache="Set-Cookie"</code> のように項目名を付けると、「その項目を外せば確認なしで使ってよい」という意味になります。対応していないキャッシュは、ただの no-cache として扱うことがあるので、期待どおりに動くとは限りません。</p>
+
+  <h2>参考</h2>
+  <ul class="refs">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9111.html" rel="noopener">RFC 9111 HTTP Caching</a>（英語。5.2.2 に応答の指定の一覧があります）</li>
+  </ul>
+  <div class="cta"><p>手元の応答ヘッダーを貼ると、ブラウザと CDN で何秒持つかを時間軸で確かめられます。処理はブラウザの中だけです。</p><a class="btn pri" href="../index.html#shindan">ヘッダーを貼って診断する</a></div>
+  <h2>ほかの解説</h2>
+  <ul class="refs">
+    <li><a href="cache-control.html">Cache-Control の読み方</a></li>
+    <li><a href="stale-while-revalidate.html">stale-while-revalidate はいつ効くのか</a></li>
+    <li><a href="etag-304.html">ETag と Last-Modified、304 が返る条件</a></li>
+    <li><a href="age.html">Age ヘッダーと残り時間の計算</a></li>
+    <li><a href="vary.html">Vary: Cookie でキャッシュが効かない理由</a></li>
+    <li><a href="set-cookie.html">Set-Cookie と共有キャッシュの事故</a></li>
+    <li><a href="furui-hyouji.html">更新したのに古い表示が出るときの調べ方</a></li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+</article>
+</div></main>
+<footer><div class="w"><a href="../index.html">ヒモチ計</a><a href="cache-control.html">Cache-Control の読み方</a><a href="furui-hyouji.html">古い表示の調べ方</a><span>仕様（RFC 9111 など）をもとに、自分の言葉でまとめた解説です。CDN の動きは各社の説明で確かめてください。</span></div></footer>
+</body>
+</html>
