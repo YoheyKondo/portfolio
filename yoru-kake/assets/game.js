@@ -486,10 +486,12 @@
   function hitEnemies(p, box, dmg, kb, how, launch = 0) {
     const test = typeof box === 'function' ? box : (e) => R.overlap(box, e);
     const mul = p.over > 0 ? 2 : 1;
+    // ヒビキのタンバリンは、敵を遠くへ押し返す
+    const push = p === L.player ? R.physics(G.hero).push : 1;
     for (const e of L.enemies) {
       if (e.dead || p.hits.has(e) || !test(e)) continue;
       p.hits.add(e);
-      damageEnemy(e, dmg * mul, kb, p.facing, how, launch);
+      damageEnemy(e, dmg * mul, kb * push, p.facing, how, launch);
     }
     if (L.boss && !L.boss.dead && !p.hits.has(L.boss) && test(L.boss)) {
       p.hits.add(L.boss);
@@ -522,7 +524,9 @@
       // リンの氷の刃（クリスタルピアース）は速く、遠くまで飛ぶ。トウカの房の穂先（タッセルピアース）は敵を貫く
       const fast = kind === 'crystal';
       const pierce = !!HDEF().skills.skill.pierce;
-      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * (fast ? 6.4 : pierce ? 5.2 : 4.4), life: fast ? 46 : 52, dmg: 2, facing: p.facing, t: 0, pierce, hits: pierce ? new Set() : null });
+      // アキラの拳圧（ソニック・ラッシュ）は速いが、近くまでしか届かない
+      const short = !!HDEF().skills.skill.short;
+      L.shots.push({ kind, x: p.facing > 0 ? p.x + p.w : p.x - 16, y: p.y + 12, w: 16, h: 14, vx: p.facing * (fast ? 6.4 : short ? 6 : pierce ? 5.2 : 4.4), life: fast ? 46 : short ? 16 : 52, dmg: 2, facing: p.facing, t: 0, pierce, hits: pierce ? new Set() : null });
     }
   }
   // 鎖の一振り。scale は楕円の大きさ（シズクの必殺は大きい）。links が false なら鎖そのものは描かない（絵に鎖があるため）
@@ -578,7 +582,7 @@
     } else if (KIND(G.hero, 'move') === 'burst') {
       // バーストステップ: 通った敵を打つ。弧に沿って残像と光の尾を残す
       if (p.actT % 3 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: R.HEROES[G.hero].skills.move.frame, x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 12 });
-      L.fx.push({ kind: 'trail', x: p.x + p.w / 2 - p.facing * 6, y: p.y + p.h - 14, t: 0, life: 16, c1: '#ff5470', c2: '#ffd6dd' });
+      L.fx.push({ kind: 'trail', x: p.x + p.w / 2 - p.facing * 6, y: p.y + p.h - 14, t: 0, life: 16, c1: FXC(G.hero).fin[2], c2: FXC(G.hero).fin[1] });
       hitEnemies(p, { x: p.x - 8, y: p.y - 4, w: p.w + 16, h: p.h + 8 }, 1, 2.2, 'move');
       if (p.actT >= BURST.dur) endMove(p);
     } else {
@@ -602,7 +606,7 @@
     p.combo = -1;
     p.skillT = 90;
     p.inv = Math.max(p.inv, 50);
-    startAct(p, 'special', { batwave: 52, claw: 34, bigchain: 34, shadow: 30, flame: 52, charge: 42 }[KIND(G.hero, 'special')] || 42);
+    startAct(p, 'special', { batwave: 52, claw: 34, bigchain: 34, shadow: 30, flame: 52, charge: 42, blast: 36 }[KIND(G.hero, 'special')] || 42);
     S.sfx('special');
     shake(8);
   }
@@ -668,6 +672,22 @@
         if (p.actT % 2 === 0) L.fx.push({ kind: 'after', id: G.hero, frame: 'sk2', x: p.x + p.w / 2, y: p.y + p.h, facing: p.facing, t: 0, life: 10 });
         flameBeam(p, 40, col);
         hitEnemies(p, R.hitBox(p, CHARGE.reach, CHARGE.h, 4), 5, 3.4, 'special', 2);
+      }
+      return;
+    }
+    if (kind === 'blast') {
+      // ヒビキ・ケイの衝撃波、アキラのメテオ・ストレート、ハナのチャーム・ハート: 大きな弾を前へ放ち、並んだ敵をまとめて打つ
+      const sp = HDEF().skills.special;
+      if (p.actT === 10) {
+        S.sfx('fin');
+        shake(5);
+        const w = 24;
+        const h = 30;
+        L.shots.push({ kind: sp.shot, x: p.facing > 0 ? p.x + p.w - 4 : p.x - w + 4, y: p.y + p.h - h - 4, w, h, vx: p.facing * 4.6, life: 64, dmg: sp.dmg || 4, facing: p.facing, t: 0, pierce: true, hits: new Set(), big: true });
+        if (sp.heal) {
+          const hh = hero();
+          if (hh.hp < R.HEROES[G.hero].hp) { hh.hp = Math.min(R.HEROES[G.hero].hp, hh.hp + sp.heal); pop('+' + sp.heal, p.x + 8, p.y - 4, col[1]); S.sfx('heal'); }
+        }
       }
       return;
     }
@@ -1107,6 +1127,15 @@
         if (!b.hits.has(p) && R.overlap(box, p)) { b.hits.add(p); hurtPlayer(2, b.x + b.w / 2, false); }
       }
       if (b.st <= 0) bossSet(b, 'idle', Math.round(60 * fast));
+    } else if (kind === 'blast') {
+      // ヒビキ・ケイ・アキラ・ハナ: 大きな弾が床をはって飛んでくる（低いので、跳べばかわせる）
+      b.vx = 0;
+      if (b.t === 24) {
+        S.sfx('fin');
+        const sp = R.HEROES[b.id].skills.special;
+        L.foes.push({ kind: sp.shot, x: b.x + (b.facing > 0 ? b.w : -24), y: H - 3 * T - 28, w: 22, h: 26, vx: b.facing * 3, vy: 0, life: 150, dmg: 2, t: 0 });
+      }
+      if (b.st <= 0) bossSet(b, 'idle', Math.round(50 * fast));
     } else if (kind === 'charge') {
       // トウカ: 構えてから、紅い炎をまとってプレイヤーの方へ長く突進する（当たりは腰の高さまでなので、跳べばかわせる）
       if (b.t === 24) { face(); S.sfx('fin'); }
@@ -1692,7 +1721,8 @@
       b.querySelector('.pick-role').textContent = id === pickTeam[0] ? '先に出る' : id === pickTeam[1] ? '相棒' : '';
     }
     $('#picks').classList.toggle('many', ok.length > 2);
-    $('#picks').classList.toggle('lots', ok.length > 6);
+    $('#picks').classList.toggle('lots', ok.length > 6 && ok.length <= 10);
+    $('#picks').classList.toggle('crowd', ok.length > 10);
     $('#teamLine').textContent = R.HEROES[pickTeam[0]].name + 'が先に出て、' + R.HEROES[pickTeam[1]].name + 'が相棒';
     $('#rivalCount').textContent = SAVE.unlocked.length + ' / ' + R.RIVALS.length;
     for (const b of document.querySelectorAll('[data-rival]')) {
@@ -1767,7 +1797,7 @@
   function heroFrame(p) {
     const id = G.hero;
     if (mode === 'dying') return 'ko';
-    if (mode === 'clear' || mode === 'joined') return L.clearT > 30 ? 'joy' : 'idleA';
+    if (mode === 'clear' || mode === 'joined') return L.clearT > 30 ? 'joy' : 'front';
     if (mode === 'ending') return 'win';
     if (p.act === 'hurt') return p.hurtBig ? 'hurtL' : 'hurtS';
     if (p.act === 'atk') return p.airAtk ? 'atk2' : CB()[p.combo].frame;
@@ -1776,7 +1806,8 @@
     if (p.act === 'special') return R.HEROES[id].skills.special.frame;
     if (!p.onGround) return R.jumpFrame(p.vy);
     if (Math.abs(p.vx) > 0.3) return R.walkFrame(p.dist);
-    return Math.floor(tick / 36) % 2 ? 'idleB' : 'idleA';
+    // 歩きも跳びもしていない待機中は、正面を向く（2026-12-23 ユーザー決定「待機状態の時には、キャラは正面向かせたまま」）
+    return 'front';
   }
 
   function drawFx(cam) {

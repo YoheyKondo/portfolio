@@ -104,3 +104,49 @@ test('ライバル 4 人の弾とコウモリの絵があり、6 人とも技の
     for (const ramp of [H.FX[id].slash, H.FX[id].fin]) assert.ok(ramp.length === 4 && ramp.every((c) => /^#[0-9a-f]{6}$/.test(c)), id)
   }
 })
+
+test('2026-12-23 の 7 人の弾と、必殺の大きな弾の絵がある', () => {
+  for (const k of ['pearl', 'fan', 'beat', 'spark', 'punch', 'rose']) {
+    for (const img of E[k]()) assert.ok(img.w >= 12 && img.h >= 10, k)
+  }
+  for (const k of ['ring', 'impact', 'bigHeart']) {
+    for (const img of E[k]()) assert.ok(img.w >= 20 && img.h >= 20, k + ' は大きい')
+  }
+})
+
+test('待機中の正面の絵（front）を全員が持つ', () => {
+  for (const [id, s] of Object.entries(H.SPRITES)) {
+    const f = s.frames.front
+    assert.ok(f, id)
+    assert.equal(f[3], s.frames.idleA[3], `${id} の正面の絵は待機と同じ高さ`)
+  }
+})
+
+test('髪のなびき: 頭の上はずらさず、毛先ほど大きく、ずれは 2 点まで', () => {
+  const h = 54
+  for (let t = 0; t < 200; t += 7) {
+    assert.equal(P.hairOffset(4, h, t, false), 0, '頭のてっぺんは動かない')
+    for (let y = 0; y < h; y++) assert.ok(Math.abs(P.hairOffset(y, h, t, true)) <= 2)
+  }
+  const moving = [0, 10, 20, 30].map((t) => P.hairOffset(36, h, t, true))
+  assert.ok(moving.every((v) => v <= 0), '走るときは毛先がうしろ（左）へ流れる')
+})
+
+test('髪のなびき: 揺らすのは髪の色で行の外側の点だけで、顔の真ん中は選ばない', () => {
+  // 10×20 のこま: 外側 2 列が髪の色、真ん中は肌の色で、目の点だけ髪と同じ色
+  const w = 10
+  const hgt = 20
+  const data = new Uint8ClampedArray(w * hgt * 4)
+  for (let y = 0; y < hgt; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4
+      const hair = x < 2 || x > 7 || (y === 6 && (x === 3 || x === 6))
+      data.set(hair ? [40, 30, 30, 255] : [250, 220, 200, 255], i)
+    }
+  }
+  const frames = { idleA: [0, 0, w, hgt, 5, hgt] }
+  const m = P.hairMask(data, w, frames)
+  assert.equal(m[8 * w + 0], 1, '外側の髪は揺らす')
+  assert.equal(m[6 * w + 3] + m[6 * w + 6], 0, '目は揺らさない')
+  assert.equal(m[1 * w + 0], 0, '頭のてっぺんは揺らさない')
+})
