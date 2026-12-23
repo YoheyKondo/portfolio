@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
-const { STAGES, ROWS, GROUND, HINTS } = createRequire(import.meta.url)('../assets/levels.js')
+const { STAGES, ROWS, GROUND, HINTS, STORY } = createRequire(import.meta.url)('../assets/levels.js')
 const SOLID = new Set(['#', '='])
 const maps = STAGES.flatMap((s) => [{ name: s.name, rows: s.rows, signs: s.signs }, ...(s.room ? [{ name: s.room.name, rows: s.room.rows, signs: s.room.signs }] : [])])
 const isPit = (rows, x) => rows.every((r) => !SOLID.has(r[x]))
@@ -16,16 +16,24 @@ test('どのステージも 18 行で、行の長さがそろっている', () =
   }
 })
 
-test('開始位置は 1 つ。ステージにはゴール（門か扉）が 1 つ、部屋には影の分身が 1 体', () => {
+test('3 章・9 ステージで、各章の最後のステージだけが扉の先にボスの部屋を持つ（2026-12-23 ユーザー決定）', () => {
+  assert.equal(STAGES.length, 9)
   STAGES.forEach((s, i) => {
+    assert.equal(s.chapter, Math.floor(i / 3) + 1, s.name)
     assert.equal(count(s.rows, 'P'), 1, s.name)
-    const last = i === STAGES.length - 1
-    assert.equal(count(s.rows, last ? 'D' : 'G'), 1, s.name)
-    assert.equal(!!s.room, last, s.name)
+    const end = i % 3 === 2
+    assert.equal(count(s.rows, end ? 'D' : 'G'), 1, s.name)
+    assert.equal(!!s.room, end, s.name)
+    if (end) {
+      assert.equal(count(s.room.rows, 'P'), 1, s.room.name)
+      assert.equal(count(s.room.rows, 'X'), 1, s.room.name)
+      assert.ok(s.room.boss && (s.room.boss.mate || s.room.boss.id) && s.room.boss.hp > 0, s.room.name + ' のボス')
+    }
   })
-  const room = STAGES[STAGES.length - 1].room
-  assert.equal(count(room.rows, 'P'), 1)
-  assert.equal(count(room.rows, 'X'), 1)
+  assert.deepEqual(STAGES.filter((s) => s.room && s.room.final).map((s) => s.no), ['3-3'], '最後の部屋のボスでエンディング')
+  for (const s of STAGES) if (s.story) assert.ok(STORY[s.story] && STORY[s.story].length > 0, s.story)
+  for (const s of STAGES) if (s.room && s.room.after) assert.ok(STORY[s.room.after], s.room.after)
+  for (const lines of Object.values(STORY)) for (const l of lines) assert.ok(['lead', 'mate'].includes(l.who) && l.text.length > 0)
 })
 
 test('穴は 3 マスまで。広い穴には途中に足場がある（助走の幅跳びは約 4 マス）', () => {

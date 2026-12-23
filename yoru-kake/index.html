@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/yoru-kake/">
 <meta name="theme-color" content="#1b1029">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="13">
+<meta name="app-version" content="14">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -47,6 +47,12 @@
     <canvas id="screen" aria-label="ゲーム画面"></canvas>
     <div class="boss-bar" id="bossBar" hidden><span id="bossName">影の分身</span><i id="bossFill"></i></div>
     <p class="banner" id="banner" hidden><b id="bannerBig"></b><span id="bannerSmall"></span></p>
+    <!-- 物語の会話（game.js の showStory）。章の始めとボスのあとに、チームの 2 人が 1 行ずつ話す -->
+    <div class="story" id="story" hidden>
+      <span class="pick-face story-face" id="storyFace" data-hero="tsubaki"></span>
+      <p class="story-body"><b id="storyName"></b><span id="storyText"></span></p>
+      <button type="button" class="b b-sm story-next" id="btnStory">つぎへ</button>
+    </div>
     <p class="hint" id="hint" role="status"></p>
     <!-- クリアしたとき: シート左の大きな立ち絵（2 枚のどちらか）と、キャラのひとこと -->
     <div class="clear-card" id="clearCard" data-hero="tsubaki" hidden>
@@ -160,11 +166,12 @@
       </button>
     </div>
     <p class="ov-note" id="teamLine">ツバキが先に出て、ユキが相棒</p>
-    <p class="ov-note">押したキャラが先に出ます。途中でいつでも相棒と交代できます</p>
+    <p class="ov-note">押したキャラが先に出ます。値段の付いた子は、ポイントで仲間にできます</p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnStart">はじめから</button>
       <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">ステージ2</span>）</button>
-      <button type="button" class="b" id="btnRivals">ライバル戦（<span id="rivalCount">0 / 15</span>）</button>
+      <!-- ライバル戦で仲間にする形は、ポイントで解放する形に変えたので閉じている（2026-12-23 ユーザー決定「現在のボス戦解放型は一旦利用できないように閉じたい」）。仕組みは game.js に残している -->
+      <button type="button" class="b" id="btnRivals" hidden>ライバル戦（<span id="rivalCount">0 / 15</span>）</button>
     </div>
     <div class="ov-links">
       <button type="button" class="b b-sm" id="btnChars">キャラ紹介</button>
@@ -172,7 +179,7 @@
       <a class="b b-sm" href="../">ほかのアプリ</a>
       <a class="b b-sm" href="about.html">このサイトについて</a>
     </div>
-    <p class="ov-note">最高得点 <b id="titleBest">0</b><span id="titleCleared" hidden>・影の分身を倒した</span></p>
+    <p class="ov-note">ポイント <b id="titlePoints">0</b><span id="titleCleared" hidden>・物語をクリアした</span></p>
   </div>
 
   <div class="ov ov-rivals" id="rivals" hidden>
@@ -280,9 +287,9 @@
       <dt>駆</dt><dd>ツバキはバーストステップ（前へ抜ける）、ユキはハートジャンプ（高く跳んで蹴る）</dd>
       <dt>必</dt><dd>ゲージが満ちたら。ツバキはオーバードライブ（まわりを吹き飛ばし、しばらく攻撃が倍）、ユキはハートフィールド（輪の中の敵を削り、体力を戻す）</dd>
       <dt>替</dt><dd>相棒と交代。体力は 2 人で別々。片方が倒れたら、もう片方が出る。倒れた相棒は月の灯に触れると戻ってくる</dd>
-      <dt>ライバル戦</dt><dd>キララ・シズク・マオ・スズ・リン・スミレ・ホノカ・トウカ・カノン・マイ・ヒビキ・ケイ・アキラ・レナ・ハナと 1 人ずつ戦う。勝つと仲間になり、タイトルで押せばチームに入る。4 人の技は、技が弾（マオはコウモリ）、駆が跳び蹴り（スズは 2 回続けて出せるダッシュ）、必がそれぞれの大技（キララについて動く星の輪・大きな鎖・コウモリの群れ・大きな爪）。マオは高く跳び、シズクは長く宙にいられ、スズは 2 段ジャンプができる。リンは剣で遠くまで斬れて 2 段ジャンプ、技の結晶の刃・突進・背後に回り込む斬撃を使う。スミレは大筆で上下に広く払え、攻撃を受けても飛ばされにくく、墨の輪の中の敵は動きが遅くなる。ホノカは 3 段目からの炎が遠くまで届き、跳ぶボタンを押したまま落ちるとゆっくり降り、必殺は長い炎。トウカは戟で遠くまで突けて、技の穂先は敵を貫き、駆と必殺は前への突進（必殺は紅い炎をまとう）。カノンは杖で遠くまで打てて宙に長くいられ、マイは扇で上下に広く払えて 2 段ジャンプ、ヒビキはタンバリンで敵を大きく押し返し、ケイは速く走れて 2 段ジャンプ、アキラは拳が短いが 2 倍強く、レナは蹴りが上まで届いて高く跳べ、ハナは 2 回続くステップと 2 段ジャンプ。ヒビキ・ケイ・アキラ・ハナの必殺は大きな弾で並んだ敵をまとめて打つ</dd>
+      <dt>物語とポイント</dt><dd>3 章・9 ステージ。各章の最後に、影がキャラの姿を写したボスが待っている。敵を倒す・星のかけらを拾う・ステージをクリアするとポイントがたまり（途中でやめても、それまでの分はたまる）、タイトルで値段の付いた子の札を 2 回押すと、ポイントで仲間にできる。後から加わった子ほど値段が高い</dd>
     </dl>
-    <p class="ov-note">ハートで体力が戻り、星のかけらでゲージが少したまります。得点と進んだステージは、この端末のブラウザにだけ保存します。</p>
+    <p class="ov-note">ハートで体力が戻り、星のかけらでゲージが少したまります。ポイントと進んだステージは、この端末のブラウザにだけ保存します。</p>
     <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>
   </div>
 
@@ -296,7 +303,7 @@
 
   <div class="ov" id="over" hidden>
     <p class="ov-head">ふたりとも倒れた</p>
-    <p class="ov-note">得点 <b id="overScore">0</b></p>
+    <p class="ov-note">このプレイで <b id="overScore">0</b> ポイント</p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnRetry"><span id="retryLabel">月の灯</span>からやり直す</button>
       <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
@@ -307,7 +314,7 @@
     <div class="end-faces"><span class="pick-face end-face" data-hero="tsubaki"></span><span class="pick-face end-face" data-hero="yuki"></span></div>
     <p class="ov-head">夜明け</p>
     <p class="ov-text">影の分身は月の光にほどけて消えた。<br>ふたりは塔のてっぺんで、白みはじめた空を見ていた。</p>
-    <p class="ov-note">得点 <b id="endScore">0</b></p>
+    <p class="ov-note">このプレイで <b id="endScore">0</b> ポイント</p>
     <div class="ov-btns"><button type="button" class="b b-hot" id="btnEndTitle">タイトルへ</button></div>
   </div>
 

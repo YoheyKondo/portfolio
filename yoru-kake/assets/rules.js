@@ -376,8 +376,27 @@
 
   // 保存。形が想定と違えば既定値に戻す
   const STORE = 'yoru-kake-v1';
+  // ポイント（2026-12-23 ユーザー決定「ポイントは加算で、衣装チェンジやキャラ解放で使う」）。遊んだ分の得点をためて、仲間の解放に使う。
+  // 値段は後から加わった子ほど高い（同じ日に加わった子は同じ値段）。衣装チェンジはデザインができるまで保留
+  const POINTS_MAX = 99999999;
+  const PRICE_TIERS = [
+    { ids: ['kirara', 'shizuku', 'mao', 'suzu'], price: 3000 },
+    { ids: ['rin', 'sumire', 'honoka'], price: 5000 },
+    { ids: ['touka'], price: 7000 },
+    { ids: ['kanon', 'mai', 'hibiki', 'kei', 'akira', 'rena', 'hana'], price: 9000 },
+  ];
+  function priceOf(id) {
+    const t = PRICE_TIERS.find((q) => q.ids.includes(id));
+    return t ? t.price : 0;
+  }
+  // ポイントで仲間を解放する。足りなければ、またはもういるなら、そのまま返す（ok が false）
+  function buy(save, id) {
+    const price = priceOf(id);
+    if (!price || save.unlocked.includes(id) || save.points < price) return { ok: false, save };
+    return { ok: true, save: { ...save, points: save.points - price, unlocked: save.unlocked.concat(id) } };
+  }
   function parseSave(text, stageCount) {
-    const def = { best: 0, reached: 0, cleared: false, muted: false, team: STARTERS.slice(), unlocked: [] };
+    const def = { best: 0, points: 0, reached: 0, cleared: false, muted: false, team: STARTERS.slice(), unlocked: [] };
     let v;
     try {
       v = JSON.parse(text || 'null');
@@ -387,6 +406,7 @@
     if (!v || typeof v !== 'object' || Array.isArray(v)) return def;
     const out = {
       best: Number.isFinite(v.best) && v.best >= 0 ? Math.min(Math.floor(v.best), 99999999) : 0,
+      points: Number.isFinite(v.points) && v.points >= 0 ? Math.min(Math.floor(v.points), POINTS_MAX) : 0,
       reached: Number.isInteger(v.reached) && v.reached >= 0 && v.reached < stageCount ? v.reached : 0,
       cleared: v.cleared === true,
       muted: v.muted === true,
@@ -514,7 +534,7 @@
   }
 
   const api = {
-    HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
+    HEROES, STARTERS, RIVALS, ROSTER, RIVAL_HP, POINTS_MAX, PRICE_TIERS, priceOf, buy, usable, pickTeam, validTeam, mateOf, JOIN_LINES, COMBO, COMBO_GRACE, nextCombo, GAUGE_MAX, GAUGE, addGauge, pickFace, WALK_CYCLE, walkFrame, jumpFrame, STORE, parseSave,
     overlap, hitBox, ellipsePoint, inSweep, chainAngle, canAirJump, physics, comboFor, artFile, hopOffset, CLEAR_LINES, CLEAR_ARTS, pickClear,
   };
   root.Yoru = root.Yoru || {};
