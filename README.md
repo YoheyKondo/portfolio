@@ -79,6 +79,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [モジケズリ](https://yoheykondo.github.io/portfolio/moji-kezuri/) | 日本語の Web フォントを、ページで使う字だけに削って軽くし、`unicode-range` つきの `@font-face` の CSS を書き出す | [moji-kezuri/](moji-kezuri/) |
 | [オトナラシ](https://yoheykondo.github.io/portfolio/oto-narashi/) | ポッドキャストや動画のシリーズの音量（LUFS）とトゥルーピークを、ファイルをまとめて選ぶだけで ITU-R BS.1770 の方法で測り、ばらつきと目標にそろえる補正量を一覧にする | [oto-narashi/](oto-narashi/) |
 | [ケイカクヨミ](https://yoheykondo.github.io/portfolio/keikaku-yomi/) | MySQL の EXPLAIN の出力を貼ると実行計画を木の形に並べ、全件走査やファイルソートなどの遅い箇所と、複合索引の候補を日本語で示す | [keikaku-yomi/](keikaku-yomi/) |
+| [ヒモチ計](https://yoheykondo.github.io/portfolio/himochi-kei/) | Cache-Control・ETag・Age などのレスポンスヘッダーを貼ると、ブラウザと CDN それぞれで新鮮な時間・古いまま返す時間・再検証を時間軸で示し、事故になりやすい組み合わせを警告して、nginx・Apache・_headers の設定例を書き出す | [himochi-kei/](himochi-kei/) |
 | [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [イトデンワ](https://yoheykondo.github.io/portfolio/ito-denwa/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに 1 対 1 の音声・ビデオ通話をつなぐ（WebRTC） | [ito-denwa/](ito-denwa/) |

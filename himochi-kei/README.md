@@ -24,6 +24,7 @@ HTTP のキャッシュ用のヘッダーを読むツール。`Cache-Control`・
 | `guide/vary.html` | 解説：Vary: Cookie でキャッシュが効かない理由 |
 | `guide/set-cookie.html` | 解説：Set-Cookie と共有キャッシュの事故 |
 | `guide/furui-hyouji.html` | 解説：更新したのに古い表示が出るときの調べ方 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・商標・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | ロジックの単体テスト |
 

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<title>このサイトについて・プライバシーポリシー｜ヒモチ計</title>
+<meta name="description" content="ヒモチ計の運営方針、貼り付けたヘッダーの扱い、外部送信、商標、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ヒモチ計">
+<meta property="og:description" content="貼り付けたレスポンスヘッダーはブラウザの中だけで処理し、外部へ送信しません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/himochi-kei/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="index.html" aria-label="ヒモチ計 トップへ"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11" fill="none" stroke="#e6f5c8" stroke-width="2.5"/><path d="M15 7v8l5.5 3.2" fill="none" stroke="#ff8a76" stroke-width="2.6" stroke-linecap="round"/></svg>ヒモチ計</a>
+  <nav aria-label="メイン"><a href="index.html">トップ</a><a href="index.html#shindan">ヘッダーを診断</a><a href="index.html#kakidashi">設定を書き出す</a><a href="guide/cache-control.html">解説</a></nav>
+</div></header>
+<main><div class="w narrow">
+<article>
+  <h1>このサイトについて</h1>
+  <p>ヒモチ計は、HTTP のレスポンスヘッダー（Cache-Control・Expires・ETag・Last-Modified・Age・Vary・Set-Cookie など）を貼り付けると、ブラウザと CDN それぞれで新鮮に扱われる時間・古いまま返される時間・再検証のタイミングを時間軸で示し、事故になりやすい組み合わせを知らせる無料の Web ツールです。nginx・Apache・_headers 形式の設定例の書き出しと、解説記事もあります。個人が運営しています。</p>
+  <p>解説記事で名前を挙げている CDN などのサービス名は、それぞれの会社の商標です。このサイトはそれらの会社とは関係がなく、提供・承認・後援を受けたものではありません。CDN の動きは「汎用の解釈」として計算しており、特定のサービスの動きを示すものではありません。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した内容の扱い</h3>
+  <p>貼り付けたヘッダーは、お使いの端末のブラウザの中だけで処理します。アカウント登録はなく、運営者のサーバーやほかのサービスに送ることはありません。</p>
+  <p>種類・キャッシュ層・表示範囲・書き出しの方針の選択は、お使いの端末のブラウザ（localStorage）に保存します。貼り付けた内容は、「貼った内容をこの端末に残す」をオンにしたときだけ同じ場所に保存します。ブラウザの閲覧データを消去すると、保存した内容も消えます。共用の端末では、このオプションをオフのまま使うことをおすすめします。</p>
+  <p>レスポンスヘッダーには、Cookie の値（ログインの情報など）や社内のホスト名が含まれることがあります。人に見せたくない値は、置き換えてから貼り付けてください。キャッシュの計算には Cookie の値は使いません。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IP アドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。解説記事にある外部のページへのリンクは、押したときだけそのページへ移ります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>時間軸と警告は、貼り付けたヘッダーの文字を、HTTP の仕様（RFC 9111 など）をもとにした決まった手順で計算した<b>目安</b>です。CDN の管理画面の設定（最小・最大の時間、古い内容を返すかどうかなど）や、ブラウザの対応の違いによって、実際の動きは変わります。警告が出ないことは、安全や正しさの保証ではありません。</p>
+  <p>書き出した設定はひな形です。<b>本番の環境に入れる前に、必ず検証環境で応答ヘッダーを確かめてください</b>。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="small">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="guide/cache-control.html">Cache-Control の読み方</a><a href="guide/furui-hyouji.html">古い表示の調べ方</a><a href="about.html">このサイトについて・プライバシー</a><span>時間軸と警告は、貼ったヘッダーから計算した目安です。</span></div></footer>
+</body>
+</html>
