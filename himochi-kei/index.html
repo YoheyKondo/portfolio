@@ -38,7 +38,7 @@
     </div>
     <div class="tl-demo" role="img" aria-label="結果の見本。ブラウザは60秒新鮮で、その後300秒は古いまま返します。CDNは600秒新鮮で、その後300秒は古いまま返します">
       <p class="demo-h">見本：<code>max-age=60, s-maxage=600, stale-while-revalidate=300</code></p>
-      <div class="lane"><b>ブラウザ</b><div class="bar"><span class="seg fresh w6">60秒</span><span class="seg stale w30">古いまま 300秒</span><span class="seg revalidate w64">確認（304 なら軽い）</span></div></div>
+      <div class="lane"><b>ブラウザ</b><div class="bar"><span class="seg fresh w6"></span><span class="seg stale w30">古いまま 300秒</span><span class="seg revalidate w64">確認（304 なら軽い）</span></div></div>
       <div class="lane"><b>CDN（汎用の解釈）</b><div class="bar"><span class="seg fresh w60">新鮮 600秒</span><span class="seg stale w30">古いまま</span><span class="seg revalidate w10"></span></div></div>
       <div class="ticks"><span>0</span><span>5分</span><span>10分</span><span>15分</span></div>
     </div>

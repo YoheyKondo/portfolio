@@ -133,7 +133,7 @@ function renderTimeline(r) {
   const nowAt = pct(r.age);
   const ticks = C.ticks(range).map(t => `<span style="left:${(t.at / range * 100).toFixed(2)}%">${esc(t.label)}</span>`).join('');
   const over = r.age > range ? '<p class="small">Age（' + esc(C.fmtDur(r.age)) + '）は表示の範囲より先です。</p>' : '';
-  $('#tl').innerHTML = `<div class="tl-in">${lanes}<div class="now" style="left:${nowAt.toFixed(2)}%" aria-hidden="true"><span>いま${r.age ? '（Age ' + esc(C.fmtDur(r.age)) + '）' : ''}</span></div></div><div class="ticks">${ticks}</div>${over}<p class="small tl-note">0 はオリジンが応答を作った時点です。帯は、ブラウザや CDN がこの応答をどう扱うかの目安です。</p>`;
+  $('#tl').innerHTML = `<div class="tl-in">${lanes}<div class="now${nowAt < 12 ? ' at-start' : nowAt > 88 ? ' at-end' : ''}" style="left:${nowAt.toFixed(2)}%" aria-hidden="true"><span>いま${r.age ? '（Age ' + esc(C.fmtDur(r.age)) + '）' : ''}</span></div></div><div class="ticks">${ticks}</div>${over}<p class="small tl-note">0 はオリジンが応答を作った時点です。帯は、ブラウザや CDN がこの応答をどう扱うかの目安です。</p>`;
 }
 
 /* ---------- 結果 ---------- */

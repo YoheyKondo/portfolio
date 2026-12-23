@@ -184,7 +184,8 @@ test('時間軸の区間は範囲で切り、範囲は全部が収まる長さ�
     { kind: 'revalidate', from: 360, to: 900 }
   ])
   assert.deepEqual(C.segments(l, 30), [{ kind: 'fresh', from: 0, to: 30 }])
-  assert.equal(C.autoRange([l], 0), 900)
+  assert.equal(C.autoRange([l], 0), 600)
+  assert.equal(C.autoRange([{ stored: true, lifetime: 600, stale: 300 }], 42), 1200)
   assert.equal(C.autoRange([{ stored: true, lifetime: 31536000, stale: 0 }], 0), 31536000)
 })
 
