@@ -334,7 +334,7 @@ function headline(lanes, age) {
   return '更新しても、' + who + 'はあと最長 ' + fmtDur(best.until) + tail + '、いまの内容を返します';
 }
 
-const RANGES = [60, 300, 900, 3600, 21600, 86400, 604800, 2592000, YEAR];
+const RANGES = [60, 120, 300, 600, 900, 1200, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 1209600, 2592000, 7776000, 15552000, YEAR];
 function autoRange(lanes, age) {
   let m = age;
   for (const l of lanes) if (l.stored) m = Math.max(m, l.lifetime + l.stale);

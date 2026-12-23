@@ -133,11 +133,13 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .seg.revalidate{background-color:var(--coral-soft);color:var(--coral-ink);background-image:repeating-linear-gradient(135deg,rgba(255,111,89,.28) 0 6px,transparent 6px 12px)}
 .seg.refetch{background:var(--coral);color:#2a0a04}
 .seg.nostore{background:var(--gray);color:#111}
-.tl{position:relative;padding:16px 18px 10px}
+.tl{position:relative;padding:12px 18px 10px}
 .tl-in{position:relative}
-.now{position:absolute;top:-6px;bottom:4px;width:0;border-left:2px dashed var(--coral-ink);pointer-events:none}
-.now span{position:absolute;top:-22px;left:-1px;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--coral-ink);background:var(--panel);padding:0 4px;white-space:nowrap;border-radius:4px}
-.tl-in{padding-top:18px}
+.now{position:absolute;top:0;bottom:4px;width:0;border-left:2px dashed var(--coral-ink);pointer-events:none}
+.now span{position:absolute;top:0;left:-1px;transform:translateX(-50%);font-size:12px;line-height:20px;font-weight:700;color:var(--coral-ink);background:var(--panel);padding:0 4px;white-space:nowrap;border-radius:4px}
+.now.at-start span{transform:none}
+.now.at-end span{transform:translateX(-100%)}
+.tl-in{padding-top:26px}
 .ticks{position:relative;height:22px;font-size:12px;color:var(--sub);margin-top:2px}
 .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .ticks span:first-child{transform:none}
