@@ -306,6 +306,7 @@ body.doc-page{overflow:auto}
 .doc h3{font-size:16px;margin:1.2em 0 .3em;color:var(--lav)}
 .doc p{color:var(--ink)}
 /* 物語の会話: ゲーム画面の下に重ねる吹き出し（2026-12-23 ユーザー決定「ストーリー・RPG系としたい」） */
+.story[hidden]{display:none}
 .story{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;padding:8px;border:3px solid var(--outline);border-radius:14px;background:var(--panel);box-shadow:0 0 0 2px var(--line)}
 .story-face{flex:0 0 auto;width:54px;height:72px;border:2px solid var(--outline);border-radius:8px}
 .story-body{flex:1;margin:0;display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px;line-height:1.5;color:var(--ink)}
