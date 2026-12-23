@@ -28,6 +28,7 @@
   --v-shade: #a8231d;
   --v-orange: #e98a2a;
   --v-sea: #3d7fb5;
+  --v-purple: #7a4fa3;
 }
 
 * { box-sizing: border-box; }
@@ -109,6 +110,7 @@ h2 { margin: 0 0 4px; font-family: var(--head); font-weight: 900; font-size: cla
 .card.g-hataraku { --g: var(--v-orange); }
 .card.g-senro { --g: var(--ok); }
 .card.g-soraumi { --g: var(--v-sea); }
+.card.g-motto { --g: var(--v-purple); }
 .card-open { display: grid; justify-items: center; gap: 0; padding: 10px 12px 4px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: center; }
 .card-open:hover .pic { transform: translateY(-3px); }
 .card-name { font-family: var(--head); font-weight: 900; font-size: 1.35rem; line-height: 1.65; }

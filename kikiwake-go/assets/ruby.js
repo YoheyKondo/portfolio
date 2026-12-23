@@ -37,16 +37,20 @@
 
   /* 乗り物の名前と、その読み（ひらがな）から、漢字の塊ごとにふりがなを付けた文を作る。
      名前のかな・カタカナ・記号の部分を読みに当てはめ、残りを漢字の読みにする。
+     ATM などの英字も子どもには読めないので、漢字と同じようにふりがなを付ける。
      当てはまらないときは名前全体に読みを付ける */
+  var LATIN = /[A-Za-z]/;
+  function needsRuby(r) { return KANJI.test(r) || LATIN.test(r); }
   function fromYomi(name, yomi) {
-    var runs = name.match(/[\u4e00-\u9fff\u3005]+|[^\u4e00-\u9fff\u3005]+/g) || [];
+    // 漢字と英字が続くところ（ATM車 など）は、どこで読みを切るか決められないので1つにまとめる
+    var runs = name.match(/[\u4e00-\u9fff\u3005A-Za-z]+|[^\u4e00-\u9fff\u3005A-Za-z]+/g) || [];
     if (!runs.some(function (r) { return KANJI.test(r); })) return name;
     var re = new RegExp('^' + runs.map(function (r) {
-      return KANJI.test(r) ? '(.+?)' : '(' + hira(r).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')';
+      return needsRuby(r) ? '(.+?)' : '(' + hira(r).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')';
     }).join('') + '$');
     var m = yomi.match(re);
     if (!m) return '{' + name + '|' + yomi + '}';
-    return runs.map(function (r, i) { return KANJI.test(r) ? '{' + r + '|' + m[i + 1] + '}' : r; }).join('');
+    return runs.map(function (r, i) { return needsRuby(r) ? '{' + r + '|' + m[i + 1] + '}' : r; }).join('');
   }
 
   var api = { parse: parse, plain: plain, hasBareKanji: hasBareKanji, fromYomi: fromYomi };

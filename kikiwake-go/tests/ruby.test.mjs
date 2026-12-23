@@ -34,6 +34,9 @@ test('名前と読みから、漢字の塊ごとにふりがなを付ける', ()
   assert.equal(R.fromYomi('消防車（ポンプ車）', 'しょうぼうしゃ（ぽんぷしゃ）'), '{消防車|しょうぼうしゃ}（ポンプ{車|しゃ}）')
   assert.equal(R.fromYomi('田植え機', 'たうえき'), '{田植|たう}え{機|き}')
   assert.equal(R.fromYomi('タクシー', 'たくしー'), 'タクシー')
+  // 英字も子どもには読めないので、続く漢字とまとめてふりがなを付ける
+  assert.equal(R.fromYomi('移動ATM車', 'いどうえーてぃーえむしゃ'), '{移動ATM車|いどうえーてぃーえむしゃ}')
+  assert.equal(R.fromYomi('救急救命車（DMAT車）', 'きゅうきゅうきゅうめいしゃ（でぃーまっとしゃ）'), '{救急救命車|きゅうきゅうきゅうめいしゃ}（{DMAT車|でぃーまっとしゃ}）')
   // 読みが名前に当てはまらないときは、名前全体に読みを付ける
   assert.equal(R.fromYomi('救急車', 'ちがう（よみ）'), '{救急車|ちがう（よみ）}')
 })
@@ -43,7 +46,8 @@ test('どの乗り物の名前も、漢字の塊ごとにひらがなのふり�
     const m = R.fromYomi(v.name, v.yomi)
     assert.equal(R.plain(m), v.name, v.id)
     assert.equal(R.hasBareKanji(m), false, v.id)
-    assert.ok(!m.startsWith('{' + v.name + '|') || !/[^\u4e00-\u9fff]/.test(v.name), `${v.id} は名前と読みが合っていない`)
+    assert.ok(!m.startsWith('{' + v.name + '|') || !/[^\u4e00-\u9fffA-Za-z]/.test(v.name), `${v.id} は名前と読みが合っていない`)
+    for (const seg of R.parse(m)) if (seg.rt) assert.match(seg.rt, HIRA, v.id)
   }
 })
 

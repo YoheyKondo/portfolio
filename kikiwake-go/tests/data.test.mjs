@@ -103,12 +103,14 @@ test('絵はどれも 320×200 の WebP で、1枚 40KB 以下に収まってい
   }
 })
 
-test('仲間と並びは、作者の「はたらく車 図鑑」と同じ（はたらく車50・きんきゅう車4・まちの車10・せんろ8・そらとうみ7）', () => {
+test('仲間と並びは、作者の「はたらく車・乗り物 図鑑」と同じ（はたらく車50・きんきゅう車4・まちの車10・せんろ8・そらとうみ7・さらにいろいろ41）', () => {
   const count = (g) => V.VEHICLES.filter((v) => v.group === g).length
-  assert.deepEqual(V.GROUPS.map((g) => [g.id, count(g.id)]), [['hataraku', 50], ['kinkyu', 4], ['machi', 10], ['senro', 8], ['soraumi', 7]])
-  assert.equal(V.VEHICLES.length, 79)
+  assert.deepEqual(V.GROUPS.map((g) => [g.id, count(g.id)]), [['hataraku', 50], ['kinkyu', 4], ['machi', 10], ['senro', 8], ['soraumi', 7], ['motto', 41]])
+  assert.equal(V.VEHICLES.length, 120)
   assert.equal(ids[0], 'ambulance')
   assert.equal(ids[78], 'tug')
+  assert.equal(ids[79], 'dmat')
+  assert.equal(ids[119], 'icebreaker')
 })
 
 test('どの音の種類にも楽譜があり、長さは1秒から5秒のあいだ', () => {
