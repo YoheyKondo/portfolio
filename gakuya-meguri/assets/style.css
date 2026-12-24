@@ -172,14 +172,6 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .card-skill{font:15px/1.4 var(--f-dot);color:var(--brass)}
 .card-trait{color:var(--sub)}
 
-/* ---------- このサイトについて（about.html） ---------- */
-body.doc-page{overflow:auto}
-.doc{max-width:640px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
-.doc h1{font:800 clamp(30px,8vw,44px)/1.3 var(--f-head);letter-spacing:.04em;margin:.4em 0 .5em;color:var(--brass);text-shadow:0 3px 0 var(--outline)}
-.doc h2{display:inline-block;margin:1.8em 0 .4em;padding:2px 14px;border-radius:999px;font:800 20px/1.5 var(--f-head);color:var(--outline);background:var(--lav)}
-.doc h3{font-size:16px;margin:1.2em 0 .3em;color:var(--lav2)}
-.doc p{color:var(--ink)}
-
 /* ---------- 新しい版のお知らせ（assets/update.js。ヨルカケと同じ） ---------- */
 .upd{position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;width:max-content;max-width:calc(100vw - 16px);margin:0 auto;
   display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border:2px solid var(--outline);border-radius:12px;background:var(--lav);color:var(--outline);box-shadow:0 6px 20px var(--shadow)}
