@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/gakuya-meguri/">
 <meta name="theme-color" content="#1a0d16">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="1">
+<meta name="app-version" content="2">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -52,13 +52,14 @@
       <img id="cutinImg" src="assets/chars/mio-half.jpg" alt="" width="160" height="276">
       <b id="cutinName">ステップスター</b>
     </div>
-    <!-- 会話: シートの表情 8 種から、場面に合う顔を出す -->
-    <div class="talk" id="talk" hidden>
-      <span class="face talk-face" id="talkFace" data-char="mio"></span>
-      <p class="talk-body"><b id="talkName"></b><span id="talkText"></span></p>
-      <button type="button" class="b b-sm talk-next" id="btnTalk">つぎへ</button>
-    </div>
   </section>
+
+  <!-- 会話: シートの表情 8 種から、場面に合う顔を出す。ゲーム画面をふさがないように、画面と操作盤の間に出す -->
+  <div class="talk" id="talk" hidden>
+    <span class="face talk-face" id="talkFace" data-char="mio"></span>
+    <p class="talk-body"><b id="talkName"></b><span id="talkText"></span></p>
+    <button type="button" class="b b-sm talk-next" id="btnTalk">つぎへ</button>
+  </div>
 
   <!-- 下: タッチの操作盤。左手で歩き、右手で跳ぶ・攻撃・技・調べる -->
   <div class="pad" aria-hidden="true">
