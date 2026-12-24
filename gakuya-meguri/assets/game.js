@@ -973,7 +973,6 @@
 
   function drawObjects() {
     const bob = Math.round(Math.sin(tick * 0.08) * 1.5);
-    for (const p of L.plates) { /* 踏み板は地形の絵に入っている */ void p; }
     for (const m of L.mirrors) {
       const x = sx(m.x * T);
       const y = m.y * T - T;
