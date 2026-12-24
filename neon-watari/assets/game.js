@@ -574,7 +574,15 @@
         }
       }
       // ぶつかる
-      if (!e.dying && R.overlap(hitBoxOf(e), playerBox())) hurtPlayer(1, e.x);
+      // ぶつかったら、敵を少し押し戻して離す（重なったまま何度も当たらないように）
+      if (!e.dying && R.overlap(hitBoxOf(e), playerBox())) {
+        const hit = P.inv <= 0 && P.dash <= 0;
+        hurtPlayer(1, e.x);
+        if (hit && e.type === 'noise') {
+          e.vx = (e.x < P.x ? -1 : 1) * 2.5;
+          e.kb = 24;
+        }
+      }
     }
     enemies = enemies.filter((e) => !(e.hp <= 0 && e.dying <= 0));
   }
@@ -1236,7 +1244,8 @@
       if (mode === 'story' && (pressed.jump || pressed.attack || pressed.ok)) nextLine();
       else if (mode === 'play') update();
     }
-    if (mode === 'play' || mode === 'story' || mode === 'pause') render();
+    // 重ねる画面の後ろにもゲーム画面を描く（大きさが変わると消えるため）
+    if (stage && P) render();
   }
 
   // ---------- 始める ----------
