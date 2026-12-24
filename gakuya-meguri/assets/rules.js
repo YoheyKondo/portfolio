@@ -7,7 +7,7 @@
   const ROOM_H = 12;
   const EXIT_ROWS = [7, 8, 9, 10]; // 左右の出口に使う行
 
-  // 跳ぶ高さ: 1 段で約 52 点（3 マス強）、澪の 2 段目を足して約 91 点（5 マス強）。
+  // 跳ぶ高さ: 1 段で約 52 点（3 マス強）、ソラの 2 段目を足して約 91 点（5 マス強）。
   // 地形はこの高さで作っている（map.js の 5 マス目の棚は、箱に乗らないと届かない）
   const PHYS = {
     g: 0.32,
@@ -23,10 +23,10 @@
   // facing: シートのドットがどちらを向いて描かれているか（1 = 右、-1 = 左）。描くときに向きをそろえる。
   // 走りと攻撃のこまで、手を伸ばしている側を前とみなした
   const CHARS = {
-    mio: {
-      name: '澪',
-      full: '蒼宮 澪',
-      yomi: 'あおみや みお',
+    sora: {
+      name: 'ソラ',
+      full: '月乃 ソラ',
+      yomi: 'つきの そら',
       tag: '青い衣装',
       facing: -1,
       jumps: 2,
@@ -35,10 +35,10 @@
       skillText: 'くるりと回って星を散らし、まわりの影をまとめて打つ',
       trait: '2 段ジャンプで、高い所まで届く',
     },
-    suzu: {
-      name: '鈴',
-      full: '橋迫 鈴',
-      yomi: 'はしさこ りん',
+    kanade: {
+      name: 'カナデ',
+      full: '黒瀬 カナデ',
+      yomi: 'くろせ かなで',
       tag: '黒い衣装',
       facing: 1,
       jumps: 1,
@@ -47,10 +47,10 @@
       skillText: '前へ突進して、ひびの入った壁を崩す。通り道の影も打つ',
       trait: '箱を押す・引くのが速い',
     },
-    rin: {
-      name: '凛',
-      full: '橋迫 凛',
-      yomi: 'はしさこ りん',
+    akari: {
+      name: 'アカリ',
+      full: '緋村 アカリ',
+      yomi: 'ひむら あかり',
       tag: 'オレンジの髪',
       facing: -1,
       jumps: 1,
@@ -60,7 +60,7 @@
       trait: '攻撃の届く距離が長い',
     },
   };
-  const ORDER = ['mio', 'suzu', 'rin'];
+  const ORDER = ['sora', 'kanade', 'akari'];
 
   // ---------- 部屋 ----------
   const OBJ = { b: 'box', d: 'door', k: 'item', m: 'mirror', s: 'sign', n: 'npc', e: 'dust', v: 'bat' };
@@ -206,7 +206,7 @@
     return false;
   }
 
-  // 円（cx, cy, r）にかかる、払える地形 ch のマスを返す（凛の声の輪・鈴の突進で使う）
+  // 円（cx, cy, r）にかかる、払える地形 ch のマスを返す（アカリの声の輪・カナデの突進で使う）
   function tilesInCircle(room, cx, cy, r, ch) {
     const out = [];
     const x0 = Math.max(0, Math.floor((cx - r) / T));
@@ -287,7 +287,7 @@
   // ---------- 保存 ----------
   const MAX_HP = 6;
   function defaultSave() {
-    return { v: 1, room: 'lobby', mirror: -1, joined: ['mio'], flags: {}, muted: false, cleared: false, started: false };
+    return { v: 1, room: 'lobby', mirror: -1, joined: ['sora'], flags: {}, muted: false, cleared: false, started: false };
   }
 
   // 保存値の形を確かめる。違えば既定値に戻す（壊れた保存値で画面が出なくならないように）
@@ -298,7 +298,12 @@
     if (!o || typeof o !== 'object' || o.v !== 1) return d;
     if (typeof o.room === 'string' && rooms && rooms[o.room] && !rooms[o.room].boss) d.room = o.room;
     if (Number.isInteger(o.mirror) && o.mirror >= -1 && o.mirror < 8) d.mirror = o.mirror;
-    if (Array.isArray(o.joined)) d.joined = ORDER.filter((id) => id === 'mio' || o.joined.includes(id));
+    if (Array.isArray(o.joined)) {
+      // 版 3 までの保存は、シートに書かれた名前から取った呼び名で仲間を覚えていた（名前を架空のものに替えた）
+      const OLD = { mio: 'sora', suzu: 'kanade', rin: 'akari' };
+      const ids = o.joined.map((id) => OLD[id] || id);
+      d.joined = ORDER.filter((id) => id === 'sora' || ids.includes(id));
+    }
     if (o.flags && typeof o.flags === 'object' && !Array.isArray(o.flags)) {
       for (const [k, v] of Object.entries(o.flags)) if (typeof k === 'string' && k.length < 60 && v === true) d.flags[k] = true;
     }

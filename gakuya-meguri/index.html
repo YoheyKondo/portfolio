@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ガクヤメグリ｜閉館前夜の劇場を3人でめぐる探索アクション</title>
-<meta name="description" content="スマホを縦に持って遊ぶ、ドット絵の探索アクション。澪・鈴・凛の3人を替えながら、ひびの壁を崩し、箱を押して引いて、影の幕を声で払い、古い劇場に散ったスポットライトの欠片を集めます。">
+<meta name="description" content="スマホを縦に持って遊ぶ、ドット絵の探索アクション。ソラ・カナデ・アカリの3人を替えながら、ひびの壁を崩し、箱を押して引いて、影の幕を声で払い、古い劇場に散ったスポットライトの欠片を集めます。">
 <meta property="og:title" content="ガクヤメグリ｜閉館前夜の劇場を3人でめぐる探索アクション">
 <meta property="og:description" content="壁を崩し、箱を押して引き、影の幕を声で払う。3人を替えながら劇場の楽屋と奈落をめぐるドット絵のアクション。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/gakuya-meguri/">
 <meta name="theme-color" content="#1a0d16">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="3">
+<meta name="app-version" content="4">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -28,9 +28,9 @@
 <main class="app" id="app">
   <!-- 上: いま動かしているキャラの顔（状態で表情が変わる）・体力・欠片・仲間 -->
   <header class="hud" aria-label="状態">
-    <span class="face" id="hudFace" data-char="mio" role="img" aria-label="蒼宮 澪"></span>
+    <span class="face" id="hudFace" data-char="sora" role="img" aria-label="月乃 ソラ"></span>
     <div class="hud-main">
-      <p class="hud-row"><b class="hud-name" id="hudName">澪</b><span class="hud-skill" id="hudSkill">技 ステップスター</span></p>
+      <p class="hud-row"><b class="hud-name" id="hudName">ソラ</b><span class="hud-skill" id="hudSkill">技 ステップスター</span></p>
       <p class="hud-row"><span class="hearts" id="hudHp" role="img" aria-label="体力 6 / 6"></span></p>
       <p class="hud-row hud-sub"><span id="hudRoom">ロビー</span><span class="hud-shard">欠片 <b id="hudShards">0</b>/3</span><span class="hud-key" id="hudKey" hidden>鍵</span></p>
     </div>
@@ -48,15 +48,15 @@
     <div class="boss-bar" id="bossBar" hidden><span>影の座長</span><i id="bossFill"></i></div>
     <p class="hint" id="hint" role="status"></p>
     <!-- 技を出したとき・仲間になったとき: シートのハーフアップの絵が横から入る -->
-    <div class="cutin" id="cutin" data-char="mio" hidden>
-      <img id="cutinImg" src="assets/chars/mio-half.jpg" alt="" width="160" height="276">
+    <div class="cutin" id="cutin" data-char="sora" hidden>
+      <img id="cutinImg" src="assets/chars/sora-half.jpg" alt="" width="160" height="276">
       <b id="cutinName">ステップスター</b>
     </div>
   </section>
 
   <!-- 会話: シートの表情 8 種から、場面に合う顔を出す。ゲーム画面をふさがないように、画面と操作盤の間に出す -->
   <div class="talk" id="talk" hidden>
-    <span class="face talk-face" id="talkFace" data-char="mio"></span>
+    <span class="face talk-face" id="talkFace" data-char="sora"></span>
     <p class="talk-body"><b id="talkName"></b><span id="talkText"></span></p>
     <button type="button" class="b b-sm talk-next" id="btnTalk">つぎへ</button>
   </div>
@@ -83,9 +83,9 @@
     <p class="ov-kicker">閉館前夜の劇場をめぐる</p>
     <p class="ov-logo">ガクヤメグリ</p>
     <div class="title-cast">
-      <img src="assets/chars/suzu-bust.jpg" alt="橋迫 鈴" width="177" height="252">
-      <img src="assets/chars/mio-bust.jpg" alt="蒼宮 澪" width="172" height="276">
-      <img src="assets/chars/rin-bust.jpg" alt="橋迫 凛" width="134" height="225">
+      <img src="assets/chars/kanade-bust.jpg" alt="黒瀬 カナデ" width="177" height="252">
+      <img src="assets/chars/sora-bust.jpg" alt="月乃 ソラ" width="172" height="276">
+      <img src="assets/chars/akari-bust.jpg" alt="緋村 アカリ" width="134" height="225">
     </div>
     <p class="ov-text">明日は最後の公演。灯りの消えた劇場で、3 人を替えながら壁を崩し、箱を押して引き、影の幕を払って、スポットライトの欠片を取り戻す。</p>
     <div class="ov-btns">
@@ -104,28 +104,28 @@
   <div class="ov ov-doc" id="chars" hidden>
     <p class="ov-head">キャラ紹介</p>
     <div class="cards">
-      <article class="card" data-char="mio">
-        <img src="assets/chars/mio-bust.jpg" alt="" width="172" height="276">
+      <article class="card" data-char="sora">
+        <img src="assets/chars/sora-bust.jpg" alt="" width="172" height="276">
         <div class="card-text">
-          <p class="card-name"><b>蒼宮 澪</b><small>あおみや みお・青い衣装</small></p>
+          <p class="card-name"><b>月乃 ソラ</b><small>つきの そら・青い衣装</small></p>
           <p class="card-skill">技 ステップスター</p>
           <p>くるりと回って星を散らし、まわりの影をまとめて打つ。</p>
           <p class="card-trait">2 段ジャンプで、高い所まで届く。</p>
         </div>
       </article>
-      <article class="card" data-char="suzu">
-        <img src="assets/chars/suzu-bust.jpg" alt="" width="177" height="252">
+      <article class="card" data-char="kanade">
+        <img src="assets/chars/kanade-bust.jpg" alt="" width="177" height="252">
         <div class="card-text">
-          <p class="card-name"><b>橋迫 鈴</b><small>はしさこ りん・黒い衣装</small></p>
+          <p class="card-name"><b>黒瀬 カナデ</b><small>くろせ かなで・黒い衣装</small></p>
           <p class="card-skill">技 ダッシュブレイク</p>
           <p>前へ突進して、ひびの入った壁を崩す。通り道の影も打つ。</p>
           <p class="card-trait">箱を押す・引くのが速い。</p>
         </div>
       </article>
-      <article class="card" data-char="rin">
-        <img src="assets/chars/rin-bust.jpg" alt="" width="134" height="225">
+      <article class="card" data-char="akari">
+        <img src="assets/chars/akari-bust.jpg" alt="" width="134" height="225">
         <div class="card-text">
-          <p class="card-name"><b>橋迫 凛</b><small>はしさこ りん・オレンジの髪</small></p>
+          <p class="card-name"><b>緋村 アカリ</b><small>ひむら あかり・オレンジの髪</small></p>
           <p class="card-skill">技 ボーカルバースト</p>
           <p>声の輪を広げて、まわりの影の幕を払い、影をしびれさせる。</p>
           <p class="card-trait">攻撃の届く距離が長い。</p>
@@ -139,9 +139,9 @@
     <p class="ov-head">遊び方</p>
     <dl class="list">
       <dt>◀ ▶</dt><dd>歩く。箱に向かって歩くと押す</dd>
-      <dt>跳</dt><dd>跳ぶ。長く押すほど高い。澪は空中でもう一度跳べる</dd>
+      <dt>跳</dt><dd>跳ぶ。長く押すほど高い。ソラは空中でもう一度跳べる</dd>
       <dt>攻</dt><dd>続けて押すと 3 段の連続攻撃。3 段目は強い</dd>
-      <dt>技</dt><dd>キャラごとの技。澪は星で打つ、鈴は突進でひびの壁を崩す、凛は声の輪で影の幕を払う</dd>
+      <dt>技</dt><dd>キャラごとの技。ソラは星で打つ、カナデは突進でひびの壁を崩す、アカリは声の輪で影の幕を払う</dd>
       <dt>調</dt><dd>扉に入る・話す・立て札を読む。押したまま箱と反対へ歩くと、箱を引く</dd>
       <dt>替</dt><dd>仲間を見つけたら、動かすキャラを替える。体力は 3 人で 1 つ</dd>
       <dt>めざすこと</dt><dd>楽屋・倉庫・客席・奈落に散ったスポットライトの欠片を 3 つ集め、ロビーの舞台への扉を開ける</dd>
@@ -161,9 +161,9 @@
 
   <div class="ov ov-end" id="ending" hidden>
     <div class="title-cast">
-      <img src="assets/chars/suzu-half.jpg" alt="橋迫 鈴" width="149" height="252">
-      <img src="assets/chars/mio-half.jpg" alt="蒼宮 澪" width="160" height="276">
-      <img src="assets/chars/rin-half.jpg" alt="橋迫 凛" width="136" height="225">
+      <img src="assets/chars/kanade-half.jpg" alt="黒瀬 カナデ" width="149" height="252">
+      <img src="assets/chars/sora-half.jpg" alt="月乃 ソラ" width="160" height="276">
+      <img src="assets/chars/akari-half.jpg" alt="緋村 アカリ" width="136" height="225">
     </div>
     <p class="ov-head">開演</p>
     <p class="ov-text">スポットライトが舞台を照らした。<br>月白座の最後の公演は、3 人の歌で幕を開ける。</p>
