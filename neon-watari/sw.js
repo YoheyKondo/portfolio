@@ -29,6 +29,7 @@ const PRECACHE = [
   'assets/art.js',
   'assets/game.js',
   'assets/update.js',
+  'assets/gate.js',
   'assets/chars/kohaku.webp',
   'assets/chars/kohaku-bust.jpg',
   'assets/chars/kohaku-faces.jpg',

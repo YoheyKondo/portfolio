@@ -1094,7 +1094,8 @@
     held.clear();
     tapped.clear();
     const first = m !== 'play' && m !== 'story' && $('#' + m) && $('#' + m).querySelector('.b-hot');
-    if (first && !matchMedia('(pointer: coarse)').matches) first.focus({ preventScroll: true });
+    // 合言葉の入力画面が出ている間は、入力欄から注目を奪わない
+    if (first && !document.getElementById('gate') && !matchMedia('(pointer: coarse)').matches) first.focus({ preventScroll: true });
   }
 
   function renderTitle() {

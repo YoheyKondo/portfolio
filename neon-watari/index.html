@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/neon-watari/">
 <meta name="theme-color" content="#0b0a1e">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -70,6 +70,18 @@
       <span class="a-jump" data-act="jump">跳</span>
     </div>
   </div>
+
+  <!-- 合言葉の入力画面（いちばん上に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+  <div class="ov gate" id="gate">
+    <p class="ov-logo">ネオンワタリ</p>
+    <form class="gate-form" id="gateForm">
+      <label class="ov-text" for="gatePin">パスワードを入力してください</label>
+      <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+      <button type="submit" class="b b-hot">はじめる</button>
+      <p class="ov-note" id="gateMsg" role="status"></p>
+    </form>
+  </div>
+  <script src="assets/gate.js"></script>
 
   <!-- 重ねて出す画面 -->
   <div class="ov" id="loading">
