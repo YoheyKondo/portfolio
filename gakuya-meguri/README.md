@@ -27,7 +27,6 @@
 | `assets/update.js` | 新しい版のお知らせ（ヨルカケと同じ中身） |
 | `manifest.json`・`sw.js`・`icons/` | ホーム画面に追加して、縦の全画面・電波のない所でも遊べるようにする（PWA。ヨルカケと同じ作り） |
 | `version.json` | 公開している版の番号と、更新内容の一行 |
-| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | 決まり・部屋・絵のテストと、偽のブラウザで最初から最後まで通すテスト（`play.test.mjs`）。`node --test 'gakuya-meguri/tests/*.test.mjs'` |
 

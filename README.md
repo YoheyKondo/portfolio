@@ -125,7 +125,6 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [ミツトモシ](https://yoheykondo.github.io/portfolio/mitsu-tomoshi/) | 旅人を選んで灯りの消えた森を進む見下ろし型アクションRPG。ダッシュと溜め攻撃、招待リンクでサーバーを通さず 2 人協力（WebRTC） | [mitsu-tomoshi/](mitsu-tomoshi/) |
 | [ヨルカケ](https://yoheykondo.github.io/portfolio/yoru-kake/) | スマホを縦に持って遊ぶ横スクロールアクション。作者が描いたキャラ設定シートのドット絵の 2 人を交代しながら、連続攻撃と技で進む | [yoru-kake/](yoru-kake/) |
 | [キキワケ号](https://yoheykondo.github.io/portfolio/kikiwake-go/) | 救急車・消防車・電車・船などの乗り物を、サイレンやクラクションの合成音と絵、使われ方で紹介する図鑑と、音・絵・ヒントから当てる 4 択クイズ | [kikiwake-go/](kikiwake-go/) |
-| [ガクヤメグリ](https://yoheykondo.github.io/portfolio/gakuya-meguri/) | スマホを縦に持って遊ぶ探索アクション。作者が描いたキャラ設定シートの 3 人を替えながら、壁を崩し、箱を押して引き、影の幕を声で払って劇場をめぐる | [gakuya-meguri/](gakuya-meguri/) |
 
 ## About (English)
 
