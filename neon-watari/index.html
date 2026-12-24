@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/neon-watari/">
 <meta name="theme-color" content="#0b0a1e">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="1">
+<meta name="app-version" content="2">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -50,13 +50,15 @@
       <img id="cutinImg" src="assets/chars/kohaku-bust.jpg" alt="" width="168" height="235">
       <b id="cutinName">ボーカルバースト</b>
     </div>
-    <!-- 物語の会話（game.js の showStory）。ステージの始めに、表情つきで 1 行ずつ話す -->
-    <div class="story" id="story" hidden>
-      <span class="face story-face" id="storyFace" data-char="kohaku"></span>
-      <p class="story-body"><b id="storyName"></b><span id="storyText"></span></p>
-      <button type="button" class="b b-sm story-next" id="btnStory">つぎへ</button>
-    </div>
   </section>
+
+  <!-- 物語の会話（game.js の showStory）。ステージの始めに、表情つきで 1 行ずつ話す。
+       ゲーム画面の外に置き、縦持ちでは画面の下（操作盤の上）、横持ちとパソコンでは下の端に出す（狭い画面でゲーム画面を隠さないように） -->
+  <div class="story" id="story" hidden>
+    <span class="face story-face" id="storyFace" data-char="kohaku"></span>
+    <p class="story-body"><b id="storyName"></b><span id="storyText"></span></p>
+    <button type="button" class="b b-sm story-next" id="btnStory">つぎへ</button>
+  </div>
 
   <!-- 下: タッチの操作盤。左手で移動、右手で跳ぶ・攻撃・技・駆 -->
   <div class="pad" id="pad" aria-hidden="true">
