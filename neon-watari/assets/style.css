@@ -175,6 +175,12 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .intro-skill b{display:block;color:var(--gold);font-size:14px}
 .intro-skill span,.intro-trait{color:var(--sub)}
 
+/* 合言葉の入力画面（assets/gate.js）。ほかの重ねる画面より上に出す */
+.gate{z-index:30;background:var(--night)}
+.gate-form{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gate-pin{width:8em;min-height:48px;padding:0 .6em;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:700 22px/1 var(--f-num);letter-spacing:.3em;text-align:center}
+.gate-pin:focus{border-color:var(--focus);outline:none}
+
 .ov-doc{justify-content:flex-start}
 .list{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;max-width:640px;margin:0;text-align:left;font-size:14px}
 .list dt{font:400 15px/1.6 var(--f-head);color:var(--gold);white-space:nowrap}
