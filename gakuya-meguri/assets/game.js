@@ -637,13 +637,22 @@
     void box.offsetWidth;
     box.classList.add('go');
     clearTimeout(cutin.t);
-    cutin.t = setTimeout(() => { box.hidden = true; }, 1100);
+    cutin.t = setTimeout(() => { box.hidden = true; }, 850);
   }
 
   // ---------- 調べる・拾う ----------
-  function near(o, wTiles = 1) {
-    const r = { x: o.x * T - 4, y: o.y * T - T, w: T * wTiles + 8, h: T * 2 };
+  // 調べられる範囲。キャラの体が、相手のマスの左右 10 点以内にかかっていればよい
+  // （ぴったり重ならないと反応しないと、人や扉の前で押しても何も起きないように見える）
+  function near(o) {
+    const r = { x: o.x * T - 10, y: o.y * T - T, w: T + 20, h: T * 2 };
     return R.overlaps(P, r);
+  }
+
+  // 調べられる物が近くにあるか（キャラの頭の上に印を出す）
+  function canLook() {
+    if (!P || !P.onGround) return false;
+    if (L.npc && near(L.npc)) return true;
+    return L.doors.some((d) => near(d)) || L.signs.some((s) => near(s));
   }
 
   function look() {
@@ -1239,6 +1248,20 @@
       }
       if (!blink) drawSprite(cur, fi, P.x + P.w / 2, P.y + P.h, P.dir, 1);
       if (P.atkT > 0) drawSlash();
+      if (mode === 'play' && canLook()) {
+        // 「調」で何かできる印
+        const mx = sx(P.x + P.w / 2);
+        const my = Math.round(P.y) - 12 + ((tick >> 4) % 2);
+        ctx.fillStyle = '#160a12';
+        ctx.fillRect(mx - 5, my - 1, 11, 9);
+        ctx.fillStyle = '#e8b84a';
+        ctx.fillRect(mx - 4, my, 9, 7);
+        ctx.fillStyle = '#160a12';
+        ctx.fillRect(mx, my + 1, 1, 1);
+        ctx.fillRect(mx - 1, my + 2, 3, 1);
+        ctx.fillRect(mx - 2, my + 3, 5, 1);
+        ctx.fillRect(mx, my + 4, 1, 2);
+      }
     }
     for (const p of L.parts) {
       ctx.fillStyle = p.c;
