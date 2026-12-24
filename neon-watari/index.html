@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ネオンワタリ｜ライブ前夜の街を駆ける横スクロールアクション</title>
+<meta name="description" content="ドット絵を使わない、なめらかな絵の横スクロールアクション。音を食べるノイズに覆われた夜の街を、4 人から選んだ 1 人で連続攻撃と技を使って駆け抜け、屋上のステージを目指します。スマホでもパソコンでも遊べます。">
+<meta property="og:title" content="ネオンワタリ｜ライブ前夜の街を駆ける横スクロールアクション">
+<meta property="og:description" content="4 人から 1 人を選び、連続攻撃と技でノイズを払いながら、夕暮れの商店街から屋上のステージまで駆け抜ける。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/neon-watari/">
+<meta name="theme-color" content="#0b0a1e">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ネオンワタリ">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<h1 class="vh">ネオンワタリ ― ライブ前夜の街を駆ける横スクロールアクション</h1>
+
+<main class="app" id="app">
+  <!-- 上: 表情・名前・体力・技のゲージ・ステージ・得点 -->
+  <header class="hud" aria-label="状態">
+    <span class="face hud-face" id="hudFace" data-char="kohaku" role="img" aria-label="表情"></span>
+    <div class="hud-main">
+      <p class="hud-row"><b class="hud-name" id="hudName">コハク</b><span class="hearts" id="hudHp" role="img" aria-label="体力 5 / 5"></span></p>
+      <p class="hud-row"><span class="gauge" id="gauge" role="img" aria-label="ゲージ 0 / 100"><small>技</small><i></i></span></p>
+      <p class="hud-row hud-sub"><span id="hudStage">1. 夕暮れの商店街</span><b class="hud-score" id="hudScore">0</b></p>
+    </div>
+    <div class="tools">
+      <button type="button" class="t" id="btnPause" aria-label="一時停止">Ⅱ</button>
+      <button type="button" class="t" id="btnMute" aria-pressed="false" aria-label="音を消す">音あり</button>
+    </div>
+  </header>
+
+  <section class="frame" id="frame" aria-label="ゲーム">
+    <canvas id="screen" width="480" height="270" aria-label="ゲーム画面"></canvas>
+    <div class="boss-bar" id="bossBar" hidden><span id="bossName">ハウリング</span><i id="bossFill"></i></div>
+    <p class="banner" id="banner" hidden><small id="bannerSmall"></small><b id="bannerBig"></b></p>
+    <p class="hint" id="hint" role="status"></p>
+    <!-- 技のカットイン（game.js の cutIn） -->
+    <div class="cutin" id="cutin" data-char="kohaku" hidden>
+      <img id="cutinImg" src="assets/chars/kohaku-bust.jpg" alt="" width="168" height="235">
+      <b id="cutinName">ボーカルバースト</b>
+    </div>
+    <!-- 物語の会話（game.js の showStory）。ステージの始めに、表情つきで 1 行ずつ話す -->
+    <div class="story" id="story" hidden>
+      <span class="face story-face" id="storyFace" data-char="kohaku"></span>
+      <p class="story-body"><b id="storyName"></b><span id="storyText"></span></p>
+      <button type="button" class="b b-sm story-next" id="btnStory">つぎへ</button>
+    </div>
+  </section>
+
+  <!-- 下: タッチの操作盤。左手で移動、右手で跳ぶ・攻撃・技・駆 -->
+  <div class="pad" id="pad" aria-hidden="true">
+    <div class="dpad"><span data-act="left">◀</span><span data-act="down">▼</span><span data-act="right">▶</span></div>
+    <div class="acts">
+      <span class="a-dash" data-act="dash">駆</span>
+      <span class="a-skill" data-act="skill">技</span>
+      <span class="a-attack" data-act="attack">攻</span>
+      <span class="a-jump" data-act="jump">跳</span>
+    </div>
+  </div>
+
+  <!-- 重ねて出す画面 -->
+  <div class="ov" id="loading">
+    <p class="ov-logo">ネオンワタリ</p>
+    <p class="ov-note">読み込み中…</p>
+  </div>
+
+  <div class="ov ov-title" id="title" hidden>
+    <p class="ov-kicker">ライブ前夜、音の消えた街を駆ける</p>
+    <p class="ov-logo">ネオンワタリ</p>
+    <div class="title-body">
+      <div class="picks" id="picks" role="group" aria-label="走るキャラを選ぶ"></div>
+      <div class="intro">
+        <img id="introImg" src="assets/chars/kohaku-bust.jpg" alt="" width="132" height="185">
+        <div class="intro-text">
+          <p class="intro-name" id="introName">コハク</p>
+          <p class="intro-desc" id="introText"></p>
+          <p class="intro-skill"><b id="introSkill"></b><span id="introSkillText"></span></p>
+          <p class="intro-trait" id="introTrait"></p>
+        </div>
+      </div>
+    </div>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnStart">はじめから</button>
+      <button type="button" class="b" id="btnCont" hidden>つづきから（<span id="contLabel">ステージ2</span>）</button>
+    </div>
+    <div class="ov-links">
+      <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
+      <a class="b b-sm" href="../">ほかのアプリ</a>
+    </div>
+    <p class="ov-note">最高得点 <b id="titleBest">0</b></p>
+  </div>
+
+  <div class="ov ov-doc" id="howto" hidden>
+    <p class="ov-head">遊び方</p>
+    <dl class="list">
+      <dt>◀ ▶</dt><dd>歩く・走る。▼ を押しながら「跳」で足場から降りる</dd>
+      <dt>跳</dt><dd>跳ぶ。長く押すほど高く跳ぶ。ザクロは空中でもう一度跳べ、サンゴは押したまま落ちるとゆっくり降りる</dd>
+      <dt>攻</dt><dd>続けて押すと 3 段の連続攻撃。3 段目は強く、スピーカーの音の輪も打ち消せる</dd>
+      <dt>技</dt><dd>ゲージが 4 割たまっていれば使える大技。キャラごとに違う（声の輪・光の渦・紅い三日月・青い波）</dd>
+      <dt>駆</dt><dd>前へ素早く抜ける。抜けている間は攻撃を受けない。空中でも 1 回使える</dd>
+      <dt>キーボード</dt><dd>← → で移動、Z か Space で跳ぶ、X で攻撃、C で技、Shift で駆、Esc で一時停止</dd>
+      <dt>進み方</dt><dd>4 つのステージ。光の門まで進むとクリア。最後は屋上のステージで、音を食べるノイズの塊と戦う。穴に落ちると体力が 1 減り、手前に戻る</dd>
+    </dl>
+    <p class="ov-note">音符で得点とゲージ、ハートで体力が戻ります。進んだステージと最高得点は、この端末のブラウザにだけ保存します。</p>
+    <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>
+  </div>
+
+  <div class="ov" id="pause" hidden>
+    <p class="ov-head">一時停止</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnResume">つづける</button>
+      <button type="button" class="b" id="btnQuit">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-clear" id="clear" hidden>
+    <p class="ov-kicker" id="clearStage">夕暮れの商店街</p>
+    <p class="ov-head">クリア</p>
+    <div class="clear-card">
+      <img id="clearImg" src="assets/chars/kohaku-bust.jpg" alt="" width="132" height="185">
+      <p class="clear-say"><b id="clearName">コハク</b><span id="clearLine"></span></p>
+    </div>
+    <p class="ov-note">クリアの得点 <b id="clearBonus">0</b>・合計 <b id="clearScore">0</b></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnNext">つぎのステージへ</button>
+      <button type="button" class="b" id="btnClearTitle">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov" id="over" hidden>
+    <p class="ov-head">倒れてしまった</p>
+    <p class="ov-note">得点 <b id="overScore">0</b></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnRetry"><span id="retryLabel">中間の灯り</span>からやり直す</button>
+      <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-end" id="ending" hidden>
+    <div class="end-faces" id="endFaces"></div>
+    <p class="ov-head">幕が上がる</p>
+    <p class="ov-text" id="endText"></p>
+    <p class="ov-note">得点 <b id="endScore">0</b></p>
+    <div class="ov-btns"><button type="button" class="b b-hot" id="btnEndTitle">タイトルへ</button></div>
+  </div>
+
+  <!-- 新しい版のお知らせ（assets/update.js）。重ねる画面が出ているときだけ見せる -->
+  <div class="upd" id="upd" role="status" hidden>
+    <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+    <button type="button" class="upd-go">読み込み直す</button>
+    <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+  </div>
+</main>
+
+<script src="assets/sprites.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/levels.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = performance.getEntriesByType('resource').map((e) => e.name);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      })
+      .catch(() => { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
