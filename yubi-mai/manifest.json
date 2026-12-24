@@ -1,0 +1,37 @@
+{
+  "id": "./",
+  "name": "ユビマイ｜スマホ縦画面の片手アクション",
+  "short_name": "ユビマイ",
+  "description": "親指のスワイプでダッシュ・ジャンプ・見切り、タップで連続攻撃。6 人から 1 人を選び、夜のステージで短い戦いを重ねる片手アクション。スマホの縦持ちで遊ぶ。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#0b0a1a",
+  "theme_color": "#0b0a1a",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
