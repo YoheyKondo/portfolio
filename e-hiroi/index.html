@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16140f">
+<title>エヒロイ｜ブログ記事の画像をベタ焼きのように並べて保存</title>
+<meta name="description" content="アメブロの記事の URL を貼ると、本文の画像を元の大きさでベタ焼きのように並べ、1 枚ずつか ZIP にまとめて保存できる道具。Instagram は公式の埋め込みで見るだけにしています。">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- 合言葉の入力画面（いちばん上に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+<div class="gate" id="gate">
+  <p class="logo">エヒロイ</p>
+  <form class="gate-form" id="gateForm">
+    <label for="gatePin">パスワードを入力してください</label>
+    <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+    <button type="submit" class="btn hot">はじめる</button>
+    <p class="note" id="gateMsg" role="status"></p>
+  </form>
+</div>
+<script src="assets/gate.js"></script>
+
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar">
+  <div class="wrap">
+    <p class="logo">エヒロイ <small>E-HIROI</small></p>
+    <nav aria-label="メイン"><a href="#how">使い方</a><a href="about.html">このサイトについて</a></nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="hero">
+    <p class="eyebrow">CONTACT SHEET / AMEBLO</p>
+    <h1>記事の画像を、<br>ベタ焼きにして拾う。</h1>
+    <p class="lead">アメブロの記事の URL を貼ると、本文に載った画像を元の大きさで並べます。選んで 1 枚ずつ、または ZIP にまとめて保存できます。</p>
+  </section>
+
+  <form class="pick" id="pickForm">
+    <label for="url">記事の URL</label>
+    <div class="pick-row">
+      <input id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://ameblo.jp/〇〇/entry-12345678901.html" required>
+      <button type="submit" class="btn hot" id="go">拾う</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <section class="ig" id="ig" hidden aria-labelledby="ig-h">
+    <h2 id="ig-h">Instagram の投稿</h2>
+    <p>Instagram は利用規約で自動での収集を禁じているので、画像は取り出しません。公式の埋め込みで、Instagram の画面のまま見られます（押すと Instagram から読み込みます）。</p>
+    <button type="button" class="btn" id="igShow">公式の埋め込みで見る</button>
+    <div class="ig-frame" id="igFrame"></div>
+  </section>
+
+  <section class="sheet" id="sheet" hidden aria-labelledby="sheet-h">
+    <div class="sheet-head">
+      <h2 id="sheet-h">ベタ焼き</h2>
+      <p class="sheet-title" id="sheetTitle"></p>
+      <p class="sheet-count"><span class="num" id="count">0</span> 枚</p>
+    </div>
+    <div class="sheet-tools">
+      <button type="button" class="btn" id="selAll">すべて選ぶ</button>
+      <button type="button" class="btn" id="selNone">選ぶのをやめる</button>
+      <button type="button" class="btn hot" id="zip" disabled>選んだ画像を ZIP で保存</button>
+      <p class="msg" id="zipMsg" role="status" aria-live="polite"></p>
+    </div>
+    <ol class="frames" id="frames"></ol>
+  </section>
+
+  <details class="relay" id="relay">
+    <summary>中継の設定</summary>
+    <p>このページは GitHub Pages に置いた静的なページなので、アメブロのページを直接読めません。自分の Cloudflare Workers に置いた中継を通して読みます（用意のしかたはリポジトリの e-hiroi/README.md）。設定はこの端末のブラウザにだけ保存します。</p>
+    <form class="relay-form" id="relayForm">
+      <label for="relayUrl">中継の URL</label>
+      <input id="relayUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://e-hiroi-relay.〇〇.workers.dev">
+      <label for="relayKey">中継の合言葉（ACCESS_KEY）</label>
+      <input id="relayKey" type="password" autocomplete="off" spellcheck="false">
+      <div class="relay-row">
+        <button type="submit" class="btn">保存する</button>
+        <button type="button" class="btn" id="relayClear">消す</button>
+      </div>
+      <p class="msg" id="relayMsg" role="status" aria-live="polite"></p>
+    </form>
+  </details>
+
+  <section class="notes" id="how">
+    <h2>使い方</h2>
+    <ol>
+      <li>はじめに「中継の設定」に、自分の中継の URL と合言葉を入れて保存します。</li>
+      <li>アメブロの記事のページを開き、アドレス（<code>https://ameblo.jp/〇〇/entry-数字.html</code>）を貼って「拾う」を押します。</li>
+      <li>並んだ画像から保存したいものを選び、1 枚ずつ「保存」するか、まとめて ZIP で保存します。</li>
+    </ol>
+    <ul>
+      <li>読むのは、貼った記事の 1 ページだけです。ブログ全体をたどったり、ほかの記事をまとめて読んだりはしません。</li>
+      <li>拾うのは、その記事を書いた人が本文に載せた画像だけです。絵文字やほかの記事のサムネイルは拾いません。</li>
+      <li>画像の著作権は、それぞれの投稿者にあります。保存した画像は自分で見るためだけに使い、ほかの場所に載せたり配ったりしないでください。</li>
+    </ul>
+  </section>
+</main>
+<footer class="foot"><div class="wrap"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

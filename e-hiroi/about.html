@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16140f">
+<title>このサイトについて・プライバシーポリシー｜エヒロイ</title>
+<meta name="description" content="エヒロイの運営方針、入力した URL と中継の設定の扱い、外部送信（自分で用意した中継・Instagram の公式の埋め込み）、著作権と免責事項について。">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar">
+  <div class="wrap">
+    <p class="logo">エヒロイ <small>E-HIROI</small></p>
+    <nav aria-label="メイン"><a href="index.html">エヒロイ</a><a href="about.html" aria-current="page">このサイトについて</a></nav>
+  </div>
+</header>
+<main id="main" class="wrap doc">
+<article>
+  <h1>このサイトについて</h1>
+  <p>エヒロイは、アメブロの記事の URL を貼ると、本文に載った画像を元の大きさで並べ、保存できるようにする Web の道具です。個人が自分で使うために作り、運営しています。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した内容の扱い</h3>
+  <p>貼った記事の URL は、利用する人が自分の Cloudflare Workers に用意した中継に送り、中継がその記事のページと画像を読んで返します。運営者が用意したサーバーや、そのほかの外部のサービスには送りません。アカウント登録もありません。</p>
+  <h3>端末に保存するもの</h3>
+  <p>中継の URL と、中継の合言葉を、お使いの端末のブラウザ（localStorage）に保存します。貼った URL と画像は保存しません。ブラウザの閲覧データを消去するか、「中継の設定」の「消す」を押すと消えます。</p>
+  <h3>外部送信について</h3>
+  <p>このページは、広告やアクセス解析のための外部サービスを使っていません。次の場合にだけ、外部と通信します。</p>
+  <ul>
+    <li><strong>自分で用意した中継（Cloudflare Workers）</strong>: 記事を「拾う」ときと画像を読むときに、記事または画像の URL と中継の合言葉を送ります。中継はアメブロ（ameblo.jp・stat.ameba.jp）からその 1 ページと画像だけを読みます。中継の運用（Cloudflare の利用規約・記録の扱い）は、中継を用意した人の Cloudflare アカウントの設定によります。</li>
+    <li><strong>Instagram の公式の埋め込み</strong>: Instagram の投稿の URL を貼り、「公式の埋め込みで見る」を押したときだけ、Instagram（Meta）から埋め込みの画面を読み込みます。そのとき、閲覧した投稿やお使いのブラウザの情報が Instagram に送られることがあります。扱いは Instagram のプライバシーポリシーによります。このページは Instagram から画像を取り出しません。</li>
+  </ul>
+  <p>ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IPアドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+
+  <h2>著作権について</h2>
+  <p>アメブロの記事の文章と画像の著作権は、それぞれの投稿者にあります。この道具で保存した画像は、自分で見るためだけに使ってください。ほかの場所に載せたり、配ったり、売ったりしないでください。一度に読むのは貼った記事の 1 ページだけで、ブログ全体をたどることはしません。</p>
+
+  <h2>免責事項</h2>
+  <p>アメブロのページの作りが変わると、画像をうまく拾えなくなることがあります。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="note">最終更新：2026年12月</p>
+</article>
+</main>
+<footer class="foot"><div class="wrap"><a href="index.html">エヒロイ</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>

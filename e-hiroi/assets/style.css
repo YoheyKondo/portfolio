@@ -1,0 +1,164 @@
+@import url("../../fonts/zen-kaku-gothic-new/font.css");
+@import url("../../fonts/jetbrains-mono/font.css");
+
+/* 方向性: 暗室のベタ焼き（コンタクトシート）。焦げ茶の暗がりを地に、セーフライトの朱 1 色を鋭いアクセントにする。
+   見出しは硬い Zen Kaku Gothic New 900、こまの番号と URL は JetBrains Mono。拾った画像はフィルムのこまのように番号付きで並べる */
+:root {
+  color-scheme: dark;
+  --f-body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", meiryo, system-ui, sans-serif;
+  --f-head: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --dark: #16140f;
+  --panel: #221f18;
+  --panel2: #2c2820;
+  --line: #4a4334;
+  --film: #0c0b08;
+  --ink: #f2ede1;
+  --sub: #c9c0ab;
+  --safe: #ff5a3c;
+  --safe-deep: #c23a20;
+  --amber: #ffc46b;
+  --focus: #ffe08a;
+  --shadow: #00000099;
+}
+* { box-sizing: border-box; }
+html { background: var(--dark); }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 15px/1.8 var(--f-body);
+  background-color: var(--dark);
+  background-image:
+    radial-gradient(70% 40% at 50% 0%, #ff5a3c1f, transparent),
+    repeating-linear-gradient(90deg, #ffffff06 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 48px);
+}
+a { color: var(--amber); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+code, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+code { font-size: .9em; overflow-wrap: anywhere; }
+.wrap { width: min(1080px, 100% - 32px); margin: 0 auto; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 8px; top: 8px; z-index: 30; padding: 6px 10px; background: var(--panel); }
+
+.logo { margin: 0; font: 900 20px/1.2 var(--f-head); letter-spacing: .08em; }
+.logo small { margin-left: .4em; color: var(--sub); font: 400 11px/1 var(--f-mono); letter-spacing: .2em; }
+
+.bar { border-bottom: 1px solid var(--line); background: #16140fcc; }
+.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
+.bar nav { display: flex; gap: 16px; font-size: 14px; }
+
+.hero { padding: 48px 0 24px; animation: rise .5s ease-out both; }
+.eyebrow { margin: 0 0 8px; color: var(--safe); font: 700 12px/1 var(--f-mono); letter-spacing: .3em; }
+.hero h1 { margin: 0; font: 900 clamp(32px, 7vw, 60px)/1.2 var(--f-head); letter-spacing: .02em; }
+.lead { max-width: 40em; margin: 16px 0 0; color: var(--sub); }
+
+.btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel2);
+  color: var(--ink);
+  font: 700 14px/1 var(--f-body);
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--sub); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.hot { border-color: var(--safe); background: var(--safe-deep); color: #fff; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+
+input[type="url"], input[type="password"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--film);
+  color: var(--ink);
+  font: 400 14px/1 var(--f-mono);
+}
+input:focus { border-color: var(--amber); }
+
+.pick { padding: 20px; border: 1px solid var(--line); border-left: 4px solid var(--safe); background: var(--panel); animation: rise .5s .1s ease-out both; }
+.pick label { display: block; margin-bottom: 8px; font-weight: 700; }
+.pick-row { display: flex; gap: 8px; }
+.pick-row .btn { flex: none; min-width: 6em; }
+.msg { min-height: 1.8em; margin: 8px 0 0; color: var(--amber); font-size: 14px; }
+
+.ig, .sheet, .relay, .notes { margin-top: 32px; }
+.ig { padding: 20px; border: 1px solid var(--line); background: var(--panel); }
+.ig h2, .sheet h2, .notes h2 { margin: 0 0 8px; font: 900 22px/1.3 var(--f-head); }
+.ig-frame iframe { display: block; width: min(100%, 480px); height: 640px; margin-top: 16px; border: 0; background: #fff; }
+
+.sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.sheet-title { flex: 1 1 16em; margin: 0; color: var(--sub); }
+.sheet-count { margin: 0; color: var(--sub); }
+.sheet-count .num { color: var(--ink); font-size: 22px; font-weight: 700; }
+.sheet-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 16px; }
+.sheet-tools .msg { margin: 0; }
+
+/* フィルムのこま。上下にスプロケット穴の模様を敷く */
+.frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 18px 12px;
+  list-style: none;
+  background-color: var(--film);
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--dark) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 50% 50%, var(--dark) 0 3px, transparent 3.5px);
+  background-position: 0 4px, 0 calc(100% - 4px);
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+}
+.frame { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--panel); animation: rise .2s ease-out both; }
+.frame-no { padding: 4px 8px; color: var(--amber); font-size: 12px; letter-spacing: .1em; }
+.frame-img { display: grid; place-items: center; aspect-ratio: 1; background: #000; }
+.frame-img img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.frame.loading .frame-img { background: repeating-linear-gradient(45deg, #000 0 8px, #15130e 8px 16px); }
+.frame-err { margin: 0; color: var(--sub); font-size: 13px; }
+.frame.failed { opacity: .6; }
+.frame-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; }
+.frame-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.frame-pick input { width: 18px; height: 18px; accent-color: var(--safe); }
+
+.relay { padding: 16px 20px; border: 1px dashed var(--line); background: var(--panel); }
+.relay summary { font-weight: 700; cursor: pointer; }
+.relay p { color: var(--sub); font-size: 14px; }
+.relay-form { display: grid; gap: 8px; max-width: 560px; }
+.relay-form label { font-size: 14px; font-weight: 700; }
+.relay-row { display: flex; gap: 8px; margin-top: 4px; }
+
+.notes { padding-bottom: 32px; color: var(--sub); }
+.notes h2 { color: var(--ink); }
+.notes li { margin-top: 4px; }
+
+.foot { border-top: 1px solid var(--line); }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: 16px; padding: 20px 0 32px; font-size: 14px; }
+
+/* 合言葉の入力画面 */
+.gate { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; background: var(--dark); }
+.gate .logo { font-size: 36px; }
+.gate-form { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.gate-pin { width: 8em; text-align: center; letter-spacing: .3em; font: 700 20px/1 var(--f-mono); }
+.note { min-height: 1.8em; margin: 0; color: var(--amber); font-size: 14px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 560px) {
+  .pick-row { flex-direction: column; }
+  .hero { padding-top: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
+
+/* about.html */
+.doc { max-width: 760px; padding: 32px 0; }
+.doc h1 { margin: 0 0 16px; font: 900 32px/1.3 var(--f-head); }
+.doc h2 { margin: 32px 0 8px; font: 900 22px/1.3 var(--f-head); }
+.doc h3 { margin: 20px 0 4px; font-size: 16px; }
+.doc p, .doc li { color: var(--sub); }
+.doc strong { color: var(--ink); }

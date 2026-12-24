@@ -1,0 +1,10 @@
+# エヒロイの中継（Cloudflare Workers）の設定。デプロイの手順は ../README.md の「中継（Cloudflare Workers）を用意する」。
+# 合言葉 ACCESS_KEY はここに書かず、`npx wrangler secret put ACCESS_KEY` で登録する（公開リポジトリのため）。
+name = "e-hiroi-relay"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# 中継を使えるページの Origin（カンマ区切り）。手元で試すときは http://localhost:8000 を足す
+ALLOWED_ORIGINS = "https://yoheykondo.github.io"
