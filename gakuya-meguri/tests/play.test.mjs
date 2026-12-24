@@ -85,7 +85,7 @@ function walkTo(env, x, extra = {}) {
   assert.fail(`x=${x} まで歩けなかった（いま ${env.D.P.x}）`)
 }
 const T = 16
-// 澪の 2 段ジャンプで、右上の段へ上がる（1 段目の頂上近くで 2 段目を押し、右へ寄せる）
+// ソラの 2 段ジャンプで、右上の段へ上がる（1 段目の頂上近くで 2 段目を押し、右へ寄せる）
 function doubleJump(env) {
   hold(env, 2, {})
   hold(env, 1, { jump: true })
@@ -96,12 +96,12 @@ function doubleJump(env) {
   hold(env, 20, { right: true })
 }
 
-test('はじめると、澪がロビーに立ち、会話のあとに動かせる', async () => {
+test('はじめると、ソラがロビーに立ち、会話のあとに動かせる', async () => {
   const env = await start()
   env.D.begin(true)
   assert.equal(env.D.mode, 'play')
   assert.equal(env.D.L.id, 'lobby')
-  assert.equal(env.D.cur, 'mio')
+  assert.equal(env.D.cur, 'sora')
   hold(env, 30, {})
   assert.ok(env.D.P.onGround, '床に立っている')
 })
@@ -117,14 +117,14 @@ test('劇場を最初から最後まで進められる（仲間 2 人・欠片 3
   hold(env, 40, { right: true })
   assert.equal(D.L.id, 'hall')
 
-  // 楽屋 1 で鈴が仲間になる
+  // 楽屋 1 でカナデが仲間になる
   walkTo(env, 7 * T + 2)
   tap(env, 'look')
   assert.equal(D.L.id, 'gakuyaA')
   walkTo(env, 7 * T)
   tap(env, 'look')
-  assert.deepEqual([...D.save.joined], ['mio', 'suzu'])
-  assert.equal(D.cur, 'suzu')
+  assert.deepEqual([...D.save.joined], ['sora', 'kanade'])
+  assert.equal(D.cur, 'kanade')
 
   // 楽屋 1 のひびの壁を崩して、のど飴を拾う
   walkTo(env, 12 * T)
@@ -159,13 +159,13 @@ test('劇場を最初から最後まで進められる（仲間 2 人・欠片 3
   hold(env, 20, { right: true })
   assert.ok(D.L.gateOpen, '跳び越えても箱は踏み板の上に残る')
 
-  // 奥の箱を引き出して棚の手前に置き、澪の 2 段ジャンプで棚に上がる
+  // 奥の箱を引き出して棚の手前に置き、ソラの 2 段ジャンプで棚に上がる
   walkTo(env, 27 * T - 12 - 0.5)
   const deep = D.L.boxes[1]
   for (let i = 0; i < 400 && deep.x > 16 * T; i++) hold(env, 1, { left: true, look: true })
   assert.ok(deep.x <= 16 * T, `箱を引き出せた（x=${deep.x}）`)
   // 箱の上に乗る
-  D.use('mio')
+  D.use('sora')
   walkTo(env, deep.x - 14)
   hold(env, 1, { jump: true, right: true })
   hold(env, 10, { jump: true, right: true })
@@ -176,34 +176,34 @@ test('劇場を最初から最後まで進められる（仲間 2 人・欠片 3
   assert.ok(D.save.flags['item:storage:0'], '鍵を拾った')
   assert.ok(D.save.flags['item:storage:1'], '1 つ目の欠片を拾った')
 
-  // 楽屋 2 の鍵を開けて、凛が仲間になる
+  // 楽屋 2 の鍵を開けて、アカリが仲間になる
   D.room('hall', 17, 10)
   tap(env, 'look')
   assert.equal(D.L.id, 'gakuyaB')
   walkTo(env, 7 * T)
   tap(env, 'look')
-  assert.deepEqual([...D.save.joined], ['mio', 'suzu', 'rin'])
+  assert.deepEqual([...D.save.joined], ['sora', 'kanade', 'akari'])
   // 声の輪で影の幕を払い、のど飴を拾う
   walkTo(env, 10 * T)
   tap(env, 'skill')
   hold(env, 50, {})
   assert.equal(D.L.grid[9][12], '.', '影の幕が消えた')
 
-  // 二階の客席: 鈴で壁、凛で幕、澪で高い棚の欠片
+  // 二階の客席: カナデで壁、アカリで幕、ソラで高い棚の欠片
   D.room('hall', 30, 3)
   tap(env, 'look')
   assert.equal(D.L.id, 'balcony')
-  D.use('suzu')
+  D.use('kanade')
   walkTo(env, 13 * T)
   tap(env, 'skill')
   hold(env, 30, {})
   assert.equal(D.L.grid[10][16], '.')
-  D.use('rin')
+  D.use('akari')
   walkTo(env, 25 * T)
   tap(env, 'skill')
   hold(env, 50, {})
   assert.equal(D.L.grid[10][28], '.')
-  D.use('mio')
+  D.use('sora')
   walkTo(env, 27 * T)
   hold(env, 2, {})
   hold(env, 1, { jump: true, right: true })
@@ -215,11 +215,11 @@ test('劇場を最初から最後まで進められる（仲間 2 人・欠片 3
 
   // 倉庫の影の幕を払って、奈落へ
   D.room('storage', 24, 10)
-  D.use('rin')
+  D.use('akari')
   tap(env, 'skill')
   hold(env, 50, {})
   assert.equal(D.L.grid[7][28], '.', '倉庫の幕が消えた')
-  D.use('mio')
+  D.use('sora')
   hold(env, 1, { jump: true })
   hold(env, 30, { jump: true, right: true })
   walkTo(env, 29 * T + 2)
@@ -316,8 +316,8 @@ test('倒れると、最後に触れた鏡からやり直し、拾った物は�
 test('崩した壁は記録され、つづきから始めても崩れたまま', async () => {
   const first = await start()
   first.D.begin(true)
-  first.D.join(['suzu'])
-  first.D.use('suzu')
+  first.D.join(['kanade'])
+  first.D.use('kanade')
   first.D.room('gakuyaA', 12, 10)
   hold(first, 10, {})
   tap(first, 'skill')

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SPRITES = {
-    mio: {
+    sora: {
       frames: [
         [0, 1, 24, 37],
         [26, 1, 22, 37],
@@ -39,7 +39,7 @@
         down: [18, 19, 20],
       },
     },
-    suzu: {
+    kanade: {
       frames: [
         [0, 1, 26, 36],
         [28, 0, 27, 37],
@@ -72,7 +72,7 @@
         pull: [14],
       },
     },
-    rin: {
+    akari: {
       frames: [
         [0, 3, 22, 31],
         [24, 2, 22, 32],

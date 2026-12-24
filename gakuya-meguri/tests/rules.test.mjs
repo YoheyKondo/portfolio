@@ -103,11 +103,12 @@ test('表情は、倒れた・被弾・拾った・技・倒した・体力が�
 test('保存値が壊れていたり形が違ったりしたら、既定値に戻す', () => {
   const rooms = { lobby: {}, storage: {}, stage: { boss: true } }
   for (const raw of [null, '', '{', '[]', '5', '{"v":2}']) assert.deepEqual(R.loadSave(raw, rooms), R.defaultSave())
-  const s = R.loadSave(JSON.stringify({ v: 1, room: 'storage', mirror: 0, joined: ['rin', 'x'], flags: { a: true, b: 1 }, muted: true }), rooms)
+  const s = R.loadSave(JSON.stringify({ v: 1, room: 'storage', mirror: 0, joined: ['akari', 'x'], flags: { a: true, b: 1 }, muted: true }), rooms)
   assert.equal(s.room, 'storage')
-  assert.deepEqual(s.joined, ['mio', 'rin'], '澪はいつもいる。知らない名前は捨てる')
+  assert.deepEqual(s.joined, ['sora', 'akari'], 'ソラはいつもいる。知らない名前は捨てる')
   assert.deepEqual(s.flags, { a: true })
   assert.equal(s.muted, true)
+  assert.deepEqual(R.loadSave(JSON.stringify({ v: 1, joined: ['mio', 'suzu'] }), rooms).joined, ['sora', 'kanade'], '版 3 までの呼び名の保存も読める')
   assert.equal(R.loadSave(JSON.stringify({ v: 1, room: 'stage' }), rooms).room, 'lobby', '舞台（ボスの部屋）からは始めない')
   assert.equal(R.loadSave(JSON.stringify({ v: 1, room: 'nowhere' }), rooms).room, 'lobby')
 })

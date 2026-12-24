@@ -147,7 +147,7 @@
   let L = null; // 今の部屋
   let P = null; // 動かしているキャラ
   let hp = MAX_HP;
-  let cur = 'mio';
+  let cur = 'sora';
   let tick = 0;
   let cool = 0; // 技を続けて出せるまでの刻み
   let fade = 0;
@@ -424,7 +424,7 @@
       if (move && P.onGround && P.atkT <= 0) {
         const ahead = boxBeside(move);
         const behind = btn.look ? boxBeside(-move) : null;
-        const ps = cur === 'suzu' ? PHYS.push * 1.4 : PHYS.push;
+        const ps = cur === 'kanade' ? PHYS.push * 1.4 : PHYS.push;
         if (behind && !ahead) {
           // 引く: 調べるを押したまま、箱と反対へ歩く。向きは箱の方のまま
           const others = L.boxes.filter((b) => b !== behind);
@@ -511,11 +511,11 @@
     const ahead = { x: P.x + (P.dir > 0 ? P.w : -3), y: P.y + 4, w: 3, h: P.h - 8 };
     if (R.tilesInRect(L, ahead, 'X').length && !hintRoom.has('X')) {
       hintRoom.add('X');
-      hint(SAVE.joined.includes('suzu') ? 'ひびの入った壁。鈴に替えて、技のダッシュブレイクで崩せる' : 'ひびの入った壁。勢いよくぶつかれば崩れそう');
+      hint(SAVE.joined.includes('kanade') ? 'ひびの入った壁。カナデに替えて、技のダッシュブレイクで崩せる' : 'ひびの入った壁。勢いよくぶつかれば崩れそう');
     }
     if (R.tilesInRect(L, ahead, 'C').length && !hintRoom.has('C')) {
       hintRoom.add('C');
-      hint(SAVE.joined.includes('rin') ? '影の幕。凛に替えて、技のボーカルバーストで払える' : '影の幕。冷たくて通れない。澄んだ声なら払えそう');
+      hint(SAVE.joined.includes('akari') ? '影の幕。アカリに替えて、技のボーカルバーストで払える' : '影の幕。冷たくて通れない。澄んだ声なら払えそう');
     }
 
     // 部屋の端から出る
@@ -525,7 +525,7 @@
   }
 
   function reachOf() {
-    return cur === 'rin' ? 30 : cur === 'mio' ? 24 : 22;
+    return cur === 'akari' ? 30 : cur === 'sora' ? 24 : 22;
   }
 
   function attackHits() {
@@ -1198,7 +1198,7 @@
     if (mode === 'dying') return frameOf(cur, 'down', Math.min(m.down.length - 1, deadT >> 4));
     if (P.hurtT > 0) return frameOf(cur, 'damage', P.hurtT >> 3);
     if (P.gotT > 0) return frameOf(cur, m.item ? 'item' : 'skill', 0);
-    if (P.skillT > 0) return P.skillKind === 'dash' && cur === 'suzu' ? frameOf(cur, 'run', tick >> 2) : frameOf(cur, 'skill', 0);
+    if (P.skillT > 0) return P.skillKind === 'dash' && cur === 'kanade' ? frameOf(cur, 'run', tick >> 2) : frameOf(cur, 'skill', 0);
     if (P.atkT > 0) return frameOf(cur, 'attack', P.atk - 1);
     if (!P.onGround) {
       const j = m.jump;
@@ -1289,7 +1289,7 @@
     const reach = reachOf();
     const cx = sx(P.x + P.w / 2 + P.dir * 6);
     const cy = P.y + 15;
-    const col = cur === 'mio' ? '255,170,230' : cur === 'suzu' ? '255,110,140' : '255,190,80';
+    const col = cur === 'sora' ? '255,170,230' : cur === 'kanade' ? '255,110,140' : '255,190,80';
     ctx.strokeStyle = `rgba(${col},${1 - age / 11})`;
     ctx.lineWidth = P.atk === 3 ? 3 : 2;
     ctx.beginPath();
@@ -1375,7 +1375,7 @@
     }
     SAVE.started = true;
     save();
-    cur = 'mio';
+    cur = 'sora';
     hp = MAX_HP;
     hintRoom = new Set();
     mode = 'play';
@@ -1500,7 +1500,7 @@
       },
       thaw() { frozen = false; },
       room(id, x, y) { enterRoom(id, { x, y }); },
-      join(ids) { SAVE.joined = ORDER.filter((c) => c === 'mio' || ids.includes(c)); refreshHud(); },
+      join(ids) { SAVE.joined = ORDER.filter((c) => c === 'sora' || ids.includes(c)); refreshHud(); },
       use(id) { cur = id; refreshHud(); },
       flag(k) { setFlag(k); },
       skipTalk() { while (mode === 'talk') nextLine(); },
