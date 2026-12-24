@@ -799,7 +799,7 @@
           break;
         }
         case 'boss':
-          updateBoss(e, edt, dir, touch);
+          updateBoss(e, edt);
           break;
       }
       if (e.type !== 'dive' && e.type !== 'boss' && e.spawnT > 1) e.x = clamp(e.x, e.r * 0.6, W - e.r * 0.6);
@@ -809,16 +809,18 @@
   }
 
   // ざわめきの主: 光の玉を扇に撃つ → 床の衝撃波 → 真上から落ちてくる（見切りの好機）→ ふわ影を呼ぶ、をくり返す
-  function updateBoss(e, edt, dir, touch) {
+  function updateBoss(e, edt) {
     const homeY = FLOOR - HC * 0.95;
     if (e.st === 'enter') {
       e.y = lerp(e.y, homeY, 1 - Math.pow(0.08, edt));
       if (e.t > 1.4) { e.st = 'move'; e.t = 0; }
       return;
     }
-    if (touch && e.st !== 'enter') hitPlayer(e, 1);
+    // 体に触れただけでは当たらない（宙に浮く大きな体なので、触れて当たると近づけない）。当たるのは玉・衝撃波・落下
     if (e.st === 'move') {
-      e.x = lerp(e.x, clamp(P.x + Math.sin(e.t * 0.9) * 90, 70, W - 70), 1 - Math.pow(0.35, edt));
+      // 自分の左右どちらかに、少し離れて浮く
+      const side = Math.sin(e.t * 0.7) >= 0 ? 1 : -1;
+      e.x = lerp(e.x, clamp(P.x + side * 150, 70, W - 70), 1 - Math.pow(0.35, edt));
       e.y = lerp(e.y, homeY + Math.sin(e.t * 2) * 14, 1 - Math.pow(0.1, edt));
       e.cool -= edt;
       if (e.cool <= 0) { e.st = 'tell'; e.t = 0; e.pattern = (e.pattern + 1) % 4; A.play('warn'); }
@@ -915,6 +917,8 @@
         G.phaseT = 0;
         const bonus = R.clearBonus(b.par, G.btime, G.battleDamaged);
         G.score += bonus;
+        // 次の戦いへ向けて、体力を 1 つ戻す（短い戦いを重ねるので、1 回の被弾を最後まで引きずらないように）
+        G.hp = Math.min(G.maxHp, G.hp + 1);
         setPlayer('win');
         banner(`<small>${bonus ? '+' + bonus : ''}</small>クリア`, 'go');
         A.play('clear');
