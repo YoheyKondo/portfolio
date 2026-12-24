@@ -1,0 +1,205 @@
+@import url("../../fonts/dela-gothic-one/font.css");
+@import url("../../fonts/space-grotesk/font.css");
+
+/* 方向性: 夜のライブステージ。深い藍の暗がりを地に、照明のピンク 1 色を鋭いアクセントにする。
+   見出しとロゴは太く威勢のいい Dela Gothic One、点数と時間は Space Grotesk で桁をそろえる。
+   スマホの縦持ち専用で、ボタンの盤を置かずに画面いっぱいをゲームにする。パソコンでは縦長の枠を真ん中に置く */
+:root{
+  color-scheme:dark;
+  --f-body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  --f-head:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;
+  --f-num:"Space Grotesk","Hiragino Sans",system-ui,sans-serif;
+  --night:#0b0a1a;
+  --deep:#15122e;
+  --panel:#1f1a42;
+  --panel2:#2a2357;
+  --line:#463d86;
+  --hot:#ff3d8b;
+  --hot-deep:#b81f5c;
+  --neon:#7cf3ff;
+  --gold:#ffd66b;
+  --ink:#f6f3ff;
+  --sub:#cfc8f2;
+  --outline:#07060f;
+  --veil:#0b0a1ae8;
+  --shadow:#00000099;
+  --focus:#ffe08a;
+  --c-a:#7fa6ff;
+  --c-b:#ff4d6a;
+  --c-c:#ff9a3c;
+  --c-d:#ff8fc8;
+  --c-e:#d94a8c;
+  --c-f:#ff7fa8;
+}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;background:var(--night)}
+body{margin:0;min-height:100%;overflow:hidden;color:var(--ink);font:15px/1.75 var(--f-body);background:var(--night);
+  background-image:radial-gradient(80% 50% at 50% 0%,#3a1f6a55,transparent),radial-gradient(60% 40% at 50% 100%,#ff3d8b22,transparent)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+a{color:var(--neon)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- 全体（縦長の 1 画面） ---------- */
+.app{position:relative;width:min(100vw,480px);height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:var(--night);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.app button{touch-action:manipulation}
+@media (min-width:520px){
+  .app{height:min(100dvh,880px);margin-top:max(0px,calc((100dvh - 880px) / 2));border-inline:2px solid var(--line);box-shadow:0 0 0 6px var(--deep),0 20px 60px var(--shadow)}
+}
+
+/* ---------- ゲーム画面（画面いっぱい。指の操作はこの上のどこでも受ける） ---------- */
+.stage{position:absolute;inset:0;touch-action:none;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%}
+
+/* 上の状態表示。ゲーム画面の上に薄く重ねる */
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;
+  background:linear-gradient(180deg,#0b0a1acc,#0b0a1a00)}
+body:not(.playing) .hud{visibility:hidden}
+.hud p{margin:0}
+.hud-l{display:flex;flex-direction:column;gap:5px;width:min(60%,250px)}
+.hud-name{display:flex;align-items:baseline;gap:10px;line-height:1.1;white-space:nowrap}
+.hud-name b{font:400 22px/1 var(--f-head);letter-spacing:.04em;text-shadow:0 2px 0 var(--outline)}
+.hud-round{font:700 13px/1 var(--f-num);color:var(--sub)}
+.hp{display:flex;gap:4px;height:14px}
+.hp i{flex:none;width:22px;height:12px;border-radius:3px;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff33;transform:skewX(-18deg)}
+.hp i.on{background:linear-gradient(180deg,#ff9cc4,var(--hot));box-shadow:0 0 8px #ff3d8b88}
+.gauge{position:relative;height:12px;border-radius:6px;background:#ffffff1a;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff33}
+.gauge i{position:absolute;inset:0;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,var(--neon),#d7fbff)}
+.gauge span{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:700 10px/1 var(--f-body);color:var(--outline)}
+.gauge.full{box-shadow:0 0 0 2px var(--neon),0 0 14px var(--neon)}
+.gauge.full i{background:linear-gradient(90deg,var(--gold),#fff6c8,var(--gold));animation:shine 1s linear infinite}
+@keyframes shine{50%{filter:brightness(1.3)}}
+.hud-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.hud-score b{font:700 26px/1 var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 2px 0 var(--outline)}
+.hud-time{font:500 13px/1.3 var(--f-num);font-variant-numeric:tabular-nums;color:var(--sub)}
+.tools{display:flex;gap:6px;margin-top:4px;pointer-events:auto}
+.t{min-width:44px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:#15122ecc;color:var(--ink);cursor:pointer;font:700 13px/1 var(--f-body)}
+
+/* 大きな文字（戦いの始まり・クリア・見切り） */
+.banner{position:absolute;left:0;right:0;top:34%;margin:0;text-align:center;pointer-events:none;opacity:0;
+  font:400 clamp(30px,10vw,48px)/1.1 var(--f-head);letter-spacing:.06em;color:var(--ink);text-shadow:0 3px 0 var(--outline),0 0 22px var(--hot)}
+.banner small{display:block;margin-bottom:6px;font:700 15px/1 var(--f-num);letter-spacing:.3em;color:var(--neon);text-shadow:0 2px 0 var(--outline)}
+.banner.go{animation:banner 1.3s cubic-bezier(.2,.9,.2,1) both}
+.banner.quick{animation:banner .8s cubic-bezier(.2,.9,.2,1) both}
+@keyframes banner{0%{opacity:0;transform:scale(1.6) skewX(-12deg);filter:blur(6px)}14%{opacity:1;transform:scale(1) skewX(-6deg);filter:none}80%{opacity:1;transform:scale(1.02) skewX(-6deg)}100%{opacity:0;transform:scale(.96) translateY(-12px) skewX(-6deg)}}
+
+/* 操作の案内（はじめの戦いだけ） */
+.coach{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));margin:0;max-width:88%;padding:8px 16px;transform:translateX(-50%);pointer-events:none;
+  border-radius:999px;background:#0b0a1acc;box-shadow:0 0 0 2px var(--hot);font:700 14px/1.5 var(--f-body);text-align:center;transition:opacity .2s}
+.coach:empty{opacity:0}
+
+/* 技のカットイン: 斜めの帯の上を、バストアップが右から滑りこんで抜ける */
+.cutin{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;overflow:hidden}
+.cutin[hidden]{display:none}
+.cutin::before{content:"";position:absolute;left:-10%;right:-10%;top:30%;height:40%;transform:skewY(-10deg);
+  background:repeating-linear-gradient(100deg,#ffffff10 0 3px,transparent 3px 22px),linear-gradient(90deg,#0b0a1a00,var(--cut,#ff3d8b) 40%,#0b0a1a);opacity:.92}
+.cutin img{position:relative;height:46%;width:auto;margin-right:2%;transform:skewY(-10deg);border-left:4px solid var(--ink);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.cutin-text{position:absolute;left:6%;top:56%;margin:0;transform:skewY(-10deg)}
+.cutin-text small{display:block;font:700 14px/1 var(--f-body);color:var(--ink)}
+.cutin-text b{display:block;margin-top:4px;font:400 clamp(22px,8vw,34px)/1.1 var(--f-head);color:var(--ink);text-shadow:0 3px 0 var(--outline)}
+.cutin.go{animation:cutin .95s cubic-bezier(.2,.9,.25,1) both}
+.cutin.go img{animation:cutimg .95s cubic-bezier(.2,.9,.25,1) both}
+@keyframes cutin{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes cutimg{0%{transform:translateX(70%) skewY(-10deg)}18%{transform:translateX(0) skewY(-10deg)}80%{transform:translateX(-6%) skewY(-10deg)}100%{transform:translateX(-40%) skewY(-10deg)}}
+
+/* ---------- 重ねる画面 ---------- */
+.ov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));text-align:center;overflow:auto;background:var(--veil)}
+.ov[hidden]{display:none}
+.ov-title{background:
+  radial-gradient(50% 32% at 50% 30%,#ff3d8b44,transparent 70%),
+  conic-gradient(from 200deg at 50% -10%,transparent 0 10deg,#7cf3ff22 14deg,transparent 22deg 40deg,#ff3d8b22 46deg,transparent 54deg 360deg),
+  repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 6px),
+  var(--night)}
+.ov-kicker{margin:0;display:inline-block;padding:3px 14px;border-radius:999px;font:700 13px/1.6 var(--f-body);color:var(--outline);background:var(--neon)}
+.ov-logo{margin:0;font:400 clamp(36px,11vw,52px)/1.1 var(--f-head);letter-spacing:.06em;color:var(--ink);text-shadow:0 4px 0 var(--hot-deep),0 0 28px #ff3d8b88}
+.ov-logo-big{font-size:clamp(52px,17vw,76px);transform:skewX(-8deg)}
+.ov-head{margin:0;font:400 28px/1.2 var(--f-head);letter-spacing:.04em;color:var(--ink);text-shadow:0 3px 0 var(--hot-deep)}
+.ov-text{margin:0;max-width:30em;font:15px/1.8 var(--f-body)}
+.ov-note{margin:0;max-width:30em;font-size:13px;color:var(--sub)}
+.ov-note:empty{display:none}
+.ov-btns,.ov-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:9em;padding:0 1.3em;border:2px solid var(--outline);border-radius:999px;cursor:pointer;text-decoration:none;
+  font:700 16px/1.2 var(--f-body);color:var(--ink);background:var(--panel2);box-shadow:0 0 0 2px var(--line),0 4px 0 var(--outline)}
+.b[hidden]{display:none}
+.b-hot{color:var(--ink);background:var(--hot-deep);box-shadow:0 0 0 2px var(--hot),0 4px 0 var(--outline),0 0 18px #ff3d8b66}
+.b-sm{min-height:44px;min-width:0;padding:0 1em;font-size:14px}
+.ov .b:active{transform:translateY(2px)}
+
+.gate{z-index:20;background:var(--night)}
+.gate-form{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gate-pin{width:8em;min-height:48px;padding:0 .6em;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);
+  font:700 20px/1 var(--f-num);letter-spacing:.3em;text-align:center}
+.gate-pin:focus{border-color:var(--focus)}
+
+/* タイトルの 6 人（バストアップを扇のように重ねる） */
+.cast{display:flex;justify-content:center;align-items:flex-end;height:clamp(120px,24vh,190px);margin:6px 0}
+.cast img{display:block;height:100%;width:auto;margin:0 -14px;border:2px solid var(--outline);border-radius:10px;box-shadow:0 0 0 2px var(--line),0 8px 18px var(--shadow);
+  transform:rotate(var(--r,0deg)) translateY(var(--y,0px));animation:castin .7s cubic-bezier(.2,.9,.25,1) both;animation-delay:var(--d,0s)}
+@keyframes castin{from{opacity:0;transform:rotate(var(--r,0deg)) translateY(40px)}}
+
+/* キャラ選び */
+.ov-select{justify-content:flex-start;gap:10px}
+.picks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:440px}
+.pick{position:relative;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--panel);aspect-ratio:3/4}
+.pick img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.pick b{position:absolute;left:0;right:0;bottom:0;padding:2px 0;font:700 11px/1.3 var(--f-body);color:var(--ink);background:#0b0a1acc}
+.pick[aria-checked=true]{border-color:var(--pc,var(--hot));box-shadow:0 0 0 2px var(--pc,var(--hot)),0 0 16px var(--pc,var(--hot))}
+.pick-detail{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;text-align:left}
+.pick-detail canvas{flex:none;width:min(42vw,180px);height:auto;aspect-ratio:220/300}
+.pick-text p{margin:0 0 4px;font-size:14px;line-height:1.65}
+.pick-name b{display:block;font:400 28px/1.2 var(--f-head);letter-spacing:.04em}
+.pick-name small{font-size:12px;color:var(--sub)}
+.pick-skill{font:700 15px/1.4 var(--f-body);color:var(--neon)}
+.pick-trait{color:var(--sub)}
+.pick-best{font:500 13px/1.4 var(--f-num);color:var(--gold)}
+.pick-best:empty{display:none}
+
+.ov-doc{justify-content:flex-start;text-align:left}
+.list{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;max-width:32em;font-size:14px}
+.list dt{font:700 15px/1.6 var(--f-body);color:var(--hot)}
+.list dd{margin:0}
+
+/* 結果 */
+.res-face{display:block;width:96px;height:112px;border:2px solid var(--outline);border-radius:14px;box-shadow:0 0 0 3px var(--hot);
+  background-repeat:no-repeat;background-size:200% 100%;background-position:var(--x,0%) 0}
+[data-char=a].res-face{background-image:url("chars/a-faces.jpg")}
+[data-char=b].res-face{background-image:url("chars/b-faces.jpg")}
+[data-char=c].res-face{background-image:url("chars/c-faces.jpg")}
+[data-char=d].res-face{background-image:url("chars/d-faces.jpg")}
+[data-char=e].res-face{background-image:url("chars/e-faces.jpg")}
+[data-char=f].res-face{background-image:url("chars/f-faces.jpg")}
+.res-rank{margin:0;display:flex;align-items:baseline;gap:10px}
+.res-rank span{font-size:14px;color:var(--sub)}
+.res-rank b{font:700 64px/1 var(--f-num);color:var(--gold);text-shadow:0 4px 0 var(--outline),0 0 24px #ffd66b88}
+.res-stats{margin:0;display:grid;grid-template-columns:auto auto;gap:4px 18px;font-size:14px}
+.res-stats dt{color:var(--sub);text-align:right}
+.res-stats dd{margin:0;font:700 17px/1.4 var(--f-num);font-variant-numeric:tabular-nums;text-align:left}
+
+/* ---------- 新しい版のお知らせ（assets/update.js。ヨルカケと同じ） ---------- */
+.upd{position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;width:max-content;max-width:calc(100vw - 16px);margin:0 auto;
+  display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border:2px solid var(--outline);border-radius:12px;background:var(--sub);color:var(--outline);box-shadow:0 6px 20px var(--shadow)}
+.upd[hidden],body:not(.in-menu) .upd{display:none}
+.upd-text{margin:0;display:flex;flex-direction:column;line-height:1.35}
+.upd-msg{font:700 14px/1.35 var(--f-body)}
+.upd-note{font-size:12px}
+.upd-note[hidden]{display:none}
+.upd-go{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:8px;cursor:pointer;font:700 14px/1 var(--f-body);color:var(--sub);background:var(--outline)}
+.upd-go:disabled{cursor:progress}
+.upd-close{flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;font:400 22px/1 var(--f-body);color:var(--outline)}
+
+/* ---------- 横向きの案内 ---------- */
+.rotate{display:none}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  .rotate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--night);color:var(--ink);font:16px/1.6 var(--f-body);text-align:center}
+  .rotate b{display:block;font-size:44px;color:var(--hot)}
+}
+
+@media (max-height:640px){
+  .cast{height:96px}
+  .pick-name b{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .banner.go,.banner.quick{animation:none;opacity:1}
+  .cutin.go,.cutin.go img,.cast img,.gauge.full i{animation:none}
+}

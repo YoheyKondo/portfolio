@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ユビマイ｜スマホ縦画面の片手アクション</title>
+<meta name="description" content="スマホを縦に持ち、親指のスワイプでダッシュ・ジャンプ・見切り、タップで連続攻撃。6 人から 1 人を選び、夜のステージで数十秒の戦いを重ねる片手アクションです。">
+<meta property="og:title" content="ユビマイ｜スマホ縦画面の片手アクション">
+<meta property="og:description" content="親指ひとつでダッシュ・ジャンプ・見切り・連続攻撃。大きく映るキャラの動きを楽しむ、縦画面の片手アクション。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yubi-mai/">
+<meta name="theme-color" content="#0b0a1a">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加して開くと、縦の全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ユビマイ">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<h1 class="vh">ユビマイ ― スマホ縦画面の片手アクション</h1>
+
+<main class="app" id="app">
+  <!-- ゲーム画面。指の操作はこの上のどこでも受ける（ボタンの盤を置かず、キャラを大きく出す） -->
+  <section class="stage" id="stage" aria-label="ゲーム">
+    <canvas id="screen" aria-label="ゲーム画面"></canvas>
+
+    <header class="hud" aria-label="状態">
+      <div class="hud-l">
+        <p class="hud-name"><b id="hudName">ルリ</b><span class="hud-round" id="hudRound">戦い 1 / 6</span></p>
+        <p class="hp" id="hudHp" role="img" aria-label="体力 6 / 6"></p>
+        <p class="gauge" id="hudGauge" role="img" aria-label="技のゲージ 0%"><i id="hudGaugeFill"></i><span>技</span></p>
+      </div>
+      <div class="hud-r">
+        <p class="hud-score"><b id="hudScore">0</b></p>
+        <p class="hud-time" id="hudTime">0.0</p>
+        <div class="tools">
+          <button type="button" class="t" id="btnPause" aria-label="一時停止">‖</button>
+          <button type="button" class="t" id="btnMute" aria-pressed="false" aria-label="音を消す">音あり</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 戦いの始まり・クリア・見切りなどの大きな文字 -->
+    <p class="banner" id="banner" aria-live="polite"></p>
+    <!-- はじめの戦いでの操作の案内 -->
+    <p class="coach" id="coach" role="status"></p>
+    <!-- 技を出したとき: シートのバストアップが斜めの帯で入る -->
+    <div class="cutin" id="cutin" hidden>
+      <img id="cutinImg" src="assets/chars/a-bust.jpg" alt="" width="168" height="270">
+      <p class="cutin-text"><small id="cutinWho">ルリ</small><b id="cutinName">瑠璃のヴェール</b></p>
+    </div>
+  </section>
+
+  <!-- 合言葉の入力画面（いちばん上に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+  <div class="ov gate" id="gate">
+    <p class="ov-logo">ユビマイ</p>
+    <form class="gate-form" id="gateForm">
+      <label class="ov-text" for="gatePin">パスワードを入力してください</label>
+      <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+      <button type="submit" class="b b-hot">はじめる</button>
+      <p class="ov-note" id="gateMsg" role="status"></p>
+    </form>
+  </div>
+  <script src="assets/gate.js"></script>
+
+  <!-- 重ねて出す画面 -->
+  <div class="ov" id="loading">
+    <p class="ov-logo">ユビマイ</p>
+    <p class="ov-note" id="loadingText">読み込み中…</p>
+  </div>
+
+  <div class="ov ov-title" id="title" hidden>
+    <p class="ov-kicker">親指ひとつで、舞って戦う</p>
+    <p class="ov-logo ov-logo-big">ユビマイ</p>
+    <div class="cast" id="titleCast"></div>
+    <p class="ov-text">スワイプでダッシュ・ジャンプ・見切り。タップで連続攻撃。<br>夜のステージに湧く影を、数十秒の戦い 6 回で払う。</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnStart">はじめる</button>
+    </div>
+    <div class="ov-links">
+      <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
+      <a class="b b-sm" href="../">ほかのアプリ</a>
+    </div>
+  </div>
+
+  <div class="ov ov-select" id="select" hidden>
+    <p class="ov-head">だれで出る？</p>
+    <div class="picks" id="picks" role="radiogroup" aria-label="キャラ"></div>
+    <div class="pick-detail">
+      <canvas id="preview" width="220" height="300" aria-hidden="true"></canvas>
+      <div class="pick-text">
+        <p class="pick-name"><b id="pickName"></b><small id="pickLook"></small></p>
+        <p class="pick-skill" id="pickSkill"></p>
+        <p id="pickSkillText"></p>
+        <p class="pick-trait" id="pickTrait"></p>
+        <p class="pick-best" id="pickBest"></p>
+      </div>
+    </div>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnGo">このキャラで出る</button>
+      <button type="button" class="b b-sm" data-back>もどる</button>
+    </div>
+  </div>
+
+  <div class="ov ov-doc" id="howto" hidden>
+    <p class="ov-head">遊び方</p>
+    <dl class="list">
+      <dt>タップ</dt><dd>いちばん近い敵へ連続攻撃。続けてタップすると 3 段まで出て、3 段目は敵を打ち上げる。離れていれば走って近づく</dd>
+      <dt>← →</dt><dd>左右にスワイプでダッシュ。通り道の敵も打つ。ダッシュ中は攻撃が当たらない</dd>
+      <dt>↑</dt><dd>上にスワイプでジャンプ。宙でタップすると空中攻撃、下にスワイプで急降下</dd>
+      <dt>↓</dt><dd>下にスワイプで見切り。敵の攻撃が当たる直前に出すと、時間がゆっくりになり、次の攻撃が会心になる</dd>
+      <dt>長押し</dt><dd>技のゲージが満タンのとき、指を置いたままにすると技。キャラごとに違う</dd>
+      <dt>めざすこと</dt><dd>1 回数十秒の戦いを 6 回。最後は「ざわめきの主」。早く、傷を負わずにクリアするほど点が高い。戦いを終えるごとに体力が 1 つ戻る</dd>
+    </dl>
+    <p class="ov-note">キーボードでは ← → ダッシュ・↑ ジャンプ・↓ 見切り・Z か Space 攻撃・X 技・P 一時停止。画面のどこを触っても操作できます。</p>
+    <div class="ov-btns"><button type="button" class="b b-hot" data-back>もどる</button></div>
+  </div>
+
+  <div class="ov" id="pause" hidden>
+    <p class="ov-head">一時停止</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnResume">つづける</button>
+      <button type="button" class="b" id="btnRetry">はじめから</button>
+      <button type="button" class="b" id="btnQuit">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-result" id="result" hidden>
+    <span class="res-face" id="resFace" data-char="a" role="img" aria-label=""></span>
+    <p class="ov-head" id="resHead">ステージクリア</p>
+    <p class="res-rank"><span>評価</span><b id="resRank">S</b></p>
+    <dl class="res-stats">
+      <dt>点数</dt><dd id="resScore">0</dd>
+      <dt>最大連続</dt><dd id="resCombo">0</dd>
+      <dt>見切り</dt><dd id="resPerfect">0</dd>
+      <dt>自己ベスト</dt><dd id="resBest">0</dd>
+    </dl>
+    <p class="ov-note" id="resNote"></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnAgain">もう一度</button>
+      <button type="button" class="b" id="btnChange">キャラを選ぶ</button>
+    </div>
+    <div class="ov-links"><button type="button" class="b b-sm" id="btnResTitle">タイトルへ</button></div>
+  </div>
+
+  <!-- 新しい版のお知らせ（assets/update.js）。重ねる画面が出ているときだけ見せる -->
+  <div class="upd" id="upd" role="status" hidden>
+    <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+    <button type="button" class="upd-go">読み込み直す</button>
+    <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+  </div>
+</main>
+
+<!-- スマホを横にしたとき -->
+<div class="rotate" aria-hidden="true"><p><b>↻</b>スマホを縦にして遊んでください</p></div>
+
+<script src="assets/sprites.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/fx.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = performance.getEntriesByType('resource').map((e) => e.name);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      })
+      .catch(() => { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
