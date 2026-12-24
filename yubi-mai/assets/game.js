@@ -16,6 +16,8 @@
   const $ = (id) => document.getElementById(id);
   const { clamp, lerp, ease } = FX;
   const DEBUG = /[?&]debug\b/.test(location.search);
+  // 端末で「視差効果を減らす」を選んでいる人には、画面の揺れを止め、光る演出を弱くする
+  const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   // ---------- 画面の大きさ ----------
   // 中の座標は高さ 640 に固定し、幅は端末の縦横比に合わせる（細い端末ほど狭い）
@@ -976,8 +978,8 @@
   }
 
   // ---------- 見せ方 ----------
-  function shake(a) { fx.trauma = Math.min(1, fx.trauma + a); }
-  function flash(color, a) { fx.flash = Math.max(fx.flash, a); fx.flashColor = color; }
+  function shake(a) { if (!reduced.matches) fx.trauma = Math.min(1, fx.trauma + a); }
+  function flash(color, a) { fx.flash = Math.max(fx.flash, reduced.matches ? a * 0.3 : a); fx.flashColor = color; }
   function slow(dur, floor) { fx.slowLeft = dur; fx.slowDur = dur; fx.slowFloor = floor; }
   function ring(x, y, r0, r1, dur, color, w, a) { fx.rings.push({ x, y, r0, r1, t: 0, dur, color, w, a }); }
   function text(x, y, s, big) { fx.texts.push({ x, y, s, big, t: 0 }); }

@@ -16,7 +16,7 @@ function fakeCtx() {
     set: () => true,
   })
 }
-function boot() {
+function boot(reduce = false) {
   const els = new Map()
   const stored = {}
   const el = (id) => ({
@@ -32,6 +32,7 @@ function boot() {
     localStorage: { getItem: (k) => stored[k] ?? null, setItem: (k, v) => { stored[k] = v } },
     requestAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, addEventListener() {},
     YM_AUDIO: { unlock() {}, play() {}, music() {}, setMuted() {} },
+    matchMedia: () => ({ matches: reduce }),
     Image: class { set src(v) { this.width = 1024; this.height = 400; queueMicrotask(() => this.onload && this.onload()) } },
     document: {
       getElementById: (id) => { if (id === 'gate') return null; if (!els.has(id)) els.set(id, el(id)); return els.get(id) },
@@ -127,4 +128,26 @@ test('見切り: 敵の体当たりの直前に下スワイプすると、当た
   assert.equal(D.P.crit, true)
   assert.equal(D.G.hp, D.G.maxHp)
   assert.ok(D.fx.slowLeft > 0)
+})
+
+test('端末で動きを減らす設定にしていると、当たっても画面が揺れない', async () => {
+  for (const reduce of [false, true]) {
+    const { win } = boot(reduce)
+    await new Promise((r) => setTimeout(r, 20))
+    const D = win.yubiDebug
+    D.start('c')
+    D.step(100)
+    D.G.enemies.length = 0
+    D.spawn('puff', 1)
+    const e = D.G.enemies[0]
+    e.x = D.P.x + 60
+    e.y = 470
+    e.spawnT = 1
+    D.act('tap')
+    let maxShake = 0
+    for (let i = 0; i < 30; i++) { D.step(1); maxShake = Math.max(maxShake, D.fx.trauma) }
+    assert.ok(D.G.combo >= 1, '攻撃が当たる')
+    if (reduce) assert.equal(maxShake, 0)
+    else assert.ok(maxShake > 0)
+  }
 })
