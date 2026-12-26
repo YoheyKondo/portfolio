@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c2f45">
+<title>スクリプト注入：${{ }} を run に直接書かない理由と直し方｜ナガレミハリ</title>
+<meta name="description" content="GitHub Actions のワークフローで、プルリクエストのタイトルやブランチ名を ${{ }} で run に直接埋め込むと、命令を差し込まれることがあります。信用できない値の一覧と、環境変数を使った直し方を GitHub の資料をもとに解説します。">
+<meta property="og:title" content="スクリプト注入：${{ }} を run に直接書かない理由と直し方">
+<meta property="og:description" content="GitHub Actions のワークフローで、プルリクエストのタイトルやブランチ名を ${{ }} で run に直接埋め込むと、命令を差し込まれることがあります。信用できない値の一覧と、環境変数を使った直し方を GitHub の資料をもとに解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nagare-mihari/guide/script-injection.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ナガレミハリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="2" width="8" height="28" fill="#f4f1e6" stroke="currentColor" stroke-width="2"/><path d="M12 8h4M12 14h4M12 20h4M12 26h4" stroke="#e2462c" stroke-width="2"/><path d="M2 21c4-3 6 3 10 0s6 3 10 0 6 3 8 1v9H2z" fill="#3fa9d4"/></svg>ナガレミハリ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="script-injection.html" aria-current="page">スクリプト注入</a><a href="kiken-trigger.html">危ないトリガー</a><a href="sha-kotei.html">SHA で固定</a><a href="permissions.html">permissions</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › スクリプト注入</p>
+<article>
+  <h1>スクリプト注入：<code>${{ }}</code> を run に直接書かない理由と直し方</h1>
+  <p class="lead">プルリクエストのタイトルやブランチ名を <code>${{ }}</code> で run に直接書くと、その値の中の文字がシェルの命令として動くことがあります。GitHub の資料が「スクリプト注入」と呼ぶ問題と、環境変数を使った直し方をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>何が起きるのか</h2>
+  <p><code>${{ }}</code> の式は、シェルが動く<b>前に</b>、文字としてスクリプトに差し込まれます。次の書き方で、プルリクエストのタイトルが <code>a"; ls $GITHUB_WORKSPACE"</code> だったとします。</p>
+<pre><code>- name: Check PR title
+  run: |
+    title="${{ github.event.pull_request.title }}"</code></pre>
+  <p>差し込まれたあとのスクリプトは <code>title="a"; ls $GITHUB_WORKSPACE""</code> になり、<code>"</code> で文字列が閉じたあとの <code>ls</code> が命令として実行されます。<code>ls</code> の代わりに、シークレットやトークンを外へ送る命令を書かれることもありえます。これは GitHub の資料にある例です。</p>
+
+  <h2>外の人が書ける値</h2>
+  <p>GitHub の資料は、次の名前で終わる値を、信用できない入力になりやすいものとして挙げています。プルリクエストやコメントを書ける人なら、だれでも中身を決められます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>終わり方</th><th>例</th></tr></thead>
+    <tbody>
+      <tr><td><code>title</code>・<code>body</code></td><td><code>github.event.issue.title</code>、<code>github.event.pull_request.body</code>、<code>github.event.comment.body</code></td></tr>
+      <tr><td><code>head_ref</code>・<code>ref</code>・<code>label</code>・<code>default_branch</code></td><td><code>github.head_ref</code>、<code>github.event.pull_request.head.ref</code>（ブランチ名）</td></tr>
+      <tr><td><code>message</code>・<code>name</code>・<code>email</code></td><td><code>github.event.head_commit.message</code>、コミットした人の名前やメール</td></tr>
+      <tr><td><code>page_name</code></td><td>Wiki のページ名</td></tr>
+    </tbody>
+  </table></div>
+  <p>ブランチ名やメールアドレスのように、一見ただの名前に見える値も含まれます。資料には <code>zzz";echo${IFS}"hello";#</code> という名前のブランチの例があります。ナガレミハリは、この一覧に加えて workflow_run の <code>head_branch</code>（これもブランチ名）も同じように扱います。</p>
+
+  <h2>直し方：いったん環境変数に入れる</h2>
+  <p>GitHub の資料がすすめる方法は、値を <code>env:</code> で環境変数に入れ、スクリプトの中ではその環境変数を読むことです。値はメモリの中の変数として扱われ、スクリプトの組み立てには混ざりません。シェルでは、言葉の区切りで値が分かれないよう、二重引用符で囲みます。</p>
+<pre><code>- name: Check PR title
+  env:
+    TITLE: ${{ github.event.pull_request.title }}
+  run: |
+    if [[ "$TITLE" =~ ^octocat ]]; then
+      echo "PR title starts with 'octocat'"
+    fi</code></pre>
+  <p>actions/github-script の <code>script:</code> でも同じです。<code>"${{ github.event.comment.body }}"</code> と書かずに、<code>env:</code> に入れて <code>process.env.COMMENT_BODY</code> で読みます。</p>
+<pre><code>- uses: actions/github-script@&lt;コミットのSHA&gt;  # v7
+  env:
+    COMMENT_BODY: ${{ github.event.comment.body }}
+  with:
+    script: |
+      const body = process.env.COMMENT_BODY;</code></pre>
+  <p>資料は、値を引数として受け取る JavaScript のアクションに処理を任せる方法も、より強い対策として挙げています。</p>
+
+  <h2>環境変数にしても残る注意</h2>
+  <ul>
+    <li>環境変数にした値を、<code>eval</code> や <code>bash -c "$TITLE"</code> のように、もう一度命令として動かすと元に戻ります</li>
+    <li>引用符で囲まずに <code>$TITLE</code> と書くと、空白で分かれたり、<code>*</code> がファイル名に広がったりします</li>
+    <li>Windows のランナーの既定のシェル（PowerShell）では、<code>$env:TITLE</code> で読みます。単一引用符の中では展開されません</li>
+  </ul>
+  <p><a href="../index.html#check">ワークフローを貼って点検する</a>と、run と github-script への直接の埋め込みを探し、環境変数に移した例を差分で出します。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>GitHub Docs「Script injections」：https://docs.github.com/en/actions/concepts/security/script-injections</li>
+    <li>GitHub Docs「Secure use reference」：https://docs.github.com/en/actions/reference/security/secure-use</li>
+  </ul>
+  <p class="small">結果や説明は目安です。安全の保証ではありません。このサイトは GitHub とは関係のない個人のツールです。GitHub・GitHub Actions の名前は、どの書式を扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="script-injection.html">スクリプト注入</a><a href="kiken-trigger.html">危ないトリガー</a><a href="sha-kotei.html">SHA で固定</a><a href="permissions.html">permissions</a><a href="timeout-concurrency.html">timeout と concurrency</a></div></footer>
+</body>
+</html>

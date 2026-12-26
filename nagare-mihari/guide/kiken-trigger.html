@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c2f45">
+<title>危ないトリガー：pull_request_target・workflow_run・issue_comment の使い方｜ナガレミハリ</title>
+<meta name="description" content="GitHub Actions の pull_request_target・workflow_run・issue_comment は、外の人の操作で動くのにシークレットを持って動きます。プルリクエストのコードを取り出す危ない形と、pull_request・workflow_run への分け方、2026年12月からの既定の変更を解説します。">
+<meta property="og:title" content="危ないトリガー：pull_request_target・workflow_run・issue_comment の使い方">
+<meta property="og:description" content="GitHub Actions の pull_request_target・workflow_run・issue_comment は、外の人の操作で動くのにシークレットを持って動きます。プルリクエストのコードを取り出す危ない形と、pull_request・workflow_run への分け方、2026年12月からの既定の変更を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nagare-mihari/guide/kiken-trigger.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ナガレミハリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="2" width="8" height="28" fill="#f4f1e6" stroke="currentColor" stroke-width="2"/><path d="M12 8h4M12 14h4M12 20h4M12 26h4" stroke="#e2462c" stroke-width="2"/><path d="M2 21c4-3 6 3 10 0s6 3 10 0 6 3 8 1v9H2z" fill="#3fa9d4"/></svg>ナガレミハリ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="script-injection.html">スクリプト注入</a><a href="kiken-trigger.html" aria-current="page">危ないトリガー</a><a href="sha-kotei.html">SHA で固定</a><a href="permissions.html">permissions</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 危ないトリガー</p>
+<article>
+  <h1>危ないトリガー：pull_request_target・workflow_run・issue_comment の使い方</h1>
+  <p class="lead">pull_request_target・workflow_run・issue_comment の3つは、外の人の操作で動くのに、リポジトリのシークレットや書き込みできるトークンを持って動きます。どの書き方が危ないか、どう分ければよいかをまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>pull_request との違い</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>トリガー</th><th>だれの操作で動くか</th><th>シークレット・トークン</th></tr></thead>
+    <tbody>
+      <tr><td><code>pull_request</code></td><td>プルリクエスト</td><td>フォークからのときは、トークンは読み取りだけで、シークレットは渡らない</td></tr>
+      <tr><td><code>pull_request_target</code></td><td>プルリクエスト（フォークからも）</td><td>元のリポジトリのトークンとシークレットを持つ</td></tr>
+      <tr><td><code>workflow_run</code></td><td>ほかのワークフローの実行（フォークのプルリクエストで動いたものも）</td><td>このリポジトリのシークレットと、書き込みできることがあるトークン</td></tr>
+      <tr><td><code>issue_comment</code></td><td>Issue・プルリクエストへのコメント</td><td>既定のブランチの権限で動く</td></tr>
+    </tbody>
+  </table></div>
+  <p>GitHub の資料は、pull_request_target と workflow_run を、リポジトリへの書き込みとシークレットを持ちうる強いトリガーとして扱い、「必要なときだけ使う」よう書いています。</p>
+
+  <h2>いちばん危ない形：プルリクエストのコードを取り出して動かす</h2>
+<pre><code>on: pull_request_target
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: make test</code></pre>
+  <p>pull_request_target のワークフローそのものと、既定の取り出しは元のリポジトリのものですが、<code>ref:</code> でプルリクエスト側のコミットを取り出し、ビルドやテストで動かすと、外の人が書いたコードがシークレットとトークンのある場所で動きます。GitHub の資料は、この形が何度も実際の乗っ取りの原因になったと書いています。<code>repository:</code> にフォークを指定したり、<code>git fetch</code> や <code>gh pr checkout</code> で取り込んだりするのも同じです。</p>
+  <p>直し方は、次のどちらかです。</p>
+  <ul>
+    <li>シークレットも書き込みも要らないなら、<code>pull_request</code> に変える</li>
+    <li>要るなら、プルリクエストのコードは <code>pull_request</code> で動かし、その結果を受けてシークレットを使う処理を <code>workflow_run</code> の別のワークフローに分ける（資料も、権限を分けるには workflow_run のほうがよいと書いています）</li>
+  </ul>
+  <p>どうしても pull_request_target でプルリクエストのファイルを読むときは、中身をデータとして読むだけにして、実行しないことが前提です。</p>
+
+  <h2>2026年12月からの変更</h2>
+  <ul>
+    <li>GitHub は 2026年12月2日から、公開リポジトリでは pull_request_target のワークフローを既定で止めています。Actions のポリシーで明示的に許可すれば動きます。非公開・社内のリポジトリは対象外です（GitHub Changelog、2026年11月2日）</li>
+    <li>actions/checkout は v7.0.0 で、pull_request_target と workflow_run でフォークのプルリクエストを取り出すことを止めるようになりました。v2〜v6 にも、これを許すための <code>allow-unsafe-pr-checkout</code> という設定が入っています。古いコミットの SHA で固定している場合は、この守りが入っていないことがあります</li>
+  </ul>
+
+  <h2 id="workflow-run">workflow_run：成果物を信用しない</h2>
+  <p>workflow_run は、元のワークフローがフォークのプルリクエストで動いた場合でも、強い権限で動きます。GitHub の資料は、ほかのワークフローが上げた成果物（artifact）を信用できないデータとして扱うよう書いています。取り込んだファイルを実行したり、中の文字を run にそのまま埋め込んだりせず、決まった形（数字だけなど）かを確かめてから使います。元のワークフローの <code>head_sha</code> を取り出して動かすのは、上の pull_request_target と同じ危なさです。</p>
+
+  <h2 id="issue-comment">issue_comment：コメントした人を確かめる</h2>
+  <p>公開リポジトリでは、コメントはほぼだれでも書けます。<code>/deploy</code> のようなコメントで動くコマンドを作るときは、ジョブの <code>if:</code> で、コメントした人の立場（<code>github.event.comment.author_association</code>）を確かめてから動かします。</p>
+<pre><code>jobs:
+  deploy:
+    if: &gt;-
+      startsWith(github.event.comment.body, '/deploy') &amp;&amp;
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)</code></pre>
+  <p>コメントの本文は外の人が書ける値なので、run に埋め込まないでください（<a href="script-injection.html">スクリプト注入</a>）。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>GitHub Docs「Securely using pull_request_target」：https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target</li>
+    <li>GitHub Docs「Secure use reference」：https://docs.github.com/en/actions/reference/security/secure-use</li>
+    <li>GitHub Changelog「pull_request_target blocked by default December 2」（2026年11月2日）：https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/</li>
+    <li>actions/checkout のリリース一覧：https://github.com/actions/checkout/releases</li>
+  </ul>
+  <p class="small">結果や説明は目安です。安全の保証ではありません。このサイトは GitHub とは関係のない個人のツールです。GitHub・GitHub Actions の名前は、どの書式を扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="script-injection.html">スクリプト注入</a><a href="kiken-trigger.html">危ないトリガー</a><a href="sha-kotei.html">SHA で固定</a><a href="permissions.html">permissions</a><a href="timeout-concurrency.html">timeout と concurrency</a></div></footer>
+</body>
+</html>

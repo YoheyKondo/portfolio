@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c2f45">
+<title>timeout-minutes と concurrency：止まったジョブと重なる実行を防ぐ｜ナガレミハリ</title>
+<meta name="description" content="GitHub Actions のジョブが最長 6 時間動き続けるのを timeout-minutes で防ぐ書き方と、同じブランチの実行を concurrency でまとめ、プルリクエストだけ古い実行を取り消す書き方を解説します。">
+<meta property="og:title" content="timeout-minutes と concurrency：止まったジョブと重なる実行を防ぐ">
+<meta property="og:description" content="GitHub Actions のジョブが最長 6 時間動き続けるのを timeout-minutes で防ぐ書き方と、同じブランチの実行を concurrency でまとめ、プルリクエストだけ古い実行を取り消す書き方を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nagare-mihari/guide/timeout-concurrency.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="ナガレミハリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="2" width="8" height="28" fill="#f4f1e6" stroke="currentColor" stroke-width="2"/><path d="M12 8h4M12 14h4M12 20h4M12 26h4" stroke="#e2462c" stroke-width="2"/><path d="M2 21c4-3 6 3 10 0s6 3 10 0 6 3 8 1v9H2z" fill="#3fa9d4"/></svg>ナガレミハリ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="script-injection.html">スクリプト注入</a><a href="kiken-trigger.html">危ないトリガー</a><a href="sha-kotei.html">SHA で固定</a><a href="permissions.html">permissions</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › timeout と concurrency</p>
+<article>
+  <h1>timeout-minutes と concurrency：止まったジョブと重なる実行を防ぐ</h1>
+  <p class="lead">安全そのものではありませんが、止まったジョブや重なった実行は、時間と費用を使い、デプロイの順番を崩すこともあります。<code>timeout-minutes</code> と <code>concurrency</code> の書き方をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>timeout-minutes：止まったジョブを早めに終わらせる</h2>
+  <p>GitHub のランナーでは、1つのジョブは最長 6 時間動き、そこで打ち切られて失敗になります（自分で用意したランナーでは 5 日）。入力待ちで止まったテストや、つながらない相手を待ち続ける処理があると、その分の時間を使います。ふだんかかる時間に余裕を足した分を、ジョブの <code>timeout-minutes</code> に書いておくと、早めに失敗として止まります。手順ごとにも書けます。</p>
+<pre><code>jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: npm test</code></pre>
+  <p>15 分は例です。実行の記録でふだんの時間を見て決めます。</p>
+
+  <h2 id="concurrency">concurrency：同じ実行をまとめる</h2>
+  <p>同じブランチやプルリクエストに続けて push すると、古い実行も最後まで動きます。<code>concurrency</code> で同じグループにまとめると、ワークフローの書き方の資料にあるとおり、同じグループで待っている実行は新しいものに置き換えられ、<code>cancel-in-progress: true</code> にすると動いている実行も取り消されます。</p>
+<pre><code>concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}</code></pre>
+  <p>この例は、ワークフローの名前とブランチ（プルリクエストなら、そのプルリクエストの参照）でグループを分け、プルリクエストでは古い実行を取り消し、それ以外では取り消さずに順番を待たせます。デプロイを途中で止めると中途半端な状態が残ることがあるため、デプロイでは取り消さないほうが安全です。</p>
+  <ul>
+    <li>グループの名前に <code>github.ref</code> を入れないと、別のブランチの実行どうしも1つにまとめられてしまいます</li>
+    <li>ジョブごとにも書けます。デプロイのジョブだけ順番待ちにする、といった使い方ができます</li>
+  </ul>
+  <p>ナガレミハリは、push・pull_request・pull_request_target で動くのに concurrency がないワークフローと、runs-on があって timeout-minutes がないジョブを「参考」として示します。</p>
+
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>GitHub Docs「Actions limits」：https://docs.github.com/en/actions/reference/limits</li>
+    <li>GitHub Docs「Workflow syntax for GitHub Actions」：https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax</li>
+  </ul>
+  <p class="small">結果や説明は目安です。安全の保証ではありません。このサイトは GitHub とは関係のない個人のツールです。GitHub・GitHub Actions の名前は、どの書式を扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="script-injection.html">スクリプト注入</a><a href="kiken-trigger.html">危ないトリガー</a><a href="sha-kotei.html">SHA で固定</a><a href="permissions.html">permissions</a><a href="timeout-concurrency.html">timeout と concurrency</a></div></footer>
+</body>
+</html>
