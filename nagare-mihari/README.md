@@ -22,6 +22,7 @@ GitHub Actions 向けのワークフロー（YAML）を貼るかファイルを�
 | `guide/sha-kotei.html` | 解説：アクションを SHA で固定する理由、actions/checkout の版と persist-credentials |
 | `guide/permissions.html` | 解説：permissions（GITHUB_TOKEN）を必要な分だけにする |
 | `guide/timeout-concurrency.html` | 解説：timeout-minutes と concurrency |
+| `about.html` | サイトについて・GitHub と無関係である旨・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | `yaml.js` と `rules.js` の単体テスト |
 
