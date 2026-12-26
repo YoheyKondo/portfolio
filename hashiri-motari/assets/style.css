@@ -339,3 +339,10 @@ article .btn.hot{min-height:56px;font-size:17px;padding:0 28px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{header.top,footer,nav,.back,.btn,.ad-slot{display:none!important}body{background:#fff;color:#000}}
+
+/* ダブルタップでの拡大を止める（全作品で共通。ボタンの連打で画面が拡大されないように。2本指で広げる拡大は残す）
+   Why not viewport の user-scalable=no / maximum-scale=1: iPhone の Safari は無視するうえ、拡大したい人が困る。
+   touch-action は親の指定と重ねて効くので、ゲーム画面や操作盤に付けた touch-action: none はそのまま残る。
+   user-select は入力欄に付けない（Safari では入力できなくなることがある）。押すものだけ、連打で文字が選ばれないようにする */
+html { touch-action: manipulation; }
+button, summary, [role="button"] { -webkit-user-select: none; user-select: none; }
