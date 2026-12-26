@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/">
 <meta name="theme-color" content="#0b0e1a">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる（iPhone の Safari はページから全画面にできないため）。
      sw.js がゲームのファイルを端末に保存するので、電波のない所でも遊べる -->
@@ -131,6 +131,17 @@
 
 <footer class="foot"><div class="col"><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a><span>画像・音は使わず、ドット絵も効果音もプログラムで描いて鳴らしています</span></div></footer>
 
+<!-- 合言葉の入力画面（ページ全体に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <form class="gate-form" id="gateForm">
+    <p class="gate-logo" id="gateTitle">星屑飛行</p>
+    <label class="gate-label" for="gatePin">パスワードを入力してください</label>
+    <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+    <button type="submit" class="btn-start">はじめる</button>
+    <p class="gate-msg" id="gateMsg" role="status"></p>
+  </form>
+</div>
+<script src="assets/gate.js"></script>
 <script src="assets/sprites.js"></script>
 <script src="assets/game.js"></script>
 <script src="assets/update.js"></script>

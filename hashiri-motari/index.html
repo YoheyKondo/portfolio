@@ -206,6 +206,17 @@
 </main>
 
 <footer><div class="wrap"><a href="guide/reading-timing.html">走り・もたりの読み方</a><a href="guide/midi-usb-setup.html">電子ドラムを USB MIDI でつなぐ</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+<!-- 合言葉の入力画面（ページ全体に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <form class="gate-form" id="gateForm">
+    <p class="gate-logo" id="gateTitle">ハシリモタリ</p>
+    <label class="gate-label" for="gatePin">パスワードを入力してください</label>
+    <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+    <button type="submit" class="btn hot">ひらく</button>
+    <p class="gate-msg" id="gateMsg" role="status"></p>
+  </form>
+</div>
+<script src="assets/gate.js"></script>
 <script src="assets/timing.js"></script>
 <script src="assets/onset.js"></script>
 <script src="assets/app.js"></script>
