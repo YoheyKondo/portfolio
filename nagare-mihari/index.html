@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ナガレミハリ｜GitHub Actions のワークフロー YAML を貼るだけで危ない書き方を点検</title>
+<meta name="description" content="GitHub Actions 向けのワークフロー（YAML）を貼るかファイルを選ぶと、スクリプト注入、pull_request_target などの危ないトリガー、SHA で固定していないアクション、permissions の付けすぎ、timeout・concurrency の抜けを危険度別に示し、直した例を差分で出します。処理はブラウザの中だけで、どこにも送りません。">
+<meta property="og:title" content="ナガレミハリ｜ワークフローの危ない書き方を点検">
+<meta property="og:description" content="GitHub Actions 向けのワークフロー YAML を貼るだけで、危ない書き方を危険度別に示し、直した例を差分で出します。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/nagare-mihari/">
+<meta name="theme-color" content="#0c2f45">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='12' y='2' width='8' height='28' fill='%23f4f1e6' stroke='%230c2f45' stroke-width='2'/%3E%3Cpath d='M12 8h4M12 14h4M12 20h4M12 26h4' stroke='%23e2462c' stroke-width='2'/%3E%3Cpath d='M2 21c4-3 6 3 10 0s6 3 10 0 6 3 8 1v9H2z' fill='%231d7fa8'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="ナガレミハリ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="2" width="8" height="28" fill="#f4f1e6" stroke="currentColor" stroke-width="2"/><path d="M12 8h4M12 14h4M12 20h4M12 26h4" stroke="#e2462c" stroke-width="2"/><path d="M2 21c4-3 6 3 10 0s6 3 10 0 6 3 8 1v9H2z" fill="#3fa9d4"/></svg>ナガレミハリ</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#check" data-nav="check">点検する</a>
+    <a href="guide/script-injection.html">スクリプト注入</a>
+    <a href="guide/kiken-trigger.html">危ないトリガー</a>
+    <a href="guide/sha-kotei.html">SHA で固定</a>
+    <a href="guide/permissions.html">permissions</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top">
+  <div class="band"><div class="w">
+    <div class="hero">
+      <div class="q">
+        <p class="kicker">GitHub Actions 向け　ワークフローの見張り番</p>
+        <h1>その YAML、<span class="mark">あふれる前</span>に見ておく。</h1>
+        <p class="lead">ワークフローの YAML を貼るかファイルを選ぶだけで、外から命令を差し込まれる書き方や、強すぎる権限、版を固定していないアクションを危険度別に並べ、直した例を差分で出します。貼った内容はこの端末のブラウザの中だけで点検し、どこにも送りません。</p>
+        <div class="row"><a class="btn pri" href="#check">ワークフローを点検する</a><a class="btn line" href="guide/script-injection.html">スクリプト注入とは</a></div>
+      </div>
+      <div class="gauge" role="group" aria-label="点検結果の例">
+        <div class="gh"><span>点検結果の例</span><span>pr-bot.yml</span></div>
+        <div class="gl h"><b>高い</b><span><code>run</code> にプルリクエストのタイトルをそのまま埋め込んでいる</span></div>
+        <div class="gl h"><b>高い</b><span><code>pull_request_target</code> でプルリクエストのコードを取り出している</span></div>
+        <div class="gl m"><b>中くらい</b><span>アクションをタグ（<code>v2</code>）で指定している</span></div>
+        <div class="gl m"><b>中くらい</b><span><code>permissions</code> を書いていない</span></div>
+        <div class="gl l"><b>参考</b><span>ジョブに <code>timeout-minutes</code> がない</span></div>
+        <p class="small cap">「点検する」画面の例に、このワークフローが入っています。</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div><b><span class="no">1</span>貼る</b><code>.github/workflows</code> にある YAML を貼るか、ファイルを選びます。</div>
+      <div><b><span class="no">2</span>見る</b>指摘を危険度（高い・中くらい・参考）の順に並べ、行番号と理由を示します。</div>
+      <div><b><span class="no">3</span>直す</b>指摘ごと、またはまとめて直した例を差分で見て、コピーできます。</div>
+    </div>
+    <h2>見張る書き方</h2>
+    <div class="list">
+      <a href="guide/script-injection.html">スクリプト注入<span>タイトル・本文・ブランチ名などを <code>${{ }}</code> で run に直接埋め込む</span></a>
+      <a href="guide/kiken-trigger.html">危ないトリガー<span>pull_request_target・workflow_run・issue_comment で外の人のコードや値を扱う</span></a>
+      <a href="guide/sha-kotei.html">SHA で固定していない<span>アクションや再利用するワークフローをタグ・ブランチで指定する</span></a>
+      <a href="guide/permissions.html">permissions の付けすぎ<span>write-all、または何も書かずに既定の権限のまま</span></a>
+      <a href="guide/timeout-concurrency.html">timeout と concurrency<span>止まったジョブが6時間動き続ける、古い実行が重なる</span></a>
+      <a href="guide/sha-kotei.html#checkout">actions/checkout の版と設定<span>古い大きい版、トークンを残す persist-credentials</span></a>
+    </div>
+    <p class="small note">結果は目安です。見落としや、当てはまらない指摘がありえます。指摘が出ないことは安全の保証ではありません。GitHub とは関係のない個人のツールです。</p>
+    <div class="ad-slot" data-ad="top"></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-check">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>ワークフローを点検する</h1>
+    <p class="card" id="noRes" role="status" hidden></p>
+    <div class="cols in">
+      <div>
+        <label class="fl" for="yml">ワークフローの YAML（例が入っています）</label>
+        <textarea id="yml" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ymlHelp err"></textarea>
+        <p class="small" id="ymlHelp">点検はこの端末のブラウザの中だけで行い、どこにも送りません。トークンやパスワードなどの秘密の値は貼らないでください。</p>
+        <div class="err" id="err" role="alert" hidden></div>
+      </div>
+      <div>
+        <h2 class="h3">ファイルから読む</h2>
+        <label class="file" for="file"><span>.yml・.yaml を選ぶ</span><input id="file" type="file" accept=".yml,.yaml,text/yaml,text/plain"></label>
+        <p class="small">入力欄にファイルを落としても読み込めます。</p>
+        <h2 class="h3">例を読み込む</h2>
+        <div class="chips" id="samples"></div>
+        <label class="opt"><input type="checkbox" id="keep"><span><b>貼った内容をこの端末に残す</b><br><span class="small">オフのときは、画面を閉じると消えます</span></span></label>
+        <div class="row gap"><button class="btn pri" type="button" id="go">点検する</button><button class="btn line" type="button" id="clear">空にする</button></div>
+        <div class="card mt">
+          <h2 class="h3">点検すること</h2>
+          <p class="small">run・github-script への値の直接の埋め込み、pull_request_target・workflow_run・issue_comment の使い方、タグやブランチでの指定、permissions、actions/checkout の版と persist-credentials、timeout-minutes、concurrency。書いてある YAML だけを読み、リポジトリの設定や使っているアクションの中身は見ません。</p>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1 id="rTitle">点検結果</h1>
+    <p class="small" id="rMeta"></p>
+    <div class="cnt" role="group" aria-label="指摘の数"><div class="h"><b id="nh">0</b>高い</div><div class="m"><b id="nm">0</b>中くらい</div><div class="l"><b id="nl">0</b>参考</div></div>
+    <p class="caution">結果は目安です。見落としや、当てはまらない指摘がありえます。指摘が出ないことは安全の保証ではありません。</p>
+    <div class="res">
+      <div>
+        <h2>指摘の一覧</h2>
+        <ol class="flist" id="flist"></ol>
+      </div>
+      <div class="side">
+        <div class="detail" id="detail" aria-live="polite"></div>
+        <div class="ad-slot" data-ad="detail-side"></div>
+      </div>
+    </div>
+    <h2>まとめて直した例</h2>
+    <p class="small">指摘のうち自動で直せるものをすべて当てた例です。SHA など自分で確かめて書き入れる所が残ります。そのまま使う前に、意味が変わっていないかを確かめてください。</p>
+    <div id="allFix"></div>
+    <div class="row gap"><button class="btn line" type="button" id="copyDiff">差分をコピー</button><button class="btn line" type="button" id="copyFixed">直した全体をコピー</button><button class="btn line" type="button" id="copyText">指摘の一覧を文章でコピー</button><a class="btn line" href="#check">入力に戻る</a></div>
+    <div class="ad-slot" data-ad="result-bottom"></div>
+  </div></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/script-injection.html">スクリプト注入</a><a href="guide/kiken-trigger.html">危ないトリガー</a><a href="guide/sha-kotei.html">SHA で固定</a><a href="guide/permissions.html">permissions</a><a href="guide/timeout-concurrency.html">timeout と concurrency</a><span>GitHub とは関係のない個人のツールです</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/yaml.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

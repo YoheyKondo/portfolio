@@ -1,0 +1,265 @@
+@import url("../../fonts/zen-kaku-gothic-new/font.css");
+@import url("../../fonts/jetbrains-mono/font.css");
+
+/* 方向性: 川の水位観測所。量水標（目盛りの柱）と、増水の段階を色で示す掲示板。
+   支配色は深い藍（川の深み・帯・見出しの線）、鋭いアクセントは警報の朱だけ。
+   危険度は「高い＝朱」「中くらい＝山吹」「参考＝水色」で、川の水位の段階の色の並びを借りる。
+   見出しは Zen Kaku Gothic New 900（標識の硬い字）、YAML・差分・行番号は JetBrains Mono */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#eef3f2,#06141c);
+  --sheet:light-dark(#fbfaf4,#0b1f2a);
+  --soft:light-dark(#e1ebec,#112b38);
+  --code:light-dark(#e3ecee,#0f2632);
+  --ink:light-dark(#0b1a22,#e6f1f4);
+  --sub:light-dark(#46565e,#a5bcc6);
+  --line:light-dark(#0c2f45,#9cc6d8);
+  --rl:light-dark(#9ab8c4,#2a5568);
+  --tick:light-dark(rgba(12,47,69,.09),rgba(120,200,230,.07));
+  --wave:light-dark(rgba(29,127,168,.07),rgba(63,169,212,.06));
+  --deep:#0c2f45;
+  --on-deep:#f2f7f9;
+  --on-deep-sub:#bcd3dd;
+  --river:light-dark(#1d7fa8,#3fa9d4);
+  --pri:light-dark(#0c2f45,#7cc8e8);
+  --on-pri:light-dark(#f2f7f9,#06141c);
+  --link:light-dark(#0b5f86,#7cc8e8);
+  --hi:light-dark(#c2361f,#ff8a73);
+  --hibg:light-dark(#fde6e0,#3a1712);
+  --hiink:light-dark(#7a1d0e,#ffd2c8);
+  --on-hi:light-dark(#ffffff,#2a0b05);
+  --mid:light-dark(#8a5a00,#f0b84a);
+  --midbg:light-dark(#fbf0d4,#33270b);
+  --lo:light-dark(#1d6c93,#86c9ea);
+  --lobg:light-dark(#e2f1f8,#0e2a38);
+  --addbg:light-dark(#dff2e6,#0e2f1f);
+  --addink:light-dark(#0f5a2e,#9fe3b8);
+  --delbg:light-dark(#fbe3df,#3a1712);
+  --delink:light-dark(#8a2414,#ffb3a5);
+  --f-head:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --f-body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+
+/* 背景: 左端に量水標の目盛り（10 本ごとに長い線）、全体にごく薄い水面の縞 */
+body{
+  margin:0;color:var(--ink);overflow-x:clip;
+  font:400 16px/1.85 var(--f-body);
+  background-color:var(--bg);
+  background-image:
+    repeating-linear-gradient(var(--tick) 0 2px,transparent 2px 120px),
+    repeating-linear-gradient(var(--tick) 0 1px,transparent 1px 12px),
+    repeating-linear-gradient(170deg,transparent 0 46px,var(--wave) 46px 48px);
+  background-size:34px 100%,14px 100%,100% 100%;
+  background-repeat:no-repeat,no-repeat,repeat;
+}
+/* 合字を切る（「=>」や「!=」が別の形に見えると YAML の読み違えになるため） */
+code,pre,textarea{font-family:var(--f-mono);font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0}
+b,strong{font-weight:700}
+
+.w{max-width:1180px;margin:0 auto;padding-left:max(4vw,40px);padding-right:max(4vw,16px)}
+.w.narrow{max-width:800px}
+@media(max-width:480px){.w{padding-left:28px}}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:var(--bg);padding:10px 14px;z-index:9;min-height:44px}
+.skip:focus{left:8px}
+
+/* ヘッダー: 藍の帯の下に、水色の水面線 */
+header{background:var(--deep);color:var(--on-deep);box-shadow:inset 0 -5px 0 var(--river)}
+header .w{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding-block:6px 11px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--f-head);font-weight:900;font-size:23px;letter-spacing:.08em;color:var(--on-deep);text-decoration:none;min-height:44px}
+.logo svg{width:30px;height:30px;flex:none;color:var(--deep)}
+nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:var(--on-deep-sub);text-decoration:none;font-size:14px;border-bottom:3px solid transparent}
+nav a:hover{color:var(--on-deep)}
+nav a[aria-current=page]{color:var(--on-deep);font-weight:700;border-bottom-color:#e2462c}
+header a:focus-visible{outline-color:var(--on-deep)!important}
+a{color:var(--link);text-underline-offset:3px}
+
+/* 見出し: 標識の硬い字 900 を、本文 400 と対比させる */
+h1,h2,h3,h4,.h3{font-family:var(--f-head);font-weight:900;line-height:1.3;margin:0 0 .5em;word-break:auto-phrase}
+h1{font-size:clamp(32px,3.2vw + 18px,54px);line-height:1.25;margin:8px 0 18px;text-wrap:balance}
+.hero h1{font-size:clamp(38px,4vw + 18px,68px);line-height:1.18;letter-spacing:-.01em}
+article h1{font-size:clamp(30px,2.6vw + 18px,46px)}
+/* 小見出し: 頭に量水標の目盛り（朱の短い横線を 3 本） */
+h2{font-size:clamp(24px,1.2vw + 18px,32px);margin:1.6em 0 .6em;padding-left:1.1em;position:relative}
+h2::before{content:"";position:absolute;left:0;top:.2em;width:.62em;height:.9em;background:repeating-linear-gradient(var(--hi) 0 .12em,transparent .12em .39em);border-left:.12em solid var(--line)}
+h3,.h3{font-size:20px;margin-top:1.1em}
+h4{font-size:17px;margin:1.2em 0 .4em}
+.cols h2,.cols .h3,.cols .card .h3{margin-top:0}
+p{margin:0 0 1em}
+.lead{font-size:18px;line-height:1.95;max-width:40em}
+.small{font-size:14px;color:var(--sub)}
+.note{margin-top:26px}
+.mt{margin-top:16px}
+.view{display:none}.view.on{display:block}
+.band{padding-block:clamp(18px,3vw,44px) 24px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.gap{margin:16px 0}
+code{overflow-wrap:anywhere;background:var(--code);padding:1px 5px;border-radius:2px;font-size:.88em}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 22px;border:2px solid var(--line);border-radius:3px;background:transparent;color:var(--ink);font:inherit;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 3px 0 var(--line)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+.btn.sm{min-height:44px;padding:6px 16px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,pre:focus-visible,label.file:focus-within{outline:3px solid var(--hi);outline-offset:2px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--sub);background:none;border:0;padding:0 6px 0 0;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.back:hover{color:var(--ink)}
+
+/* トップ: 左が問いかけ、右が水位の掲示板（点検結果の例） */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center}
+.kicker{display:inline-block;font-family:var(--f-head);font-weight:900;font-size:14px;letter-spacing:.12em;color:var(--on-deep);background:var(--deep);padding:3px 12px;margin-bottom:16px}
+.mark{background:linear-gradient(transparent 62%,var(--hibg) 62%);color:var(--hi);padding:0 .06em}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.gauge{background:var(--sheet);border:2px solid var(--line);box-shadow:8px 8px 0 var(--deep);position:relative;padding-left:26px}
+/* 掲示板の左に量水標の柱 */
+.gauge::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;border-right:2px solid var(--line);
+  background:repeating-linear-gradient(var(--sheet) 0 9px,var(--hi) 9px 11px,var(--sheet) 11px 20px,var(--line) 20px 22px)}
+.gh{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;padding:10px 14px;border-bottom:2px solid var(--line);font-family:var(--f-head);font-weight:900;font-size:17px}
+.gh span:last-child{font-family:var(--f-mono);font-weight:400;font-size:13px;color:var(--sub);align-self:center}
+.gl{display:grid;grid-template-columns:5.4em minmax(0,1fr);border-bottom:1px solid var(--rl);align-items:start;font-size:15px}
+.gl b{padding:9px 8px;font-family:var(--f-head);font-weight:900;font-size:14px;letter-spacing:.04em}
+.gl span{padding:9px 12px 9px 4px;line-height:1.7}
+.gl.h{background:linear-gradient(90deg,var(--hibg),transparent 80%)}.gl.h b{color:var(--hi)}
+.gl.m b{color:var(--mid)}.gl.l b{color:var(--lo)}
+.gl code{background:transparent;border:1px solid var(--rl);color:inherit;padding:0 4px}
+.cap{margin:0;padding:10px 14px}
+@media(max-width:480px){.gauge{box-shadow:5px 5px 0 var(--deep)}}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:40px 0 10px}
+.steps div{border-top:3px solid var(--line);padding-top:10px;font-size:15px;color:var(--sub)}
+.steps b{display:flex;align-items:baseline;gap:10px;font-family:var(--f-head);font-weight:900;font-size:24px;color:var(--ink);margin-bottom:4px}
+.steps .no{font-family:var(--f-mono);font-weight:700;font-size:44px;line-height:1;color:var(--river)}
+@media(max-width:640px){.steps{grid-template-columns:minmax(0,1fr);gap:14px}}
+.ad-slot{margin:24px 0}
+.ad-slot:empty{display:none}
+
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));border-top:3px solid var(--line);background:var(--sheet)}
+.list a{display:block;padding:16px 18px 18px;border-bottom:1px solid var(--rl);border-right:1px solid var(--rl);color:var(--ink);text-decoration:none;font-family:var(--f-head);font-weight:900;font-size:19px;line-height:1.45;min-height:44px;transition:background .15s}
+.list a:hover{background:var(--soft)}
+.list a span{display:block;margin-top:6px;font-family:var(--f-body);font-weight:400;color:var(--sub);font-size:14px;line-height:1.7}
+
+/* 入力 */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.cols.in{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:900px){.cols,.cols.in{grid-template-columns:minmax(0,1fr)}}
+.fl{display:block;font-weight:700;margin:14px 0 6px}
+.fl:first-child{margin-top:0}
+textarea{
+  width:100%;min-height:440px;font-size:14px;line-height:24px;padding:12px 14px;
+  border:2px solid var(--line);border-left:8px solid var(--river);color:var(--ink);border-radius:0;resize:vertical;tab-size:2;
+  background-color:var(--sheet);
+  background-image:repeating-linear-gradient(transparent 0 23px,var(--tick) 23px 24px);
+  background-position:0 12px;background-attachment:local;
+}
+textarea.drop{border-color:var(--hi);border-left-color:var(--hi)}
+label.file{display:flex;align-items:center;justify-content:center;min-height:56px;border:2px dashed var(--line);background:var(--sheet);font-weight:700;cursor:pointer;position:relative;padding:8px 14px;text-align:center}
+label.file:hover{background:var(--soft)}
+label.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--rl);border-left:4px solid var(--rl);background:var(--sheet);margin:16px 0 10px;cursor:pointer}
+.opt:has(input:checked){border-left-color:var(--river)}
+.opt input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:var(--river)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:3px;padding:6px 14px;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left}
+.chip:hover{background:var(--soft);border-color:var(--river)}
+.card{border:1px solid var(--rl);border-top:3px solid var(--line);background:var(--sheet);padding:14px 16px}
+.err{border-left:8px solid var(--hi);background:var(--hibg);color:var(--hiink);padding:12px 14px;margin:10px 0}
+.err b{color:var(--hi)}
+.err .small{color:inherit}
+
+/* 結果: 段階ごとの大きな数字 */
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--line);background:var(--sheet);margin:16px 0 14px}
+.cnt div{padding:10px 16px;border-right:1px solid var(--rl);font-size:14px;color:var(--sub);font-weight:700}
+.cnt div:last-child{border-right:0}
+.cnt b{display:block;font-family:var(--f-mono);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(36px,5vw,58px);line-height:1.1}
+.cnt .h{box-shadow:inset 0 6px 0 var(--hi)}.cnt .m{box-shadow:inset 0 6px 0 var(--mid)}.cnt .l{box-shadow:inset 0 6px 0 var(--lo)}
+.cnt .h b{color:var(--hi)}.cnt .m b{color:var(--mid)}.cnt .l b{color:var(--lo)}
+.caution{font-size:14px;font-weight:700;color:var(--ink);background:var(--midbg);border-left:6px solid var(--mid);padding:8px 12px}
+
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
+@media(max-width:900px){.res{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:12px}
+@media(max-width:900px){.side{position:static}}
+.res h2{margin-top:.6em}
+.flist{list-style:none;margin:0;padding:0;border-top:2px solid var(--line)}
+.flist li{border-bottom:1px solid var(--rl)}
+.fi{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:2px 10px;width:100%;text-align:left;background:var(--sheet);border:0;border-left:6px solid var(--lo);padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+.fi:hover{background:var(--soft)}
+.fi[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--line)}
+.fi.h{border-left-color:var(--hi)}.fi.m{border-left-color:var(--mid)}
+.fi .lv{grid-row:span 2;align-self:start;font-family:var(--f-head);font-weight:900;font-size:14px;padding-top:2px}
+.fi.h .lv{color:var(--hi)}.fi.m .lv{color:var(--mid)}.fi.l .lv{color:var(--lo)}
+.fi b{font-weight:700;line-height:1.55;overflow-wrap:anywhere}
+.fi .small{overflow-wrap:anywhere}
+.dcard{background:var(--sheet);border:2px solid var(--line);border-top:8px solid var(--lo);padding:14px 18px 6px;overflow-wrap:anywhere}
+.dcard.h{border-top-color:var(--hi)}.dcard.m{border-top-color:var(--mid)}
+.dcard.none{border-top-color:var(--river)}
+.dcard.none b{display:block;font-family:var(--f-head);font-weight:900;font-size:20px;margin:4px 0 8px}
+.dcard .dh{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.dcard .lv{font-family:var(--f-head);font-weight:900;font-size:14px;padding:1px 10px;border:2px solid currentColor}
+.dcard.h .lv{background:var(--hi);color:var(--on-hi);border-color:var(--hi)}.dcard.m .lv{color:var(--mid)}.dcard.l .lv{color:var(--lo)}
+.dcard h3{font-size:clamp(19px,1vw + 15px,23px);margin:10px 0 8px;line-height:1.45}
+.dcard p{font-size:15px}
+
+/* 原文と差分: 行番号つきの等幅 */
+pre{overflow-x:auto;padding:10px 0;margin:10px 0 1.1em;font-size:13px;line-height:22px;border:1px solid var(--rl);background:var(--bg);max-width:100%}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal;display:block;min-width:max-content}
+pre code>span{display:block;padding:0 14px}
+pre.src .hit{background:var(--hibg);box-shadow:inset 4px 0 0 var(--hi)}
+pre.src .ln{display:inline-block;color:var(--sub);margin-right:14px;user-select:none}
+pre.diff .add{background:var(--addbg);color:var(--addink)}
+pre.diff .del{background:var(--delbg);color:var(--delink)}
+pre.diff .hunk{color:var(--lo);background:var(--lobg)}
+pre.diff .fh{color:var(--sub)}
+pre.snip,article pre{padding:10px 14px}
+#allFix pre{max-height:620px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* 解説記事 */
+main>.w.narrow{padding-bottom:20px}
+.crumb{font-size:14px;margin:18px 0 0;color:var(--sub)}
+.crumb a{display:inline-flex;align-items:center;min-height:44px}
+article h2{margin-top:1.8em}
+article li{margin-bottom:.4em}
+article>p,article li{line-height:1.9}
+article pre code{min-width:0}
+.tbl{overflow-x:auto;border:1px solid var(--rl);background:var(--sheet);margin-bottom:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--rl);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700;white-space:nowrap}
+td{overflow-wrap:anywhere}
+.src-list{font-size:14px;overflow-wrap:anywhere;color:var(--sub)}
+footer{background:var(--deep);color:var(--on-deep-sub);box-shadow:inset 0 5px 0 var(--river);margin-top:40px;padding-block:18px 22px;font-size:14px}
+footer .w{display:flex;gap:4px 18px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--on-deep);display:inline-flex;align-items:center;min-height:44px}
+footer a:focus-visible{outline-color:var(--on-deep)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:3px;font-weight:700;display:none;z-index:5}
+.toast.on{display:block}
+
+/* モーション: トップを開いたとき、問い → 掲示板の各行が下から水位のように上がる。高い段階の行は最後に朱が灯る */
+@media(prefers-reduced-motion:no-preference){
+  @keyframes rise{from{opacity:0;transform:translateY(20px)}}
+  @keyframes fill{from{opacity:0;transform:translateY(14px)}}
+  @keyframes lamp{from{opacity:.2}}
+  #v-top.on .hero .kicker{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+  #v-top.on .hero h1{animation:rise .6s cubic-bezier(.2,.7,.2,1) .06s both}
+  #v-top.on .hero .lead{animation:rise .6s cubic-bezier(.2,.7,.2,1) .17s both}
+  #v-top.on .hero .q .row{animation:rise .6s cubic-bezier(.2,.7,.2,1) .28s both}
+  #v-top.on .gauge{animation:rise .6s cubic-bezier(.2,.7,.2,1) .2s both}
+  #v-top.on .gl{animation:fill .45s cubic-bezier(.2,.7,.2,1) both}
+  #v-top.on .gl:nth-child(6){animation-delay:.45s}
+  #v-top.on .gl:nth-child(5){animation-delay:.55s}
+  #v-top.on .gl:nth-child(4){animation-delay:.65s}
+  #v-top.on .gl:nth-child(3){animation-delay:.75s}
+  #v-top.on .gl:nth-child(2){animation-delay:.85s}
+  #v-top.on .gl.h b{animation:lamp .5s ease-out 1.05s both}
+  #v-top.on .steps{animation:rise .6s cubic-bezier(.2,.7,.2,1) .5s both}
+  .view.on:not(#v-top) .band{animation:rise .2s ease-out both}
+  article>h1,.crumb{animation:rise .55s cubic-bezier(.2,.7,.2,1) .04s both}
+  article>.lead{animation:rise .55s cubic-bezier(.2,.7,.2,1) .16s both}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
