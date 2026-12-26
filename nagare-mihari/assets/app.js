@@ -139,7 +139,7 @@ function diffHTML(d) {
     const c = l.startsWith('+++') || l.startsWith('---') ? 'fh' : l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : l.startsWith('@@') ? 'hunk' : '';
     const sr = c === 'add' ? '<span class="sr">足す行：</span>' : c === 'del' ? '<span class="sr">消す行：</span>' : '';
     return '<span class="' + c + '">' + sr + esc(l) + '</span>';
-  }).join('\n') + '</code></pre>';
+  }).join('') + '</code></pre>';
 }
 /* 指摘の行の前後を、行番号つきで出す */
 function excerpt(lines, line) {
@@ -147,7 +147,7 @@ function excerpt(lines, line) {
   const from = Math.max(1, line - 2), to = Math.min(lines.length, line + 2);
   const w = String(to).length;
   let out = '';
-  for (let n = from; n <= to; n++) out += '<span class="' + (n === line ? 'hit' : '') + '"><span class="ln" aria-hidden="true">' + String(n).padStart(w, ' ') + '</span>' + esc(lines[n - 1]) + '</span>\n';
+  for (let n = from; n <= to; n++) out += '<span class="' + (n === line ? 'hit' : '') + '"><span class="ln" aria-hidden="true">' + String(n).padStart(w, ' ') + '</span>' + esc(lines[n - 1]) + '</span>';
   return '<pre class="src" tabindex="0" aria-label="' + line + '行目のあたり"><code>' + out + '</code></pre>';
 }
 
