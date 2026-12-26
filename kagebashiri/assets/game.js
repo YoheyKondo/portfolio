@@ -153,7 +153,8 @@
     for (const a of touchHeld.values()) now[a] = true;
     if (forced) Object.assign(now, forced);
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const gp = pads && pads[0];
+    // 合言葉の入力画面（gate.js）が出ている間は、ゲームパッドで後ろのゲームを動かさない
+    const gp = !document.getElementById('gate') && pads && pads[0];
     if (gp) {
       const b = (i) => gp.buttons[i] && gp.buttons[i].pressed;
       const ax = gp.axes[0] || 0;

@@ -180,7 +180,8 @@ function readInput() {
   for (const a of touchBtn.values()) now[a] = true;
   if (stick.id !== null) { now.mx = stick.mx; now.my = stick.my; }
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const gp = pads && Array.from(pads).find((p) => p && p.connected);
+  // 合言葉の入力画面（gate.js）が出ている間は、ゲームパッドで後ろのゲームを動かさない
+  const gp = !document.getElementById('gate') && pads && Array.from(pads).find((p) => p && p.connected);
   if (gp) {
     const b = (i) => gp.buttons[i] && gp.buttons[i].pressed;
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
