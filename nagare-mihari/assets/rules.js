@@ -145,7 +145,7 @@ function analyze(text) {
       const texts = pairs.filter(([n]) => !exist.has(n)).map(([n, v]) => sp(ecol) + n + ': ' + v);
       return texts.length ? [{op: 'ins', after: lastLine(envE.v), texts}] : [];
     }
-    if (envE) return null;  // env: が { } の書き方のときは、自動では直さない
+    if (envE || step.flow) return null;  // env: や手順が { } の書き方のときは、自動では直さない
     return [{op: 'ins', after: lastLine(step), texts: [sp(col) + 'env:'].concat(pairs.map(([n, v]) => sp(col + U) + n + ': ' + v))}];
   }
 
@@ -207,7 +207,7 @@ function analyze(text) {
       }
       const pairs = [...names.entries()].filter(([, v]) => !v.reuse).map(([inner, v]) => [v.name, '${{ ' + inner + ' }}']);
       const ee = envEdits(step, pairs);
-      if (ee === null) { edits.length = 0; note = 'env: の書き方が { } のため、直した例は作りませんでした。下の方法で環境変数に移してください。'; }
+      if (ee === null) { edits.length = 0; note = (step.flow ? '手順' : 'env:') + 'が { } の書き方のため、直した例は作りませんでした。説明のとおり、値を環境変数に移してください。'; }
       else edits.push(...ee);
     }
     const exprs = [...new Set(hits.map(h => h.raw))];
@@ -305,7 +305,7 @@ function analyze(text) {
     if (!old && !keep) continue;
     const edits = [];
     if (old) { edits.push({op: 're', line: usesE.v.srcLines[0], re: /(actions\/checkout)@v\d+[\w.]*/i, to: '$1@v' + CHECKOUT_LATEST}); checkoutFix.set(step, true); }
-    if (keep && pc == null) {
+    if (step.flow) { /* { } の書き方の手順には、行を足す例を作らない */ } else if (keep && pc == null) {
       const withE = entry(step, 'with');
       if (withE && isMap(withE.v) && !withE.v.flow && withE.v.items.length) edits.push({op: 'ins', after: lastLine(withE.v), texts: [sp(withE.v.items[0].kCol) + 'persist-credentials: false']});
       else if (!withE) { const col = firstKeyCol(step); edits.push({op: 'ins', after: lastLine(step), texts: [sp(col) + 'with:', sp(col + U) + 'persist-credentials: false']}); }
@@ -330,9 +330,9 @@ function analyze(text) {
     const first = isFirstParty(u), branch = looksBranch(u.ref);
     const lv = first ? 'l' : branch ? 'h' : 'm';
     const ln = e.v.srcLines[0];
-    const hasComment = /\s#/.test(Y.stripComment(lines[ln - 1]) === lines[ln - 1].replace(/\s+$/, '') ? '' : lines[ln - 1]);
+    const hasComment = Y.stripComment(lines[ln - 1]) !== lines[ln - 1].replace(/\s+$/, '');
     const label = step && checkoutFix.has(step) ? 'v' + CHECKOUT_LATEST : u.ref;
-    const edits = [{op: 're', line: ln, re: /(uses:\s*["']?[^@\s"'#]+)@[^\s"'#]+/, to: '$1@<コミットのSHA（40桁）>'}];
+    const edits = [{op: 're', line: ln, re: /(uses:\s*["']?[^@\s"'#,[\]{}]+)@[^\s"'#,[\]{}]+/, to: '$1@<コミットのSHA（40桁）>'}];
     if (!hasComment) edits.push({op: 'tail', line: ln, text: '  # ' + label});
     add({rule: 'pin', lv, line: e.kLine, job: job.id,
       title: (branch ? 'ブランチ（' + u.ref + '）' : 'タグ（' + u.ref + '）') + 'で ' + u.name + ' を指定しています',
@@ -346,15 +346,15 @@ function analyze(text) {
   /* 5. permissions（GITHUB_TOKEN の権限） */
   const topPermE = entry(doc, 'permissions');
   const jobsWithoutPerm = jobs.filter(j => !entry(j.node, 'permissions'));
-  const permWriteAll = (e, whereText, job) => {
+  const permWriteAll = (e, whereText, job, flow) => {
     const col = e.kCol;
     add({rule: 'perm', lv: 'h', line: e.kLine, job, title: 'permissions: write-all で、トークンにすべての書き込み権限を渡しています',
       where: whereText,
       detail: 'write-all は、コードやリリース、パッケージ、Issue などすべてに書き込める権限です。手順のどれか（使っているアクションを含む）が乗っ取られたとき、被害がリポジトリ全体に広がります。必要な権限だけを書き、書いていない権限は自動で none（なし）になります。',
-      fix: {edits: [{op: 're', line: e.kLine, re: /(permissions:)\s*write-all\b/, to: '$1'}, {op: 'ins', after: e.kLine, texts: [sp(col + U) + 'contents: read']}], note: 'ほかに必要な権限（pull-requests: write など）があれば足してください。'}, guide: GUIDE.perm});
+      fix: flow ? {edits: [], note: 'ジョブが { } の書き方のため、直した例は作りませんでした。'} : {edits: [{op: 're', line: e.kLine, re: /(permissions:)\s*write-all\b/, to: '$1'}, {op: 'ins', after: e.kLine, texts: [sp(col + U) + 'contents: read']}], note: 'ほかに必要な権限（pull-requests: write など）があれば足してください。'}, guide: GUIDE.perm});
   };
   if (topPermE && str(topPermE.v) === 'write-all') permWriteAll(topPermE, 'ワークフロー全体', null);
-  for (const j of jobs) { const e = entry(j.node, 'permissions'); if (e && str(e.v) === 'write-all') permWriteAll(e, 'ジョブ「' + j.id + '」', j.id); }
+  for (const j of jobs) { const e = entry(j.node, 'permissions'); if (e && str(e.v) === 'write-all') permWriteAll(e, 'ジョブ「' + j.id + '」', j.id, j.node.flow); }
   if (!topPermE && jobsWithoutPerm.length) {
     add({rule: 'perm', lv: 'm', line: jobsE.kLine, title: 'permissions を書いていません',
       where: jobsWithoutPerm.length === jobs.length ? 'ワークフロー全体' : 'ジョブ ' + jobsWithoutPerm.map(j => '「' + j.id + '」').join(''),
@@ -377,7 +377,7 @@ function analyze(text) {
     add({rule: 'timeout', lv: 'l', line: j.line, job: j.id, title: 'ジョブ「' + j.id + '」に timeout-minutes がありません',
       where: 'ジョブ「' + j.id + '」',
       detail: '止まったまま進まないジョブは、GitHub のランナーでは上限の 6 時間まで動き続け、その分の時間を使います。ふだんかかる時間に余裕を足した分（例: 15 分）を timeout-minutes に書くと、早めに失敗として止まります。',
-      fix: {edits: [{op: 'ins', after: lastLine(ro.v) || ro.kLine, texts: [sp(ro.kCol) + 'timeout-minutes: 15']}], note: '15 分は例です。ふだんの実行時間を見て決めてください。'}, guide: GUIDE.timeout});
+      fix: j.node.flow ? {edits: [], note: 'ジョブが { } の書き方のため、直した例は作りませんでした。timeout-minutes: 15 のように足してください。'} : {edits: [{op: 'ins', after: lastLine(ro.v) || ro.kLine, texts: [sp(ro.kCol) + 'timeout-minutes: 15']}], note: '15 分は例です。ふだんの実行時間を見て決めてください。'}, guide: GUIDE.timeout});
   }
 
   /* 7. concurrency */

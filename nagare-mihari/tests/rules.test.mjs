@@ -76,6 +76,15 @@ test('env: が { } の書き方や、ほかのシェルのときは、直した�
   assert.match(only(p, 'injection')[0].fix.note, /python/)
 })
 
+test('{ } の書き方のジョブ・手順には、字下げを壊す行の追加をしない', () => {
+  const r = R.analyze(yml('on: push', 'permissions: {}', 'concurrency: x', 'jobs: {a: {runs-on: x, steps: [{run: "echo ${{ github.head_ref }}"}, {uses: actions/checkout@v3}]}}'))
+  assert.equal(r.ok, true)
+  assert.match(only(r, 'injection')[0].fix.note, /手順が \{ \}/)
+  assert.equal(only(r, 'timeout')[0].fix.edits.length, 0)
+  // 書き換えたあとも YAML として読める
+  assert.equal(require('../assets/yaml.js').parse(r.fixedText).ok, true)
+})
+
 test('pull_request_target でプルリクエストのコードを取り出すと高い指摘、使うだけなら中くらい', () => {
   const head = ['on:', '  pull_request_target:', 'permissions:', '  contents: read', 'jobs:', '  a:', '    runs-on: ubuntu-latest', '    timeout-minutes: 5', '    steps:']
   const bad = R.analyze(yml(...head, '      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567', '        with:', '          ref: ${{ github.event.pull_request.head.sha }}', '          persist-credentials: false'))
