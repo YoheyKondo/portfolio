@@ -29,8 +29,8 @@ function shapeKey(st) {
     .join('|')
 }
 
-test('作品は 53 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 53)
+test('作品は 56 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 56)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -289,4 +289,20 @@ test('アシカ・サギ・にわとり: 凧の形の先を首にすると左の
   }
   const sagi = finOf('sagi')
   assert.ok(sagi.fin.y0 < G.bbox(sagi.states[6]).y0 - 0.2, 'サギの首は体より上に出る')
+})
+
+test('はと: はばたく鳥と同じ鶴の基本形から作るが、羽の先を折るので背が低い', () => {
+  const hato = finOf('hato').fin, flap = finOf('flap').fin
+  assert.ok(hato.y0 > flap.y0 + 0.2 && hato.h < flap.h)
+})
+
+test('うさぎの顔: 左右対称で、2つの耳が顔の上のふち（三角の横の線）より上に出る', () => {
+  const { fin } = finOf('usagigao')
+  assert.ok(Math.abs(fin.cx - 0.5) < 1e-9)
+  assert.ok(fin.y0 < 0.5 - Math.SQRT1_2 / 2 - 0.25)
+})
+
+test('いかひこうき: 上の三角を下まで折り下げるので、紙ひこうきより短く、羽を広げた形になる', () => {
+  const ika = finOf('ika').fin, plane = finOf('plane').fin
+  assert.ok(ika.w < plane.w && ika.h > plane.h)
 })
