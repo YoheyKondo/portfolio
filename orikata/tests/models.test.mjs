@@ -29,8 +29,8 @@ function shapeKey(st) {
     .join('|')
 }
 
-test('作品は 43 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
-  assert.equal(MODELS.length, 43)
+test('作品は 53 種類で、むずかしさの 3 段階がそろい、id が重ならない', () => {
+  assert.equal(MODELS.length, 53)
   assert.equal(new Set(MODELS.map((m) => m.id)).size, MODELS.length)
   assert.deepEqual([...new Set(MODELS.map((m) => m.level))].sort(), [1, 2, 3])
   for (const m of MODELS) {
@@ -246,4 +246,47 @@ test('ます: 座ぶとん折りの正方形を、上下の辺を真ん中に合
   const last = G.bbox(states.at(-1))
   assert.ok(Math.abs(last.h - Math.SQRT1_2 / 2) < 1e-9, '上下を真ん中に合わせると高さが半分')
   assert.ok(Math.abs(last.w - Math.SQRT2) < 1e-9, '左右の三角を開くと横はもとの正方形の対角線の長さ')
+})
+
+// 2026-12-26 に足した作品
+const finOf = (id) => {
+  const { states } = G.build(MODELS.find((m) => m.id === id))
+  return { states, fin: G.bbox(states.at(-1)) }
+}
+
+test('はっぱ: 三角に折って筋の折り目を付け、開くと、もとのひし形のはばにもどり、柄を折った分だけ下が短い', () => {
+  const { states, fin } = finOf('happa')
+  assert.ok(Math.abs(fin.w - Math.SQRT2) < 1e-9 && fin.h < Math.SQRT2 - 0.05)
+  // 筋の折り目は開いたあとも面の分かれ目として残る（三角のときより面が多い）
+  assert.ok(states.at(-1).facets.length > states[1].facets.length + 10)
+})
+
+test('ボートとこいのぼり: 上と下を真ん中に合わせた細長い形から作る。ボートは 1 × 1/4、こいのぼりは尾を折り返した分だけ短い', () => {
+  const boat = finOf('boat').fin
+  assert.ok(Math.abs(boat.w - 1) < 1e-9 && Math.abs(boat.h - 0.25) < 1e-9)
+  const koi = finOf('koinobori').fin
+  assert.ok(Math.abs(koi.w - 0.86) < 1e-9 && Math.abs(koi.h - 0.5) < 1e-9)
+})
+
+test('ペンギンとはごいた: どちらも縦長。はごいたは左右対称で、両はしを折ってはばを 0.6 にそろえる', () => {
+  const pen = finOf('penguin').fin
+  assert.ok(pen.h > 1.5 * pen.w)
+  const hago = finOf('hagoita').fin
+  assert.ok(hago.h > hago.w && Math.abs(hago.cx - 0.5) < 1e-9 && Math.abs(hago.w - 0.6) < 1e-9)
+})
+
+test('とんがりぼうしとかんむり: 三角から作って左右対称。かんむりは角を外へ立てるので、とんがりぼうしより横に広い', () => {
+  const hat = finOf('tongari').fin, crown = finOf('kanmuri').fin
+  assert.ok(Math.abs(hat.cx - 0.5) < 1e-9 && Math.abs(crown.cx - 0.5) < 1e-9)
+  assert.ok(crown.w > hat.w + 0.3)
+})
+
+test('アシカ・サギ・にわとり: 凧の形の先を首にすると左の端が右へ寄り、サギの長い首は体より上に出る', () => {
+  for (const [id, half] of [['ashika', 4], ['sagi', 6], ['niwatori', 4]]) {
+    const { states, fin } = finOf(id)
+    const body = G.bbox(states[half])
+    assert.ok(fin.x0 > body.x0 + 0.2, id + ' の左の端が短くなる')
+  }
+  const sagi = finOf('sagi')
+  assert.ok(sagi.fin.y0 < G.bbox(sagi.states[6]).y0 - 0.2, 'サギの首は体より上に出る')
 })
