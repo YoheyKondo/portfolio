@@ -220,6 +220,18 @@ test('しゃがみ攻撃は足もとだけに当たり、コマンド技は高�
   assert.ok(R.ATTACKS.rising.hits[0].up < R.ATTACKS.kick.hits[0].up)
 })
 
+test('足払いは左右とも前方の足もとに届き、背後や空中の敵には当たらない', () => {
+  const hit = R.ATTACKS.low.hits[0]
+  for (const dir of [1, -1]) {
+    const box = R.hitBox(hit, 100, 230, dir)
+    const enemy = (dx, lift) => ({ x: 100 + dir * dx - 5, y: 210 - lift, w: 10, h: 20 })
+    assert.ok(R.overlap(box, enemy(50, 0)))
+    assert.ok(!R.overlap(box, enemy(-20, 0)))
+    assert.ok(!R.overlap(box, enemy(80, 0)))
+    assert.ok(!R.overlap(box, enemy(28, 26)))
+  }
+})
+
 test('止まっていると、少しあとから向き替えのこまで正面を向き、そのまま待つ', () => {
   assert.equal(R.standFrame(0), 0)
   assert.equal(R.standFrame(R.STAND.turnAfter - 1), 0)

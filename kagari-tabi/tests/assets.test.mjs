@@ -77,6 +77,24 @@ test('止まっているとき・しゃがみ・しゃがみ攻撃のこまが�
   for (const name of Object.keys(R.ATTACKS)) assert.ok(SPRITE.clips[R.ATTACKS[name].clip], name)
 })
 
+test('足払いは専用の6こまを使い、伸ばした脚に打点を合わせて構えに戻る', () => {
+  const { width, height, originX, originY, seq } = R.SWEEP
+  assert.deepEqual(webpSize('assets/chars/sweep.webp'), [6 * width, height])
+  assert.ok(originX > 0 && originX < width && originY > 0 && originY < height)
+  assert.ok(game.includes("'assets/chars/sweep.webp'"))
+  const frame = (t) => seq[R.seqIndexAt(R.SWEEP, t)][0]
+  assert.deepEqual(seq.map(([i]) => i), [0, 1, 2, 3, 4, 5, 0])
+  const windows = R.eventTimes(R.SWEEP, 'strike')
+  assert.deepEqual(windows, [{ from: 6, to: 14 }])
+  assert.deepEqual(windows, R.eventTimes(SPRITE.clips.low, 'strike'))
+  assert.equal(R.clipLength(R.SWEEP), R.clipLength(SPRITE.clips.low))
+  assert.equal(frame(5), 2)
+  assert.equal(frame(6), 3)
+  assert.equal(frame(14), 4)
+  assert.equal(frame(16), 5)
+  assert.equal(frame(21), 0)
+})
+
 test('立ち絵と顔の画像がある', () => {
   for (const f of ['stand.webp', 'face.webp']) webpSize('assets/chars/' + f)
   assert.ok(css.includes('url("chars/face.webp")'))

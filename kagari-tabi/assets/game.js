@@ -47,12 +47,17 @@
   // ---------- 絵の読み込み ----------
   const IMG = new Image();
   const motion = new Image();
+  const sweep = new Image();
   function loadImages() {
     const load = (image, src) => new Promise((resolve) => {
       image.onload = image.onerror = () => resolve();
       image.src = src;
     });
-    return Promise.all([load(IMG, 'assets/chars/hero.webp'), load(motion, 'assets/chars/motion.webp')]);
+    return Promise.all([
+      load(IMG, 'assets/chars/hero.webp'),
+      load(motion, 'assets/chars/motion.webp'),
+      load(sweep, 'assets/chars/sweep.webp'),
+    ]);
   }
 
   // ---------- 入力 ----------
@@ -589,7 +594,7 @@
       P.downAgo = 99;
       setHint('灯し突き', 50);
     }
-    S.play(name === 'kick' || name === 'rising' ? 'kick' : 'punch');
+    S.play(name === 'kick' || name === 'rising' || name === 'low' ? 'kick' : 'punch');
   }
 
   function startSkill() {
@@ -607,7 +612,7 @@
     if (a.kind === 'attack' || a.kind === 'counter') {
       const def = ATTACKS[a.kind === 'counter' ? 'counter' : a.name];
       if (def.command && a.t > 6) P.vx *= 0.85;
-      const clip = CL[def.clip];
+      const clip = def.clip === 'low' ? R.SWEEP : CL[def.clip];
       const wins = R.eventTimes(clip, 'strike');
       wins.forEach((w, i) => {
         if (a.t >= w.from && a.t <= w.to) {
@@ -726,7 +731,8 @@
 
   function impact(box, tx, ty, strong) {
     const x = clamp(tx, box.x, box.x + box.w);
-    addFx({ kind: 'impact', x, y: ty, life: strong ? 16 : 11, r: strong ? 22 : 14, seed: tick, color: strong ? '#e8d0ff' : '#ffffff' });
+    const y = clamp(ty, box.y, box.y + box.h);
+    addFx({ kind: 'impact', x, y, life: strong ? 16 : 11, r: strong ? 22 : 14, seed: tick, color: strong ? '#e8d0ff' : '#ffffff' });
   }
 
   // ---------- 経験値・レベル ----------
@@ -850,7 +856,9 @@
 
   // 敵や霧の玉と当たる四角。絵の大きさに合わせ、地形と当たる四角（P.w・P.h）より大きい。しゃがむと低くなる
   function playerBox() {
-    const h = P.crouch ? HURT.crouchH : HURT.h;
+    // 足払いの途中で下を離すと防御は解けるが、構えに戻るまでは姿勢が低い。
+    const sweeping = P.act && P.act.kind === 'attack' && ATTACKS[P.act.name].crouch;
+    const h = P.crouch || sweeping ? HURT.crouchH : HURT.h;
     return { x: P.x - HURT.w / 2, y: P.y - h, w: HURT.w, h };
   }
 
@@ -1178,6 +1186,9 @@
     const c = chooseAnim();
     // 更新時に新しい画像だけがまだ端末にない場合は、従来の絵で続けられるようにする。
     if (c.motion != null && motion.naturalWidth) return { motion: c.motion };
+    if (sweep.naturalWidth && (c.clip === 'low' || c.clip === 'crouch')) {
+      return { sweep: R.SWEEP.seq[R.seqIndexAt(R.SWEEP, c.t || 0)][0] };
+    }
     const clip = CL[c.clip];
     const t = c.t != null ? c.t : P.anim.t;
     const si = c.fixed != null ? c.fixed : R.seqIndexAt(clip, t, c.start || 0);
@@ -1207,6 +1218,16 @@
     for (const tr of P.trail) drawFrame(tr.fi, tr.x - camX, tr.y, tr.facing, tr.life / 30, false);
     const f = currentFrame();
     const blink = P.inv > 0 && !P.down && Math.floor(P.inv / 4) % 2 === 0;
+    if (f.sweep != null) {
+      const { width, height, originX, originY } = R.SWEEP;
+      ctx.save();
+      ctx.translate(x, P.y);
+      ctx.scale(P.facing * DRAW_S, DRAW_S);
+      ctx.globalAlpha = blink ? 0.45 : 1;
+      ctx.drawImage(sweep, f.sweep * width, 0, width, height, -originX, -originY, width, height);
+      ctx.restore();
+      return;
+    }
     if (f.motion == null) {
       drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
       return;
