@@ -23,9 +23,18 @@
     jumpBuffer: 6, // 着地の少し前に押した跳びも受け付ける刻み
   };
 
-  const ART_H = 150; // 絵（hero.webp）の立ち姿の高さ
-  const DRAW_H = 84; // 立ち姿を画面に描く高さ（点）
+  const ART_H = 240; // 絵（hero.webp）の立ち姿の高さ
+  // 立ち姿を画面に描く高さ（点）。2026-12-27 本人「もう少しキャラサイズを大きめにしてボディラインや顔も見れるように」で 84 から上げた。
+  // Why not もっと大きく: 1 段の跳び（約 88 点）より背が高くなりすぎると、足場の間を跳ぶときに頭が画面の上に近づき、先が見えにくい
+  const DRAW_H = 112;
   const DRAW_S = DRAW_H / ART_H;
+  // 体の大きさの倍率（攻撃の届く範囲・敵と当たる四角を、絵の大きさに合わせて伸ばす）。地形との当たりの四角は変えない（足場の作りが変わらないように）
+  const BODY_K = DRAW_H / 84;
+  // 届く先（x1）と上の端（y0）だけを伸ばし、下の端（y1）はそのまま残す。
+  // Why not 下の端も伸ばす: 拳の高さが上がり、背の低い敵（霧の子・石の番人）の頭の上を素通りしてしまう
+  const sc = (h) => ({ ...h, x0: Math.round(h.x0 * BODY_K), x1: Math.round(h.x1 * BODY_K), y0: Math.round(h.y0 * BODY_K) });
+  // 敵や霧の玉と当たる体の四角（立ち・しゃがみ）。しゃがむと低くなる
+  const HURT = { w: 24, h: 90, crouchH: 56 };
 
   // ---------- こま送り ----------
   // clips は sprites.js の動作（[こまの番号, 表示する長さ（1/30 秒）, 合図]）。ゲームは 1 秒 60 回なので、長さは 2 倍の刻みで数える。
@@ -65,17 +74,21 @@
   // 当たる四角は、右を向いたときの足もとからの位置（x0〜x1・y0〜y1）。絵の拳や足先が届く所に合わせた。
   // 素材の打点（strike）のこまが出ている間だけ当たる。連撃（combo）は打点が 3 つあり、hits の順に当てる
   const ATTACKS = {
-    jab: { clip: 'jab', hits: [{ x0: 0, x1: 34, y0: -64, y1: -34, dmg: 1, kb: 2.2 }] },
+    jab: { clip: 'jab', hits: [sc({ x0: 0, x1: 34, y0: -64, y1: -34, dmg: 1, kb: 2.2 })] },
     combo: {
       clip: 'combo',
       hits: [
-        { x0: 0, x1: 36, y0: -64, y1: -34, dmg: 1, kb: 1.6 },
-        { x0: 0, x1: 36, y0: -64, y1: -34, dmg: 1, kb: 1.6 },
-        { x0: 4, x1: 46, y0: -56, y1: -18, dmg: 1.5, kb: 4 },
+        sc({ x0: 0, x1: 36, y0: -64, y1: -34, dmg: 1, kb: 1.6 }),
+        sc({ x0: 0, x1: 36, y0: -64, y1: -34, dmg: 1, kb: 1.6 }),
+        sc({ x0: 4, x1: 46, y0: -56, y1: -18, dmg: 1.5, kb: 4 }),
       ],
     },
-    kick: { clip: 'kick', hits: [{ x0: 4, x1: 50, y0: -66, y1: -26, dmg: 2, kb: 6.5, up: -3.5, strong: true }] },
-    counter: { clip: 'counter', hits: [{ x0: 0, x1: 40, y0: -66, y1: -30, dmg: 2.5, kb: 5, up: -2, strong: true }] },
+    kick: { clip: 'kick', hits: [sc({ x0: 4, x1: 50, y0: -66, y1: -26, dmg: 2, kb: 6.5, up: -3.5, strong: true })] },
+    counter: { clip: 'counter', hits: [sc({ x0: 0, x1: 40, y0: -66, y1: -30, dmg: 2.5, kb: 5, up: -2, strong: true })] },
+    // しゃがみ攻撃（下＋攻）: 足もとへの掌打。低い所だけに当たり、すぐ出てすぐ戻る
+    low: { clip: 'low', crouch: true, hits: [sc({ x0: 2, x1: 44, y0: -34, y1: 0, dmg: 1, kb: 2.8 })] },
+    // コマンド技「灯し突き」（下 → 前 → 攻）: 反撃と同じ、身をかがめてから突き上げる動作。敵を大きく浮かせる。かわす合図の間も当たる
+    rising: { clip: 'counter', command: true, hits: [sc({ x0: 0, x1: 44, y0: -72, y1: -20, dmg: 2.5, kb: 4, up: -6, strong: true })] },
   };
   // 攻 を続けて押したときの順番。前の攻撃が終わってから CHAIN 刻みを過ぎると 1 段目に戻る
   const CHAIN_ORDER = ['jab', 'combo', 'kick'];
@@ -88,7 +101,7 @@
   }
 
   // 跳んでいる間の攻撃（跳び蹴り）
-  const AIR_KICK = { x0: 2, x1: 42, y0: -48, y1: -8, dmg: 1.5, kb: 3.5, up: -2, dur: 20 };
+  const AIR_KICK = sc({ x0: 2, x1: 42, y0: -48, y1: -8, dmg: 1.5, kb: 3.5, up: -2, dur: 20 });
 
   // 体の足もと (x, y) と向きから、当たる四角を作る
   function hitBox(h, x, y, facing) {
@@ -242,17 +255,63 @@
     };
   }
 
-  // 空中のこま。素材の「ジャンプ」のこまは両手を前に出したままなので、ほかの動作のこまを使う（2026-12-27 本人「手が前に出ていてださい」）。
-  // 上がる間は前蹴りの膝上げ、頂点は走りの宙に浮いたこま、落ちる間は走りの脚を開いたこま。
-  // Why not 絵を描き直す: 素材の色や形は変えない約束。素材の中から腕を体の横に引いたこまを選んでいる。
-  const AIR_POSES = [
-    { maxVy: -1.5, clip: 'kick', seq: 3 },
-    { maxVy: 1.5, clip: 'run', seq: 6 },
-    { maxVy: Infinity, clip: 'run', seq: 10 },
-  ];
-  function airPose(vy) {
-    for (const p of AIR_POSES) if (vy < p.maxVy) return p;
-    return AIR_POSES[AIR_POSES.length - 1];
+  // motion.webp の 3 段は歩き・走り・跳び。膝をたたんだときにも腰の高さを保つため、靴底の余白を残す。
+  const MOTION = { cell: 160, columns: 8, originY: 156, step: 38.4, landing: 9, artH: 150 };
+
+  // 時間だけで送ると、加速中や壁に押し付けたときに足だけが先へ進む。
+  // 歩きと走りで左右の接地の位置を共有し、途中で切り替えても同じ脚を続ける。
+  function strideFrame(distance, running) {
+    const phase = (distance / MOTION.step) % 2;
+    const foot = Math.floor(phase);
+    const t = phase - foot;
+    // 走りの蹴り出しは短くし、次の接地まで両足が地面から離れる時間をとる。
+    const pose = running ? (t < 0.28 ? 0 : t < 0.6 ? 1 : t < 0.74 ? 2 : 3) : Math.floor(t * 4);
+    return (running ? 8 : 0) + foot * 4 + pose;
+  }
+
+  // ボタンを離すと上昇時間が短くなるので、経過時間ではなく実際の縦速度で頂点を合わせる。
+  function jumpFrame(vy, jumping) {
+    if (!jumping) return vy < 3 ? 20 : 21;
+    if (vy < -7) return 16;
+    if (vy < -4) return 17;
+    if (vy < -1.5) return 18;
+    if (vy < 1.5) return 19;
+    return vy < 4.5 ? 20 : 21;
+  }
+
+  function landingFrame(remaining, moving) {
+    const t = MOTION.landing - remaining;
+    if (remaining <= 0 || (moving && t >= 3)) return null;
+    if (moving || t < 2 || t >= 6) return 22;
+    return 23;
+  }
+
+  // 止まっているときの姿。少しのあいだは素材の向き替えの、力を抜いた横向きの立ち姿。
+  // しばらく止まっていると、向き替えのこまでこちらへ向き、立ち絵に近い正面の姿で待つ（2026-12-27 本人「静止中は立ち絵に近い形で表示も」）
+  const STAND = { turnAfter: 60, perFrame: 5, front: 4 };
+  function standFrame(idleT) {
+    if (idleT < STAND.turnAfter) return 0;
+    return Math.min(STAND.front, 1 + Math.floor((idleT - STAND.turnAfter) / STAND.perFrame));
+  }
+
+  // コマンド技（下 → 前 → 攻）。downAgo は下を離してからの刻み（押したままなら 0）、dir は今の左右、facing は向き。
+  // 下を離して前に倒してから少しのうちだけ受け付ける。
+  // Why not 下を押したままの前（斜め下）でも出す: スティックを斜め下に倒したしゃがみ攻撃が、いつもコマンド技に化けてしまう
+  const COMMAND = { within: 12 };
+  function isCommand(downAgo, dir, facing) {
+    return dir !== 0 && dir === facing && downAgo >= 1 && downAgo <= COMMAND.within;
+  }
+
+  // 続けて当てた回数（格闘ゲームの「〇 HIT」）。最後に当ててから gap 刻みのうちに当てると続く
+  const COMBO = { gap: 50, show: 2 };
+  function comboAfterHit(prev, lastHitT, now) {
+    return prev > 0 && now - lastHitT <= COMBO.gap ? prev + 1 : 1;
+  }
+
+  // 正面から受けた攻撃を、しゃがんで構えていれば防ぐ。fromX は当てたものの位置。防いだら残る痛さ（端数は切り捨て）
+  function guardedDamage(dmg, crouching, facing, x, fromX) {
+    const front = (fromX - x) * facing >= 0;
+    return crouching && front ? Math.floor(dmg / 2) : dmg;
   }
 
   // 画面のスティック。指を置いた所からのずれ（点）を、左右・下・走るに直す。
@@ -274,9 +333,9 @@
   }
 
   const API = {
-    VIEW, PHYS, ART_H, DRAW_H, DRAW_S, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
+    VIEW, PHYS, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
-    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, AIR_POSES, airPose, STICK, stickInput,
+    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign((window.Kagari = window.Kagari || {}), API);

@@ -29,13 +29,23 @@ CLIPS = {
     'rise': 'Recovery',
     'win': 'Victory',
     'pickup': 'Pickup',
+    'turn': 'Turn_East_R',
+}
+
+# 素材の動作の中のこまを、別の順に並べて作る動作（こまの絵はそのまま。並べ方と長さだけを決める）。
+# [素材の clip 名, その中の何こま目か, 表示する長さ（1/30 秒）, 合図]
+CUSTOM = {
+    # しゃがみ: 回避の、身をかがめて構えたこま
+    'crouch': [['Evade_Counter', 3, 4, '']],
+    # しゃがみ攻撃: アイテム取得の、しゃがんで手を前へ伸ばすこまを掌打に見立てる
+    'low': [['Pickup', 2, 2, ''], ['Pickup', 3, 1, ''], ['Pickup', 4, 3, 'strike'], ['Pickup', 3, 3, ''], ['Evade_Counter', 3, 2, '']],
 }
 
 STAND_H = 722  # 素材の立ち姿の高さ（セルの点）。これを ART_H 点に縮める
-ART_H = 150
+ART_H = 240  # 画面で大きく描いても（2026-12-27 本人「もう少しキャラサイズを大きめに」）細かい所がぼやけない大きさ
 K = ART_H / STAND_H
 PIVOT = (384, 912)
-SHEET_W = 1400
+SHEET_W = 2400
 PAD = 2
 
 action = json.loads((SRC / 'action.json').read_text())
@@ -57,37 +67,46 @@ frames = []  # (key, image, ax, ay)
 index_of = {}
 by_sig = {}  # 同じ絵のこまは 1 つにまとめる
 clips_out = {}
+
+
+def frame_index(f):
+    has_ov = bool(f.get('overlay'))
+    key = (f['page'], tuple(f['rect']), has_ov)
+    if key not in index_of:
+        x, y, w, h = f['rect']
+        cell = page(f['page'], 'body').crop((x, y, x + w, y + h))
+        if has_ov:
+            ov = page(f['page'], 'overlay')
+            if ov is not None:
+                cell = Image.alpha_composite(cell, ov.crop((x, y, x + w, y + h)))
+        bbox = cell.split()[3].point(lambda v: 255 if v > 6 else 0).getbbox()
+        l, t, r, b = bbox
+        crop = cell.crop(bbox)
+        nw = max(1, round(crop.width * K))
+        nh = max(1, round(crop.height * K))
+        small = crop.resize((nw, nh), Image.LANCZOS)
+        sig = (small.size, small.tobytes(), round((PIVOT[0] - l) * K, 1), round((PIVOT[1] - t) * K, 1))
+        if sig in by_sig:
+            index_of[key] = by_sig[sig]
+        else:
+            index_of[key] = by_sig[sig] = len(frames)
+            frames.append((key, small, (PIVOT[0] - l) * K, (PIVOT[1] - t) * K))
+    return index_of[key]
+
+
 for game_name, clip_name in CLIPS.items():
     clip = action['clips'][clip_name]
     seq = []
     for f in clip['frames']:
-        has_ov = bool(f.get('overlay'))
-        key = (f['page'], tuple(f['rect']), has_ov)
-        if key not in index_of:
-            x, y, w, h = f['rect']
-            cell = page(f['page'], 'body').crop((x, y, x + w, y + h))
-            if has_ov:
-                ov = page(f['page'], 'overlay')
-                if ov is not None:
-                    cell = Image.alpha_composite(cell, ov.crop((x, y, x + w, y + h)))
-            bbox = cell.split()[3].point(lambda v: 255 if v > 6 else 0).getbbox()
-            l, t, r, b = bbox
-            crop = cell.crop(bbox)
-            nw = max(1, round(crop.width * K))
-            nh = max(1, round(crop.height * K))
-            small = crop.resize((nw, nh), Image.LANCZOS)
-            sig = (small.size, small.tobytes(), round((PIVOT[0] - l) * K, 1), round((PIVOT[1] - t) * K, 1))
-            if sig in by_sig:
-                index_of[key] = by_sig[sig]
-            else:
-                index_of[key] = by_sig[sig] = len(frames)
-                frames.append((key, small, (PIVOT[0] - l) * K, (PIVOT[1] - t) * K))
         ev = [e['event'] for e in f.get('events', [])]
-        seq.append([index_of[key], f['hold'], ev[0] if ev else ''])
+        seq.append([frame_index(f), f['hold'], ev[0] if ev else ''])
     out = {'seq': seq}
     if clip.get('loop'):
         out['loop'] = clip['loop']
     clips_out[game_name] = out
+
+for game_name, parts in CUSTOM.items():
+    clips_out[game_name] = {'seq': [[frame_index(action['clips'][c]['frames'][i]), hold, ev] for c, i, hold, ev in parts]}
 
 # 棚詰め（高い順に並べ、左から詰める）
 order = sorted(range(len(frames)), key=lambda i: -frames[i][1].height)

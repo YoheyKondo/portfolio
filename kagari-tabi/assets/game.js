@@ -5,7 +5,7 @@
   'use strict';
   const NS = window.Kagari;
   const R = NS;
-  const { VIEW, PHYS, DRAW_S, ATTACKS, AIR_KICK, UNLOCK, SKILL_COST, EXP, SHOP } = R;
+  const { VIEW, PHYS, DRAW_S, HURT, ATTACKS, AIR_KICK, UNLOCK, SKILL_COST, EXP, SHOP } = R;
   const { STAGES, STORY, BOSS, SPRITE } = NS;
   const CL = SPRITE.clips;
   const S = NS.Audio;
@@ -46,12 +46,13 @@
 
   // ---------- 絵の読み込み ----------
   const IMG = new Image();
+  const motion = new Image();
   function loadImages() {
-    return new Promise((resolve) => {
-      IMG.onload = () => resolve();
-      IMG.onerror = () => resolve();
-      IMG.src = 'assets/chars/hero.webp';
+    const load = (image, src) => new Promise((resolve) => {
+      image.onload = image.onerror = () => resolve();
+      image.src = src;
     });
+    return Promise.all([load(IMG, 'assets/chars/hero.webp'), load(motion, 'assets/chars/motion.webp')]);
   }
 
   // ---------- 入力 ----------
@@ -282,8 +283,10 @@
       x, y: VIEW.ground, w: 18, h: 70, vx: 0, vy: 0, onGround: true, facing: 1,
       hp: ST.maxHp, mp: 0, jumpBuf: 0, coyote: 0, cut: false, airDash: true,
       act: null, lastAtk: '', sinceAtk: 99, inv: 0, hurt: 0,
-      moveT: 0, stopT: 0, stopClip: 'walk', landT: 0, drop: 0, down: false, safeX: x, trail: [],
+      moveT: 0, stride: R.MOTION.step / 2, stopT: 0, landT: 0, jumping: false, drop: 0, down: false, safeX: x, trail: [],
       anim: { key: '', t: 0 }, regen: 0, joy: 0,
+      // crouch: しゃがんでいる。downAgo: 下を離してからの刻み（コマンド技の受け付け）。idleT: 止まっている刻み。combo: 続けて当てた回数
+      crouch: false, downAgo: 99, idleT: 0, combo: 0, lastHitT: -999,
     };
   }
 
@@ -361,6 +364,20 @@
 
   function hurtPlayer(dmg, fromX) {
     if (mode !== 'play' || invincible()) return;
+    // しゃがんで構えていれば、正面からの攻撃を防ぐ（痛さが半分、1 なら受けない）
+    const left = R.guardedDamage(dmg, P.crouch, P.facing, P.x, fromX);
+    if (left < dmg) {
+      addFx({ kind: 'spark', x: P.x + P.facing * 16, y: P.y - 40, life: 12, seed: tick, color: '#ffe08a' });
+      addFx({ kind: 'pop', x: P.x, y: P.y - R.DRAW_H - 6, text: 'ガード', life: 30, color: '#ffe08a' });
+      P.vx = (P.x < fromX ? -1 : 1) * 2;
+      if (left <= 0) {
+        P.inv = 24;
+        S.play('cancel');
+        return;
+      }
+      dmg = left;
+    }
+    P.combo = 0;
     P.hp -= dmg;
     P.hurt = 34;
     P.inv = 90;
@@ -401,6 +418,12 @@
       P.mp = Math.min(ST.maxMp, P.mp + 1);
     }
 
+    // 下を離してからの刻み（下 → 前 → 攻 のコマンド技に使う）
+    if (btn.down) P.downAgo = 0;
+    else if (P.downAgo < 99) P.downAgo++;
+    // しゃがむ: 地面で下を押している間。しゃがみ攻撃の間もしゃがんだまま
+    P.crouch = P.onGround && btn.down && !locked && (!a || (a.kind === 'attack' && ATTACKS[a.name].crouch));
+
     const busyAtk = a && (a.kind === 'attack' || a.kind === 'dash');
     // 向き
     if (dir && !locked && !busyAtk && dir !== P.facing) {
@@ -431,7 +454,7 @@
       if (!P.onGround) P.vy = Math.min(P.vy, 0.5);
       if (tick % 3 === 0 && cur.t >= 4 && cur.t < len - 6) P.trail.push({ x: P.x, y: P.y, facing: P.facing, life: 10, fi: currentFrame().fi });
       if (cur.t >= len) P.act = null;
-    } else if (locked || (cur && cur.kind === 'attack')) {
+    } else if (locked || P.crouch || (cur && cur.kind === 'attack')) {
       P.vx *= P.onGround ? 0.7 : 0.95;
       P.moveT = 0;
     } else {
@@ -442,8 +465,7 @@
         else if (btn.stick === 'walk') P.moveT = Math.min(P.moveT, PHYS.runAfter - 1);
       } else {
         if (P.moveT > 0 && P.onGround) {
-          P.stopClip = P.moveT >= PHYS.runAfter ? 'run' : 'walk';
-          P.stopT = P.stopClip === 'run' ? 12 : 10;
+          P.stopT = 6;
         }
         P.moveT = 0;
       }
@@ -466,6 +488,7 @@
         P.onGround = false;
       } else if (P.onGround || P.coyote > 0) {
         P.vy = -PHYS.jump;
+        P.jumping = true;
         P.coyote = 0;
         P.jumpBuf = 0;
         P.cut = false;
@@ -482,25 +505,37 @@
     if (P.drop > 0) P.drop--;
 
     const wasGround = P.onGround;
+    const prevX = P.x;
     R.moveBody(P, stage.solids, P.drop > 0);
     if (P.onGround) {
       P.coyote = PHYS.coyote;
       P.airDash = true;
+      P.jumping = false;
+      if (P.landT > 0) P.landT--;
       if (!wasGround) {
-        P.landT = R.clipLength(CL.jump, 7);
+        P.landT = R.MOTION.landing;
+        P.stride = 0;
         addFx({ kind: 'dust', x: P.x, y: P.y, life: 14, dir: 1 });
         if (P.act && P.act.kind === 'air') P.act = null;
       }
+      if (P.moveT && R.landingFrame(P.landT, true) == null) P.landT = 0;
       if (!onOneway()) P.safeX = P.x;
     } else if (P.coyote > 0) P.coyote--;
-    if (P.landT > 0) P.landT--;
     if (!P.onGround) P.landT = 0;
+
+    // 止まっている刻み（しばらく止まると立ち絵に近い姿でこちらを向く）
+    P.idleT = P.onGround && !P.act && !P.crouch && !P.hurt && !P.moveT && Math.abs(P.vx) < 0.05 && !P.stopT ? P.idleT + 1 : 0;
 
     // 端
     const minX = bossLock ? stage.boss.arena[0] + 12 : 10;
     const maxX = bossLock ? stage.boss.arena[1] - 12 : stage.length - 10;
     if (P.x < minX) { P.x = minX; P.vx = 0; }
     if (P.x > maxX) { P.x = maxX; P.vx = 0; }
+
+    if (P.onGround && wasGround && !P.act) {
+      if (!P.moveT) P.stride = R.MOTION.step / 2;
+      else P.stride = (P.stride + Math.abs(P.x - prevX)) % (2 * R.MOTION.step);
+    }
 
     // 穴に落ちた
     if (P.y > H + 40) {
@@ -522,7 +557,11 @@
       const c = P.act;
       if (c && c.kind === 'attack') c.buf = true;
       else if (!c || c.kind !== 'dash') {
-        if (P.onGround) startAttack(R.nextAttack(P.lastAtk, P.sinceAtk));
+        if (P.onGround) {
+          if (R.isCommand(P.downAgo, dir, P.facing)) startAttack('rising');
+          else if (btn.down) startAttack('low');
+          else startAttack(R.nextAttack(P.lastAtk, P.sinceAtk));
+        }
         else if (!c || c.kind !== 'air') {
           startAct('air');
           S.play('kick');
@@ -545,7 +584,12 @@
   function startAttack(name) {
     startAct('attack', name);
     P.vx *= 0.3;
-    S.play(name === 'kick' ? 'kick' : 'punch');
+    if (name === 'rising') {
+      P.vx = P.facing * 2.4;
+      P.downAgo = 99;
+      setHint('灯し突き', 50);
+    }
+    S.play(name === 'kick' || name === 'rising' ? 'kick' : 'punch');
   }
 
   function startSkill() {
@@ -562,6 +606,7 @@
     a.t++;
     if (a.kind === 'attack' || a.kind === 'counter') {
       const def = ATTACKS[a.kind === 'counter' ? 'counter' : a.name];
+      if (def.command && a.t > 6) P.vx *= 0.85;
       const clip = CL[def.clip];
       const wins = R.eventTimes(clip, 'strike');
       wins.forEach((w, i) => {
@@ -576,10 +621,11 @@
       const len = R.clipLength(clip);
       const lastTo = wins.length ? wins[wins.length - 1].to : len;
       // 次の攻撃を早めに押していれば、最後の打点のあと少しで次へつなぐ
-      if (a.kind === 'attack' && a.buf && a.t >= lastTo + 4) {
+      // しゃがみ攻撃は、下を押したままならしゃがみ攻撃を続ける。コマンド技のあとは続けない
+      if (a.kind === 'attack' && a.buf && !def.command && a.t >= lastTo + 4) {
         P.lastAtk = a.name;
         P.sinceAtk = 0;
-        startAttack(R.nextAttack(a.name, 0));
+        startAttack(def.crouch && btn.down ? 'low' : R.nextAttack(a.name, 0));
         return;
       }
       if (a.t >= len) {
@@ -600,8 +646,8 @@
       if (!a.cast && a.t >= cast) {
         a.cast = true;
         S.play('skill');
-        shots.push({ x: P.x + P.facing * 30, y: P.y - 58, vx: P.facing * 6, dir: P.facing, life: 80, hit: new Set(), w: 34, h: 26, dmg: 3 * ST.atk, pierce: RUN.lv >= UNLOCK.pierce });
-        addFx({ kind: 'ring', x: P.x + P.facing * 26, y: P.y - 58, r: 30, life: 16, color: '#b98bff' });
+        shots.push({ x: P.x + P.facing * 40, y: P.y - 77, vx: P.facing * 6, dir: P.facing, life: 80, hit: new Set(), w: 34, h: 26, dmg: 3 * ST.atk, pierce: RUN.lv >= UNLOCK.pierce });
+        addFx({ kind: 'ring', x: P.x + P.facing * 34, y: P.y - 77, r: 30, life: 16, color: '#b98bff' });
       }
       if (a.t >= R.clipLength(CL.skill)) P.act = null;
     } else if (a.kind === 'pickup') {
@@ -643,6 +689,11 @@
     return { x: e.x - e.w / 2, y: e.y - e.h, w: e.w, h: e.h };
   }
 
+  function countHit() {
+    P.combo = R.comboAfterHit(P.combo, P.lastHitT, tick);
+    P.lastHitT = tick;
+  }
+
   function doHits(h, done) {
     const box = R.hitBox(h, P.x, P.y, P.facing);
     const dmg = h.dmg * ST.atk;
@@ -650,14 +701,16 @@
       if (e.dying || done.has(e)) continue;
       if (R.overlap(box, hitBoxOf(e))) {
         done.add(e);
+        countHit();
         damageEnemy(e, dmg, P.facing * h.kb, h.up || -1);
         impact(box, e.x, e.y - e.h / 2, h.strong);
       }
     }
     if (boss && !boss.dying && !done.has(boss) && R.overlap(box, bossBox())) {
       done.add(boss);
+      countHit();
       damageBoss(dmg);
-      impact(box, boss.x - P.facing * 40, P.y - 60, h.strong);
+      impact(box, boss.x - P.facing * 40, P.y - 80, h.strong);
     }
     // 強い蹴りと反撃は、霧の玉を打ち消す
     if (h.strong || h === AIR_KICK) {
@@ -765,7 +818,7 @@
             // 主人公の胸の高さまで急降下し、弧を描いて元の高さへ戻る（40 刻みで深さ d なら、初めの速さは約 d / 10）
             e.dive = 40;
             e.vx = dx / 40;
-            e.vy = clamp((P.y - 36 - e.y) / 10, 0.5, 6);
+            e.vy = clamp((P.y - 48 - e.y) / 10, 0.5, 6);
             e.dec = (e.vy * 2) / 40;
           }
         }
@@ -795,8 +848,10 @@
     enemies = enemies.filter((e) => !(e.hp <= 0 && e.dying <= 0));
   }
 
+  // 敵や霧の玉と当たる四角。絵の大きさに合わせ、地形と当たる四角（P.w・P.h）より大きい。しゃがむと低くなる
   function playerBox() {
-    return { x: P.x - P.w / 2, y: P.y - P.h, w: P.w, h: P.h };
+    const h = P.crouch ? HURT.crouchH : HURT.h;
+    return { x: P.x - HURT.w / 2, y: P.y - h, w: HURT.w, h };
   }
 
   function updateShots() {
@@ -808,12 +863,14 @@
         if (e.dying || s.hit.has(e)) continue;
         if (R.overlap(box, hitBoxOf(e))) {
           s.hit.add(e);
+          countHit();
           damageEnemy(e, s.dmg, s.dir * 4, -3);
           if (!s.pierce) s.life = 0;
         }
       }
       if (s.life > 0 && boss && !boss.dying && !s.hit.has(boss) && R.overlap(box, bossBox())) {
         s.hit.add(boss);
+        countHit();
         damageBoss(s.dmg * 1.5);
         if (!s.pierce) s.life = 0;
       }
@@ -1095,14 +1152,20 @@
       return { key: 'act' + a.id, clip: actClip(a), t: a.t, bottom: a.kind === 'dash' && !P.onGround };
     }
     if (P.hurt > 0) return { key: 'hurt', clip: 'hurt', bottom: !P.onGround };
+    if (P.crouch) return { key: 'crouch', clip: 'crouch', fixed: 0 };
     if (!P.onGround) {
-      const pose = R.airPose(P.vy);
-      return { key: 'air', clip: pose.clip, fixed: pose.seq, bottom: true };
+      const frame = R.jumpFrame(P.vy, P.jumping);
+      return { key: 'air', motion: frame, clip: 'jump', fixed: Math.min(6, 3 + frame - 16), bottom: true };
     }
-    if (P.landT > 0) return { key: 'land', clip: 'jump', start: 7 };
-    if (P.moveT > 0) return P.moveT >= PHYS.runAfter ? { key: 'run', clip: 'run', start: 3 } : { key: 'walk', clip: 'walk', start: 1 };
-    if (P.stopT > 0) return P.stopClip === 'run' ? { key: 'stopR', clip: 'run', start: 11 } : { key: 'stopW', clip: 'walk', start: 12 };
-    return { key: 'idle', clip: 'walk', fixed: 0 };
+    const landing = R.landingFrame(P.landT, P.moveT > 0);
+    if (landing != null) return { key: 'land', motion: landing, clip: 'jump', start: 7 };
+    if (P.moveT > 0 && P.vx * P.facing > 0) {
+      const running = Math.abs(P.vx) > PHYS.walk;
+      const key = running ? 'run' : 'walk';
+      return { key, motion: R.strideFrame(P.stride, running), clip: key, start: running ? 3 : 1 };
+    }
+    if (P.stopT > 0) return { key: 'stop', clip: 'walk', fixed: 13 };
+    return { key: 'stand', clip: 'turn', fixed: R.standFrame(P.idleT) };
   }
 
   function advanceAnim() {
@@ -1113,6 +1176,8 @@
 
   function currentFrame() {
     const c = chooseAnim();
+    // 更新時に新しい画像だけがまだ端末にない場合は、従来の絵で続けられるようにする。
+    if (c.motion != null && motion.naturalWidth) return { motion: c.motion };
     const clip = CL[c.clip];
     const t = c.t != null ? c.t : P.anim.t;
     const si = c.fixed != null ? c.fixed : R.seqIndexAt(clip, t, c.start || 0);
@@ -1136,13 +1201,26 @@
     if (P.onGround || P.y > VIEW.ground - 120) {
       ctx.fillStyle = '#00000044';
       ctx.beginPath();
-      ctx.ellipse(x, P.onGround ? P.y : groundBelow(P.x, P.y), 16, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, P.onGround ? P.y : groundBelow(P.x, P.y), 21, 5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     for (const tr of P.trail) drawFrame(tr.fi, tr.x - camX, tr.y, tr.facing, tr.life / 30, false);
     const f = currentFrame();
     const blink = P.inv > 0 && !P.down && Math.floor(P.inv / 4) % 2 === 0;
-    drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
+    if (f.motion == null) {
+      drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
+      return;
+    }
+    const { cell, columns, originY, artH } = R.MOTION;
+    const ms = R.DRAW_H / artH;
+    const size = cell * ms;
+    ctx.save();
+    ctx.translate(x, P.y);
+    ctx.scale(P.facing, 1);
+    ctx.globalAlpha = blink ? 0.45 : 1;
+    ctx.drawImage(motion, (f.motion % columns) * cell, Math.floor(f.motion / columns) * cell,
+      cell, cell, -size / 2, -originY * ms, size, size);
+    ctx.restore();
   }
 
   function groundBelow(x, y) {
@@ -1181,11 +1259,26 @@
     for (const f of fx) if (f.kind !== 'ring') NS.drawFx(ctx, f, cam);
     ctx.restore();
     backdrop.front(ctx, tick);
+    drawCombo();
     if (DEBUG) {
       ctx.fillStyle = '#fff';
       ctx.font = '10px monospace';
       ctx.fillText(`x${P.x.toFixed(0)} y${P.y.toFixed(0)} ${P.anim.key}`, 4, 12);
     }
+  }
+
+  // 続けて当てた回数（2 回から、最後に当ててしばらくのあいだ出す）
+  function drawCombo() {
+    if (!P || P.combo < R.COMBO.show || tick - P.lastHitT > R.COMBO.gap + 20) return;
+    const k = Math.min(1, (tick - P.lastHitT) / 6);
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.font = `700 ${Math.round(22 - k * 4)}px "Space Grotesk", system-ui, sans-serif`;
+    ctx.fillStyle = '#00000099';
+    ctx.fillText(`${P.combo} HIT`, W - 11, 37);
+    ctx.fillStyle = '#ffd36a';
+    ctx.fillText(`${P.combo} HIT`, W - 12, 36);
+    ctx.restore();
   }
 
   // ---------- 画面の部品 ----------
