@@ -157,15 +157,14 @@ body[data-hero=rin] .story-face[data-who=self]{background-image:url("chars/rin-f
 .title-art img{position:absolute;bottom:3%;height:97%;width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 20px var(--firelight));z-index:1}
 .title-side{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(440px,100%);margin-block:auto}
 .title-lead{margin:0;font-size:14px;line-height:1.8;color:var(--sub)}
-.heroes{padding:0;margin:0;border:0;width:min(100%,328px)}
+.heroes{padding:0;margin:0;border:0;width:min(100%,372px)}
 .heroes legend{margin:auto;padding:0 0 6px;font:400 18px var(--f-head);letter-spacing:.12em;color:var(--flame)}
-.hero-options{display:flex;gap:10px;margin-bottom:6px}
+.hero-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
 .hero-options label{position:relative;flex:1;cursor:pointer}
 .hero-options input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.hero-options span{display:flex;align-items:center;gap:8px;padding:6px 5px;border:1px solid var(--line);border-radius:40px;background:var(--panel);font-size:16px;font-weight:700}
-.hero-options img{border-radius:50%;background:var(--night2);object-fit:cover}
+.hero-options span{display:flex;align-items:center;gap:6px;padding:4px 4px;border:1px solid var(--line);border-radius:40px;background:var(--panel);font-size:14px;font-weight:700;white-space:nowrap}
+.hero-options img{width:36px;height:36px;border-radius:50%;background:var(--night2);object-fit:cover}
 .hero-options input:checked+span{border-color:var(--flame);color:var(--flame);background:var(--firelight);box-shadow:0 0 14px var(--firelight)}
-.hero-options input:checked+span::after{content:"✓";margin-left:auto;padding-right:8px}
 .hero-options input:focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}
 .hero-options input:disabled+span{opacity:.45}
 .ov-title .b-hot{min-width:180px}
@@ -231,6 +230,7 @@ body.doc-page{overflow:auto}
   .title-lead,.ov-title .ov-kicker{display:none}
   .ov-title .ov-logo{font-size:42px}
   .hero-options span{padding-block:2px}
+  .hero-options img{width:28px;height:28px}
   .title-art{position:sticky;top:0}
 }
 @media (max-width:520px){

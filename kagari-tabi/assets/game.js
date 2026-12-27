@@ -44,29 +44,47 @@
   }
 
   // ---------- 絵の読み込み ----------
-  // 二人とも同じこま番号と打点を使う。絵と座標は主人公ごとにまとめて替える。
+  // どの主人公も同じこま番号と打点を使う。絵と座標は主人公ごとにまとめて替える。
+  // files は読み込む絵（sheet はこまを並べた絵、motion・sweep はモミジとリンだけにある、新たに描いた移動としゃがみの絵）。
+  // front は止まっているときにこちらを向く、向き替えの何こま目か
+  const extra = (id, name) => ({
+    name, frames: NS.HERO_FRAMES && NS.HERO_FRAMES[id] && NS.HERO_FRAMES[id].frames,
+    front: NS.HERO_FRAMES && NS.HERO_FRAMES[id] ? NS.HERO_FRAMES[id].front : R.STAND.front,
+    face: `assets/chars/${id}-face.webp`, stand: `assets/chars/${id}-stand.webp`,
+    files: { sheet: `assets/chars/${id}-hero.webp` },
+  });
   const heroes = {
-    momiji: { name: 'モミジ', frames: SPRITE.frames, face: 'assets/chars/face.webp', stand: 'assets/chars/stand.webp' },
-    rin: { name: 'リン', frames: NS.RIN_FRAMES, face: 'assets/chars/rin-face.webp', stand: 'assets/chars/rin-stand.webp' },
+    momiji: {
+      name: 'モミジ', frames: SPRITE.frames, front: R.STAND.front, face: 'assets/chars/face.webp', stand: 'assets/chars/stand.webp',
+      files: { sheet: 'assets/chars/hero.webp', motion: 'assets/chars/motion.webp', sweep: 'assets/chars/sweep.webp' },
+    },
+    rin: {
+      name: 'リン', frames: NS.RIN_FRAMES, front: R.STAND.front, face: 'assets/chars/rin-face.webp', stand: 'assets/chars/rin-stand.webp',
+      files: { sheet: 'assets/chars/rin-hero.webp', motion: 'assets/chars/rin-motion.webp', sweep: 'assets/chars/rin-sweep.webp' },
+    },
+    azami: extra('azami', 'アザミ'),
+    sumire: extra('sumire', 'スミレ'),
+    tsubaki: extra('tsubaki', 'ツバキ'),
+    anzu: extra('anzu', 'アンズ'),
   };
   let hero = heroes.momiji;
   const choices = document.querySelectorAll('input[name="hero"]');
-  function loadImages() {
-    const load = (owner, key, src) => new Promise((resolve) => {
-      const image = new Image();
-      owner[key] = image;
-      image.onload = image.onerror = () => resolve();
-      image.src = src;
-    });
-    return Promise.all([
-      load(heroes.momiji, 'sheet', 'assets/chars/hero.webp'),
-      load(heroes.momiji, 'motion', 'assets/chars/motion.webp'),
-      load(heroes.momiji, 'sweep', 'assets/chars/sweep.webp'),
-      load(heroes.rin, 'sheet', 'assets/chars/rin-hero.webp'),
-      load(heroes.rin, 'motion', 'assets/chars/rin-motion.webp'),
-      load(heroes.rin, 'sweep', 'assets/chars/rin-sweep.webp'),
-    ]);
+  // 絵は選んだ主人公の分だけ、選んだときに読み込む（全員分を最初に読むと、スマホでは始まるまで待たされる）
+  function loadHero(h) {
+    if (!h.ready) {
+      h.ready = Promise.all(Object.entries(h.files).map(([key, src]) => new Promise((resolve) => {
+        const image = new Image();
+        h[key] = image;
+        image.onload = image.onerror = () => resolve();
+        image.src = src;
+      }))).then(() => {
+        h.ok = !!(h.frames && h.sheet.naturalWidth);
+        return h.ok;
+      });
+    }
+    return h.ready;
   }
+  const heroLoaded = (h) => !!h.ok;
 
   function selectHero(id) {
     hero = heroes[id];
@@ -80,6 +98,18 @@
     $('.hud-face').alt = hero.name;
     $('.hud-name').textContent = hero.name;
     $('.clear-say b').textContent = hero.name;
+    // 絵が届くまでは旅を始められないようにする
+    const startBtns = [$('#btnStart'), $('#btnCont')];
+    const note = $('#heroNote');
+    const wait = !heroLoaded(hero);
+    for (const b of startBtns) b.disabled = wait;
+    if (wait) note.textContent = hero.name + 'の絵を読み込んでいます';
+    const h = hero;
+    loadHero(h).then((ok) => {
+      if (hero !== h) return;
+      for (const b of startBtns) b.disabled = !ok;
+      note.textContent = ok ? '進行とレベルはみんなで共有' : h.name + 'の絵を読み込めません。再読み込みしてください。';
+    });
   }
 
   for (const input of choices) {
@@ -1205,7 +1235,7 @@
       return { key, motion: R.strideFrame(P.stride, running), clip: key, start: running ? 3 : 1 };
     }
     if (P.stopT > 0) return { key: 'stop', clip: 'walk', fixed: 13 };
-    return { key: 'stand', clip: 'turn', fixed: R.standFrame(P.idleT) };
+    return { key: 'stand', clip: 'turn', fixed: R.standFrame(P.idleT, hero.front) };
   }
 
   function advanceAnim() {
@@ -1217,8 +1247,8 @@
   function currentFrame() {
     const c = chooseAnim();
     // 更新時に新しい画像だけがまだ端末にない場合は、従来の絵で続けられるようにする。
-    if (c.motion != null && hero.motion.naturalWidth) return { motion: c.motion };
-    if (hero.sweep.naturalWidth && (c.clip === 'low' || c.clip === 'crouch')) {
+    if (c.motion != null && hero.motion && hero.motion.naturalWidth) return { motion: c.motion };
+    if (hero.sweep && hero.sweep.naturalWidth && (c.clip === 'low' || c.clip === 'crouch')) {
       return { sweep: R.SWEEP.seq[R.seqIndexAt(R.SWEEP, c.t || 0)][0] };
     }
     const clip = CL[c.clip];
@@ -1228,6 +1258,7 @@
   }
 
   function drawFrame(fi, x, y, facing, alpha, bottom) {
+    if (!heroLoaded(hero)) return; // 選び直した主人公の絵がまだ届いていない
     const [sx, sy, fw, fh, ax, ay] = hero.frames[fi];
     const s = DRAW_S;
     ctx.save();
@@ -1601,19 +1632,14 @@
   S.setMuted(SAVE.mute);
   renderMute();
   resize();
-  loadImages().then(() => {
-    // 基本の絵が取れないときは、保存した選択を消さずに遊べる側に切り替える。
-    for (const input of choices) {
-      const h = heroes[input.value];
-      input.disabled = !h.sheet.naturalWidth || !h.frames;
-      if (input.disabled) $('#heroNote').textContent = h.name + 'の絵を読み込めません。再読み込みしてください。';
-    }
-    const available = [...choices].filter((input) => !input.disabled);
-    if (!available.length) {
+  // 保存した主人公の絵を先に読み込む。届かなければモミジで始める（保存した選択は消さない）
+  const firstId = heroes[SAVE.hero] ? SAVE.hero : 'momiji';
+  loadHero(heroes[firstId]).then((ok) => (ok ? firstId : loadHero(heroes.momiji).then((m) => (m ? 'momiji' : null)))).then((id) => {
+    if (!id) {
       $('#loading').textContent = '主人公の絵を読み込めません。通信を確認して再読み込みしてください。';
       return;
     }
-    selectHero((available.find((input) => input.value === SAVE.hero) || available[0]).value);
+    selectHero(id);
     resize();
     if (DEBUG && params.has('stage')) {
       RUN = { lv: SAVE.lv, exp: SAVE.exp, gems: SAVE.gems, upHp: SAVE.upHp, upAtk: SAVE.upAtk };

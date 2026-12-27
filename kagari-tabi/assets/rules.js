@@ -225,7 +225,9 @@
   }
 
   // ---------- 保存 ----------
-  // hero はタイトルで選んだ主人公。進行や強化は二人で共有する。
+  // タイトルで選べる主人公（index.html の選ぶ欄と同じ並び）
+  const HEROES = ['momiji', 'rin', 'azami', 'sumire', 'tsubaki', 'anzu'];
+  // hero はタイトルで選んだ主人公。進行や強化はみんなで共有する。
   function defaultSave() {
     return { v: 1, hero: 'momiji', stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };
   }
@@ -237,7 +239,7 @@
     let d = null;
     try { d = typeof raw === 'string' ? JSON.parse(raw) : null; } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) return s;
-    if (d.hero === 'rin') s.hero = 'rin';
+    if (HEROES.includes(d.hero)) s.hero = d.hero;
     if (intIn(d.stage, 0, stageCount - 1)) s.stage = d.stage;
     if (intIn(d.lv, 1, LV_MAX)) s.lv = d.lv;
     if (intIn(d.exp, 0, expNeed(s.lv) - 1)) s.exp = d.exp;
@@ -296,9 +298,11 @@
   // 止まっているときの姿。少しのあいだは素材の向き替えの、力を抜いた横向きの立ち姿。
   // しばらく止まっていると、向き替えのこまでこちらへ向き、立ち絵に近い正面の姿で待つ（2026-12-27 本人「静止中は立ち絵に近い形で表示も」）
   const STAND = { turnAfter: 60, perFrame: 5, front: 4 };
-  function standFrame(idleT) {
+  // front は主人公ごとに替えられる（向き替えのこまの中で、正面に近く両足のついたこまが主人公ごとに違うため）
+  function standFrame(idleT, front) {
+    const last = front == null ? STAND.front : front;
     if (idleT < STAND.turnAfter) return 0;
-    return Math.min(STAND.front, 1 + Math.floor((idleT - STAND.turnAfter) / STAND.perFrame));
+    return Math.min(last, 1 + Math.floor((idleT - STAND.turnAfter) / STAND.perFrame));
   }
 
   // コマンド技（下 → 前 → 攻）。downAgo は下を離してからの刻み（押したままなら 0）、dir は今の左右、facing は向き。
@@ -340,7 +344,7 @@
   }
 
   const API = {
-    VIEW, PHYS, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
+    VIEW, PHYS, HEROES, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
     moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, SWEEP, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
   };
