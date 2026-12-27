@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>このサイトについて・プライバシーポリシー｜フウトウヨミ</title>
+<meta name="description" content="フウトウヨミの運営方針、読み込んだ DMARC レポートの扱い、外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜フウトウヨミ">
+<meta property="og:description" content="読み込んだ DMARC レポートはブラウザの中だけで処理し、外部へ送信せず、保存もしません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="index.html">トップ</a><a href="index.html#yomu">レポートを読む</a><a href="index.html#tenken">レコードの点検</a><a href="guide/yomikata.html">読み方</a><a href="guide/dankai.html">段階の進め方</a><a href="guide/kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<article>
+  <h1>このサイトについて</h1>
+  <p>フウトウヨミは、受信事業者から届く DMARC の集計レポート（XML・.gz・.zip）を選ぶと、送信元ごとの合格・不合格、none・quarantine・reject の段階の目安、日別・受信事業者別の内訳を示し、SPF・DMARC レコードの文字列も点検できる無料の Web ツールです。個人が運営しています。</p>
+  <p>このサイトは、どのメールの受信事業者・送信サービス・DNS の事業者とも関係がなく、それらが提供・承認・後援するものではありません。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>読み込んだファイルと入力した内容の扱い</h3>
+  <p>選んだレポートのファイルと、「レコードの点検」に貼った文字列は、お使いの端末のブラウザの中だけで処理します。アカウント登録はなく、運営者のサーバーやほかのサービスに送ることはありません。</p>
+  <p>読み込んだ内容は保存しません（localStorage などにも残しません）。画面を閉じたり再読み込みしたりすると消えます。</p>
+  <p>集計レポートには、メールを送ったサーバーの IP アドレス、ドメイン名、通数、認証の結果が含まれます。失敗レポート（ruf）は件名や宛先など個人情報を含むことがあるため、このツールは読み込み対象にしていません（メールの形のファイルや .eml は中身を使わずに飛ばします）。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IP アドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>集計結果・段階の目安・失敗の原因・レコードの点検は、受信事業者がレポートに書いた評価と公開された仕様（RFC 9989・9990・7208 など）をもとにした<b>推定・目安</b>です。なりすましかどうかの区別も推測で、見落としや当てはまらない結果がありえます。<b>最終確認は、各メールサービス・送信サービス・DNS の管理画面で行ってください</b>。</p>
+  <p>DMARC のポリシーを quarantine・reject に変えると、設定の足りないメールが届かなくなることがあります。このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="small">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="guide/kihon.html">DMARC のしくみ</a><a href="guide/yomikata.html">読み方</a><a href="guide/dankai.html">段階の進め方</a><a href="guide/gen-in.html">失敗の原因</a><a href="guide/kaitei.html">2026年の改訂</a><a href="guide/spf.html">SPF の参照回数</a><a href="about.html">このサイトについて・プライバシー</a></div></footer>
+</body>
+</html>
