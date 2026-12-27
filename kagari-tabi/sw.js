@@ -9,7 +9,7 @@
 'use strict';
 
 // 保存の作りを変えて、古い保存をまとめて捨てたいときに上げる（ファイルの更新だけなら上げなくてよい）
-const VERSION = 6;
+const VERSION = 7;
 const SCOPE = new URL(self.registration.scope).pathname; // 例: /portfolio/kagebashiri/
 const PREFIX = 'pwa:' + SCOPE + 'v'; // キャッシュは同じドメインのほかのアプリと共有なので、フォルダ名で分ける
 const CACHE = PREFIX + VERSION;
@@ -23,6 +23,7 @@ const PRECACHE = [
   'manifest.json',
   'assets/style.css',
   'assets/sprites.js',
+  'assets/rin.js',
   'assets/rules.js',
   'assets/levels.js',
   'assets/audio.js',
@@ -33,6 +34,11 @@ const PRECACHE = [
   'assets/chars/hero.webp',
   'assets/chars/motion.webp',
   'assets/chars/sweep.webp',
+  'assets/chars/rin-hero.webp',
+  'assets/chars/rin-motion.webp',
+  'assets/chars/rin-sweep.webp',
+  'assets/chars/rin-stand.webp',
+  'assets/chars/rin-face.webp',
   'assets/chars/stand.webp',
   'assets/chars/face.webp',
   'icons/icon-192.png',

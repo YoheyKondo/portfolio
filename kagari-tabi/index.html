@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-tabi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -95,7 +95,15 @@
     <div class="title-side">
       <p class="ov-kicker">霧に消えた篝火を、ひとつずつともす旅</p>
       <p class="ov-logo">カガリタビ</p>
-      <p class="title-lead">霧があふれて、国じゅうの篝火が消えた。拳と蹴りで霧の魔物を払うモミジは、篝の精ヒノコと一緒に、霧の出どころの塔を目指す。</p>
+      <p class="title-lead">霧があふれ、国じゅうの篝火が消えた。<br>篝の精ヒノコと、霧の出どころの塔を目指そう。</p>
+      <fieldset class="heroes">
+        <legend>主人公を選ぶ</legend>
+        <div class="hero-options">
+          <label><input type="radio" name="hero" value="momiji" checked><span><img src="assets/chars/face.webp" alt="" width="46" height="46">モミジ</span></label>
+          <label><input type="radio" name="hero" value="rin"><span><img src="assets/chars/rin-face.webp" alt="" width="46" height="46">リン</span></label>
+        </div>
+        <p class="ov-note" id="heroNote" role="status">進行とレベルは二人で共有</p>
+      </fieldset>
       <div class="ov-btns">
         <button type="button" class="b b-hot" id="btnCont" hidden>つづきから（<span id="contLabel">1. 灯の消えた野原</span>）</button>
         <button type="button" class="b" id="btnStart">旅に出る</button>
@@ -182,6 +190,7 @@
 </main>
 
 <script src="assets/sprites.js"></script>
+<script src="assets/rin.js"></script>
 <script src="assets/rules.js"></script>
 <script src="assets/levels.js"></script>
 <script src="assets/audio.js"></script>

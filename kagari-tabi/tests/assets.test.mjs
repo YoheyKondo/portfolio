@@ -95,6 +95,22 @@ test('足払いは専用の6こまを使い、伸ばした脚に打点を合わ�
   assert.equal(frame(21), 0)
 })
 
+test('リンの全動作はモミジと同じこま番号で引け、専用の移動と足払いもそろう', () => {
+  const { RIN_FRAMES } = require('../assets/rin.js')
+  const [w, h] = webpSize('assets/chars/rin-hero.webp')
+  assert.equal(RIN_FRAMES.length, SPRITE.frames.length)
+  for (const [sx, sy, fw, fh, ax, ay] of RIN_FRAMES) {
+    assert.ok(sx >= 0 && sy >= 0 && fw > 0 && fh > 0 && sx + fw <= w && sy + fh <= h)
+    assert.ok(ax > -fw && ax < fw * 2 && ay > -fh && ay <= fh + R.ART_H * 0.4)
+  }
+  for (const part of ['motion', 'sweep']) {
+    assert.deepEqual(webpSize('assets/chars/rin-' + part + '.webp'), webpSize('assets/chars/' + part + '.webp'))
+  }
+  assert.deepEqual(webpSize('assets/chars/rin-face.webp'), [160, 160])
+  webpSize('assets/chars/rin-stand.webp')
+  assert.deepEqual([...html.matchAll(/name="hero" value="(\w+)"/g)].map((m) => m[1]), ['momiji', 'rin'])
+})
+
 test('立ち絵と顔の画像がある', () => {
   for (const f of ['stand.webp', 'face.webp']) webpSize('assets/chars/' + f)
   assert.ok(css.includes('url("chars/face.webp")'))

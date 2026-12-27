@@ -149,8 +149,16 @@ test('壊れた保存値や形の違う保存値は、既定値に戻す', () =>
 
 test('正しい保存値は読み込む。経験値は今のレベルの必要量より小さい物だけ', () => {
   const s = R.loadSave(JSON.stringify({ v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true }), 4)
-  assert.deepEqual(s, { v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true })
+  assert.deepEqual(s, { v: 1, hero: 'momiji', stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true })
   assert.equal(R.loadSave(JSON.stringify({ lv: 2, exp: R.expNeed(2) }), 4).exp, 0)
+})
+
+test('主人公の選択だけを切り替え、古い保存や不正な名前でも進行と強化を残す', () => {
+  const old = { stage: 2, lv: 4, exp: 8, gems: 13, upHp: 2, upAtk: 1, cleared: 1, best: 25, mute: true }
+  for (const hero of [undefined, null, 'momiji', 'rin', 'constructor', ['rin']]) {
+    const s = R.loadSave(JSON.stringify({ ...old, hero }), 4)
+    assert.deepEqual(s, { v: 1, ...old, hero: hero === 'rin' ? 'rin' : 'momiji' })
+  }
 })
 
 test('歩きと走りは同じ距離で左右の接地がそろい、両足で一巡する', () => {
