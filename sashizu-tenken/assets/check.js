@@ -146,10 +146,10 @@ function bigrams(s) {
   return m;
 }
 /* 2 字ずつの組の重なり（Dice 係数）。0〜1 */
-function similarity(a, b) {
+function similarity(a, b, A, B) {
   if (a === b) return 1;
   if (a.length < 2 || b.length < 2) return 0;
-  const A = bigrams(a), B = bigrams(b);
+  A = A || bigrams(a); B = B || bigrams(b);
   let inter = 0;
   for (const [g, n] of A) if (B.has(g)) inter += Math.min(n, B.get(g));
   return 2 * inter / (a.length - 1 + b.length - 1);
@@ -386,23 +386,25 @@ function analyze(input) {
   const rows = [];
   files.forEach(f => f.rules.forEach(L => {
     const norm = normSentence(L.body);
-    if (norm.length >= 10) rows.push({f, L, norm, t: terms(L.body)});
+    if (norm.length >= 10) rows.push({f, L, norm, t: terms(L.body), bg: bigrams(norm)});
   }));
   const together = (a, b) => isAncestorDir(a.dir, b.dir) || isAncestorDir(b.dir, a.dir);
   const dupOf = new Map();
-  for (let j = 0; j < rows.length && j < 2500; j++) {
+  /* 指摘が多すぎると一覧が読めなくなるので 60 件で止める（それだけ重複があれば、まず書き直しが要る） */
+  const DUP_LIMIT = 60;
+  for (let j = 0; j < rows.length && j < 2500 && dupOf.size < DUP_LIMIT; j++) {
     for (let i = 0; i < j; i++) {
       const A = rows[i], B = rows[j];
       if (!together(A.f, B.f)) continue;
       if (Math.abs(A.norm.length - B.norm.length) > Math.max(A.norm.length, B.norm.length) * 0.35) continue;
-      const sim = similarity(A.norm, B.norm);
+      const sim = similarity(A.norm, B.norm, A.bg, B.bg);
       if (sim < 0.7) continue;
       /* 言い回しが近くても、話題の語が違えば別の指示（「日本語で書く」と「英語で書く」など） */
       if (sim < 1 && !sameTerms(A.t, B.t)) continue;
       /* 後に読まれるほう（子のフォルダ、同じなら後の行）を重複として扱う */
       const [keep, drop] = (A.f.dir === B.f.dir ? A.f.idx < B.f.idx || (A.f.idx === B.f.idx && A.L.n < B.L.n) : isAncestorDir(A.f.dir, B.f.dir)) ? [A, B] : [B, A];
       const key = drop.f.idx + ':' + drop.L.n;
-      if (dupOf.has(key)) continue;
+      if (dupOf.has(key) || dupOf.size >= DUP_LIMIT) continue;
       dupOf.set(key, true);
       const exact = sim === 1;
       if (exact) edits[drop.f.idx].del.add(drop.L.n);
