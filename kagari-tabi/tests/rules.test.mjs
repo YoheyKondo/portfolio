@@ -269,3 +269,13 @@ test('しゃがんで構えると、正面からの攻撃だけ痛さが半分�
   assert.equal(R.guardedDamage(2, false, 1, 100, 120), 2)
   assert.equal(R.guardedDamage(2, true, -1, 100, 80), 1)
 })
+
+test('保存した主人公は、選べる主人公のときだけ読み込む', () => {
+  for (const id of R.HEROES) assert.equal(R.loadSave(JSON.stringify({ hero: id }), 4).hero, id)
+  assert.equal(R.loadSave(JSON.stringify({ hero: 'someone' }), 4).hero, 'momiji')
+})
+
+test('止まっているときにこちらを向くこまは、主人公ごとに替えられる', () => {
+  assert.equal(R.standFrame(10000, 5), 5)
+  assert.equal(R.standFrame(10000), R.STAND.front)
+})
