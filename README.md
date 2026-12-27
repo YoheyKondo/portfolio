@@ -121,7 +121,6 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [ハシリモタリ](https://yoheykondo.github.io/portfolio/hashiri-motari/) | 電子ドラムの走り・もたりを楽器ごとにミリ秒で測る | [hashiri-motari/](hashiri-motari/) |
 | [影走り](https://yoheykondo.github.io/portfolio/kagebashiri/) | 忍者が夜の城下町を駆ける横スクロールアクション | [kagebashiri/](kagebashiri/) |
 | [星屑飛行](https://yoheykondo.github.io/portfolio/hoshikuzu-hiko/) | ドット絵の宇宙を飛ぶ横スクロールシューティング | [hoshikuzu-hiko/](hoshikuzu-hiko/) |
-| [こいよみ](https://yoheykondo.github.io/portfolio/koiyomi/) | 海辺の町で過ごす三十日の恋愛・育成シミュレーション | [koiyomi/](koiyomi/) |
 | [ふたり将棋](https://yoheykondo.github.io/portfolio/futari-shogi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに友だちと 2 人で将棋を指す（WebRTC） | [futari-shogi/](futari-shogi/) |
 | [おりかた](https://yoheykondo.github.io/portfolio/orikata/) | 鶴やかぶとなど伝承の折り紙の折り方を、一手ずつ動く折り図で見せる | [orikata/](orikata/) |
 | [ミツトモシ](https://yoheykondo.github.io/portfolio/mitsu-tomoshi/) | 旅人を選んで灯りの消えた森を進む見下ろし型アクションRPG。ダッシュと溜め攻撃、招待リンクでサーバーを通さず 2 人協力（WebRTC） | [mitsu-tomoshi/](mitsu-tomoshi/) |
