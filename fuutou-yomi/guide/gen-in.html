@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>DMARC が失敗する原因と直し方：送信サービス・転送・メーリングリスト・なりすまし｜フウトウヨミ</title>
+<meta name="description" content="DMARC の集計レポートで失敗している送信元を、送信サービスの設定不足・転送・メーリングリスト・なりすましに分けて、見分け方と直し方を説明します。">
+<meta property="og:title" content="DMARC が失敗する原因と直し方：送信サービス・転送・メーリングリスト・なりすまし">
+<meta property="og:description" content="DMARC の集計レポートで失敗している送信元を、送信サービスの設定不足・転送・メーリングリスト・なりすましに分けて、見分け方と直し方を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/gen-in.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 失敗の原因</p>
+<article>
+  <h1>DMARC が失敗する原因と直し方：送信サービス・転送・メーリングリスト・なりすまし</h1>
+  <p class="lead">集計レポートで失敗している送信元は、だいたい 4 つのどれかです。auth_results（生の認証結果）と policy_evaluated（DMARC としての評価）を見比べると見分けられます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2 id="service">送信サービスの設定不足</h2>
+  <p>メール配信サービス・CRM・ヘルプデスク・請求書の送付など、外のサービスが自分のドメインを From にしてメールを出していると、よくこの形になります。</p>
+  <ul>
+    <li>auth_results の DKIM は pass だが、署名のドメインがサービスのドメイン（From と違う）</li>
+    <li>auth_results の SPF は pass だが、エンベロープのドメインがサービスのドメイン</li>
+  </ul>
+  <p>どちらも、認証は通っていても From のドメインと合っていないので DMARC は失敗します。サービスの管理画面で「独自ドメインの DKIM」（自分のドメインでの署名。DNS に CNAME や TXT を足す）を設定するのが確実です。「独自の Return-Path（バウンス用のドメイン）」を設定すれば SPF でも合格できます。</p>
+
+  <h2 id="forward">転送</h2>
+  <p>受け取った人が別のアドレスへ自動転送すると、転送したサーバーの IP アドレスから送られるため、SPF は失敗します。本文を変えなければ DKIM の署名はそのまま通るので、<b>DKIM で合格していれば問題ありません</b>。フウトウヨミは「DKIM だけで合格し SPF は失敗」の送信元を「転送されたメールに多い形」と示します。DKIM を付けていないと、転送されたメールは DMARC に失敗します。</p>
+
+  <h2 id="list">メーリングリスト</h2>
+  <p>メーリングリストは、件名に [リスト名] を足したり、本文の終わりに案内を付けたりするので、DKIM の署名が壊れます。送るサーバーもリストのものになるので SPF も合いません。auth_results に自分のドメインの DKIM があって結果が fail なら、この形のことが多いです。リスト側で From を書き換える設定（From をリストのアドレスにする）を使っている所もあります。受信側がメーリングリストと判断して扱いを変えたときは、reason に mailing_list が入ります。</p>
+
+  <h2 id="spoof">なりすまし（知らない送信元）</h2>
+  <p>SPF も DKIM もまったく通っておらず、自分の使っているどのサービスにも当てはまらない IP アドレスは、自分のドメインを名乗った第三者の可能性があります。通数は少ないことが多いです。なりすましを止めるには、自分の送信元をすべて合格させたうえで、quarantine・reject へ進めます（<a href="dankai.html">段階の進め方</a>）。IP アドレスの持ち主は、地域インターネットレジストリ（日本なら JPNIC、アジア太平洋なら APNIC など）の whois で調べられます。フウトウヨミは外部へ問い合わせないので、IP アドレスの持ち主は表示しません。</p>
+
+  <h2>自分のメールサーバーが SPF にない</h2>
+  <p>自社のメールサーバーやウェブサーバー（問い合わせフォームの自動返信など）の IP アドレスが SPF に入っていないと、SPF が失敗します。DKIM の署名もなければ DMARC は失敗します。SPF に <code>ip4:</code> で足すか、サーバーで DKIM の署名をします。SPF を足すときは<a href="spf.html">参照回数の上限</a>に気をつけます。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+    <li>RFC 9990「DMARC Aggregate Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9990.html</li>
+    <li>RFC 7208「Sender Policy Framework (SPF)」：https://www.rfc-editor.org/rfc/rfc7208.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

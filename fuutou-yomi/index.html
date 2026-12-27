@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フウトウヨミ｜DMARC の集計レポート（XML・.gz・.zip）をブラウザの中だけで読み解く</title>
+<meta name="description" content="受信事業者から届く DMARC の集計レポート（rua の XML・.gz・.zip）を選ぶだけで、送信元ごとの合格・不合格、none・quarantine・reject の段階の目安、日別・受信事業者別の内訳を示します。SPF・DMARC レコードの文字列の点検つき。処理はブラウザの中だけで、どこにも送りません。">
+<meta property="og:title" content="フウトウヨミ｜DMARC の集計レポートを読み解く">
+<meta property="og:description" content="DMARC の集計レポート（XML・.gz・.zip）を選ぶだけで、送信元ごとの合否と段階の目安を示します。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/">
+<meta name="theme-color" content="#1d2433">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='7' width='28' height='19' rx='1' fill='%23fffaf0' stroke='%231d2433' stroke-width='2'/%3E%3Cpath d='M3 8l13 10L29 8' fill='none' stroke='%231d2433' stroke-width='2'/%3E%3Ccircle cx='23' cy='20' r='5' fill='none' stroke='%23c8312b' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#yomu" data-nav="yomu">レポートを読む</a>
+    <a href="#tenken" data-nav="tenken">レコードの点検</a>
+    <a href="guide/yomikata.html">読み方</a>
+    <a href="guide/dankai.html">段階の進め方</a>
+    <a href="guide/kaitei.html">2026年の改訂</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top">
+  <div class="band"><div class="w">
+    <div class="hero">
+      <div class="q">
+        <p class="kicker">DMARC 集計レポートの仕分け台</p>
+        <h1>届いた封筒を、<span class="mark">開けて読む</span>。</h1>
+        <p class="lead">受信事業者から毎日届く DMARC の集計レポート（XML・.gz・.zip）を選ぶだけで、どこから自分のドメインのメールが出ていて、合格しているのはどれかを送信元ごとに仕分けます。none・quarantine・reject のどこまで進めそうかの目安も出します。ファイルはこの端末のブラウザの中だけで開き、どこにも送りません。</p>
+        <div class="row"><a class="btn pri" href="#yomu">レポートを読む</a><a class="btn line" href="#tenken">SPF・DMARC レコードを点検</a></div>
+      </div>
+      <div class="env" role="group" aria-label="集計結果の例">
+        <div class="eh"><span>集計結果の例</span><span>example.jp ／ 7日分</span></div>
+        <div class="stamps" aria-hidden="true"><span class="st now">none</span><span class="st nx">quarantine</span><span class="st">reject</span></div>
+        <div class="el ok"><b>合格</b><span class="mono">192.0.2.10</span><span>1,284 通　DKIM・SPF とも合格</span></div>
+        <div class="el pt"><b>一部失敗</b><span class="mono">198.51.100.25</span><span>312 通　DKIM の署名が別のドメイン</span></div>
+        <div class="el ng"><b>合格なし</b><span class="mono">203.0.113.77</span><span>41 通　なりすましか、未設定の送信元</span></div>
+        <p class="small cap">「レポートを読む」画面の例で、この形の結果を試せます。</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div><b><span class="no">1</span>選ぶ</b>届いた .xml・.xml.gz・.zip をまとめて選ぶか、落とします。</div>
+      <div><b><span class="no">2</span>仕分ける</b>送信元（IP）ごとに通数と合格の割合を並べ、失敗の原因を推定します。</div>
+      <div><b><span class="no">3</span>進める</b>none → quarantine → reject のどこまで進めそうかの目安を見ます。</div>
+    </div>
+    <h2>読み方の手引き</h2>
+    <div class="list">
+      <a href="guide/kihon.html">DMARC のしくみ<span>SPF・DKIM・アライメントと、DMARC の合格の条件</span></a>
+      <a href="guide/yomikata.html">集計レポートの読み方<span>XML のどこに何が書いてあるか、1 行ずつ</span></a>
+      <a href="guide/dankai.html">段階の進め方<span>none から quarantine、reject へ。t=y で試す</span></a>
+      <a href="guide/gen-in.html">失敗の原因と直し方<span>送信サービス・転送・メーリングリスト・なりすまし</span></a>
+      <a href="guide/kaitei.html">2026年の改訂で変わったこと<span>pct・rf・ri の廃止、np・t・psd の追加、ツリーウォーク</span></a>
+      <a href="guide/spf.html">SPF の参照回数の上限<span>include などは合わせて 10 回まで</span></a>
+      <a href="guide/alignment.html">アライメント（一致）<span>relaxed と strict、組織ドメイン</span></a>
+      <a href="guide/sp-np.html">サブドメインと sp・np<span>存在しないサブドメインのなりすましを止める</span></a>
+      <a href="guide/rua.html">rua の設定と外部の送り先<span>集計レポートを受け取るアドレスと、外部ドメインの許可</span></a>
+      <a href="guide/ruf.html">失敗レポート（ruf）を読まない理由<span>個人情報を含みうるレポートの扱い</span></a>
+    </div>
+    <p class="small note">判定は推定です。受信事業者の評価をもとにした目安で、最終確認は各メールサービス・送信サービスの管理画面で行ってください。どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+    <div class="ad-slot" data-ad="top"></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-yomu">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>集計レポートを読む</h1>
+    <p class="card" id="noRes" role="status" hidden></p>
+    <div class="cols in">
+      <div>
+        <label class="drop" id="drop" for="file">
+          <span class="dt">ここにレポートを落とす</span>
+          <span class="small">または押して選ぶ（.xml・.xml.gz・.gz・.zip、複数まとめて可）</span>
+          <input id="file" type="file" multiple accept=".xml,.gz,.zip,application/gzip,application/zip,text/xml,application/xml">
+        </label>
+        <div class="prog" id="prog" role="status" aria-live="polite" hidden><span id="progText"></span><span class="bar"><i id="progBar"></i></span></div>
+        <div class="err" id="err" role="alert" hidden></div>
+        <p class="small">ファイルはこの端末のブラウザの中だけで開いて集計し、どこにも送りません。保存もしないので、画面を閉じると消えます。</p>
+      </div>
+      <div>
+        <h2 class="h3">例で試す</h2>
+        <p class="small">架空のドメイン（example.jp）と文書用の IP アドレスで作った、7 日分・2 事業者のレポートです。</p>
+        <button class="btn line" type="button" id="sample">例のレポートを読む</button>
+        <div class="card mt">
+          <h2 class="h3">読むもの・読まないもの</h2>
+          <p class="small">読むのは集計レポート（rua）です。2026年5月の改訂版（RFC 9990）の形式と、それより前（RFC 7489）の形式の両方を読みます。<b>失敗レポート（ruf）は、件名や宛先など個人情報を含むことがあるので読み込みません</b>（メールの形のファイルや .eml は開かずに飛ばします）。</p>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-kekka">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1 id="rTitle">集計結果</h1>
+    <div class="row" id="domRow" hidden><label class="fl inl" for="dom">ドメイン</label><select id="dom"></select></div>
+    <p class="small" id="rMeta"></p>
+    <div class="cnt" role="group" aria-label="集計の数">
+      <div><b id="nTotal">0</b>通数</div>
+      <div class="ok"><b id="nRate">—</b>DMARC 合格</div>
+      <div class="ng"><b id="nUnknown">0</b>合格なしの送信元</div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <p class="caution">判定は推定です。受信事業者がレポートに書いた評価をもとにした目安で、なりすましかどうかも推測です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。</p>
+    <ul class="notes" id="notes"></ul>
+    <div class="res">
+      <div>
+        <h2>送信元（IP アドレス）</h2>
+        <ol class="slist" id="slist"></ol>
+        <p class="small" id="smore"></p>
+      </div>
+      <div class="side">
+        <div class="detail" id="detail" aria-live="polite"></div>
+        <div class="ad-slot" data-ad="detail-side"></div>
+      </div>
+    </div>
+    <h2>受信事業者ごと</h2>
+    <div class="tbl"><table><thead><tr><th scope="col">受信事業者</th><th scope="col">通数</th><th scope="col">DMARC 合格</th></tr></thead><tbody id="orgs"></tbody></table></div>
+    <details class="probs" id="probs" hidden><summary id="probSum"></summary><ul id="probList"></ul></details>
+    <div class="row gap"><button class="btn line" type="button" id="copyText">集計を文章でコピー</button><a class="btn line" href="#yomu">ほかのレポートを読む</a><a class="btn line" href="#tenken">レコードを点検する</a></div>
+    <div class="ad-slot" data-ad="result-bottom"></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-tenken">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>SPF・DMARC レコードの点検</h1>
+    <p class="lead small-lead">DNS に登録しているレコードの文字列を貼ると、書き間違い、古い書き方、未設定のタグ、SPF の参照回数の目安を示します。DNS は引かず、貼った文字列だけを読みます。</p>
+    <div class="cols">
+      <div>
+        <label class="fl" for="domIn">ドメイン（外部の rua の確認に使う。なくても可）</label>
+        <input id="domIn" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.jp">
+        <label class="fl" for="dmarcIn">DMARC（_dmarc.ドメイン の TXT）</label>
+        <textarea id="dmarcIn" class="rec" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="v=DMARC1; p=none; rua=mailto:dmarc@example.jp"></textarea>
+        <label class="fl" for="spfIn">SPF（ドメインの TXT のうち v=spf1 で始まるもの）</label>
+        <textarea id="spfIn" class="rec" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="v=spf1 include:_spf.example.net ~all"></textarea>
+        <div class="row gap"><button class="btn pri" type="button" id="checkRec">点検する</button><button class="btn line" type="button" id="recSample">例を入れる</button></div>
+        <p class="small">"..." "..." と分かれた文字列や、dig の出力の行をそのまま貼っても読めます。</p>
+      </div>
+      <div id="recOut" aria-live="polite"><div class="card"><p class="small">結果はここに出ます。</p></div></div>
+    </div>
+  </div></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/kihon.html">DMARC のしくみ</a><a href="guide/yomikata.html">読み方</a><a href="guide/dankai.html">段階の進め方</a><a href="guide/gen-in.html">失敗の原因</a><a href="guide/kaitei.html">2026年の改訂</a><a href="guide/spf.html">SPF の参照回数</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/xml.js"></script>
+<script src="assets/unpack.js"></script>
+<script src="assets/report.js"></script>
+<script src="assets/load.js"></script>
+<script src="assets/record.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

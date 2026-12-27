@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>失敗レポート（ruf）を読み込まない理由｜フウトウヨミ</title>
+<meta name="description" content="DMARC の失敗レポート（ruf）は、失敗したメール 1 通ごとの情報を送るもので、件名や宛先など個人情報を含むことがあります。扱いの注意点と、フウトウヨミが読み込み対象にしない理由を説明します。">
+<meta property="og:title" content="失敗レポート（ruf）を読み込まない理由">
+<meta property="og:description" content="DMARC の失敗レポート（ruf）は、失敗したメール 1 通ごとの情報を送るもので、件名や宛先など個人情報を含むことがあります。扱いの注意点と、フウトウヨミが読み込み対象にしない理由を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/ruf.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 失敗レポート</p>
+<article>
+  <h1>失敗レポート（ruf）を読み込まない理由</h1>
+  <p class="lead">DMARC には集計レポート（rua）のほかに、失敗したメール 1 通ごとに送られる失敗レポート（ruf、2026年の改訂版では RFC 9991）があります。フウトウヨミは失敗レポートを読み込みません。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>失敗レポートとは</h2>
+  <p>失敗レポートは、DMARC に失敗したメールについて、ヘッダーなどの情報を 1 通ずつ知らせるものです。<code>ruf=mailto:...</code> で頼み、<code>fo</code> で送ってほしい条件を選びます（ruf がなければ fo は使われません）。メールの形（メッセージ本体に報告を入れた形式）で届きます。</p>
+
+  <h2>個人情報を含みうる</h2>
+  <p>失敗レポートには、もとのメールの件名・宛先・送信者のアドレスなどが入ることがあります。なりすましのメールでも、受け取った人のアドレスは本物です。そのため、送らない受信事業者が多く、受け取る側も扱いに注意が要ります。</p>
+
+  <h2>フウトウヨミでの扱い</h2>
+  <ul>
+    <li>選んだファイルがメールの形（ヘッダーで始まる）や .eml なら、中身を集計に使わず飛ばし、その旨だけ表示します</li>
+    <li>集計レポート（<code>&lt;feedback&gt;</code> で始まる XML）だけを読みます</li>
+    <li>どのファイルも、ブラウザの中だけで開き、どこにも送らず、保存しません</li>
+  </ul>
+  <p>なりすましの全体の様子は、集計レポートの送信元の一覧で十分につかめます。失敗レポートを使うときは、社内の取り扱いの決まりに沿って保管してください。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9991「DMARC Failure Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9991.html</li>
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

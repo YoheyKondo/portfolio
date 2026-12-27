@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>DMARC のしくみ：SPF・DKIM・アライメントと合格の条件｜フウトウヨミ</title>
+<meta name="description" content="DMARC は、送信元のドメインを名乗ったメールが本物かどうかを、SPF と DKIM の結果と From のドメインの一致（アライメント）で判断するしくみです。合格の条件、DNS に置くレコード、集計レポートの役割をまとめます。">
+<meta property="og:title" content="DMARC のしくみ：SPF・DKIM・アライメントと合格の条件">
+<meta property="og:description" content="DMARC は、送信元のドメインを名乗ったメールが本物かどうかを、SPF と DKIM の結果と From のドメインの一致（アライメント）で判断するしくみです。合格の条件、DNS に置くレコード、集計レポートの役割をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/kihon.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html" aria-current="page">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › DMARC のしくみ</p>
+<article>
+  <h1>DMARC のしくみ：SPF・DKIM・アライメントと合格の条件</h1>
+  <p class="lead">DMARC は「From に書かれたドメインの持ち主が、そのメールを本当に出したか」を受信側が判断するためのしくみです。SPF と DKIM の結果に「From のドメインと合っているか」という条件を足し、失敗したメールをどう扱ってほしいかと、結果の報告先をドメインの持ち主が DNS で公開します。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>3 つの部品</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>しくみ</th><th>確かめるもの</th><th>見るドメイン</th></tr></thead>
+    <tbody>
+      <tr><td>SPF</td><td>送ってきたサーバーの IP アドレスが、そのドメインの許可した送信元か</td><td>エンベロープの送信者（Return-Path、MAIL FROM）のドメイン</td></tr>
+      <tr><td>DKIM</td><td>メールに付いた電子署名が正しく、途中で書き換えられていないか</td><td>署名の <code>d=</code> に書かれたドメイン</td></tr>
+      <tr><td>DMARC</td><td>SPF か DKIM のどちらかが合格し、そのドメインが From のドメインと合っているか</td><td>From（受け取った人に見える差出人）のドメイン</td></tr>
+    </tbody>
+  </table></div>
+  <p>SPF と DKIM だけでは、From に何が書かれていても合格できます。たとえば送信サービスが自分のドメインで署名していれば、From が別の会社のドメインでも DKIM は合格します。DMARC は、合格したドメインと From のドメインが合っていること（<a href="alignment.html">アライメント</a>）を求めることで、この抜け道をふさぎます。</p>
+
+  <h2>DMARC の合格の条件</h2>
+  <p>次のどちらか 1 つを満たせば、そのメールは DMARC に合格します。両方そろう必要はありません。</p>
+  <ul>
+    <li>DKIM の署名が正しく、署名のドメインが From のドメインと合っている</li>
+    <li>SPF が合格し、エンベロープの送信者のドメインが From のドメインと合っている</li>
+  </ul>
+  <p>転送されたメールは SPF が失敗しやすいので、DKIM で合格させておくことが大切です（<a href="gen-in.html#forward">転送</a>）。</p>
+
+  <h2>DNS に置くレコード</h2>
+  <p>DMARC の方針は、<code>_dmarc.ドメイン</code> という名前の TXT レコードに書きます。</p>
+<pre><code>_dmarc.example.jp.  TXT  "v=DMARC1; p=none; rua=mailto:dmarc@example.jp"</code></pre>
+  <ul>
+    <li><code>v=DMARC1</code>：DMARC のレコードであることを示し、必ず先頭に置きます</li>
+    <li><code>p</code>：失敗したメールの扱いの希望。<code>none</code>（何もしない）・<code>quarantine</code>（迷惑メールとして扱う）・<code>reject</code>（受け取らない）</li>
+    <li><code>rua</code>：集計レポートの送り先（<a href="rua.html">rua の設定</a>）</li>
+  </ul>
+  <p>そのほかのタグは <a href="kaitei.html">2026年の改訂</a>と <a href="sp-np.html">sp・np</a> で説明しています。フウトウヨミの「レコードの点検」に貼ると、書き方を確かめられます。</p>
+
+  <h2>集計レポートの役割</h2>
+  <p>rua を書いておくと、受信事業者はたいてい 1 日ごとに、自分のドメインを From にしたメールを、どの IP アドレスから何通受け取り、SPF・DKIM・DMARC の結果がどうだったかを XML で送ってきます。これを読めば、自分の知らない送信元（なりすまし）と、設定の足りない自分の送信元（送信サービスなど）を見分けられます。読み方は<a href="yomikata.html">集計レポートの読み方</a>にまとめています。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+    <li>RFC 9990「DMARC Aggregate Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9990.html</li>
+    <li>RFC 7208「Sender Policy Framework (SPF)」：https://www.rfc-editor.org/rfc/rfc7208.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>
