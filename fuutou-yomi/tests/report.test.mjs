@@ -75,6 +75,7 @@ test('集計: 複数のドメインがあれば通数の多いドメインを選
 test('原因の推定: DKIM・SPF は通っても From と合っていなければ、そう示す', () => {
   const s = R.summarize([rep({ records: [{ ip: '192.0.2.9', count: 4, dkim: 'fail', spf: 'fail', authDkim: [['mailer.example.net', 'pass']], authSpf: [['bounce.example.net', 'pass']] }] })])
   assert.deepEqual(s.sources[0].hints.sort(), ['dkim-unaligned', 'spf-unaligned'])
+  assert.equal(s.sources[0].kind, 'mis')
 })
 
 test('原因の推定: 自分のドメインの DKIM が fail なら署名の壊れを示す', () => {
@@ -102,6 +103,14 @@ test('段階の目安: 合格が1通でもある送信元の合格率が 98% 以
   assert.equal(s.stage.legitRate, 0.99)
   assert.deepEqual(s.stage.unknown, { sources: 1, count: 350 })
   assert.equal(s.stage.few, false)
+})
+
+test('段階の目安: From と合っていないだけの送信元（設定不足の送信サービス）は失敗として合格率に入れる', () => {
+  const st = sumOf([{ ip: '192.0.2.1', count: 90, dkim: 'pass', spf: 'pass' }, { ip: '198.51.100.25', count: 10, dkim: 'fail', spf: 'fail', authDkim: [['mailer.example.net', 'pass']] }]).stage
+  assert.equal(st.legitRate, 0.9)
+  assert.equal(st.level, 'wait')
+  assert.deepEqual(st.misaligned, { sources: 1, count: 70 })
+  assert.deepEqual(st.unknown, { sources: 0, count: 0 })
 })
 
 test('段階の目安: 95〜98% はもう少し、95% 未満は待つ、reject で 98% 以上は維持', () => {

@@ -41,8 +41,8 @@
         <div class="eh"><span>集計結果の例</span><span>example.jp ／ 7日分</span></div>
         <div class="stamps" aria-hidden="true"><span class="st now">none</span><span class="st nx">quarantine</span><span class="st">reject</span></div>
         <div class="el ok"><b>合格</b><span class="mono">192.0.2.10</span><span>1,284 通　DKIM・SPF とも合格</span></div>
-        <div class="el pt"><b>一部失敗</b><span class="mono">198.51.100.25</span><span>312 通　DKIM の署名が別のドメイン</span></div>
-        <div class="el ng"><b>合格なし</b><span class="mono">203.0.113.77</span><span>41 通　なりすましか、未設定の送信元</span></div>
+        <div class="el pt"><b>From と不一致</b><span class="mono">198.51.100.25</span><span>312 通　DKIM の署名が送信サービスのドメイン</span></div>
+        <div class="el ng"><b>認証なし</b><span class="mono">203.0.113.77</span><span>41 通　なりすましか、未設定の送信元</span></div>
         <p class="small cap">「レポートを読む」画面の例で、この形の結果を試せます。</p>
       </div>
     </div>
@@ -107,7 +107,7 @@
     <div class="cnt" role="group" aria-label="集計の数">
       <div><b id="nTotal">0</b>通数</div>
       <div class="ok"><b id="nRate">—</b>DMARC 合格</div>
-      <div class="ng"><b id="nUnknown">0</b>合格なしの送信元</div>
+      <div class="ng"><b id="nUnknown">0</b>認証なしの送信元</div>
     </div>
     <div class="stage" id="stage"></div>
     <p class="caution">判定は推定です。受信事業者がレポートに書いた評価をもとにした目安で、なりすましかどうかも推測です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。</p>
