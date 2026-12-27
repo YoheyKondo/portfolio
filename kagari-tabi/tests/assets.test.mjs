@@ -61,6 +61,10 @@ test('攻撃の打点・技の発動・拾う・かわすの合図が、素材�
   assert.ok(SPRITE.clips.jump.seq.length >= 10)
 })
 
+test('空中で使うこまが、素材の動作の中にある', () => {
+  for (const p of R.AIR_POSES) assert.ok(SPRITE.clips[p.clip].seq[p.seq], `${p.clip} ${p.seq}`)
+})
+
 test('立ち絵と顔の画像がある', () => {
   for (const f of ['stand.webp', 'face.webp']) webpSize('assets/chars/' + f)
   assert.ok(css.includes('url("chars/face.webp")'))

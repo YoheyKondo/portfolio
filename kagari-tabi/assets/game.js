@@ -81,10 +81,15 @@
     held.add(act);
   });
   window.addEventListener('keyup', (e) => { const act = KEYS[e.code]; if (act) held.delete(act); });
-  window.addEventListener('blur', () => { held.clear(); touchHeld.clear(); });
+  window.addEventListener('blur', () => { held.clear(); touchHeld.clear(); stickReset(); });
 
-  // 操作盤: 指の下にある部品を、指ごとに覚える（指を滑らせても追いかける）
+  // 操作盤: 指の下にある部品を、指ごとに覚える（指を滑らせても追いかける）。移動は左のスティック、右は跳ぶ・攻撃・技・駆
   const pad = $('#pad');
+  const stickEl = $('#stick');
+  const stickBase = $('#stickBase');
+  const stickKnob = $('#stickKnob');
+  // stick.id: スティックを押さえている指。ox, oy: 指を置いた所（スティックの土台の中心）。inp: R.stickInput の結果
+  const stick = { id: null, ox: 0, oy: 0, inp: null };
   function actAt(x, y) {
     const el = document.elementFromPoint(x, y);
     const a = el && el.closest('[data-act]');
@@ -93,13 +98,15 @@
   function touchSet(e) {
     const act = actAt(e.clientX, e.clientY);
     const before = touchHeld.get(e.pointerId);
-    if (act && act !== before && !['left', 'right', 'down'].includes(act)) tapped.add(act);
+    if (act && act !== before) tapped.add(act);
     if (act) touchHeld.set(e.pointerId, act);
     else touchHeld.delete(e.pointerId);
     S.unlock();
   }
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    resetZoom();
+    if (stickEl.contains(e.target)) return;
     try { pad.setPointerCapture(e.pointerId); } catch (err) { /* 古い端末 */ }
     touchSet(e);
   });
@@ -108,6 +115,88 @@
   pad.addEventListener('pointerup', lift);
   pad.addEventListener('pointercancel', lift);
   pad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // スティック: 押さえた所に土台を出し、そこからのずれで動く（土台の場所を探さなくてよいように）
+  function stickMove(e) {
+    const dx = e.clientX - stick.ox;
+    const dy = e.clientY - stick.oy;
+    stick.inp = R.stickInput(dx, dy);
+    const r = R.STICK.radius;
+    stickKnob.style.transform = `translate(${(stick.inp.nx * r).toFixed(1)}px,${(stick.inp.ny * r).toFixed(1)}px)`;
+  }
+  function stickEnd(e) {
+    if (e.pointerId === stick.id) stickReset();
+  }
+  function stickReset() {
+    stick.id = null;
+    stick.inp = null;
+    stickEl.classList.remove('on');
+    stickBase.style.left = '';
+    stickBase.style.top = '';
+    stickKnob.style.transform = '';
+  }
+  stickEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (stick.id !== null) return;
+    try { stickEl.setPointerCapture(e.pointerId); } catch (err) { /* 古い端末 */ }
+    const box = stickEl.getBoundingClientRect();
+    const half = stickBase.offsetWidth / 2 || 48;
+    // 土台がスティックの枠からはみ出さないよう、置く所を枠の内側に寄せる
+    const cx = clamp(e.clientX - box.left, Math.min(half, box.width / 2), Math.max(box.width - half, box.width / 2));
+    const cy = clamp(e.clientY - box.top, Math.min(half, box.height / 2), Math.max(box.height - half, box.height / 2));
+    stick.id = e.pointerId;
+    stick.ox = box.left + cx;
+    stick.oy = box.top + cy;
+    stickBase.style.left = `${cx}px`;
+    stickBase.style.top = `${cy}px`;
+    stickEl.classList.add('on');
+    stickMove(e);
+    S.unlock();
+  });
+  stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) stickMove(e); });
+  stickEl.addEventListener('pointerup', stickEnd);
+  stickEl.addEventListener('pointercancel', stickEnd);
+
+  // iPhone の Safari は、touch-action: none を付けていても、操作盤を素早く続けて叩くと画面を拡大することがある。
+  // 拡大されると操作盤とゲーム画面の上では 2 本指でも戻せない（どちらも touch-action: none）ので、
+  // タッチそのものの既定の動き（拡大・スクロール・クリックへの読み替え）を止める。押した判定は pointer のほうで取っている。
+  // Why not viewport の user-scalable=no だけ: iPhone の Safari は無視する。
+  const stopTouch = (e) => { if (e.cancelable) e.preventDefault(); };
+  for (const el of [pad, canvas]) {
+    for (const type of ['touchstart', 'touchmove', 'touchend']) el.addEventListener(type, stopTouch, { passive: false });
+  }
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(type, (e) => { if (document.body.classList.contains('playing')) e.preventDefault(); }, { passive: false });
+  }
+  // 遊んでいる間に続けて叩いたときは、ボタンと入力欄以外ではダブルタップを読み替えさせない（上の帯や余白での拡大を止める）
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = performance.now();
+    const quick = now - lastTouchEnd < 350;
+    lastTouchEnd = now;
+    if (!quick || !e.cancelable || !document.body.classList.contains('playing')) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (t && t.closest('button, a, input, label, select, textarea')) return;
+    e.preventDefault();
+  }, { passive: false });
+
+  // それでも拡大されたら、遊んでいる間は元の倍率に戻す。viewport の指定を一度だけ書き換えると、Safari は倍率を 1 に戻す
+  const viewportMeta = document.querySelector('meta[name="viewport"]');
+  const viewportBase = viewportMeta ? viewportMeta.content : '';
+  let zoomFix = 0;
+  function resetZoom() {
+    const vv = window.visualViewport;
+    if (!viewportMeta || !vv || vv.scale <= 1.01 || zoomFix) return;
+    viewportMeta.content = `${viewportBase},maximum-scale=1`;
+    zoomFix = setTimeout(() => {
+      viewportMeta.content = viewportBase;
+      zoomFix = 0;
+    }, 300);
+    window.scrollTo(0, 0);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => { if (document.body.classList.contains('playing')) resetZoom(); });
+  }
 
   function readGamepad() {
     padHeld = new Set();
@@ -135,6 +224,14 @@
     const now = {};
     for (const a of ACTIONS) now[a] = held.has(a) || padHeld.has(a);
     for (const a of touchHeld.values()) now[a] = true;
+    const si = stick.inp;
+    if (si) {
+      if (si.left) now.left = true;
+      if (si.right) now.right = true;
+      if (si.down) now.down = true;
+    }
+    // スティックは倒し方で歩きと走りを分ける（null: キーやゲームパッドのように、押し続けると走る）
+    now.stick = si && (si.left || si.right) ? (si.run ? 'run' : 'walk') : null;
     pressed = {};
     for (const a of ACTIONS) pressed[a] = tapped.has(a);
     tapped.clear();
@@ -298,7 +395,7 @@
       P.moveT = Math.min(P.moveT, 4);
     }
 
-    // 駆: ◀▶ を押しながらならダッシュ。何も押さずに地面にいれば「かわして反撃」（レベル 2 から）
+    // 駆: 左右に倒しながらならダッシュ。何も押さずに地面にいれば「かわして反撃」（レベル 2 から）
     if (pressed.dash && !locked && !(a && a.kind === 'dash')) {
       if (!dir && P.onGround && RUN.lv >= UNLOCK.counter) {
         startAct('counter');
@@ -326,8 +423,11 @@
       P.moveT = 0;
     } else {
       // 歩き → 走り
-      if (dir) P.moveT++;
-      else {
+      if (dir) {
+        P.moveT++;
+        if (btn.stick === 'run') P.moveT = Math.max(P.moveT, PHYS.runAfter);
+        else if (btn.stick === 'walk') P.moveT = Math.min(P.moveT, PHYS.runAfter - 1);
+      } else {
         if (P.moveT > 0 && P.onGround) {
           P.stopClip = P.moveT >= PHYS.runAfter ? 'run' : 'walk';
           P.stopT = P.stopClip === 'run' ? 12 : 10;
@@ -983,8 +1083,8 @@
     }
     if (P.hurt > 0) return { key: 'hurt', clip: 'hurt', bottom: !P.onGround };
     if (!P.onGround) {
-      const i = P.vy < -4 ? 3 : P.vy < -1.5 ? 4 : P.vy < 1.5 ? 5 : 6;
-      return { key: 'air', clip: 'jump', fixed: i, bottom: true };
+      const pose = R.airPose(P.vy);
+      return { key: 'air', clip: pose.clip, fixed: pose.seq, bottom: true };
     }
     if (P.landT > 0) return { key: 'land', clip: 'jump', start: 7 };
     if (P.moveT > 0) return P.moveT >= PHYS.runAfter ? { key: 'run', clip: 'run', start: 3 } : { key: 'walk', clip: 'walk', start: 1 };
