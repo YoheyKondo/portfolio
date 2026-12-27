@@ -1,0 +1,252 @@
+// カガリタビ: 遊びの決まり（画面を持たない部分）。体と地形の当たり、動作のこま送り、攻撃の当たる範囲と時間、
+// レベルと経験値、休憩所の強化、魔力、保存の読み込み。game.js が使い、tests/ のテストが確かめる。
+(function () {
+  'use strict';
+
+  // ゲーム画面は 480 × 270 点（16:9）。地面の上面は 230
+  const VIEW = { w: 480, h: 270, ground: 230 };
+
+  // 体の動き（1 秒 60 回の刻みごと）。歩きと走りの速さは、素材の歩行・走行の 1 歩の進み（dx）を
+  // 画面の大きさに直した値にしてある（足が地面を滑って見えないように）。
+  // 1 段の跳びで約 88 点（v² / 2g）、走って約 100 点先まで届く。levels.js の穴と段はこの値で作っている
+  const PHYS = {
+    g: 0.5,
+    maxFall: 9,
+    accel: 0.35,
+    friction: 0.7,
+    walk: 1.2,
+    run: 2.75,
+    runAfter: 18, // 押し続けてこの刻みを過ぎると、歩きから走りに変わる
+    jump: 9.4,
+    dash: 5.2,
+    coyote: 6, // 足場から出た直後でも跳べる刻み
+    jumpBuffer: 6, // 着地の少し前に押した跳びも受け付ける刻み
+  };
+
+  const ART_H = 150; // 絵（hero.webp）の立ち姿の高さ
+  const DRAW_H = 84; // 立ち姿を画面に描く高さ（点）
+  const DRAW_S = DRAW_H / ART_H;
+
+  // ---------- こま送り ----------
+  // clips は sprites.js の動作（[こまの番号, 表示する長さ（1/30 秒）, 合図]）。ゲームは 1 秒 60 回なので、長さは 2 倍の刻みで数える。
+  // t は動作を始めてからの刻み。loop があれば、最後まで行ったら loop の範囲を繰り返す。なければ最後のこまで止まる
+  function clipLength(clip, from) {
+    let n = 0;
+    for (let i = from || 0; i < clip.seq.length; i++) n += clip.seq[i][1] * 2;
+    return n;
+  }
+
+  function seqIndexAt(clip, t, start) {
+    const seq = clip.seq;
+    let i = start || 0;
+    let left = Math.max(0, t);
+    for (;;) {
+      const d = seq[i][1] * 2;
+      if (left < d) return i;
+      left -= d;
+      if (clip.loop && i === clip.loop[1]) i = clip.loop[0];
+      else if (i === seq.length - 1) return i;
+      else i++;
+    }
+  }
+
+  // 動作の中で、合図（strike=打点・cast=発動など）が出る刻み（何刻み目からか）の一覧
+  function eventTimes(clip, name) {
+    const out = [];
+    let t = 0;
+    for (const [, hold, ev] of clip.seq) {
+      if (ev === name) out.push({ from: t, to: t + hold * 2 + 2 });
+      t += hold * 2;
+    }
+    return out;
+  }
+
+  // ---------- 攻撃 ----------
+  // 当たる四角は、右を向いたときの足もとからの位置（x0〜x1・y0〜y1）。絵の拳や足先が届く所に合わせた。
+  // 素材の打点（strike）のこまが出ている間だけ当たる。連撃（combo）は打点が 3 つあり、hits の順に当てる
+  const ATTACKS = {
+    jab: { clip: 'jab', hits: [{ x0: 0, x1: 34, y0: -64, y1: -34, dmg: 1, kb: 2.2 }] },
+    combo: {
+      clip: 'combo',
+      hits: [
+        { x0: 0, x1: 36, y0: -64, y1: -34, dmg: 1, kb: 1.6 },
+        { x0: 0, x1: 36, y0: -64, y1: -34, dmg: 1, kb: 1.6 },
+        { x0: 4, x1: 46, y0: -56, y1: -18, dmg: 1.5, kb: 4 },
+      ],
+    },
+    kick: { clip: 'kick', hits: [{ x0: 4, x1: 50, y0: -66, y1: -26, dmg: 2, kb: 6.5, up: -3.5, strong: true }] },
+    counter: { clip: 'counter', hits: [{ x0: 0, x1: 40, y0: -66, y1: -30, dmg: 2.5, kb: 5, up: -2, strong: true }] },
+  };
+  // 攻 を続けて押したときの順番。前の攻撃が終わってから CHAIN 刻みを過ぎると 1 段目に戻る
+  const CHAIN_ORDER = ['jab', 'combo', 'kick'];
+  const CHAIN = 16;
+
+  function nextAttack(prev, sinceEnd) {
+    const i = CHAIN_ORDER.indexOf(prev);
+    if (i < 0 || sinceEnd > CHAIN || i === CHAIN_ORDER.length - 1) return CHAIN_ORDER[0];
+    return CHAIN_ORDER[i + 1];
+  }
+
+  // 跳んでいる間の攻撃（跳び蹴り）
+  const AIR_KICK = { x0: 2, x1: 42, y0: -48, y1: -8, dmg: 1.5, kb: 3.5, up: -2, dur: 20 };
+
+  // 体の足もと (x, y) と向きから、当たる四角を作る
+  function hitBox(h, x, y, facing) {
+    const left = facing > 0 ? x + h.x0 : x - h.x1;
+    return { x: left, y: y + h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 };
+  }
+
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  // ---------- レベルと強化 ----------
+  const LV_MAX = 12;
+  // そのレベルから次のレベルまでに要る経験値
+  const expNeed = (lv) => 15 * lv;
+  // 覚える技（2026-12-27: 素材の「回避・反撃」と「スキル」を、育てると使えるようにして RPG らしさを出す）
+  const UNLOCK = { counter: 2, skill: 3, pierce: 5 };
+  const SKILL_COST = 30;
+
+  // レベルと休憩所の強化から、最大体力・攻撃力・最大魔力を出す
+  function statsFor(lv, upHp, upAtk) {
+    return {
+      maxHp: 6 + (lv - 1) + upHp * 2,
+      atk: Math.round((1 + (lv - 1) * 0.2 + upAtk * 0.4) * 10) / 10,
+      maxMp: 60 + (lv - 1) * 5,
+    };
+  }
+
+  // 経験値を足して、上がったレベルの数を返す（s.lv と s.exp を書き換える）
+  function gainExp(s, n) {
+    let up = 0;
+    s.exp += n;
+    while (s.lv < LV_MAX && s.exp >= expNeed(s.lv)) {
+      s.exp -= expNeed(s.lv);
+      s.lv++;
+      up++;
+    }
+    if (s.lv >= LV_MAX) s.exp = 0;
+    return up;
+  }
+
+  // そのレベルになって新しく覚えたもの
+  function learnedAt(lv) {
+    return Object.keys(UNLOCK).filter((k) => UNLOCK[k] === lv);
+  }
+
+  // 休憩所の強化: 紫晶（拾ったかけら）で買う。買うたびに少しずつ高くなる
+  const SHOP = {
+    hp: { name: '灯りの実', text: '最大体力が 2 増える', base: 20, step: 15, max: 5 },
+    atk: { name: '火打ちの籠手', text: '攻撃が強くなる', base: 25, step: 20, max: 5 },
+  };
+  function shopCost(kind, bought) {
+    const s = SHOP[kind];
+    if (!s || bought >= s.max) return null;
+    return s.base + s.step * bought;
+  }
+
+  // 魔力（技に使う）。敵に当てる・倒す・紫晶を拾うとたまる
+  const MP_GAIN = { hit: 3, kill: 5, gem: 4, crystal: 100 };
+  function gainMp(mp, max, event) {
+    return Math.max(0, Math.min(max, mp + (MP_GAIN[event] || 0)));
+  }
+
+  // 敵を倒したときの経験値
+  const EXP = { kiri: 4, hibana: 6, ishi: 9, crystal: 20 };
+
+  // ---------- 体と地形 ----------
+  // body: { x, y（足もと）, w, h, vx, vy, onGround }。solids: [{ x, y, w, h, oneway }]。
+  // 横に動かしてから縦に動かす。oneway の足場は、上から落ちてきたときだけ乗れる（下から抜けられる）。
+  // drop が true のときは oneway を素通りする（▼ と跳ぶで足場から降りる）
+  function moveBody(body, solids, drop) {
+    const half = body.w / 2;
+    body.x += body.vx;
+    for (const s of solids) {
+      if (s.oneway) continue;
+      const top = body.y - body.h;
+      if (body.y <= s.y + 0.01 || top >= s.y + s.h) continue;
+      if (body.x + half > s.x && body.x - half < s.x + s.w) {
+        if (body.vx > 0) body.x = s.x - half;
+        else if (body.vx < 0) body.x = s.x + s.w + half;
+        else body.x = body.x < s.x + s.w / 2 ? s.x - half : s.x + s.w + half;
+        body.vx = 0;
+      }
+    }
+    const prevY = body.y;
+    body.y += body.vy;
+    body.onGround = false;
+    for (const s of solids) {
+      if (body.x + half <= s.x || body.x - half >= s.x + s.w) continue;
+      if (body.vy >= 0) {
+        if (prevY <= s.y + 0.01 && body.y >= s.y) {
+          if (s.oneway && drop) continue;
+          body.y = s.y;
+          body.vy = 0;
+          body.onGround = true;
+        }
+      } else if (!s.oneway) {
+        const top = body.y - body.h;
+        if (top < s.y + s.h && prevY - body.h >= s.y + s.h - 0.01) {
+          body.y = s.y + s.h + body.h;
+          body.vy = 0;
+        }
+      }
+    }
+    return body;
+  }
+
+  function groundAt(solids, x, y) {
+    return solids.some((s) => x >= s.x && x <= s.x + s.w && Math.abs(s.y - y) < 2);
+  }
+
+  // 跳んだときの最高点の高さと、走って届く横の距離（levels のテスト用）
+  function jumpReach() {
+    const up = (PHYS.jump * PHYS.jump) / (2 * PHYS.g);
+    const air = (2 * PHYS.jump) / PHYS.g;
+    return { up, across: air * PHYS.run };
+  }
+
+  // ---------- 保存 ----------
+  // 形: { v: 1, stage: 進んだステージ（0 始まり）, lv, exp, gems, upHp, upAtk, best: 最高の紫晶の数, cleared: クリアした回数, mute }
+  function defaultSave() {
+    return { v: 1, stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };
+  }
+
+  const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+
+  function loadSave(raw, stageCount) {
+    const s = defaultSave();
+    let d = null;
+    try { d = typeof raw === 'string' ? JSON.parse(raw) : null; } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return s;
+    if (intIn(d.stage, 0, stageCount - 1)) s.stage = d.stage;
+    if (intIn(d.lv, 1, LV_MAX)) s.lv = d.lv;
+    if (intIn(d.exp, 0, expNeed(s.lv) - 1)) s.exp = d.exp;
+    if (intIn(d.gems, 0, 99999)) s.gems = d.gems;
+    if (intIn(d.upHp, 0, SHOP.hp.max)) s.upHp = d.upHp;
+    if (intIn(d.upAtk, 0, SHOP.atk.max)) s.upAtk = d.upAtk;
+    if (intIn(d.best, 0, 99999)) s.best = d.best;
+    if (intIn(d.cleared, 0, 9999)) s.cleared = d.cleared;
+    s.mute = d.mute === true;
+    return s;
+  }
+
+  // 小さな決まった乱数（背景の木や星を毎回同じ並びにする）
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const API = {
+    VIEW, PHYS, ART_H, DRAW_H, DRAW_S, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
+    clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
+    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else Object.assign((window.Kagari = window.Kagari || {}), API);
+})();

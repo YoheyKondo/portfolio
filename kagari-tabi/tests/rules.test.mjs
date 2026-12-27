@@ -1,0 +1,154 @@
+// 遊びの決まり (assets/rules.js) のテスト
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const R = require('../assets/rules.js')
+
+const clip = { seq: [[10, 1, ''], [11, 2, 'strike'], [12, 3, ''], [13, 1, 'land']] }
+const looped = { seq: [[0, 1, ''], [1, 2, ''], [2, 2, ''], [3, 2, '']], loop: [1, 3] }
+
+test('こまの長さは素材の 1/30 秒を、1 秒 60 回の刻みに直して数える', () => {
+  assert.equal(R.clipLength(clip), (1 + 2 + 3 + 1) * 2)
+  assert.equal(R.clipLength(clip, 2), (3 + 1) * 2)
+})
+
+test('時間からこまを選ぶ。繰り返しのない動作は最後のこまで止まる', () => {
+  assert.equal(R.seqIndexAt(clip, 0), 0)
+  assert.equal(R.seqIndexAt(clip, 1), 0)
+  assert.equal(R.seqIndexAt(clip, 2), 1)
+  assert.equal(R.seqIndexAt(clip, 5), 1)
+  assert.equal(R.seqIndexAt(clip, 6), 2)
+  assert.equal(R.seqIndexAt(clip, 13), 3)
+  assert.equal(R.seqIndexAt(clip, 999), 3)
+  assert.equal(R.seqIndexAt(clip, -5), 0)
+  // 途中のこまから始める
+  assert.equal(R.seqIndexAt(clip, 0, 2), 2)
+})
+
+test('繰り返す動作は、最後まで行くと繰り返しの始めに戻る', () => {
+  // 0(2) 1(4) 2(4) 3(4) → 1 に戻る
+  assert.equal(R.seqIndexAt(looped, 1), 0)
+  assert.equal(R.seqIndexAt(looped, 2), 1)
+  assert.equal(R.seqIndexAt(looped, 13), 3)
+  assert.equal(R.seqIndexAt(looped, 14), 1)
+  assert.equal(R.seqIndexAt(looped, 14 + 12), 1)
+  for (let t = 0; t < 400; t++) assert.ok(R.seqIndexAt(looped, t) <= 3)
+})
+
+test('打点の合図が出ている間を、当たる時間として返す', () => {
+  assert.deepEqual(R.eventTimes(clip, 'strike'), [{ from: 2, to: 2 + 4 + 2 }])
+  assert.deepEqual(R.eventTimes(clip, 'cast'), [])
+})
+
+test('攻 を続けて押すと ジャブ → 連撃 → 前蹴り。間があくとジャブに戻る', () => {
+  assert.equal(R.nextAttack('', 99), 'jab')
+  assert.equal(R.nextAttack('jab', 0), 'combo')
+  assert.equal(R.nextAttack('combo', R.CHAIN), 'kick')
+  assert.equal(R.nextAttack('kick', 0), 'jab')
+  assert.equal(R.nextAttack('jab', R.CHAIN + 1), 'jab')
+})
+
+test('攻撃の当たる四角は、向きで左右が入れ替わる', () => {
+  const h = R.ATTACKS.jab.hits[0]
+  const r = R.hitBox(h, 100, 230, 1)
+  const l = R.hitBox(h, 100, 230, -1)
+  assert.equal(r.x, 100 + h.x0)
+  assert.equal(l.x + l.w, 100 - h.x0)
+  assert.equal(r.w, l.w)
+  assert.equal(r.y, 230 + h.y0)
+  assert.ok(R.overlap(r, { x: 120, y: 180, w: 10, h: 10 }))
+  assert.ok(!R.overlap(l, { x: 120, y: 180, w: 10, h: 10 }))
+})
+
+test('連撃の当たりは打点の数と同じ 3 つ', () => {
+  assert.equal(R.ATTACKS.combo.hits.length, 3)
+})
+
+test('経験値がたまるとレベルが上がり、余りは次へ持ち越す', () => {
+  const s = { lv: 1, exp: 0 }
+  assert.equal(R.gainExp(s, R.expNeed(1) - 1), 0)
+  assert.equal(s.lv, 1)
+  assert.equal(R.gainExp(s, 1), 1)
+  assert.deepEqual(s, { lv: 2, exp: 0 })
+  // 一度にいくつも上がる
+  assert.equal(R.gainExp(s, R.expNeed(2) + R.expNeed(3) + 5), 2)
+  assert.deepEqual(s, { lv: 4, exp: 5 })
+})
+
+test('レベルは上限で止まり、それ以上は経験値をためない', () => {
+  const s = { lv: R.LV_MAX - 1, exp: 0 }
+  R.gainExp(s, 100000)
+  assert.equal(s.lv, R.LV_MAX)
+  assert.equal(s.exp, 0)
+})
+
+test('レベルと強化で、体力・攻撃・魔力が伸びる', () => {
+  const a = R.statsFor(1, 0, 0)
+  const b = R.statsFor(5, 2, 3)
+  assert.deepEqual(a, { maxHp: 6, atk: 1, maxMp: 60 })
+  assert.ok(b.maxHp === 6 + 4 + 4)
+  assert.ok(b.atk > a.atk && b.maxMp > a.maxMp)
+  assert.ok(a.maxMp >= R.SKILL_COST)
+})
+
+test('覚える技は、決めたレベルで 1 つずつ', () => {
+  assert.deepEqual(R.learnedAt(R.UNLOCK.counter), ['counter'])
+  assert.deepEqual(R.learnedAt(R.UNLOCK.skill), ['skill'])
+  assert.deepEqual(R.learnedAt(1), [])
+  assert.ok(R.UNLOCK.counter < R.UNLOCK.skill && R.UNLOCK.skill < R.UNLOCK.pierce)
+})
+
+test('休憩所の値段は買うたびに上がり、上限を超えると買えない', () => {
+  assert.equal(R.shopCost('hp', 0), R.SHOP.hp.base)
+  assert.ok(R.shopCost('hp', 1) > R.shopCost('hp', 0))
+  assert.equal(R.shopCost('hp', R.SHOP.hp.max), null)
+  assert.equal(R.shopCost('atk', R.SHOP.atk.max), null)
+  assert.equal(R.shopCost('nope', 0), null)
+})
+
+test('魔力は上限と 0 の間に収まる', () => {
+  assert.equal(R.gainMp(58, 60, 'kill'), 60)
+  assert.equal(R.gainMp(0, 60, 'hit'), R.MP_GAIN.hit)
+  assert.equal(R.gainMp(10, 60, 'crystal'), 60)
+  assert.equal(R.gainMp(10, 60, 'nope'), 10)
+})
+
+test('地面に落ちた体は上面で止まり、横の壁は抜けない', () => {
+  const solids = [{ x: 0, y: 230, w: 200, h: 40 }, { x: 100, y: 190, w: 40, h: 80 }]
+  const b = { x: 50, y: 225, w: 18, h: 70, vx: 0, vy: 8, onGround: false }
+  R.moveBody(b, solids, false)
+  assert.equal(b.y, 230)
+  assert.ok(b.onGround)
+  b.vx = 60
+  b.vy = 0
+  R.moveBody(b, solids, false)
+  assert.equal(b.x, 100 - 9)
+})
+
+test('下から抜けられる足場は、上から落ちたときだけ乗れて、降りる指示で素通りする', () => {
+  const solids = [{ x: 0, y: 160, w: 100, h: 10, oneway: true }]
+  const up = { x: 50, y: 175, w: 18, h: 70, vx: 0, vy: -8 }
+  R.moveBody(up, solids, false)
+  assert.equal(up.y, 167)
+  const down = { x: 50, y: 158, w: 18, h: 70, vx: 0, vy: 4 }
+  R.moveBody(down, solids, false)
+  assert.equal(down.y, 160)
+  const drop = { x: 50, y: 160, w: 18, h: 70, vx: 0, vy: 4 }
+  R.moveBody(drop, solids, true)
+  assert.equal(drop.y, 164)
+})
+
+test('壊れた保存値や形の違う保存値は、既定値に戻す', () => {
+  const d = R.defaultSave()
+  for (const raw of [null, '', '{', '[]', '5', 'null']) assert.deepEqual(R.loadSave(raw, 4), d, String(raw))
+  const odd = R.loadSave(JSON.stringify({ stage: 9, lv: 0, exp: -1, gems: 'x', upHp: 99, upAtk: 1.5, best: -3, mute: 'yes' }), 4)
+  assert.deepEqual(odd, d)
+})
+
+test('正しい保存値は読み込む。経験値は今のレベルの必要量より小さい物だけ', () => {
+  const s = R.loadSave(JSON.stringify({ v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true }), 4)
+  assert.deepEqual(s, { v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true })
+  assert.equal(R.loadSave(JSON.stringify({ lv: 2, exp: R.expNeed(2) }), 4).exp, 0)
+})

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>カガリタビ｜霧に消えた篝火をともす横スクロールアクションRPG</title>
+<meta name="description" content="霧に覆われて篝火の消えた国を、拳と蹴りで敵を払いながら旅する横スクロールのアクションRPG。敵を倒してレベルを上げ、技を覚え、拾った紫晶で強くなって塔の霧の主を目指します。スマホでもパソコンでも遊べます。">
+<meta property="og:title" content="カガリタビ｜霧に消えた篝火をともす横スクロールアクションRPG">
+<meta property="og:description" content="拳と蹴りで霧の魔物を払い、レベルを上げて技を覚え、消えた篝火をともしながら塔を目指す横スクロールのアクションRPG。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-tabi/">
+<meta name="theme-color" content="#120e1c">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="カガリタビ">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<h1 class="vh">カガリタビ ― 霧に消えた篝火をともす横スクロールアクションRPG</h1>
+
+<main class="app" id="app">
+  <!-- 上: 顔・レベル・体力・魔力・経験値・ステージ・紫晶 -->
+  <header class="hud" aria-label="状態">
+    <img class="hud-face" src="assets/chars/face.webp" alt="モミジ" width="48" height="48">
+    <div class="hud-main">
+      <p class="hud-row"><b class="hud-name">モミジ</b><b class="hud-lv" id="hudLv">Lv 1</b><span class="exp" id="hudExp" role="img" aria-label="経験値 0 / 15"></span></p>
+      <p class="hud-row">
+        <span class="bar hp" id="hudHp" role="img" aria-label="体力"><small>体力</small><i></i></span><b class="hud-num" id="hudHpText">6/6</b>
+      </p>
+      <p class="hud-row">
+        <span class="bar mp" id="hudMp" role="img" aria-label="魔力"><small>魔力</small><i></i></span>
+      </p>
+      <p class="hud-row hud-sub"><span id="hudStage">1. 灯の消えた野原</span><span class="hud-gems">紫晶 <b id="hudGems">0</b></span></p>
+    </div>
+    <div class="tools">
+      <button type="button" class="t" id="btnPause" aria-label="一時停止">Ⅱ</button>
+      <button type="button" class="t" id="btnMute" aria-pressed="false" aria-label="音を消す">音あり</button>
+    </div>
+  </header>
+
+  <section class="frame" id="frame" aria-label="ゲーム">
+    <canvas id="screen" width="480" height="270" aria-label="ゲーム画面"></canvas>
+    <div class="boss-bar" id="bossBar" hidden><span id="bossName">クロギリ</span><i id="bossFill"></i></div>
+    <p class="banner" id="banner" hidden><small id="bannerSmall"></small><b id="bannerBig"></b></p>
+    <p class="hint" id="hint" role="status"></p>
+  </section>
+
+  <!-- 物語の会話（game.js の showStory）。ゲーム画面の外に置き、縦持ちでは画面の下（操作盤の上）、横持ちとパソコンでは下の端に出す -->
+  <div class="story" id="story" hidden>
+    <span class="story-face" id="storyFace" data-who="hino" aria-hidden="true"></span>
+    <p class="story-body"><b id="storyName"></b><span id="storyText"></span></p>
+    <button type="button" class="b b-sm story-next" id="btnStory">つぎへ</button>
+  </div>
+
+  <!-- 下: タッチの操作盤。左手で移動、右手で跳ぶ・攻撃・技・駆 -->
+  <div class="pad" id="pad" aria-hidden="true">
+    <div class="dpad"><span data-act="left">◀</span><span data-act="down">▼</span><span data-act="right">▶</span></div>
+    <div class="acts">
+      <span class="a-dash" data-act="dash">駆</span>
+      <span class="a-skill" data-act="skill">技</span>
+      <span class="a-attack" data-act="attack">攻</span>
+      <span class="a-jump" data-act="jump">跳</span>
+    </div>
+  </div>
+
+  <!-- 合言葉の入力画面（いちばん上に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+  <div class="ov gate" id="gate">
+    <p class="ov-logo">カガリタビ</p>
+    <form class="gate-form" id="gateForm">
+      <label class="ov-text" for="gatePin">パスワードを入力してください</label>
+      <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+      <button type="submit" class="b b-hot">はじめる</button>
+      <p class="ov-note" id="gateMsg" role="status"></p>
+    </form>
+  </div>
+  <script src="assets/gate.js"></script>
+
+  <!-- 重ねて出す画面 -->
+  <div class="ov" id="loading">
+    <p class="ov-logo">カガリタビ</p>
+    <p class="ov-note">読み込み中…</p>
+  </div>
+
+  <div class="ov ov-title" id="title" hidden>
+    <div class="title-art">
+      <img src="assets/chars/stand.webp" alt="主人公モミジの立ち姿" width="187" height="560">
+    </div>
+    <div class="title-side">
+      <p class="ov-kicker">霧に消えた篝火を、ひとつずつともす旅</p>
+      <p class="ov-logo">カガリタビ</p>
+      <p class="title-lead">霧があふれて、国じゅうの篝火が消えた。拳と蹴りで霧の魔物を払うモミジは、篝の精ヒノコと一緒に、霧の出どころの塔を目指す。</p>
+      <div class="ov-btns">
+        <button type="button" class="b b-hot" id="btnCont" hidden>つづきから（<span id="contLabel">1. 灯の消えた野原</span>）</button>
+        <button type="button" class="b" id="btnStart">旅に出る</button>
+      </div>
+      <div class="ov-links">
+        <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
+        <a class="b b-sm" href="../">ほかのアプリ</a>
+      </div>
+      <p class="ov-note">いちばん多く持っていた紫晶 <b id="titleBest">0</b><span id="titleCleared" hidden>・旅を終えた回数 <b id="titleClearedN">0</b></span></p>
+    </div>
+  </div>
+
+  <div class="ov ov-doc" id="howto" hidden>
+    <p class="ov-head">遊び方</p>
+    <dl class="list">
+      <dt>◀ ▶</dt><dd>歩く。押し続けると走る。▼ を押しながら「跳」で足場から降りる</dd>
+      <dt>跳</dt><dd>跳ぶ。長く押すほど高く跳ぶ</dd>
+      <dt>攻</dt><dd>続けて押すと ジャブ → 連撃 → 前蹴り。前蹴りは敵を大きく飛ばし、霧の玉も打ち消す。跳んでいる間は跳び蹴り</dd>
+      <dt>駆</dt><dd>◀ ▶ を押しながらで前へ素早く抜ける（抜けている間は攻撃を受けない）。レベル 2 からは、◀ ▶ を離して押すと「かわして反撃」</dd>
+      <dt>技</dt><dd>レベル 3 で覚える「シオンショット」。魔力を使って紫の光を放つ。魔力は敵に当てる・倒す・紫晶を拾うとたまる</dd>
+      <dt>キーボード</dt><dd>← → で移動、Z か Space で跳ぶ、X で攻撃、C で技、Shift で駆、Esc で一時停止</dd>
+      <dt>育て方</dt><dd>敵を倒すと経験値がたまってレベルが上がり、体力と攻撃が伸びる。ステージをクリアすると休憩所で、拾った紫晶を強化に使える</dd>
+      <dt>進み方</dt><dd>4 つのステージ。石の門まで進むとクリア。最後は篝の塔で霧の主と戦う。篝火をともすと、倒れたときにそこからやり直せる</dd>
+    </dl>
+    <p class="ov-note">進んだステージ・レベル・紫晶は、この端末のブラウザにだけ保存します。</p>
+    <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>
+  </div>
+
+  <div class="ov" id="pause" hidden>
+    <p class="ov-head">一時停止</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnResume">つづける</button>
+      <button type="button" class="b" id="btnQuit">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-clear" id="clear" hidden>
+    <p class="ov-kicker" id="clearStage">灯の消えた野原</p>
+    <p class="ov-head">灯りが戻った</p>
+    <p class="clear-say"><b>モミジ</b><span id="clearLine"></span></p>
+    <p class="ov-note">このステージで拾った紫晶 <b id="clearGems">0</b>・レベル <b id="clearLv">1</b></p>
+    <section class="shop" aria-labelledby="shopHead">
+      <p class="shop-head" id="shopHead">休憩所 <span>（持っている紫晶 <b id="shopGems">0</b>）</span></p>
+      <div class="shop-items">
+        <button type="button" class="shop-item" id="buyHp"><b>灯りの実</b><small>最大体力が 2 増える</small><span class="shop-cost">紫晶 20</span><span class="shop-have">0 / 5</span></button>
+        <button type="button" class="shop-item" id="buyAtk"><b>火打ちの籠手</b><small>攻撃が強くなる</small><span class="shop-cost">紫晶 25</span><span class="shop-have">0 / 5</span></button>
+      </div>
+    </section>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnNext">つぎのステージへ</button>
+      <button type="button" class="b" id="btnClearTitle">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov" id="over" hidden>
+    <p class="ov-head">倒れてしまった</p>
+    <p class="ov-note">レベルと紫晶はそのまま残っています</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnRetry"><span id="retryLabel">篝火</span>からやり直す</button>
+      <button type="button" class="b" id="btnOverTitle">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-end" id="ending" hidden>
+    <img class="end-art" src="assets/chars/stand.webp" alt="主人公モミジの立ち姿" width="187" height="560">
+    <div class="end-side">
+      <p class="ov-head">霧が晴れた</p>
+      <p class="ov-text" id="endText"></p>
+      <p class="ov-note">レベル <b id="endLv">1</b>・紫晶 <b id="endGems">0</b></p>
+      <p class="ov-note">育てた力のまま、もう一度はじめのステージから旅に出られます。</p>
+      <div class="ov-btns"><button type="button" class="b b-hot" id="btnEndTitle">タイトルへ</button></div>
+    </div>
+  </div>
+
+  <!-- 新しい版のお知らせ（assets/update.js）。重ねる画面が出ているときだけ見せる -->
+  <div class="upd" id="upd" role="status" hidden>
+    <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+    <button type="button" class="upd-go">読み込み直す</button>
+    <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+  </div>
+</main>
+
+<script src="assets/sprites.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/levels.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = performance.getEntriesByType('resource').map((e) => e.name);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      })
+      .catch(() => { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
