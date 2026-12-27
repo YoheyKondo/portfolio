@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1c18">
+<title>指示書に API キーやパスワードを書かない｜サシズ点検</title>
+<meta name="description" content="AGENTS.md・CLAUDE.md などの指示書に、API キー・トークン・パスワードを書いてしまったときの危険と対処。サシズ点検が見つける文字列の形と、環境変数の名前だけを書く書き方を解説します。">
+<meta property="og:title" content="指示書に API キーやパスワードを書かない">
+<meta property="og:description" content="AGENTS.md・CLAUDE.md などの指示書に、API キー・トークン・パスワードを書いてしまったときの危険と対処。サシズ点検が見つける文字列の形と、環境変数の名前だけを書く書き方を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sashizu-tenken/guide/himitsu.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="サシズ点検 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" fill="#fbf7ec" stroke="currentColor" stroke-width="2"/><path d="M9 10h14M9 15h14M9 20h9" stroke="currentColor" stroke-width="2"/><path d="M18 24l4-6 5 3" fill="none" stroke="#e0533d" stroke-width="2.5"/></svg>サシズ点検</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="bunryou.html">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html" aria-current="page">秘密情報</a><a href="oyako.html">親子の重なり</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 秘密情報</p>
+<article>
+  <h1>指示書に API キーやパスワードを書かない</h1>
+  <p class="lead">「この API キーで取得して」と指示書に書けば、AI はすぐに動けます。けれども指示書はリポジトリに入り、AI のサービスにも毎回送られます。秘密の値は書かず、置き場所の名前だけを書きます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>なぜ危ないのか</h2>
+  <ul>
+    <li>指示書はたいていリポジトリにコミットされ、チームや、公開リポジトリなら誰にでも見えます</li>
+    <li>消しても、リポジトリの履歴には残ります</li>
+    <li>作業のたびに、指示書の中身が AI のサービスへ送られます</li>
+  </ul>
+
+  <h2>サシズ点検が見つける形</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">形</th><th scope="col">例（伏せ字）</th><th scope="col">危険度</th></tr></thead>
+    <tbody>
+      <tr><td>AWS のアクセスキー ID</td><td><code>AKIA…</code>（20 文字）</td><td>高い</td></tr>
+      <tr><td>GitHub のトークン</td><td><code>ghp_…</code>・<code>github_pat_…</code></td><td>高い</td></tr>
+      <tr><td>Anthropic・OpenAI の API キー</td><td><code>sk-ant-…</code>・<code>sk-…</code></td><td>高い</td></tr>
+      <tr><td>Slack・Google・Stripe のキー</td><td><code>xoxb-…</code>・<code>AIza…</code>・<code>sk_live_…</code></td><td>高い</td></tr>
+      <tr><td>秘密鍵・JWT</td><td><code>-----BEGIN … PRIVATE KEY-----</code>・<code>eyJ….eyJ….…</code></td><td>高い</td></tr>
+      <tr><td>URL に書いたパスワード</td><td><code>postgres://app:…@localhost</code></td><td>高い</td></tr>
+      <tr><td>キー・パスワードらしき代入</td><td><code>API_KEY=…</code>・<code>password: …</code>（8 文字以上）</td><td>中くらい</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>&lt;API_KEY&gt;</code>、<code>${GITHUB_TOKEN}</code>、<code>xxxxxxxx</code>、<code>process.env.API_KEY</code> のような見本や参照は、秘密として数えません。見つからないことは、含まれていないことの保証ではありません。画面と整理案では、見つけた値を伏せて表示します。</p>
+
+  <h2>見つかったら</h2>
+  <ol>
+    <li><b>本物の値なら、まず無効にする</b>：発行元の管理画面でキーを無効にし、作り直します。指示書から消すだけでは、履歴やすでに送られた分は戻りません</li>
+    <li><b>指示書には名前だけを書く</b>：値は環境変数やシークレットの管理に置きます</li>
+    <li><b>個人の設定は分ける</b>：自分の端末だけの設定は、リポジトリに入れない個人用の指示書（Claude Code なら <code>.gitignore</code> に入れた <code>CLAUDE.local.md</code>）に書きます</li>
+  </ol>
+<pre><code>- 取得スクリプトは環境変数 AWS_ACCESS_KEY_ID と AWS_SECRET_ACCESS_KEY を使う（値は .env にあり、コミットしない）</code></pre>
+
+  <p><a class="btn pri" href="../index.html#check">指示書を点検する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list"><li>Claude Code Docs「How Claude remembers your project」：https://code.claude.com/docs/en/memory</li></ul>
+  <p class="small">説明と点検の結果は目安です。このサイトは、どの AI サービスとも関係のない個人のツールです。AGENTS.md・CLAUDE.md などの名前は、どのファイルを扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="bunryou.html">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html">親子の重なり</a><a href="kakikata.html">書き方とコマンド</a></div></footer>
+</body>
+</html>
