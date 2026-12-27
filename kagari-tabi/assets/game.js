@@ -46,12 +46,13 @@
 
   // ---------- 絵の読み込み ----------
   const IMG = new Image();
+  const motion = new Image();
   function loadImages() {
-    return new Promise((resolve) => {
-      IMG.onload = () => resolve();
-      IMG.onerror = () => resolve();
-      IMG.src = 'assets/chars/hero.webp';
+    const load = (image, src) => new Promise((resolve) => {
+      image.onload = image.onerror = () => resolve();
+      image.src = src;
     });
+    return Promise.all([load(IMG, 'assets/chars/hero.webp'), load(motion, 'assets/chars/motion.webp')]);
   }
 
   // ---------- 入力 ----------
@@ -282,7 +283,7 @@
       x, y: VIEW.ground, w: 18, h: 70, vx: 0, vy: 0, onGround: true, facing: 1,
       hp: ST.maxHp, mp: 0, jumpBuf: 0, coyote: 0, cut: false, airDash: true,
       act: null, lastAtk: '', sinceAtk: 99, inv: 0, hurt: 0,
-      moveT: 0, stopT: 0, stopClip: 'walk', landT: 0, drop: 0, down: false, safeX: x, trail: [],
+      moveT: 0, stride: R.MOTION.step / 2, stopT: 0, landT: 0, jumping: false, drop: 0, down: false, safeX: x, trail: [],
       anim: { key: '', t: 0 }, regen: 0, joy: 0,
     };
   }
@@ -442,8 +443,7 @@
         else if (btn.stick === 'walk') P.moveT = Math.min(P.moveT, PHYS.runAfter - 1);
       } else {
         if (P.moveT > 0 && P.onGround) {
-          P.stopClip = P.moveT >= PHYS.runAfter ? 'run' : 'walk';
-          P.stopT = P.stopClip === 'run' ? 12 : 10;
+          P.stopT = 6;
         }
         P.moveT = 0;
       }
@@ -466,6 +466,7 @@
         P.onGround = false;
       } else if (P.onGround || P.coyote > 0) {
         P.vy = -PHYS.jump;
+        P.jumping = true;
         P.coyote = 0;
         P.jumpBuf = 0;
         P.cut = false;
@@ -482,18 +483,22 @@
     if (P.drop > 0) P.drop--;
 
     const wasGround = P.onGround;
+    const prevX = P.x;
     R.moveBody(P, stage.solids, P.drop > 0);
     if (P.onGround) {
       P.coyote = PHYS.coyote;
       P.airDash = true;
+      P.jumping = false;
+      if (P.landT > 0) P.landT--;
       if (!wasGround) {
-        P.landT = R.clipLength(CL.jump, 7);
+        P.landT = R.MOTION.landing;
+        P.stride = 0;
         addFx({ kind: 'dust', x: P.x, y: P.y, life: 14, dir: 1 });
         if (P.act && P.act.kind === 'air') P.act = null;
       }
+      if (P.moveT && R.landingFrame(P.landT, true) == null) P.landT = 0;
       if (!onOneway()) P.safeX = P.x;
     } else if (P.coyote > 0) P.coyote--;
-    if (P.landT > 0) P.landT--;
     if (!P.onGround) P.landT = 0;
 
     // 端
@@ -501,6 +506,11 @@
     const maxX = bossLock ? stage.boss.arena[1] - 12 : stage.length - 10;
     if (P.x < minX) { P.x = minX; P.vx = 0; }
     if (P.x > maxX) { P.x = maxX; P.vx = 0; }
+
+    if (P.onGround && wasGround && !P.act) {
+      if (!P.moveT) P.stride = R.MOTION.step / 2;
+      else P.stride = (P.stride + Math.abs(P.x - prevX)) % (2 * R.MOTION.step);
+    }
 
     // 穴に落ちた
     if (P.y > H + 40) {
@@ -1096,12 +1106,17 @@
     }
     if (P.hurt > 0) return { key: 'hurt', clip: 'hurt', bottom: !P.onGround };
     if (!P.onGround) {
-      const pose = R.airPose(P.vy);
-      return { key: 'air', clip: pose.clip, fixed: pose.seq, bottom: true };
+      const frame = R.jumpFrame(P.vy, P.jumping);
+      return { key: 'air', motion: frame, clip: 'jump', fixed: Math.min(6, 3 + frame - 16), bottom: true };
     }
-    if (P.landT > 0) return { key: 'land', clip: 'jump', start: 7 };
-    if (P.moveT > 0) return P.moveT >= PHYS.runAfter ? { key: 'run', clip: 'run', start: 3 } : { key: 'walk', clip: 'walk', start: 1 };
-    if (P.stopT > 0) return P.stopClip === 'run' ? { key: 'stopR', clip: 'run', start: 11 } : { key: 'stopW', clip: 'walk', start: 12 };
+    const landing = R.landingFrame(P.landT, P.moveT > 0);
+    if (landing != null) return { key: 'land', motion: landing, clip: 'jump', start: 7 };
+    if (P.moveT > 0 && P.vx * P.facing > 0) {
+      const running = Math.abs(P.vx) > PHYS.walk;
+      const key = running ? 'run' : 'walk';
+      return { key, motion: R.strideFrame(P.stride, running), clip: key, start: running ? 3 : 1 };
+    }
+    if (P.stopT > 0) return { key: 'stop', clip: 'walk', fixed: 13 };
     return { key: 'idle', clip: 'walk', fixed: 0 };
   }
 
@@ -1113,6 +1128,8 @@
 
   function currentFrame() {
     const c = chooseAnim();
+    // 更新時に新しい画像だけがまだ端末にない場合は、従来の絵で続けられるようにする。
+    if (c.motion != null && motion.naturalWidth) return { motion: c.motion };
     const clip = CL[c.clip];
     const t = c.t != null ? c.t : P.anim.t;
     const si = c.fixed != null ? c.fixed : R.seqIndexAt(clip, t, c.start || 0);
@@ -1142,7 +1159,19 @@
     for (const tr of P.trail) drawFrame(tr.fi, tr.x - camX, tr.y, tr.facing, tr.life / 30, false);
     const f = currentFrame();
     const blink = P.inv > 0 && !P.down && Math.floor(P.inv / 4) % 2 === 0;
-    drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
+    if (f.motion == null) {
+      drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
+      return;
+    }
+    const { cell, columns, originY } = R.MOTION;
+    const size = cell * DRAW_S;
+    ctx.save();
+    ctx.translate(x, P.y);
+    ctx.scale(P.facing, 1);
+    ctx.globalAlpha = blink ? 0.45 : 1;
+    ctx.drawImage(motion, (f.motion % columns) * cell, Math.floor(f.motion / columns) * cell,
+      cell, cell, -size / 2, -originY * DRAW_S, size, size);
+    ctx.restore();
   }
 
   function groundBelow(x, y) {
