@@ -1,0 +1,36 @@
+{
+  "id": "./",
+  "name": "カガリタビ｜霧に消えた篝火をともす横スクロールアクションRPG",
+  "short_name": "カガリタビ",
+  "description": "拳と蹴りで霧の魔物を払い、レベルを上げて技を覚え、消えた篝火をともしながら塔を目指す横スクロールのアクションRPG。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#120e1c",
+  "theme_color": "#120e1c",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
