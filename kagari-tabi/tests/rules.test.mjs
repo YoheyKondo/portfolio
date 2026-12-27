@@ -152,3 +152,32 @@ test('正しい保存値は読み込む。経験値は今のレベルの必要�
   assert.deepEqual(s, { v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true })
   assert.equal(R.loadSave(JSON.stringify({ lv: 2, exp: R.expNeed(2) }), 4).exp, 0)
 })
+
+test('空中では、両手を前に出したジャンプのこまを使わず、上がる・頂点・落ちるで別のこまにする', () => {
+  assert.deepEqual([R.airPose(-8).clip, R.airPose(-8).seq], ['kick', 3])
+  assert.deepEqual([R.airPose(0).clip, R.airPose(0).seq], ['run', 6])
+  assert.deepEqual([R.airPose(6).clip, R.airPose(6).seq], ['run', 10])
+  for (const vy of [-12, -2, -1, 1, 2, 12]) assert.notEqual(R.airPose(vy).clip, 'jump')
+})
+
+test('スティックは、少し倒すと歩き、大きく倒すと走る。ほとんど倒さなければ止まる', () => {
+  const r = R.STICK.radius
+  assert.deepEqual(
+    (({ left, right, down, run }) => ({ left, right, down, run }))(R.stickInput(r * 0.1, 0)),
+    { left: false, right: false, down: false, run: false },
+  )
+  const walk = R.stickInput(r * 0.5, 0)
+  assert.equal(walk.right, true)
+  assert.equal(walk.run, false)
+  const run = R.stickInput(-r * 2, 0)
+  assert.equal(run.left, true)
+  assert.equal(run.run, true)
+  assert.equal(run.nx, -1)
+})
+
+test('スティックの下は、横より下に大きく倒したときだけ', () => {
+  const r = R.STICK.radius
+  assert.equal(R.stickInput(0, r).down, true)
+  assert.equal(R.stickInput(r, r * 0.6).down, false)
+  assert.equal(R.stickInput(0, r * 0.3).down, false)
+})

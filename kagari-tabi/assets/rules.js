@@ -242,10 +242,41 @@
     };
   }
 
+  // 空中のこま。素材の「ジャンプ」のこまは両手を前に出したままなので、ほかの動作のこまを使う（2026-12-27 本人「手が前に出ていてださい」）。
+  // 上がる間は前蹴りの膝上げ、頂点は走りの宙に浮いたこま、落ちる間は走りの脚を開いたこま。
+  // Why not 絵を描き直す: 素材の色や形は変えない約束。素材の中から腕を体の横に引いたこまを選んでいる。
+  const AIR_POSES = [
+    { maxVy: -1.5, clip: 'kick', seq: 3 },
+    { maxVy: 1.5, clip: 'run', seq: 6 },
+    { maxVy: Infinity, clip: 'run', seq: 10 },
+  ];
+  function airPose(vy) {
+    for (const p of AIR_POSES) if (vy < p.maxVy) return p;
+    return AIR_POSES[AIR_POSES.length - 1];
+  }
+
+  // 画面のスティック。指を置いた所からのずれ（点）を、左右・下・走るに直す。
+  // 少し倒すと歩き、大きく倒すと走る。下は、横より下に大きく倒したときだけ（歩きながら降りてしまわないように）
+  const STICK = { radius: 40, dead: 0.28, run: 0.75, down: 0.55 };
+  function stickInput(dx, dy) {
+    const len = Math.hypot(dx, dy);
+    const k = len > STICK.radius ? STICK.radius / len : 1;
+    const nx = (dx * k) / STICK.radius;
+    const ny = (dy * k) / STICK.radius;
+    const ax = Math.abs(nx);
+    return {
+      nx, ny,
+      left: nx <= -STICK.dead,
+      right: nx >= STICK.dead,
+      down: ny >= STICK.down && ny > ax,
+      run: ax >= STICK.run,
+    };
+  }
+
   const API = {
     VIEW, PHYS, ART_H, DRAW_H, DRAW_S, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
-    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng,
+    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, AIR_POSES, airPose, STICK, stickInput,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign((window.Kagari = window.Kagari || {}), API);
