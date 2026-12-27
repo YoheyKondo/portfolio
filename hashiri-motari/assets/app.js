@@ -269,6 +269,25 @@ $('#pads').innerHTML = T.DRUM_IDS.map(id => {
 }).join('');
 $('#pads').addEventListener('pointerdown', padDown);
 $('#calPads').addEventListener('pointerdown', padDown);
+// iPhone の Safari は、ボタンを素早く続けて叩くと二度目を拡大と受け取ることがある（2026-12-27 本人の報告。カガリタビ #162 と同じ対策）。
+// パッドの上では、指を離したときの既定の動き（ダブルタップの拡大・クリックへの読み替え）を止める。叩いた判定は pointerdown で取っている。
+// それでも拡大されていたら、パッドに触れたときに viewport の指定を一度だけ書き換える。書き換えると Safari は倍率を 1 に戻す。
+// Why not touchstart も止める: パッドの上から指を滑らせてページをスクロールできなくなり、押した見た目（:active）も出なくなる。
+// Why not viewport の user-scalable=no だけ: iPhone の Safari は無視する。
+const viewportMeta = document.querySelector('meta[name="viewport"]');
+const viewportBase = viewportMeta ? viewportMeta.content : '';
+let zoomFix = 0;
+function resetZoom(e) {
+  const vv = window.visualViewport;
+  if (!viewportMeta || !vv || vv.scale <= 1.01 || zoomFix) return;
+  viewportMeta.content = viewportBase + ',maximum-scale=1';
+  zoomFix = setTimeout(() => { viewportMeta.content = viewportBase; zoomFix = 0; }, 300);
+  e.currentTarget.scrollIntoView({ block: 'nearest' });
+}
+for (const el of [$('#pads'), $('#calPads')]) {
+  el.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  el.addEventListener('pointerdown', resetZoom);
+}
 
 /* ---- 準備 ---- */
 function renderSetup() {

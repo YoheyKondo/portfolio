@@ -36,7 +36,7 @@ function boot(reduce = false) {
     Image: class { set src(v) { this.width = 1024; this.height = 400; queueMicrotask(() => this.onload && this.onload()) } },
     document: {
       getElementById: (id) => { if (id === 'gate') return null; if (!els.has(id)) els.set(id, el(id)); return els.get(id) },
-      querySelectorAll: () => [], createElement: () => el('x'), addEventListener() {}, body: el('body'),
+      querySelector: () => null, querySelectorAll: () => [], createElement: () => el('x'), addEventListener() {}, body: el('body'),
     },
   }
   win.window = win

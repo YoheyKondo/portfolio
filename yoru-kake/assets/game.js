@@ -97,6 +97,60 @@
     app.addEventListener('selectstart', (e) => e.preventDefault());
     app.addEventListener('dblclick', (e) => e.preventDefault());
     app.addEventListener('pointerdown', clearSelection);
+    guardZoom([$('.pad'), $('#screen')], app, () => document.body.classList.contains('playing'), true);
+  }
+
+  // iPhone の Safari は、touch-action: none を付けていても、操作盤やゲーム画面を素早く続けて叩くと画面を拡大することがある
+  // （2026-12-27 本人の報告。カガリタビ #162 と同じ対策）。拡大されると touch-action: none の上では 2 本指でも戻せないので、
+  // 操作する場所（areas）ではタッチそのものの既定の動き（拡大・スクロール・クリックへの読み替え）を止める。押した判定は pointer のほうで取っている。
+  // 遊んでいる間は、ゲームの枠（zone）の中で 2 本指の拡大と、ボタン以外を続けて叩いたときのダブルタップも止める。
+  // それでも拡大されたら、操作する場所に触れたとき（keepScale なら遊んでいる間に倍率が変わったときにも）、
+  // viewport の指定を一度だけ書き換える。書き換えると Safari は倍率を 1 に戻す。
+  // Why not viewport の user-scalable=no だけ: iPhone の Safari は無視する。
+  // Why not ページ全体で止める: ゲームの外（遊び方の文章など）は、2 本指で拡大して読めるようにしておく。
+  function guardZoom(areas, zone, isPlaying, keepScale) {
+    const TAPPABLE = 'button, a, input, label, select, textarea';
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const viewportBase = viewport ? viewport.content : '';
+    let fixing = 0;
+    function resetZoom() {
+      const vv = window.visualViewport;
+      if (!viewport || !vv || vv.scale <= 1.01 || fixing) return;
+      viewport.content = viewportBase + ',maximum-scale=1';
+      fixing = setTimeout(function () {
+        viewport.content = viewportBase;
+        fixing = 0;
+      }, 300);
+      if (keepScale) window.scrollTo(0, 0);
+      else zone.scrollIntoView({ block: 'nearest' });
+    }
+    function stopTouch(e) {
+      if (!e.cancelable) return;
+      // 操作盤のボタン（data-act）でないボタンやリンクは、クリックを受けられるように既定の動きを残す
+      const t = e.target instanceof Element ? e.target : null;
+      if (t && t.closest(TAPPABLE) && !t.closest('[data-act]')) return;
+      e.preventDefault();
+    }
+    for (const el of areas) {
+      for (const type of ['touchstart', 'touchmove', 'touchend']) el.addEventListener(type, stopTouch, { passive: false });
+      el.addEventListener('pointerdown', resetZoom);
+    }
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+      zone.addEventListener(type, function (e) { if (isPlaying()) e.preventDefault(); }, { passive: false });
+    }
+    let lastTouchEnd = 0;
+    zone.addEventListener('touchend', function (e) {
+      const now = performance.now();
+      const quick = now - lastTouchEnd < 350;
+      lastTouchEnd = now;
+      if (!quick || !e.cancelable || !isPlaying()) return;
+      const t = e.target instanceof Element ? e.target : null;
+      if (t && t.closest(TAPPABLE)) return;
+      e.preventDefault();
+    }, { passive: false });
+    if (keepScale && window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () { if (isPlaying()) resetZoom(); });
+    }
   }
 
   function bindPad() {
