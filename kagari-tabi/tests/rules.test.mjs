@@ -202,3 +202,50 @@ test('スティックの下は、横より下に大きく倒したときだけ',
   assert.equal(R.stickInput(r, r * 0.6).down, false)
   assert.equal(R.stickInput(0, r * 0.3).down, false)
 })
+
+test('攻撃の届く範囲は、絵を大きくした分だけ伸びる', () => {
+  assert.ok(R.DRAW_H > 84)
+  assert.equal(R.ATTACKS.jab.hits[0].x1, Math.round(34 * R.BODY_K))
+  assert.equal(R.AIR_KICK.y0, Math.round(-48 * R.BODY_K))
+  // 下の端は前のまま（背の低い敵にも当たる）
+  assert.equal(R.ATTACKS.jab.hits[0].y1, -34)
+  // 当たる体の四角は、立ち姿の絵の高さに近い
+  assert.ok(R.HURT.h <= R.DRAW_H && R.HURT.h >= R.DRAW_H * 0.7)
+})
+
+test('しゃがみ攻撃は足もとだけに当たり、コマンド技は高く浮かせる', () => {
+  const low = R.ATTACKS.low.hits[0]
+  assert.equal(low.y1, 0)
+  assert.ok(-low.y0 < R.HURT.crouchH)
+  assert.ok(R.ATTACKS.rising.hits[0].up < R.ATTACKS.kick.hits[0].up)
+})
+
+test('止まっていると、少しあとから向き替えのこまで正面を向き、そのまま待つ', () => {
+  assert.equal(R.standFrame(0), 0)
+  assert.equal(R.standFrame(R.STAND.turnAfter - 1), 0)
+  assert.equal(R.standFrame(R.STAND.turnAfter), 1)
+  assert.equal(R.standFrame(10000), R.STAND.front)
+})
+
+test('コマンド技は 下 を離してから前に倒して攻めたときだけ。下を押したままや、時間がたったら出ない', () => {
+  assert.equal(R.isCommand(3, 1, 1), true)
+  assert.equal(R.isCommand(3, -1, -1), true)
+  assert.equal(R.isCommand(0, 1, 1), false)
+  assert.equal(R.isCommand(3, -1, 1), false)
+  assert.equal(R.isCommand(3, 0, 1), false)
+  assert.equal(R.isCommand(R.COMMAND.within + 1, 1, 1), false)
+})
+
+test('続けて当てると回数が増え、間があくと 1 に戻る', () => {
+  assert.equal(R.comboAfterHit(0, -999, 100), 1)
+  assert.equal(R.comboAfterHit(3, 100, 100 + R.COMBO.gap), 4)
+  assert.equal(R.comboAfterHit(3, 100, 101 + R.COMBO.gap), 1)
+})
+
+test('しゃがんで構えると、正面からの攻撃だけ痛さが半分になる（1 なら受けない）', () => {
+  assert.equal(R.guardedDamage(2, true, 1, 100, 120), 1)
+  assert.equal(R.guardedDamage(1, true, 1, 100, 120), 0)
+  assert.equal(R.guardedDamage(2, true, 1, 100, 80), 2)
+  assert.equal(R.guardedDamage(2, false, 1, 100, 120), 2)
+  assert.equal(R.guardedDamage(2, true, -1, 100, 80), 1)
+})
