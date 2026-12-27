@@ -137,7 +137,8 @@
   }
   stickEl.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (stick.id !== null) return;
+    // 前の指を見失っていても、新しく押さえた指で取り直す。
+    // Why not 押さえている間は新しい指を無視する: 離した合図を取りこぼすと、二度とスティックが効かなくなる（2026-12-27 本人の報告）
     try { stickEl.setPointerCapture(e.pointerId); } catch (err) { /* 古い端末 */ }
     const box = stickEl.getBoundingClientRect();
     const half = stickBase.offsetWidth / 2 || 48;
@@ -153,9 +154,21 @@
     stickMove(e);
     S.unlock();
   });
-  stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) stickMove(e); });
-  stickEl.addEventListener('pointerup', stickEnd);
-  stickEl.addEventListener('pointercancel', stickEnd);
+  // 指を追う・離すは window で受ける。iPhone の Safari では、押さえている間に pointer capture が外れることがあり、
+  // そのまま別の部品の上で指を離すと、スティックには離した合図が届かない
+  window.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) stickMove(e); });
+  window.addEventListener('pointerup', stickEnd);
+  window.addEventListener('pointercancel', stickEnd);
+  // 念のため、タッチの側でも確かめる。スティックの上に置いた指が 1 本もなくなったら離したことにし、
+  // 画面から指がすべて離れたら操作盤のボタンも離したことにする（どちらも押されたまま残らないように）
+  const touchEnded = (e) => {
+    const rest = Array.from(e.touches || []);
+    if (stick.id !== null && !rest.some((t) => t.target instanceof Node && stickEl.contains(t.target))) stickReset();
+    if (!rest.length) touchHeld.clear();
+  };
+  document.addEventListener('touchend', touchEnded);
+  document.addEventListener('touchcancel', touchEnded);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stickReset(); touchHeld.clear(); } });
 
   // iPhone の Safari は、touch-action: none を付けていても、操作盤を素早く続けて叩くと画面を拡大することがある。
   // 拡大されると操作盤とゲーム画面の上では 2 本指でも戻せない（どちらも touch-action: none）ので、
@@ -1268,6 +1281,8 @@
     mode = m;
     for (const id of OVERLAYS) $('#' + id).hidden = id !== m;
     document.body.classList.toggle('playing', m === 'play' || m === 'story' || m === 'pause');
+    // 操作盤が隠れる画面に移るときは、押さえていた指を忘れる（隠れた部品の上で離した合図は届かないことがある）
+    if (m !== 'play' && m !== 'story' && m !== 'pause') { stickReset(); touchHeld.clear(); }
     $('#upd').classList.toggle('show', OVERLAYS.includes(m) && m !== 'loading');
     if (m === 'title') renderTitle();
     held.clear();
