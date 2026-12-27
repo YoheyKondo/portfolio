@@ -153,11 +153,32 @@ test('正しい保存値は読み込む。経験値は今のレベルの必要�
   assert.equal(R.loadSave(JSON.stringify({ lv: 2, exp: R.expNeed(2) }), 4).exp, 0)
 })
 
-test('空中では、両手を前に出したジャンプのこまを使わず、上がる・頂点・落ちるで別のこまにする', () => {
-  assert.deepEqual([R.airPose(-8).clip, R.airPose(-8).seq], ['kick', 3])
-  assert.deepEqual([R.airPose(0).clip, R.airPose(0).seq], ['run', 6])
-  assert.deepEqual([R.airPose(6).clip, R.airPose(6).seq], ['run', 10])
-  for (const vy of [-12, -2, -1, 1, 2, 12]) assert.notEqual(R.airPose(vy).clip, 'jump')
+test('歩きと走りは同じ距離で左右の接地がそろい、両足で一巡する', () => {
+  const step = R.MOTION.step
+  for (const running of [false, true]) {
+    const base = running ? 8 : 0
+    const frames = Array.from({ length: 200 }, (_, i) => R.strideFrame(i * step / 100, running))
+    assert.deepEqual([...new Set(frames)], Array.from({ length: 8 }, (_, i) => base + i))
+    assert.equal(frames[100], base + 4)
+    assert.equal(R.strideFrame(2 * step, running), base)
+  }
+})
+
+test('通常の跳びは踏み切りから下降まで順に進み、小さな跳びでも頂点が速度の反転に合う', () => {
+  const frames = Array.from({ length: 36 }, (_, i) => R.jumpFrame(-R.PHYS.jump + (i + 1) * R.PHYS.g, true))
+  assert.deepEqual([...new Set(frames)], [16, 17, 18, 19, 20, 21])
+  assert.equal(R.jumpFrame(0, true), 19)
+  assert.equal(R.jumpFrame(-3, true), 18)
+  assert.equal(R.jumpFrame(3, true), 20)
+  assert.equal(R.jumpFrame(R.PHYS.maxFall, true), 21)
+  assert.equal(R.jumpFrame(0.5, false), 20, '足場から降りたときは跳び上がらない')
+})
+
+test('着地は静止時だけ沈み込み、移動中は 3 刻みで次の一歩へ移る', () => {
+  const poses = (moving) => Array.from({ length: R.MOTION.landing + 1 }, (_, i) =>
+    R.landingFrame(R.MOTION.landing - i, moving))
+  assert.deepEqual(poses(false), [22, 22, 23, 23, 23, 23, 22, 22, 22, null])
+  assert.deepEqual(poses(true), [22, 22, 22, null, null, null, null, null, null, null])
 })
 
 test('スティックは、少し倒すと歩き、大きく倒すと走る。ほとんど倒さなければ止まる', () => {

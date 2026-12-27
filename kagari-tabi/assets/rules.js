@@ -242,17 +242,35 @@
     };
   }
 
-  // 空中のこま。素材の「ジャンプ」のこまは両手を前に出したままなので、ほかの動作のこまを使う（2026-12-27 本人「手が前に出ていてださい」）。
-  // 上がる間は前蹴りの膝上げ、頂点は走りの宙に浮いたこま、落ちる間は走りの脚を開いたこま。
-  // Why not 絵を描き直す: 素材の色や形は変えない約束。素材の中から腕を体の横に引いたこまを選んでいる。
-  const AIR_POSES = [
-    { maxVy: -1.5, clip: 'kick', seq: 3 },
-    { maxVy: 1.5, clip: 'run', seq: 6 },
-    { maxVy: Infinity, clip: 'run', seq: 10 },
-  ];
-  function airPose(vy) {
-    for (const p of AIR_POSES) if (vy < p.maxVy) return p;
-    return AIR_POSES[AIR_POSES.length - 1];
+  // motion.webp の 3 段は歩き・走り・跳び。膝をたたんだときにも腰の高さを保つため、靴底の余白を残す。
+  const MOTION = { cell: 160, columns: 8, originY: 156, step: 38.4, landing: 9 };
+
+  // 時間だけで送ると、加速中や壁に押し付けたときに足だけが先へ進む。
+  // 歩きと走りで左右の接地の位置を共有し、途中で切り替えても同じ脚を続ける。
+  function strideFrame(distance, running) {
+    const phase = (distance / MOTION.step) % 2;
+    const foot = Math.floor(phase);
+    const t = phase - foot;
+    // 走りの蹴り出しは短くし、次の接地まで両足が地面から離れる時間をとる。
+    const pose = running ? (t < 0.28 ? 0 : t < 0.6 ? 1 : t < 0.74 ? 2 : 3) : Math.floor(t * 4);
+    return (running ? 8 : 0) + foot * 4 + pose;
+  }
+
+  // ボタンを離すと上昇時間が短くなるので、経過時間ではなく実際の縦速度で頂点を合わせる。
+  function jumpFrame(vy, jumping) {
+    if (!jumping) return vy < 3 ? 20 : 21;
+    if (vy < -7) return 16;
+    if (vy < -4) return 17;
+    if (vy < -1.5) return 18;
+    if (vy < 1.5) return 19;
+    return vy < 4.5 ? 20 : 21;
+  }
+
+  function landingFrame(remaining, moving) {
+    const t = MOTION.landing - remaining;
+    if (remaining <= 0 || (moving && t >= 3)) return null;
+    if (moving || t < 2 || t >= 6) return 22;
+    return 23;
   }
 
   // 画面のスティック。指を置いた所からのずれ（点）を、左右・下・走るに直す。
@@ -276,7 +294,7 @@
   const API = {
     VIEW, PHYS, ART_H, DRAW_H, DRAW_S, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
-    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, AIR_POSES, airPose, STICK, stickInput,
+    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign((window.Kagari = window.Kagari || {}), API);

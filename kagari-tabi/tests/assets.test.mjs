@@ -61,8 +61,12 @@ test('攻撃の打点・技の発動・拾う・かわすの合図が、素材�
   assert.ok(SPRITE.clips.jump.seq.length >= 10)
 })
 
-test('空中で使うこまが、素材の動作の中にある', () => {
-  for (const p of R.AIR_POSES) assert.ok(SPRITE.clips[p.clip].seq[p.seq], `${p.clip} ${p.seq}`)
+test('移動の絵は 8 列 3 段で、各セルに原点と立ち姿が収まる', () => {
+  const { cell, columns, originY } = R.MOTION
+  assert.equal(columns, 8)
+  assert.deepEqual(webpSize('assets/chars/motion.webp'), [cell * columns, cell * 3])
+  assert.ok(originY >= R.ART_H && originY < cell)
+  assert.ok(game.includes("'assets/chars/motion.webp'"))
 })
 
 test('立ち絵と顔の画像がある', () => {
