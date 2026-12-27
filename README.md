@@ -82,6 +82,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [ヒモチ計](https://yoheykondo.github.io/portfolio/himochi-kei/) | Cache-Control・ETag・Age などのレスポンスヘッダーを貼ると、ブラウザと CDN それぞれで新鮮な時間・古いまま返す時間・再検証を時間軸で示し、事故になりやすい組み合わせを警告して、nginx・Apache・_headers の設定例を書き出す | [himochi-kei/](himochi-kei/) |
 | [ナガレミハリ](https://yoheykondo.github.io/portfolio/nagare-mihari/) | GitHub Actions 向けのワークフロー（YAML）を貼ると、スクリプト注入・危ないトリガー・SHA で固定していないアクション・権限の付けすぎなどを危険度別に示し、直した例を差分で出す | [nagare-mihari/](nagare-mihari/) |
 | [フウトウヨミ](https://yoheykondo.github.io/portfolio/fuutou-yomi/) | 受信事業者から届く DMARC の集計レポート（XML・.gz・.zip）を選ぶと、送信元ごとの合格・不合格と none・quarantine・reject の段階の目安、日別・受信事業者別の内訳を示し、SPF・DMARC レコードの書き方も点検する | [fuutou-yomi/](fuutou-yomi/) |
+| [サシズ点検](https://yoheykondo.github.io/portfolio/sashizu-tenken/) | AI 向けの指示書（AGENTS.md・CLAUDE.md など）を貼ると、毎回読まれる分量の目安、する指示としない指示の食い違いの候補、重複、API キーらしき文字列、古い・混ざったコマンドを示し、整理案を差分で出す | [sashizu-tenken/](sashizu-tenken/) |
 | [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [イトデンワ](https://yoheykondo.github.io/portfolio/ito-denwa/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに 1 対 1 の音声・ビデオ通話をつなぐ（WebRTC） | [ito-denwa/](ito-denwa/) |
