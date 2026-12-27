@@ -115,7 +115,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
   box-shadow:0 10px 24px -14px rgba(29,36,51,.5)}
 .eh{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;padding:10px 14px;border-bottom:2px solid var(--line);font-family:var(--f-head);font-size:17px}
 .eh span:last-child{font-family:var(--f-mono);font-size:13px;color:var(--sub);align-self:center}
-.stamps{display:flex;gap:8px;padding:12px 14px 4px;flex-wrap:wrap}
+.stamps{display:flex;gap:14px 26px;padding:20px 14px 4px;flex-wrap:wrap}
 .st{position:relative;font-family:var(--f-mono);font-weight:700;font-size:13px;padding:8px 10px;border:2px dashed var(--rl);color:var(--sub);background:var(--soft)}
 .st.now{border-style:solid;border-color:var(--line);color:var(--ink)}
 .st.now::after{content:"いま";position:absolute;right:-22px;top:-20px;font-family:var(--f-head);font-weight:400;font-size:11px;color:var(--red);border:2px solid var(--red);border-radius:50%;width:34px;height:34px;display:grid;place-items:center;transform:rotate(-14deg);background:color-mix(in srgb,var(--sheet) 70%,transparent)}
@@ -179,7 +179,7 @@ textarea.rec{width:100%;min-height:120px;font-size:14px;line-height:1.7;padding:
 /* 段階: 切手 3 枚と消印 */
 .stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 24px;align-items:center;background:var(--sheet);border:2px solid var(--line);padding:16px 18px;margin-bottom:14px}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
-.stage .stamps{padding:12px 18px 0 0;gap:12px}
+.stage .stamps{padding:16px 18px 0 0;gap:14px 26px}
 .stage .st{font-size:14px;padding:12px 14px;min-width:7.4em;text-align:center}
 .stage h3{margin:0 0 6px;font-size:clamp(19px,1vw + 15px,24px)}
 .stage h3.go{color:var(--ok)}.stage h3.wait{color:var(--red)}.stage h3.almost{color:var(--mid)}
