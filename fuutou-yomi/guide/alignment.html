@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>DMARC のアライメント（一致）：relaxed と strict、組織ドメイン｜フウトウヨミ</title>
+<meta name="description" content="DMARC のアライメントは、SPF・DKIM で合格したドメインと From のドメインが合っているかの条件です。relaxed（緩い）と strict（厳しい）の違い、組織ドメインの考え方、adkim・aspf の設定をまとめます。">
+<meta property="og:title" content="DMARC のアライメント（一致）：relaxed と strict、組織ドメイン">
+<meta property="og:description" content="DMARC のアライメントは、SPF・DKIM で合格したドメインと From のドメインが合っているかの条件です。relaxed（緩い）と strict（厳しい）の違い、組織ドメインの考え方、adkim・aspf の設定をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/alignment.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › アライメント</p>
+<article>
+  <h1>DMARC のアライメント（一致）：relaxed と strict、組織ドメイン</h1>
+  <p class="lead">DMARC は、SPF や DKIM で合格したドメインが From のドメインと「合っている」ことを求めます。この「合っている」の判断には緩い（relaxed）と厳しい（strict）の 2 通りがあり、<code>adkim</code>（DKIM 側）と <code>aspf</code>（SPF 側）で選びます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>relaxed と strict</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>From</th><th>合格したドメイン</th><th>relaxed（r）</th><th>strict（s）</th></tr></thead>
+    <tbody>
+      <tr><td>example.jp</td><td>example.jp</td><td>合う</td><td>合う</td></tr>
+      <tr><td>example.jp</td><td>mail.example.jp</td><td>合う</td><td>合わない</td></tr>
+      <tr><td>news.example.jp</td><td>bounce.example.jp</td><td>合う</td><td>合わない</td></tr>
+      <tr><td>example.jp</td><td>example.net</td><td>合わない</td><td>合わない</td></tr>
+    </tbody>
+  </table></div>
+  <p>relaxed は「組織ドメインが同じなら合う」、strict は「完全に同じなら合う」です。何も書かなければ relaxed です。送信サービスの Return-Path を bounce.example.jp のようなサブドメインにすることが多いので、ふつうは relaxed のままにします。</p>
+
+  <h2>組織ドメイン</h2>
+  <p>組織ドメインは、そのドメインの持ち主が登録した単位のドメインです。example.jp なら example.jp、mail.example.co.jp なら example.co.jp です。2026年の改訂版（RFC 9989）では、DNS の _dmarc のレコードを上の階層へたどって決めます（<a href="kaitei.html">2026年の改訂</a>）。</p>
+  <p>フウトウヨミは公開サフィックスの一覧を持たず、co.jp のようなよくある 2 段のものだけを考えて組織ドメインを見積もり、失敗の原因の推定に使っています。合否そのものは受信事業者がレポートに書いた評価をそのまま使います。</p>
+
+  <h2>strict にするとき</h2>
+  <p>strict にすると、サブドメインで署名したメールや、サブドメインの Return-Path を使う送信サービスのメールが失敗します。strict にする前に、集計レポートでそうした送信元がないことを確かめてください。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

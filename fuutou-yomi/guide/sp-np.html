@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>サブドメインと sp・np：存在しないサブドメインのなりすましを止める｜フウトウヨミ</title>
+<meta name="description" content="DMARC の p はサブドメインにも使われます。既存のサブドメインには sp、存在しないサブドメインには np（2026年の改訂版で追加）で別のポリシーを決められます。決まり方と設定例をまとめます。">
+<meta property="og:title" content="サブドメインと sp・np：存在しないサブドメインのなりすましを止める">
+<meta property="og:description" content="DMARC の p はサブドメインにも使われます。既存のサブドメインには sp、存在しないサブドメインには np（2026年の改訂版で追加）で別のポリシーを決められます。決まり方と設定例をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/sp-np.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › sp・np</p>
+<article>
+  <h1>サブドメインと sp・np：存在しないサブドメインのなりすましを止める</h1>
+  <p class="lead">DMARC のレコードは、そのドメインだけでなく、自分の _dmarc レコードを持たないサブドメインにも使われます。サブドメインの扱いを分けたいときに使うのが sp と np です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>どのポリシーが使われるか</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>From のドメイン</th><th>使われるもの</th></tr></thead>
+    <tbody>
+      <tr><td>そのドメイン（example.jp）</td><td><code>p</code></td></tr>
+      <tr><td>DNS に存在するサブドメイン（news.example.jp）</td><td><code>sp</code>。なければ <code>p</code></td></tr>
+      <tr><td>DNS に存在しないサブドメイン（xyz.example.jp）</td><td><code>np</code>。なければ <code>sp</code>、それもなければ <code>p</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>サブドメインが自分の <code>_dmarc.サブドメイン</code> のレコードを持っていれば、そちらが使われます。</p>
+
+  <h2>np で架空のサブドメインを止める</h2>
+  <p>なりすましには、実在しない <code>secure-login.example.jp</code> のようなサブドメインを From に使うものがあります。np は 2026年5月の改訂版（RFC 9989）で加わったタグで、DNS に存在しないサブドメインへのポリシーを決められます。</p>
+<pre><code>v=DMARC1; p=none; sp=none; np=reject; rua=mailto:dmarc@example.jp</code></pre>
+  <p>この例は、本体と既存のサブドメインはまだ監視だけにしたまま、存在しないサブドメインを名乗るメールは受け取らないよう求めます。存在しないサブドメインから正しいメールが出ることはないので、早めに reject にしても影響が出にくい設定です。</p>
+
+  <h2>sp で段階を分ける</h2>
+  <p>本体は reject にできても、サブドメインから送っているメールの準備が終わっていないなら、<code>p=reject; sp=quarantine</code> のように分けられます。逆に、本体のメールは整っていなくても、メールを使わないサブドメインだけ先に強くすることもできます。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>2026年の DMARC 改訂（RFC 9989・9990・9991）で変わったこと｜フウトウヨミ</title>
+<meta name="description" content="2026年5月、DMARC は RFC 9989・9990・9991 として標準化され、RFC 7489 を置き換えました。pct・rf・ri の廃止、np・t・psd の追加、組織ドメインの DNS ツリーウォーク、集計レポートの形式の変更をまとめます。">
+<meta property="og:title" content="2026年の DMARC 改訂（RFC 9989・9990・9991）で変わったこと">
+<meta property="og:description" content="2026年5月、DMARC は RFC 9989・9990・9991 として標準化され、RFC 7489 を置き換えました。pct・rf・ri の廃止、np・t・psd の追加、組織ドメインの DNS ツリーウォーク、集計レポートの形式の変更をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/kaitei.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html" aria-current="page">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 2026年の改訂</p>
+<article>
+  <h1>2026年の DMARC 改訂（RFC 9989・9990・9991）で変わったこと</h1>
+  <p class="lead">DMARC は 2015年の RFC 7489（情報提供の文書）で広まりましたが、2026年5月に IETF の標準化過程の文書として改訂され、本体（RFC 9989）・集計レポート（RFC 9990）・失敗レポート（RFC 9991）の 3 つに分かれました。レコードは <code>v=DMARC1</code> のままなので、いまのレコードが急に使えなくなるわけではありません。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>なくなったタグ</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>タグ</th><th>以前の意味</th><th>改訂後</th></tr></thead>
+    <tbody>
+      <tr><td><code>pct</code></td><td>ポリシーを当てるメールの割合</td><td>廃止。試すときは <code>t=y</code> を使う</td></tr>
+      <tr><td><code>rf</code></td><td>失敗レポートの形式</td><td>廃止</td></tr>
+      <tr><td><code>ri</code></td><td>集計レポートの間隔の希望</td><td>廃止</td></tr>
+      <tr><td>rua の <code>!10m</code></td><td>受け取れるレポートの大きさの上限</td><td>廃止。受信側は無視する</td></tr>
+    </tbody>
+  </table></div>
+  <p>RFC 9989 では、受信側は知らないタグを無視することになっているので、残っていても壊れはしません。ただ pct=0 や pct=20 で「一部だけ試す」つもりだった場合、改訂版に従う受信側には意図が伝わらなくなります。</p>
+
+  <h2>加わったタグ</h2>
+  <ul>
+    <li><code>np</code>：存在しないサブドメインへのポリシー。メールを出していない架空のサブドメインを名乗るなりすましを止められます（<a href="sp-np.html">sp・np</a>）</li>
+    <li><code>t</code>：テスト中かどうか（y・n）。t=y のとき、ドメインの持ち主は 1 段軽い扱い（reject → quarantine、quarantine → none）を期待します（<a href="dankai.html">段階の進め方</a>）</li>
+    <li><code>psd</code>：.bank や .gov のような、ほかの人がドメインを登録する場所（公開サフィックス）の運営者が使う値。ふつうのドメインでは付けません</li>
+  </ul>
+
+  <h2>組織ドメインの見つけ方</h2>
+  <p>アライメントで使う「組織ドメイン」は、以前は公開サフィックスの一覧（Public Suffix List）で決めていました。改訂版では、DNS の <code>_dmarc</code> のレコードを上の階層へ順にたどる「DNS ツリーウォーク」で決めます。問い合わせは多くても 8 回です。集計レポートの <code>discovery_method</code> を見ると、受信側がどちらの方法を使ったかが分かります。</p>
+
+  <h2>集計レポートの形式</h2>
+  <ul>
+    <li>XML に名前空間 <code>urn:ietf:params:xml:ns:dmarc-2.0</code> が付いた</li>
+    <li>policy_published から pct がなくなり、np・testing・discovery_method が加わった</li>
+    <li>DKIM の結果にセレクタを書くことになった</li>
+    <li>disposition に pass（合格したのでそのまま）が加わった</li>
+  </ul>
+  <p>受信事業者が新しい形式に移るまでは、古い形式も届きます。フウトウヨミは両方を読み、古い形式の数と、古いレポートに出ている pct を知らせます。</p>
+
+  <h2>いまのレコードで見直すこと</h2>
+  <ol>
+    <li>pct があれば消す（pct=0 で試していたなら t=y に置き換える）</li>
+    <li>rf・ri・rua の <code>!サイズ</code> を消す</li>
+    <li>メールを出さないサブドメインのなりすましが気になるなら np を足す</li>
+  </ol>
+  <p>フウトウヨミの「レコードの点検」に貼ると、これらをまとめて確かめられます。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+    <li>RFC 9990「DMARC Aggregate Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9990.html</li>
+    <li>RFC 9991「DMARC Failure Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9991.html</li>
+    <li>dmarc.org「IETF Publishes Updated DMARC Specification」（2026年5月）：https://dmarc.org/2026/05/ietf-publishes-updated-dmarc-specification/</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

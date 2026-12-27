@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>DMARC 集計レポート（rua）の読み方：XML のどこに何が書いてあるか｜フウトウヨミ</title>
+<meta name="description" content="DMARC の集計レポート（rua）の XML を、report_metadata・policy_published・record（row・identifiers・auth_results）の順に読み解きます。2026年5月の RFC 9990 の形式と、それより前の形式の違いも説明します。">
+<meta property="og:title" content="DMARC 集計レポート（rua）の読み方：XML のどこに何が書いてあるか">
+<meta property="og:description" content="DMARC の集計レポート（rua）の XML を、report_metadata・policy_published・record（row・identifiers・auth_results）の順に読み解きます。2026年5月の RFC 9990 の形式と、それより前の形式の違いも説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/yomikata.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html" aria-current="page">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 読み方</p>
+<article>
+  <h1>DMARC 集計レポート（rua）の読み方：XML のどこに何が書いてあるか</h1>
+  <p class="lead">受信事業者から届く集計レポートは、1 通の XML に「だれが・いつの分を・どのポリシーを見て・どの送信元から何通・結果はどうだったか」をまとめたものです。上から順に読みます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>ファイルの形</h2>
+  <p>RFC 9990 は、XML を gzip で圧縮し、<code>受信事業者!ドメイン!開始時刻!終了時刻.xml.gz</code> という名前で送ることを勧めています（時刻は 1970年1月1日からの秒数）。実際には zip で送ってくる事業者もあります。フウトウヨミは .xml・.gz・.zip のどれでも読めます。</p>
+
+  <h2>report_metadata：だれが、いつの分を</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>要素</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>org_name</code>・<code>email</code></td><td>レポートを作った受信事業者の名前と連絡先</td></tr>
+      <tr><td><code>report_id</code></td><td>レポートの番号。同じ事業者の同じ番号は同じレポートなので、2 回数えないようにします</td></tr>
+      <tr><td><code>date_range</code></td><td><code>begin</code> から <code>end</code> までの期間（UTC の秒数）。ふつうは UTC の 0 時から 1 日分です。日本時間では朝 9 時からの 1 日にあたります</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>policy_published：受信側が見たポリシー</h2>
+  <p>受信事業者がそのとき DNS から読んだ DMARC のレコードの中身です。<code>domain</code>・<code>p</code>・<code>sp</code>・<code>np</code>・<code>adkim</code>・<code>aspf</code>・<code>fo</code>・<code>testing</code>（t タグ）と、組織ドメインを見つけた方法の <code>discovery_method</code>（<code>treewalk</code> は改訂版の DNS のたどり方、<code>psl</code> は公開サフィックスの一覧を使う以前の方法）が入ります。DNS を書き換えた直後は、古い値のレポートが混ざります。</p>
+
+  <h2>record：送信元ごとの行</h2>
+  <p>record が送信元の数だけ並びます。1 つの record は「同じ IP アドレスから、同じ結果になったメールの通数」です。</p>
+  <h3>row</h3>
+  <ul>
+    <li><code>source_ip</code>：送ってきたサーバーの IP アドレス</li>
+    <li><code>count</code>：通数</li>
+    <li><code>policy_evaluated</code>：DMARC としての評価。<code>dkim</code> と <code>spf</code> の pass・fail は、<b>From のドメインとの一致まで含めた</b>結果です。どちらかが pass なら DMARC 合格です</li>
+    <li><code>disposition</code>：受信側が実際にした扱い。<code>none</code>（何もしない）・<code>quarantine</code>・<code>reject</code>。RFC 9990 の形式では <code>pass</code>（DMARC に合格したのでそのまま）も使われます</li>
+  </ul>
+  <h3 id="reason">reason：扱いを変えた理由</h3>
+  <p>受信側がポリシーと違う扱いをしたときに理由が入ります。RFC 9990 の形式では <code>local_policy</code>（受信側の方針）・<code>mailing_list</code>（メーリングリスト）・<code>trusted_forwarder</code>（信頼できる転送）・<code>policy_test_mode</code>（t=y によるテスト中）・<code>other</code> です。以前の形式では <code>forwarded</code>・<code>sampled_out</code>（pct で対象から外れた）も使われていました。</p>
+  <h3>identifiers と auth_results</h3>
+  <ul>
+    <li><code>header_from</code>：From のドメイン。<code>envelope_from</code> はエンベロープの送信者のドメイン</li>
+    <li><code>auth_results</code> の <code>dkim</code>：署名のドメイン・セレクタ・検証の結果（pass・fail・none など）</li>
+    <li><code>auth_results</code> の <code>spf</code>：SPF で確かめたドメインと結果（pass・softfail・fail・none など）</li>
+  </ul>
+  <p>auth_results は From との一致を見る<b>前</b>の生の結果です。auth_results では DKIM が pass なのに policy_evaluated の dkim が fail なら、署名のドメインが From と合っていない、ということが分かります（<a href="gen-in.html#service">送信サービス</a>）。</p>
+
+  <h2>新しい形式と古い形式</h2>
+  <p>2026年5月の RFC 9990 の形式は、XML の名前空間 <code>urn:ietf:params:xml:ns:dmarc-2.0</code> が付き、policy_published から pct がなくなり、np・testing・discovery_method が加わりました。DKIM の結果にはセレクタを書くことになりました。受信事業者が切り替えるまでは、両方の形式が届きます。フウトウヨミはどちらも同じ表にまとめます。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9990「DMARC Aggregate Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9990.html</li>
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

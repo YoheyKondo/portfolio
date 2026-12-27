@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>DMARC の段階の進め方：none から quarantine、reject へ｜フウトウヨミ</title>
+<meta name="description" content="DMARC の p=none（監視）から quarantine、reject へ進める手順と、進めてよいかの見極め方、改訂版で加わった t=y（テスト中）の使い方をまとめます。">
+<meta property="og:title" content="DMARC の段階の進め方：none から quarantine、reject へ">
+<meta property="og:description" content="DMARC の p=none（監視）から quarantine、reject へ進める手順と、進めてよいかの見極め方、改訂版で加わった t=y（テスト中）の使い方をまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/dankai.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html" aria-current="page">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 段階の進め方</p>
+<article>
+  <h1>DMARC の段階の進め方：none から quarantine、reject へ</h1>
+  <p class="lead">DMARC は、いきなり reject にすると、設定の足りない自分のメールまで届かなくなります。集計レポートで自分の送信元がすべて合格していることを確かめながら、none → quarantine → reject と段階を上げていきます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>3 つの段階</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>p の値</th><th>失敗したメールへの希望</th><th>使う時期</th></tr></thead>
+    <tbody>
+      <tr><td><code>none</code></td><td>何もしない（レポートだけ送ってもらう）</td><td>最初。送信元を洗い出す</td></tr>
+      <tr><td><code>quarantine</code></td><td>迷惑メールとして扱う</td><td>自分の送信元がほぼ合格してから</td></tr>
+      <tr><td><code>reject</code></td><td>受け取らない</td><td>quarantine でも問題が出なくなってから</td></tr>
+    </tbody>
+  </table></div>
+  <p>どの段階でも、実際にどう扱うかは受信事業者が最終的に決めます。p はあくまで希望です。</p>
+
+  <h2>進めてよいかの見極め</h2>
+  <ol>
+    <li>p=none と rua を設定し、数週間分の集計レポートを集めます</li>
+    <li>送信元を通数の多い順に見て、自分のもの（自社のメールサーバー・送信サービス・問い合わせフォームなど）が DMARC に合格しているかを確かめます</li>
+    <li>合格していない自分の送信元があれば、SPF・DKIM を設定して From のドメインと合わせます（<a href="gen-in.html">失敗の原因と直し方</a>）</li>
+    <li>残った失敗が、知らない送信元（なりすまし）や転送だけになったら、次の段階へ進めます</li>
+  </ol>
+  <p>フウトウヨミは、合格が 1 通でもある送信元（＝自分のものの可能性が高い送信元）の合格率が 98% 以上なら「進める目安」、95% 以上なら「もう少し」と示します。この数字はこのツールの目安で、仕様の決まりではありません。合格が 1 通もない送信元は、なりすましか、まだ設定していない自分の送信元かをレポートだけでは見分けられないので、別に数を出しています。</p>
+
+  <h2>t=y で試してから上げる</h2>
+  <p>2026年5月の改訂版（RFC 9989）では、一部のメールにだけポリシーを当てる <code>pct</code> がなくなり、代わりにテスト中を示す <code>t=y</code> が加わりました。t=y のとき、ドメインの持ち主は 1 段軽い扱いを期待していることになります。</p>
+  <ul>
+    <li><code>p=quarantine; t=y</code>：失敗したメールは none の扱い（何もしない）を目安にする</li>
+    <li><code>p=reject; t=y</code>：失敗したメールは quarantine の扱いを目安にする</li>
+  </ul>
+  <p>t=y でもレポートはふつうどおり届きます。レポートの policy_published には testing として現れ、扱いを変えた行には reason として policy_test_mode が入ります。様子を見て問題がなければ t=y を外します。</p>
+
+  <h2>reject の前に気をつけること</h2>
+  <ul>
+    <li>メーリングリストは件名や本文に手を加えることが多く、DKIM が壊れます。RFC 9989 も、強い段階にする前にメーリングリストや正しいメールへの影響を考えるよう書いています（<a href="gen-in.html#list">メーリングリスト</a>）</li>
+    <li>サブドメインから出すメールがあるなら、<code>sp</code> で段階を分けられます。メールを出さないサブドメインのなりすましには <code>np</code> が効きます（<a href="sp-np.html">sp・np</a>）</li>
+    <li>新しい送信サービスを使い始めるときは、先に SPF・DKIM を設定します。reject のままだと、設定前のメールが届きません</li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+    <li>RFC 9990「DMARC Aggregate Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9990.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>

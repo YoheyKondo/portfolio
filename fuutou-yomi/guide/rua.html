@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2433">
+<title>rua の設定と外部の送り先：集計レポートを受け取るには｜フウトウヨミ</title>
+<meta name="description" content="DMARC の集計レポートを受け取る rua の書き方、複数の送り先、別のドメインへ送るときに必要な _report._dmarc の許可レコード、廃止されたサイズ指定についてまとめます。">
+<meta property="og:title" content="rua の設定と外部の送り先：集計レポートを受け取るには">
+<meta property="og:description" content="DMARC の集計レポートを受け取る rua の書き方、複数の送り先、別のドメインへ送るときに必要な _report._dmarc の許可レコード、廃止されたサイズ指定についてまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/fuutou-yomi/guide/rua.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="フウトウヨミ トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="19" rx="1" fill="#fffaf0" stroke="currentColor" stroke-width="2"/><path d="M3 8l13 10L29 8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="20" r="5" fill="none" stroke="#e0483f" stroke-width="2"/></svg>フウトウヨミ</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#yomu">レポートを読む</a><a href="../index.html#tenken">レコードの点検</a><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="kaitei.html">2026年の改訂</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › rua の設定</p>
+<article>
+  <h1>rua の設定と外部の送り先：集計レポートを受け取るには</h1>
+  <p class="lead">rua は、受信事業者に集計レポートを送ってもらう宛先です。rua がないと、どこから自分のドメインのメールが出ているかが分からず、段階を上げる判断ができません。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>書き方</h2>
+<pre><code>v=DMARC1; p=none; rua=mailto:dmarc@example.jp</code></pre>
+  <ul>
+    <li>宛先は <code>mailto:</code> で書きます。受信事業者が必ず対応するのは mailto だけです</li>
+    <li>複数の宛先はコンマで区切ります：<code>rua=mailto:a@example.jp,mailto:b@example.net</code></li>
+    <li>大きな事業者からは毎日届くので、ふだんのメールと分けた専用のアドレスにします</li>
+    <li>以前あった <code>!10m</code> のような大きさの指定は、2026年の改訂版で廃止されました</li>
+  </ul>
+
+  <h2>別のドメインへ送るとき</h2>
+  <p>レポートの宛先が自分と別のドメイン（分析サービスなど）のときは、宛先の側が「このドメインのレポートを受け取ってよい」と DNS で示す必要があります。示されていないと、受信事業者はその宛先へ送りません。</p>
+<pre><code>example.jp._report._dmarc.reports.example.net.  TXT  "v=DMARC1"</code></pre>
+  <p>名前は「自分のドメイン._report._dmarc.宛先のドメイン」です。<code>*._report._dmarc.宛先のドメイン</code> のワイルドカードでもかまいません。分析サービスを使うときは、ふつうサービス側が用意しています。フウトウヨミの「レコードの点検」でドメインを入れると、外部の宛先があるときに必要な名前を示します。</p>
+
+  <h2>届いたレポートの扱い</h2>
+  <p>集計レポートには、送信元の IP アドレス・通数・認証の結果が入りますが、メールの本文や宛先の人のアドレスは入りません。フウトウヨミは、選んだレポートをブラウザの中だけで開き、どこにも送らず、保存もしません。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list">
+    <li>RFC 9989「Domain-based Message Authentication, Reporting, and Conformance (DMARC)」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9989.html</li>
+    <li>RFC 9990「DMARC Aggregate Reporting」（2026年5月）：https://www.rfc-editor.org/rfc/rfc9990.html</li>
+  </ul>
+  <p class="small">説明と判定は目安です。最終確認は各メールサービス・送信サービスの管理画面で行ってください。このサイトは、どの受信事業者・送信サービスとも関係のない個人のツールです。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="kihon.html">DMARC のしくみ</a><a href="yomikata.html">読み方</a><a href="dankai.html">段階の進め方</a><a href="gen-in.html">失敗の原因</a><a href="kaitei.html">2026年の改訂</a><a href="spf.html">SPF の参照回数</a></div></footer>
+</body>
+</html>
