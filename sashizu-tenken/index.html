@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サシズ点検｜AGENTS.md・CLAUDE.md など AI 向けの指示書を貼るだけで、分量・食い違い・秘密情報を点検</title>
+<meta name="description" content="コーディング AI に読ませる指示書（AGENTS.md・CLAUDE.md など）を貼ると、毎回読まれる分量の目安、する指示としない指示の食い違いの候補、重複、API キーらしき文字列、古いコマンドや混ざったコマンドを一覧にし、整理案を差分で出します。ルートとサブフォルダの指示書の重なりも見られます。処理はブラウザの中だけで、どこにも送りません。">
+<meta property="og:title" content="サシズ点検｜AI 向けの指示書を点検">
+<meta property="og:description" content="AGENTS.md・CLAUDE.md などを貼るだけで、分量・食い違い・重複・秘密情報らしき文字列を一覧にし、整理案を差分で出します。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sashizu-tenken/">
+<meta name="theme-color" content="#1f1c18">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='22' height='26' fill='%23fbf7ec' stroke='%231f1c18' stroke-width='2'/%3E%3Cpath d='M9 10h14M9 15h14M9 20h9' stroke='%231f1c18' stroke-width='2'/%3E%3Cpath d='M18 24l4-6 5 3' fill='none' stroke='%23c4321f' stroke-width='2.5'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="サシズ点検 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" fill="#fbf7ec" stroke="currentColor" stroke-width="2"/><path d="M9 10h14M9 15h14M9 20h9" stroke="currentColor" stroke-width="2"/><path d="M18 24l4-6 5 3" fill="none" stroke="#e0533d" stroke-width="2.5"/></svg>サシズ点検</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#check" data-nav="check">点検する</a>
+    <a href="guide/bunryou.html">分量の目安</a>
+    <a href="guide/kuichigai.html">食い違いと重複</a>
+    <a href="guide/himitsu.html">秘密情報</a>
+    <a href="guide/oyako.html">親子の重なり</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top">
+  <div class="band"><div class="w">
+    <div class="hero">
+      <div class="q">
+        <p class="kicker">AI 向け指示書の校正台</p>
+        <h1>育ちすぎた指図に、<span class="mark">赤を入れる</span>。</h1>
+        <p class="lead">AGENTS.md や CLAUDE.md など、コーディング AI に毎回読ませる指示書を貼るだけで、読ませている分量、「する」と「しない」がぶつかる指示、同じ指示の重複、API キーらしき文字列、古いコマンドを一覧にし、整理案を差分で出します。貼った内容はこの端末のブラウザの中だけで点検し、どこにも送りません。</p>
+        <div class="row"><a class="btn pri" href="#check">指示書を点検する</a><a class="btn line" href="guide/bunryou.html">分量の目安とは</a></div>
+      </div>
+      <div class="proof" role="group" aria-label="点検結果の例">
+        <div class="ph"><span>校正刷りの例</span><span>AGENTS.md ＋ web/AGENTS.md</span></div>
+        <div class="pl h"><b>高い</b><span>19 行目に AWS のアクセスキーらしき文字列</span></div>
+        <div class="pl m"><b>中くらい</b><span><code>npm test</code> を「必ず実行」と「実行しない」の両方がある</span></div>
+        <div class="pl m"><b>中くらい</b><span><code>npm</code> と <code>pnpm</code> のコマンドが混ざっている</span></div>
+        <div class="pl m"><b>中くらい</b><span>「変更したら単体テストを足すこと」が親子で 2 回</span></div>
+        <div class="pl l"><b>参考</b><span>「適切に」「なるべく」のようなあいまいな言い回し</span></div>
+        <div class="pmeter" aria-hidden="true"><span class="lab">web/ で毎回読む分</span><span class="bar"><i style="width:4%"></i></span><span class="num">約 280 トークン</span></div>
+        <p class="small cap">「点検する」画面の例に、この 2 つの指示書が入っています。</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div><b><span class="no">1</span>貼る</b>ルートの指示書を貼り、サブフォルダのものがあれば、パスを付けて足します。</div>
+      <div><b><span class="no">2</span>見る</b>フォルダごとに毎回読まれる分量と、指摘を危険度の順に見ます。</div>
+      <div><b><span class="no">3</span>直す</b>重複を消し、秘密らしき値を伏せた整理案を差分で見て、コピーします。</div>
+    </div>
+    <h2>点検すること</h2>
+    <div class="list">
+      <a href="guide/bunryou.html">分量の目安<span>トークン数の目安、1 ファイル 200 行、ルートから合わせて 32 KiB</span></a>
+      <a href="guide/kuichigai.html">食い違いの候補<span>同じ話題に「必ず〜する」と「〜しない」がある組</span></a>
+      <a href="guide/kuichigai.html#chouhuku">重複<span>同じ・ほぼ同じ指示が、同じファイルや親子のフォルダに 2 回</span></a>
+      <a href="guide/himitsu.html">秘密情報らしき文字列<span>API キー・トークン・秘密鍵・URL に書いたパスワード</span></a>
+      <a href="guide/oyako.html">親子フォルダの重なり<span>サブフォルダで作業するとき、上からたどって読まれる合計</span></a>
+      <a href="guide/kakikata.html">書き方とコマンド<span>あいまいな言い回し、強調の多用、古い・混ざったコマンド</span></a>
+    </div>
+    <p class="small note">結果は目安です。見落としや、当てはまらない指摘がありえます。トークン数は文字数からの見積もりです。どの AI サービスとも関係のない個人のツールです。</p>
+    <div class="ad-slot" data-ad="top"></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-check">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>指示書を点検する</h1>
+    <p class="card" id="noRes" role="status" hidden></p>
+    <div class="cols in">
+      <div>
+        <div class="tabs" role="tablist" aria-label="点検する指示書" id="tabs"></div>
+        <div class="editor" id="editor" role="tabpanel">
+          <label class="fl" for="path">ファイルのパス（リポジトリのルートから）</label>
+          <div class="row path-row"><input id="path" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="AGENTS.md や web/AGENTS.md"><button class="btn line sm" type="button" id="del">このファイルを外す</button></div>
+          <label class="fl" for="body">指示書の中身</label>
+          <textarea id="body" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="bodyHelp err"></textarea>
+          <p class="small" id="bodyHelp">点検はこの端末のブラウザの中だけで行い、どこにも送りません。入力欄にファイルを落としても読み込めます。</p>
+          <div class="err" id="err" role="alert" hidden></div>
+        </div>
+      </div>
+      <div>
+        <h2 class="h3">ファイルを足す</h2>
+        <div class="row"><button class="btn line" type="button" id="addFile">空のファイルを足す</button></div>
+        <label class="file mt" for="file"><span>.md・.txt を選ぶ（いくつでも）</span><input id="file" type="file" accept=".md,.markdown,.txt,.mdc,text/markdown,text/plain" multiple></label>
+        <p class="small">選んだファイルは名前をパスにします。サブフォルダのものは、パスを <code>web/AGENTS.md</code> のように直してください。親子の重なりはこのパスで決まります。</p>
+        <h2 class="h3">例を読み込む</h2>
+        <div class="chips" id="samples"></div>
+        <label class="opt"><input type="checkbox" id="keep"><span><b>貼った内容をこの端末に残す</b><br><span class="small">オフのときは、画面を閉じると消えます</span></span></label>
+        <div class="row gap"><button class="btn pri" type="button" id="go">点検する</button><button class="btn line" type="button" id="clear">すべて空にする</button></div>
+        <div class="card mt">
+          <h2 class="h3">点検すること</h2>
+          <p class="small">トークン数の目安と行数・バイト数、フォルダごとに読まれる合計、する指示としない指示の食い違いの候補、同じ・ほぼ同じ指示、API キー・トークン・秘密鍵らしき文字列、古いコマンドと混ざったパッケージマネージャー、あいまいな言い回し、強調の多用。貼った文字だけを読み、リポジトリの中身や取り込み先のファイルは見ません。</p>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>点検結果</h1>
+    <p class="small" id="rMeta"></p>
+    <div class="cnt" role="group" aria-label="指摘の数"><div class="h"><b id="nh">0</b>高い</div><div class="m"><b id="nm">0</b>中くらい</div><div class="l"><b id="nl">0</b>参考</div></div>
+    <p class="caution">結果は目安です。食い違い・重複は語の重なりから見つけた候補で、見落としや当てはまらない指摘がありえます。秘密情報が見つからないことは、含まれていないことの保証ではありません。</p>
+    <h2>毎回読まれる分量</h2>
+    <p class="small">フォルダごとに、上のフォルダからたどって一緒に読まれる指示書の合計です。目盛りの線は約 2,500 と約 6,000 トークン（このツールの目安）。</p>
+    <div class="meters" id="meters"></div>
+    <div class="res">
+      <div>
+        <h2>指摘の一覧</h2>
+        <ol class="flist" id="flist"></ol>
+      </div>
+      <div class="side">
+        <div class="detail" id="detail" aria-live="polite"></div>
+        <div class="ad-slot" data-ad="detail-side"></div>
+      </div>
+    </div>
+    <h2>整理案</h2>
+    <p class="small">完全に同じ指示の後のほうを消し、秘密らしき値を伏せた例です。食い違いやほぼ同じ指示は、どちらを残すかを決めて自分で直してください。</p>
+    <div id="allFix"></div>
+    <div class="row gap"><button class="btn line" type="button" id="copyDiff">差分をコピー</button><button class="btn line" type="button" id="copyFixed">整理案をコピー</button><button class="btn line" type="button" id="copyText">指摘の一覧を文章でコピー</button><a class="btn line" href="#check">入力に戻る</a></div>
+    <div class="ad-slot" data-ad="result-bottom"></div>
+  </div></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/bunryou.html">分量の目安</a><a href="guide/kuichigai.html">食い違いと重複</a><a href="guide/himitsu.html">秘密情報</a><a href="guide/oyako.html">親子の重なり</a><a href="guide/kakikata.html">書き方とコマンド</a><span>どの AI サービスとも関係のない個人のツールです</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/check.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

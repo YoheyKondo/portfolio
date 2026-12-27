@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1c18">
+<title>親子フォルダの指示書の重なり：どこで何が読まれるか｜サシズ点検</title>
+<meta name="description" content="ルートとサブフォルダに AGENTS.md・CLAUDE.md を置いたとき、どのファイルがいつ読まれるか。Claude Code と Codex の読み方の違い、合計の大きさ、CLAUDE.md と AGENTS.md を両方置くときの注意を解説します。">
+<meta property="og:title" content="親子フォルダの指示書の重なり：どこで何が読まれるか">
+<meta property="og:description" content="ルートとサブフォルダに AGENTS.md・CLAUDE.md を置いたとき、どのファイルがいつ読まれるか。Claude Code と Codex の読み方の違い、合計の大きさ、CLAUDE.md と AGENTS.md を両方置くときの注意を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sashizu-tenken/guide/oyako.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="サシズ点検 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" fill="#fbf7ec" stroke="currentColor" stroke-width="2"/><path d="M9 10h14M9 15h14M9 20h9" stroke="currentColor" stroke-width="2"/><path d="M18 24l4-6 5 3" fill="none" stroke="#e0533d" stroke-width="2.5"/></svg>サシズ点検</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="bunryou.html">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html" aria-current="page">親子の重なり</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 親子の重なり</p>
+<article>
+  <h1>親子フォルダの指示書の重なり：どこで何が読まれるか</h1>
+  <p class="lead">モノレポでは、ルートの指示書に加えて、web/ や api/ にもそのフォルダ用の指示書を置くことがあります。サブフォルダで作業するときは、上のフォルダの指示書も一緒に読まれるので、合計の分量と重なりに気をつけます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>どのファイルが読まれるか</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">ツール</th><th scope="col">読み方（各社の資料より）</th></tr></thead>
+    <tbody>
+      <tr><td>Codex</td><td>リポジトリのルートから作業フォルダまで下りながら、各フォルダの <code>AGENTS.override.md</code> か <code>AGENTS.md</code> を 1 つずつつなげて読む。作業フォルダに近いものほど後に並び、前の指示を上書きする。合計が 32 KiB（既定）に達すると、そこで読むのをやめる</td></tr>
+      <tr><td>Claude Code</td><td>作業フォルダとその上のフォルダの CLAUDE.md を起動時に読む。下のフォルダの CLAUDE.md は、そのフォルダのファイルを扱ったときに読む。CLAUDE.md がなければ AGENTS.md を読む</td></tr>
+    </tbody>
+  </table></div>
+  <p>サシズ点検は、貼ったファイルのパスから「このフォルダで作業するとき、上からたどって一緒に読まれるファイル」をまとめ、その合計のトークン数とバイト数を目盛りで示します。兄弟のフォルダ（<code>web/</code> と <code>api/</code>）は一緒に読まれないので、別々に数えます。</p>
+
+  <h2>合計が 32 KiB を超えると</h2>
+  <p>Codex では、ルートから順につなげて、上限に達したところで止まります。いちばん後ろ、つまり作業フォルダに近い指示書ほど読まれなくなります。サシズ点検は、どこかのフォルダで合計が 32 KiB を超えると<b>高い</b>指摘にします。ルートの指示書を短くするのがいちばん効きます。</p>
+
+  <h2>CLAUDE.md と AGENTS.md を両方置くとき</h2>
+  <p>Claude Code は、作業フォルダかその上に CLAUDE.md があると、AGENTS.md を読みません（Claude Code の資料）。ほかのツール向けに AGENTS.md を書き、Claude Code にも同じ中身を読ませたいときは、CLAUDE.md に次の 1 行を書いて取り込みます。</p>
+<pre><code>@AGENTS.md</code></pre>
+  <p>サシズ点検は、同じフォルダに両方があって、この取り込みがないときに<b>参考</b>の指摘を出します。2 つに同じことを書き分けていると、片方だけ直して食い違うもとになるので、中身は 1 つにまとめるのがおすすめです。</p>
+
+  <h2>上と下で分ける目安</h2>
+  <ul>
+    <li><b>ルート</b>：どのフォルダでも守ること（言語、コミットの書き方、秘密を書かないこと）</li>
+    <li><b>サブフォルダ</b>：そのフォルダだけのこと（画面のスタイルの書き方、API のテストの流し方）</li>
+    <li><b>書き分けない</b>：同じ指示を上にも下にも書かない。下で決まりを変えるときは、変えることを明記する</li>
+  </ul>
+
+  <p><a class="btn pri" href="../index.html#check">指示書を点検する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list"><li>Claude Code Docs「How Claude remembers your project」：https://code.claude.com/docs/en/memory</li><li>OpenAI「Custom instructions with AGENTS.md」（Codex）：https://developers.openai.com/codex/guides/agents-md</li></ul>
+  <p class="small">説明と点検の結果は目安です。このサイトは、どの AI サービスとも関係のない個人のツールです。AGENTS.md・CLAUDE.md などの名前は、どのファイルを扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="bunryou.html">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html">親子の重なり</a><a href="kakikata.html">書き方とコマンド</a></div></footer>
+</body>
+</html>

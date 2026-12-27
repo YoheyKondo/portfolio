@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1c18">
+<title>指示書の分量の目安：行数・トークン数・32 KiB｜サシズ点検</title>
+<meta name="description" content="AGENTS.md・CLAUDE.md など AI 向けの指示書は、毎回の会話の始めに読まれます。1 ファイル 200 行、ルートから合わせて 32 KiB という目安と、トークン数の見積もり方、長くなった指示書の分け方を解説します。">
+<meta property="og:title" content="指示書の分量の目安：行数・トークン数・32 KiB">
+<meta property="og:description" content="AGENTS.md・CLAUDE.md など AI 向けの指示書は、毎回の会話の始めに読まれます。1 ファイル 200 行、ルートから合わせて 32 KiB という目安と、トークン数の見積もり方、長くなった指示書の分け方を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sashizu-tenken/guide/bunryou.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="サシズ点検 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" fill="#fbf7ec" stroke="currentColor" stroke-width="2"/><path d="M9 10h14M9 15h14M9 20h9" stroke="currentColor" stroke-width="2"/><path d="M18 24l4-6 5 3" fill="none" stroke="#e0533d" stroke-width="2.5"/></svg>サシズ点検</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="bunryou.html" aria-current="page">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html">親子の重なり</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 分量の目安</p>
+<article>
+  <h1>指示書の分量の目安：行数・トークン数・32 KiB</h1>
+  <p class="lead">コーディング AI に読ませる指示書は、作業のたびに会話の始めに読み込まれます。長いほど、作業に使える文脈が減り、指示も守られにくくなります。どのくらいを目安にするかと、減らし方をまとめます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>なぜ分量を気にするのか</h2>
+  <p>指示書は「毎回かならず読まれる文章」です。一度書き足した説明は、その後のすべての作業で読まれ続けます。Claude Code の資料は、長いファイルは文脈を多く使い、指示が守られにくくなると書いています。指示が増えるほど、本当に大事な 1 行が埋もれます。</p>
+
+  <h2>目安にする数</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">目安</th><th scope="col">どこから</th><th scope="col">サシズ点検の扱い</th></tr></thead>
+    <tbody>
+      <tr><td>1 ファイル 200 行まで</td><td>Claude Code の資料が、CLAUDE.md 1 つの目標として挙げる行数</td><td>超えたら<b>中くらい</b></td></tr>
+      <tr><td>ルートから作業フォルダまでの合計 32 KiB</td><td>Codex の <code>project_doc_max_bytes</code> の既定値。合計がこの大きさに達すると、そこから先のファイルは読まれない</td><td>超えたら<b>高い</b></td></tr>
+      <tr><td>約 2,500 トークン・約 6,000 トークン</td><td>このツールの目安（目盛りの線）</td><td>軽い・ふつう・重いの色分け</td></tr>
+    </tbody>
+  </table></div>
+  <p>32 KiB は UTF-8 のバイト数です。日本語は 1 字がおよそ 3 バイトなので、日本語だけなら 1 万字ほどで届きます。</p>
+
+  <h2>トークン数の見積もり方</h2>
+  <p>サシズ点検は、日本語（漢字・かな・全角の記号）を 1 字 1 トークン、それ以外を空白を除いて 4 字で 1 トークンと数えます。本当の数はモデルごとに違い、2〜3 割はずれます。指示書どうしを比べたり、削った効果を見たりするための目安として使ってください。</p>
+
+  <h2>減らし方</h2>
+  <ul>
+    <li><b>一部にだけ効く指示を分ける</b>：画面のフォルダだけの決まりは、そのフォルダの指示書へ。Claude Code なら、<code>.claude/rules/</code> に置いたルールに <code>paths</code> を書くと、対象のファイルを扱うときだけ読み込まれます</li>
+    <li><b>手順書は必要なときに読ませる</b>：リリースの手順のように毎回は要らない長い説明は、別のファイルにして「リリースのときは docs/release.md を読む」と 1 行で案内します。Claude Code ならスキルにする方法もあります</li>
+    <li><b>コードを見れば分かることを書かない</b>：フォルダの一覧や関数の説明は、AI が自分で読めます。書くのは、コードからは分からない決まりと理由です</li>
+    <li><b>重複と古い指示を消す</b>：サシズ点検の重複・食い違いの指摘から片付けると、分量も減ります</li>
+  </ul>
+  <p>なお、Claude Code の <code>@path</code> による取り込みは、ファイルを整理する助けにはなりますが、取り込んだファイルも一緒に読まれるので分量は減りません（Claude Code の資料）。</p>
+
+  <p><a class="btn pri" href="../index.html#check">指示書を点検する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list"><li>Claude Code Docs「How Claude remembers your project」：https://code.claude.com/docs/en/memory</li><li>OpenAI「Custom instructions with AGENTS.md」（Codex）：https://developers.openai.com/codex/guides/agents-md</li></ul>
+  <p class="small">説明と点検の結果は目安です。このサイトは、どの AI サービスとも関係のない個人のツールです。AGENTS.md・CLAUDE.md などの名前は、どのファイルを扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="bunryou.html">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html">親子の重なり</a><a href="kakikata.html">書き方とコマンド</a></div></footer>
+</body>
+</html>
