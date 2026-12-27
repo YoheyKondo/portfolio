@@ -225,9 +225,9 @@
   }
 
   // ---------- 保存 ----------
-  // 形: { v: 1, stage: 進んだステージ（0 始まり）, lv, exp, gems, upHp, upAtk, best: 最高の紫晶の数, cleared: クリアした回数, mute }
+  // hero はタイトルで選んだ主人公。進行や強化は二人で共有する。
   function defaultSave() {
-    return { v: 1, stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };
+    return { v: 1, hero: 'momiji', stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };
   }
 
   const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -237,6 +237,7 @@
     let d = null;
     try { d = typeof raw === 'string' ? JSON.parse(raw) : null; } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) return s;
+    if (d.hero === 'rin') s.hero = 'rin';
     if (intIn(d.stage, 0, stageCount - 1)) s.stage = d.stage;
     if (intIn(d.lv, 1, LV_MAX)) s.lv = d.lv;
     if (intIn(d.exp, 0, expNeed(s.lv) - 1)) s.exp = d.exp;
