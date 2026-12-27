@@ -21,9 +21,9 @@
 | `assets/app.js` | 画面：一覧のカード（できあがりの小さな図）、canvas への描画とアニメーション、ボタン・キーボード、保存 |
 | `assets/style.css` | 見た目 |
 | `manifest.json` | ホーム画面に追加したときの設定 |
-| `sw.js` | service worker。ファイルを端末に保存し、電波のない所でも見られるようにする（こいよみの `sw.js` と同じ作りで、PRECACHE だけ違う） |
+| `sw.js` | service worker。ファイルを端末に保存し、電波のない所でも見られるようにする（影走りの `sw.js` と同じ作りで、PRECACHE だけ違う） |
 | `version.json` | 公開している版の番号（`version`）と、更新内容の一行（`note`）。`assets/update.js` が読む |
-| `assets/update.js` | 新しい版のお知らせ（こいよみの物の複製） |
+| `assets/update.js` | 新しい版のお知らせ（影走りの物の複製） |
 | `icons/` | ホーム画面のアイコン（192px・512px、余白付きの 512px、iPhone 用の 180px） |
 | `about.html` | サイトについて・折り図と作品について・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |

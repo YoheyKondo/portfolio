@@ -1,5 +1,5 @@
 // 新しい版のお知らせ (assets/update.js) と、版を書いた 2 か所 (version.json・index.html) のテスト。
-// こいよみ (koiyomi/tests/update.test.mjs) と同じ中身。npm test (node --test) で実行する
+// 影走り (kagebashiri/tests/update.test.mjs) と同じ中身。npm test (node --test) で実行する
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

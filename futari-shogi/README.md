@@ -25,7 +25,7 @@
 | `manifest.json` | ホーム画面に追加したときの設定 |
 | `sw.js` | service worker。ページのファイルを端末に保存し、電波のない所でも保存した棋譜を見られるようにする |
 | `version.json` | 公開している版の番号（`version`）と、更新内容の一行（`note`）。`assets/update.js` が読む |
-| `assets/update.js` | 新しい版のお知らせ（`koiyomi/` などと同じ作り） |
+| `assets/update.js` | 新しい版のお知らせ（`kagebashiri/` などと同じ作り） |
 | `assets/gate.js` | パスワードの入力画面（番号はヨルカケと同じ。番号そのものは書かず、ハッシュで照合する） |
 | `icons/` | ホーム画面のアイコン（192px・512px、余白付きの 512px、iPhone 用の 180px） |
 | `about.html` | サイトについて・遊び方・ルール・プライバシーポリシー・外部送信・免責 |

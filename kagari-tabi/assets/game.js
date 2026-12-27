@@ -13,7 +13,6 @@
   const W = VIEW.w;
   const H = VIEW.h;
   const SAVE_KEY = 'kagari-tabi-v1';
-  const HERO = 'モミジ';
   const params = new URLSearchParams(location.search);
   const DEBUG = params.has('debug');
 
@@ -45,14 +44,82 @@
   }
 
   // ---------- 絵の読み込み ----------
-  const IMG = new Image();
-  const motion = new Image();
-  function loadImages() {
-    const load = (image, src) => new Promise((resolve) => {
-      image.onload = image.onerror = () => resolve();
-      image.src = src;
+  // どの主人公も同じこま番号と打点を使う。絵と座標は主人公ごとにまとめて替える。
+  // files は読み込む絵（sheet はこまを並べた絵、motion・sweep はモミジとリンだけにある、新たに描いた移動としゃがみの絵）。
+  // front は止まっているときにこちらを向く、向き替えの何こま目か
+  const extra = (id, name) => ({
+    name, frames: NS.HERO_FRAMES && NS.HERO_FRAMES[id] && NS.HERO_FRAMES[id].frames,
+    front: NS.HERO_FRAMES && NS.HERO_FRAMES[id] ? NS.HERO_FRAMES[id].front : R.STAND.front,
+    face: `assets/chars/${id}-face.webp`, stand: `assets/chars/${id}-stand.webp`,
+    files: { sheet: `assets/chars/${id}-hero.webp` },
+  });
+  const heroes = {
+    momiji: {
+      name: 'モミジ', frames: SPRITE.frames, front: R.STAND.front, face: 'assets/chars/face.webp', stand: 'assets/chars/stand.webp',
+      files: { sheet: 'assets/chars/hero.webp', motion: 'assets/chars/motion.webp', sweep: 'assets/chars/sweep.webp' },
+    },
+    rin: {
+      name: 'リン', frames: NS.RIN_FRAMES, front: R.STAND.front, face: 'assets/chars/rin-face.webp', stand: 'assets/chars/rin-stand.webp',
+      files: { sheet: 'assets/chars/rin-hero.webp', motion: 'assets/chars/rin-motion.webp', sweep: 'assets/chars/rin-sweep.webp' },
+    },
+    azami: extra('azami', 'アザミ'),
+    sumire: extra('sumire', 'スミレ'),
+    tsubaki: extra('tsubaki', 'ツバキ'),
+    anzu: extra('anzu', 'アンズ'),
+  };
+  let hero = heroes.momiji;
+  const choices = document.querySelectorAll('input[name="hero"]');
+  // 絵は選んだ主人公の分だけ、選んだときに読み込む（全員分を最初に読むと、スマホでは始まるまで待たされる）
+  function loadHero(h) {
+    if (!h.ready) {
+      h.ready = Promise.all(Object.entries(h.files).map(([key, src]) => new Promise((resolve) => {
+        const image = new Image();
+        h[key] = image;
+        image.onload = image.onerror = () => resolve();
+        image.src = src;
+      }))).then(() => {
+        h.ok = !!(h.frames && h.sheet.naturalWidth);
+        return h.ok;
+      });
+    }
+    return h.ready;
+  }
+  const heroLoaded = (h) => !!h.ok;
+
+  function selectHero(id) {
+    hero = heroes[id];
+    document.body.dataset.hero = id;
+    for (const input of choices) input.checked = input.value === id;
+    for (const img of document.querySelectorAll('.title-art img, .end-art')) {
+      img.src = hero.stand;
+      img.alt = '主人公' + hero.name + 'の立ち姿';
+    }
+    $('.hud-face').src = hero.face;
+    $('.hud-face').alt = hero.name;
+    $('.hud-name').textContent = hero.name;
+    $('.clear-say b').textContent = hero.name;
+    // 絵が届くまでは旅を始められないようにする
+    const startBtns = [$('#btnStart'), $('#btnCont')];
+    const note = $('#heroNote');
+    const wait = !heroLoaded(hero);
+    for (const b of startBtns) b.disabled = wait;
+    if (wait) note.textContent = hero.name + 'の絵を読み込んでいます';
+    const h = hero;
+    loadHero(h).then((ok) => {
+      if (hero !== h) return;
+      for (const b of startBtns) b.disabled = !ok;
+      note.textContent = ok ? '進行とレベルはみんなで共有' : h.name + 'の絵を読み込めません。再読み込みしてください。';
     });
-    return Promise.all([load(IMG, 'assets/chars/hero.webp'), load(motion, 'assets/chars/motion.webp')]);
+  }
+
+  for (const input of choices) {
+    input.addEventListener('change', () => {
+      if (mode !== 'title' || !input.checked || input.disabled) return;
+      selectHero(input.value);
+      SAVE.hero = input.value;
+      save();
+      renderTitle(); // 「はじめから」の確認中でも、主人公を替えたら確認し直す。
+    });
   }
 
   // ---------- 入力 ----------
@@ -589,7 +656,7 @@
       P.downAgo = 99;
       setHint('灯し突き', 50);
     }
-    S.play(name === 'kick' || name === 'rising' ? 'kick' : 'punch');
+    S.play(name === 'kick' || name === 'rising' || name === 'low' ? 'kick' : 'punch');
   }
 
   function startSkill() {
@@ -607,7 +674,7 @@
     if (a.kind === 'attack' || a.kind === 'counter') {
       const def = ATTACKS[a.kind === 'counter' ? 'counter' : a.name];
       if (def.command && a.t > 6) P.vx *= 0.85;
-      const clip = CL[def.clip];
+      const clip = def.clip === 'low' ? R.SWEEP : CL[def.clip];
       const wins = R.eventTimes(clip, 'strike');
       wins.forEach((w, i) => {
         if (a.t >= w.from && a.t <= w.to) {
@@ -726,7 +793,8 @@
 
   function impact(box, tx, ty, strong) {
     const x = clamp(tx, box.x, box.x + box.w);
-    addFx({ kind: 'impact', x, y: ty, life: strong ? 16 : 11, r: strong ? 22 : 14, seed: tick, color: strong ? '#e8d0ff' : '#ffffff' });
+    const y = clamp(ty, box.y, box.y + box.h);
+    addFx({ kind: 'impact', x, y, life: strong ? 16 : 11, r: strong ? 22 : 14, seed: tick, color: strong ? '#e8d0ff' : '#ffffff' });
   }
 
   // ---------- 経験値・レベル ----------
@@ -850,7 +918,9 @@
 
   // 敵や霧の玉と当たる四角。絵の大きさに合わせ、地形と当たる四角（P.w・P.h）より大きい。しゃがむと低くなる
   function playerBox() {
-    const h = P.crouch ? HURT.crouchH : HURT.h;
+    // 足払いの途中で下を離すと防御は解けるが、構えに戻るまでは姿勢が低い。
+    const sweeping = P.act && P.act.kind === 'attack' && ATTACKS[P.act.name].crouch;
+    const h = P.crouch || sweeping ? HURT.crouchH : HURT.h;
     return { x: P.x - HURT.w / 2, y: P.y - h, w: HURT.w, h };
   }
 
@@ -1165,7 +1235,7 @@
       return { key, motion: R.strideFrame(P.stride, running), clip: key, start: running ? 3 : 1 };
     }
     if (P.stopT > 0) return { key: 'stop', clip: 'walk', fixed: 13 };
-    return { key: 'stand', clip: 'turn', fixed: R.standFrame(P.idleT) };
+    return { key: 'stand', clip: 'turn', fixed: R.standFrame(P.idleT, hero.front) };
   }
 
   function advanceAnim() {
@@ -1177,7 +1247,10 @@
   function currentFrame() {
     const c = chooseAnim();
     // 更新時に新しい画像だけがまだ端末にない場合は、従来の絵で続けられるようにする。
-    if (c.motion != null && motion.naturalWidth) return { motion: c.motion };
+    if (c.motion != null && hero.motion && hero.motion.naturalWidth) return { motion: c.motion };
+    if (hero.sweep && hero.sweep.naturalWidth && (c.clip === 'low' || c.clip === 'crouch')) {
+      return { sweep: R.SWEEP.seq[R.seqIndexAt(R.SWEEP, c.t || 0)][0] };
+    }
     const clip = CL[c.clip];
     const t = c.t != null ? c.t : P.anim.t;
     const si = c.fixed != null ? c.fixed : R.seqIndexAt(clip, t, c.start || 0);
@@ -1185,14 +1258,14 @@
   }
 
   function drawFrame(fi, x, y, facing, alpha, bottom) {
-    if (!IMG.complete || !IMG.naturalWidth) return;
-    const [sx, sy, fw, fh, ax, ay] = SPRITE.frames[fi];
+    if (!heroLoaded(hero)) return; // 選び直した主人公の絵がまだ届いていない
+    const [sx, sy, fw, fh, ax, ay] = hero.frames[fi];
     const s = DRAW_S;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
     ctx.scale(facing, 1);
-    ctx.drawImage(IMG, sx, sy, fw, fh, -ax * s, -(bottom ? fh : ay) * s, fw * s, fh * s);
+    ctx.drawImage(hero.sheet, sx, sy, fw, fh, -ax * s, -(bottom ? fh : ay) * s, fw * s, fh * s);
     ctx.restore();
   }
 
@@ -1207,6 +1280,16 @@
     for (const tr of P.trail) drawFrame(tr.fi, tr.x - camX, tr.y, tr.facing, tr.life / 30, false);
     const f = currentFrame();
     const blink = P.inv > 0 && !P.down && Math.floor(P.inv / 4) % 2 === 0;
+    if (f.sweep != null) {
+      const { width, height, originX, originY } = R.SWEEP;
+      ctx.save();
+      ctx.translate(x, P.y);
+      ctx.scale(P.facing * DRAW_S, DRAW_S);
+      ctx.globalAlpha = blink ? 0.45 : 1;
+      ctx.drawImage(hero.sweep, f.sweep * width, 0, width, height, -originX, -originY, width, height);
+      ctx.restore();
+      return;
+    }
     if (f.motion == null) {
       drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
       return;
@@ -1218,7 +1301,7 @@
     ctx.translate(x, P.y);
     ctx.scale(P.facing, 1);
     ctx.globalAlpha = blink ? 0.45 : 1;
-    ctx.drawImage(motion, (f.motion % columns) * cell, Math.floor(f.motion / columns) * cell,
+    ctx.drawImage(hero.motion, (f.motion % columns) * cell, Math.floor(f.motion / columns) * cell,
       cell, cell, -size / 2, -originY * ms, size, size);
     ctx.restore();
   }
@@ -1351,8 +1434,8 @@
     const l = storyLines[storyAt];
     const self = l.who === 'self';
     $('#storyFace').dataset.who = self ? 'self' : 'hino';
-    $('#storyName').textContent = self ? HERO : 'ヒノコ';
-    $('#storyText').textContent = l.text;
+    $('#storyName').textContent = self ? hero.name : 'ヒノコ';
+    $('#storyText').textContent = l.text.replace('{hero}', hero.name);
     S.play('talk');
   }
   function nextLine() {
@@ -1386,8 +1469,13 @@
   }
 
   let resetArmed = false;
+  function hasProgress() {
+    // 最初のステージで拾った紫晶や、レベルが上がる前の経験値も引き継ぐ。
+    return SAVE.stage > 0 || SAVE.lv > 1 || SAVE.exp > 0 || SAVE.gems > 0 ||
+      SAVE.upHp > 0 || SAVE.upAtk > 0 || SAVE.cleared > 0;
+  }
   function renderTitle() {
-    const has = SAVE.stage > 0 || SAVE.lv > 1 || SAVE.cleared > 0;
+    const has = hasProgress();
     $('#btnCont').hidden = !has;
     $('#contLabel').textContent = `${SAVE.stage + 1}. ${STAGES[SAVE.stage].name}・Lv ${SAVE.lv}`;
     resetArmed = false;
@@ -1442,7 +1530,7 @@
 
   function showEnding() {
     S.bgm(0);
-    $('#endText').textContent = `${HERO}とヒノコが塔のてっぺんの火をともすと、霧は朝の光に溶けていった。野原にも森にも、篝火の灯りが戻った。`;
+    $('#endText').textContent = `${hero.name}とヒノコが塔のてっぺんの火をともすと、霧は朝の光に溶けていった。野原にも森にも、篝火の灯りが戻った。`;
     $('#endLv').textContent = String(RUN.lv);
     $('#endGems').textContent = String(RUN.gems);
     setMode('ending');
@@ -1464,7 +1552,7 @@
   function beginRun(fresh) {
     S.unlock();
     if (fresh) {
-      const keep = { best: SAVE.best, cleared: SAVE.cleared, mute: SAVE.mute };
+      const keep = { hero: SAVE.hero, best: SAVE.best, cleared: SAVE.cleared, mute: SAVE.mute };
       SAVE = { ...R.defaultSave(), ...keep };
       save();
     }
@@ -1475,8 +1563,7 @@
   }
 
   $('#btnStart').addEventListener('click', () => {
-    const has = SAVE.stage > 0 || SAVE.lv > 1 || SAVE.cleared > 0;
-    if (has && !resetArmed) {
+    if (hasProgress() && !resetArmed) {
       resetArmed = true;
       $('#btnStart').textContent = 'もう一度押すと、育てた分を消して最初から';
       return;
@@ -1545,7 +1632,14 @@
   S.setMuted(SAVE.mute);
   renderMute();
   resize();
-  loadImages().then(() => {
+  // 保存した主人公の絵を先に読み込む。届かなければモミジで始める（保存した選択は消さない）
+  const firstId = heroes[SAVE.hero] ? SAVE.hero : 'momiji';
+  loadHero(heroes[firstId]).then((ok) => (ok ? firstId : loadHero(heroes.momiji).then((m) => (m ? 'momiji' : null)))).then((id) => {
+    if (!id) {
+      $('#loading').textContent = '主人公の絵を読み込めません。通信を確認して再読み込みしてください。';
+      return;
+    }
+    selectHero(id);
     resize();
     if (DEBUG && params.has('stage')) {
       RUN = { lv: SAVE.lv, exp: SAVE.exp, gems: SAVE.gems, upHp: SAVE.upHp, upAtk: SAVE.upAtk };

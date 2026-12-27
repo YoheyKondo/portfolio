@@ -25,6 +25,8 @@
   --veil:#120e1ceb;
   --shadow:#00000099;
   --focus:#ffdf9a;
+  --firelight:#ff9a3c30;
+  --glow:#ffdf9a66;
   --hud-h:72px;
   --pad-h:148px;
 }
@@ -97,6 +99,7 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 }
 .story-face{flex:none;width:54px;height:54px;border-radius:50%;background:var(--panel) center/cover no-repeat}
 .story-face[data-who=self]{background-image:url("chars/face.webp");box-shadow:0 0 0 2px var(--ember)}
+body[data-hero=rin] .story-face[data-who=self]{background-image:url("chars/rin-face.webp")}
 /* 篝の精ヒノコは、絵を使わず火の玉の形で出す */
 .story-face[data-who=hino]{background-image:radial-gradient(circle at 50% 62%,#fff4c8 0 14%,var(--flame) 15% 28%,var(--ember) 29% 46%,transparent 47%),radial-gradient(circle at 50% 50%,#ff9a3c33,transparent 70%);box-shadow:0 0 0 2px var(--flame)}
 .story-body{flex:1;margin:0;display:flex;flex-direction:column;font-size:14px;line-height:1.55}
@@ -146,11 +149,25 @@ body:not(.playing) .hud,body:not(.playing) .pad{visibility:hidden}
 .b-sm{min-height:40px;padding:0 14px;font-size:13px}
 .b[hidden]{display:none}
 
-.ov-title{flex-direction:row;gap:18px;justify-content:center;padding-top:max(16px,env(safe-area-inset-top))}
-.title-art{flex:none;align-self:stretch;display:flex;align-items:flex-end;justify-content:center;max-height:100%}
-.title-art img{width:auto;height:min(78dvh,560px);max-height:100%;filter:drop-shadow(0 0 24px #ff9a3c44)}
-.title-side{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:440px}
-.title-lead{margin:0;font-size:14px;line-height:1.9;color:var(--sub)}
+/* タイトルは篝火に照らされた二人の旅支度。立ち絵の下で火の粉が光る。 */
+.ov-title{flex-direction:row;gap:clamp(12px,4vw,72px);padding-top:max(16px,env(safe-area-inset-top));background:radial-gradient(ellipse at 40% 120%,var(--firelight),transparent 68%),var(--night)}
+.title-art{position:relative;flex:none;display:grid;place-items:center;width:clamp(214px,30vw,380px);height:min(80dvh,620px);background:radial-gradient(ellipse,var(--firelight),transparent 70%)}
+.title-art::before,.title-art::after{content:"";position:absolute;bottom:0;width:88%;height:6%;border-radius:50%;border:1px solid var(--glow);background:radial-gradient(ellipse,var(--ember-soft),var(--firelight) 48%,transparent 70%)}
+.title-art::after{width:72%;height:5%;bottom:.5%;background:none}
+.title-art img{position:absolute;bottom:3%;height:97%;width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 20px var(--firelight));z-index:1}
+.title-side{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(440px,100%);margin-block:auto}
+.title-lead{margin:0;font-size:14px;line-height:1.8;color:var(--sub)}
+.heroes{padding:0;margin:0;border:0;width:min(100%,372px)}
+.heroes legend{margin:auto;padding:0 0 6px;font:400 18px var(--f-head);letter-spacing:.12em;color:var(--flame)}
+.hero-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.hero-options label{position:relative;flex:1;cursor:pointer}
+.hero-options input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.hero-options span{display:flex;align-items:center;gap:6px;padding:4px 4px;border:1px solid var(--line);border-radius:40px;background:var(--panel);font-size:14px;font-weight:700;white-space:nowrap}
+.hero-options img{width:36px;height:36px;border-radius:50%;background:var(--night2);object-fit:cover}
+.hero-options input:checked+span{border-color:var(--flame);color:var(--flame);background:var(--firelight);box-shadow:0 0 14px var(--firelight)}
+.hero-options input:focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}
+.hero-options input:disabled+span{opacity:.45}
+.ov-title .b-hot{min-width:180px}
 
 /* 合言葉の入力画面（assets/gate.js）。ほかの重ねる画面より上に出す */
 .gate{z-index:30;background:var(--night)}
@@ -200,9 +217,21 @@ body.doc-page{overflow:auto}
 
 @media (max-width:620px){
   .ov-title,.ov-end{flex-direction:column;justify-content:flex-start}
-  .title-art,.end-art{order:2}
-  .title-art img{height:min(40dvh,300px)}
+  .ov-title{gap:8px}
+  .title-side{display:contents}
+  .ov-title .ov-kicker,.ov-title .ov-logo{order:-1}
+  .title-art{height:clamp(158px,calc(100dvh - 480px),344px);width:210px}
+  .title-lead{font-size:13px}
+  .end-art{order:2}
   .end-art{height:min(34dvh,260px)}
+}
+@media (max-height:560px) and (min-width:621px){
+  .title-side{gap:7px}
+  .title-lead,.ov-title .ov-kicker{display:none}
+  .ov-title .ov-logo{font-size:42px}
+  .hero-options span{padding-block:2px}
+  .hero-options img{width:28px;height:28px}
+  .title-art{position:sticky;top:0}
 }
 @media (max-width:520px){
   .hud-face{width:42px;height:42px}

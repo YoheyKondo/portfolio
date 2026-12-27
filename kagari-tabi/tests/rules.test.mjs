@@ -149,8 +149,16 @@ test('壊れた保存値や形の違う保存値は、既定値に戻す', () =>
 
 test('正しい保存値は読み込む。経験値は今のレベルの必要量より小さい物だけ', () => {
   const s = R.loadSave(JSON.stringify({ v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true }), 4)
-  assert.deepEqual(s, { v: 1, stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true })
+  assert.deepEqual(s, { v: 1, hero: 'momiji', stage: 2, lv: 4, exp: 10, gems: 33, upHp: 1, upAtk: 2, best: 40, cleared: 1, mute: true })
   assert.equal(R.loadSave(JSON.stringify({ lv: 2, exp: R.expNeed(2) }), 4).exp, 0)
+})
+
+test('主人公の選択だけを切り替え、古い保存や不正な名前でも進行と強化を残す', () => {
+  const old = { stage: 2, lv: 4, exp: 8, gems: 13, upHp: 2, upAtk: 1, cleared: 1, best: 25, mute: true }
+  for (const hero of [undefined, null, 'momiji', 'rin', 'constructor', ['rin']]) {
+    const s = R.loadSave(JSON.stringify({ ...old, hero }), 4)
+    assert.deepEqual(s, { v: 1, ...old, hero: hero === 'rin' ? 'rin' : 'momiji' })
+  }
 })
 
 test('歩きと走りは同じ距離で左右の接地がそろい、両足で一巡する', () => {
@@ -220,6 +228,18 @@ test('しゃがみ攻撃は足もとだけに当たり、コマンド技は高�
   assert.ok(R.ATTACKS.rising.hits[0].up < R.ATTACKS.kick.hits[0].up)
 })
 
+test('足払いは左右とも前方の足もとに届き、背後や空中の敵には当たらない', () => {
+  const hit = R.ATTACKS.low.hits[0]
+  for (const dir of [1, -1]) {
+    const box = R.hitBox(hit, 100, 230, dir)
+    const enemy = (dx, lift) => ({ x: 100 + dir * dx - 5, y: 210 - lift, w: 10, h: 20 })
+    assert.ok(R.overlap(box, enemy(50, 0)))
+    assert.ok(!R.overlap(box, enemy(-20, 0)))
+    assert.ok(!R.overlap(box, enemy(80, 0)))
+    assert.ok(!R.overlap(box, enemy(28, 26)))
+  }
+})
+
 test('止まっていると、少しあとから向き替えのこまで正面を向き、そのまま待つ', () => {
   assert.equal(R.standFrame(0), 0)
   assert.equal(R.standFrame(R.STAND.turnAfter - 1), 0)
@@ -248,4 +268,14 @@ test('しゃがんで構えると、正面からの攻撃だけ痛さが半分�
   assert.equal(R.guardedDamage(2, true, 1, 100, 80), 2)
   assert.equal(R.guardedDamage(2, false, 1, 100, 120), 2)
   assert.equal(R.guardedDamage(2, true, -1, 100, 80), 1)
+})
+
+test('保存した主人公は、選べる主人公のときだけ読み込む', () => {
+  for (const id of R.HEROES) assert.equal(R.loadSave(JSON.stringify({ hero: id }), 4).hero, id)
+  assert.equal(R.loadSave(JSON.stringify({ hero: 'someone' }), 4).hero, 'momiji')
+})
+
+test('止まっているときにこちらを向くこまは、主人公ごとに替えられる', () => {
+  assert.equal(R.standFrame(10000, 5), 5)
+  assert.equal(R.standFrame(10000), R.STAND.front)
 })

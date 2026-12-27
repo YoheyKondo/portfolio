@@ -71,6 +71,12 @@
   }
 
   // ---------- 攻撃 ----------
+  // 足払いの原点は軸足。ガード、沈み込み、振り出し、伸ばし切り、払い抜け、引き、ガード。
+  // 打点と全長は、画像が未取得のときに使う元の low とそろえる。
+  const SWEEP = {
+    width: 288, height: 192, originX: 120, originY: 188,
+    seq: [[0, 1, ''], [1, 1, ''], [2, 1, ''], [3, 3, 'strike'], [4, 2, ''], [5, 2, ''], [0, 1, '']],
+  };
   // 当たる四角は、右を向いたときの足もとからの位置（x0〜x1・y0〜y1）。絵の拳や足先が届く所に合わせた。
   // 素材の打点（strike）のこまが出ている間だけ当たる。連撃（combo）は打点が 3 つあり、hits の順に当てる
   const ATTACKS = {
@@ -85,8 +91,8 @@
     },
     kick: { clip: 'kick', hits: [sc({ x0: 4, x1: 50, y0: -66, y1: -26, dmg: 2, kb: 6.5, up: -3.5, strong: true })] },
     counter: { clip: 'counter', hits: [sc({ x0: 0, x1: 40, y0: -66, y1: -30, dmg: 2.5, kb: 5, up: -2, strong: true })] },
-    // しゃがみ攻撃（下＋攻）: 足もとへの掌打。低い所だけに当たり、すぐ出てすぐ戻る
-    low: { clip: 'low', crouch: true, hits: [sc({ x0: 2, x1: 44, y0: -34, y1: 0, dmg: 1, kb: 2.8 })] },
+    // 下＋攻の足払いは、伸ばしたブーツの高さより上には当てない
+    low: { clip: 'low', crouch: true, hits: [sc({ x0: 2, x1: 44, y0: -16, y1: 0, dmg: 1, kb: 2.8 })] },
     // コマンド技「灯し突き」（下 → 前 → 攻）: 反撃と同じ、身をかがめてから突き上げる動作。敵を大きく浮かせる。かわす合図の間も当たる
     rising: { clip: 'counter', command: true, hits: [sc({ x0: 0, x1: 44, y0: -72, y1: -20, dmg: 2.5, kb: 4, up: -6, strong: true })] },
   };
@@ -219,9 +225,11 @@
   }
 
   // ---------- 保存 ----------
-  // 形: { v: 1, stage: 進んだステージ（0 始まり）, lv, exp, gems, upHp, upAtk, best: 最高の紫晶の数, cleared: クリアした回数, mute }
+  // タイトルで選べる主人公（index.html の選ぶ欄と同じ並び）
+  const HEROES = ['momiji', 'rin', 'azami', 'sumire', 'tsubaki', 'anzu'];
+  // hero はタイトルで選んだ主人公。進行や強化はみんなで共有する。
   function defaultSave() {
-    return { v: 1, stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };
+    return { v: 1, hero: 'momiji', stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };
   }
 
   const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -231,6 +239,7 @@
     let d = null;
     try { d = typeof raw === 'string' ? JSON.parse(raw) : null; } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) return s;
+    if (HEROES.includes(d.hero)) s.hero = d.hero;
     if (intIn(d.stage, 0, stageCount - 1)) s.stage = d.stage;
     if (intIn(d.lv, 1, LV_MAX)) s.lv = d.lv;
     if (intIn(d.exp, 0, expNeed(s.lv) - 1)) s.exp = d.exp;
@@ -289,9 +298,11 @@
   // 止まっているときの姿。少しのあいだは素材の向き替えの、力を抜いた横向きの立ち姿。
   // しばらく止まっていると、向き替えのこまでこちらへ向き、立ち絵に近い正面の姿で待つ（2026-12-27 本人「静止中は立ち絵に近い形で表示も」）
   const STAND = { turnAfter: 60, perFrame: 5, front: 4 };
-  function standFrame(idleT) {
+  // front は主人公ごとに替えられる（向き替えのこまの中で、正面に近く両足のついたこまが主人公ごとに違うため）
+  function standFrame(idleT, front) {
+    const last = front == null ? STAND.front : front;
     if (idleT < STAND.turnAfter) return 0;
-    return Math.min(STAND.front, 1 + Math.floor((idleT - STAND.turnAfter) / STAND.perFrame));
+    return Math.min(last, 1 + Math.floor((idleT - STAND.turnAfter) / STAND.perFrame));
   }
 
   // コマンド技（下 → 前 → 攻）。downAgo は下を離してからの刻み（押したままなら 0）、dir は今の左右、facing は向き。
@@ -333,9 +344,9 @@
   }
 
   const API = {
-    VIEW, PHYS, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
+    VIEW, PHYS, HEROES, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
-    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
+    moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, SWEEP, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign((window.Kagari = window.Kagari || {}), API);

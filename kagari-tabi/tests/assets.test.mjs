@@ -77,6 +77,59 @@ test('止まっているとき・しゃがみ・しゃがみ攻撃のこまが�
   for (const name of Object.keys(R.ATTACKS)) assert.ok(SPRITE.clips[R.ATTACKS[name].clip], name)
 })
 
+test('足払いは専用の6こまを使い、伸ばした脚に打点を合わせて構えに戻る', () => {
+  const { width, height, originX, originY, seq } = R.SWEEP
+  assert.deepEqual(webpSize('assets/chars/sweep.webp'), [6 * width, height])
+  assert.ok(originX > 0 && originX < width && originY > 0 && originY < height)
+  assert.ok(game.includes("'assets/chars/sweep.webp'"))
+  const frame = (t) => seq[R.seqIndexAt(R.SWEEP, t)][0]
+  assert.deepEqual(seq.map(([i]) => i), [0, 1, 2, 3, 4, 5, 0])
+  const windows = R.eventTimes(R.SWEEP, 'strike')
+  assert.deepEqual(windows, [{ from: 6, to: 14 }])
+  assert.deepEqual(windows, R.eventTimes(SPRITE.clips.low, 'strike'))
+  assert.equal(R.clipLength(R.SWEEP), R.clipLength(SPRITE.clips.low))
+  assert.equal(frame(5), 2)
+  assert.equal(frame(6), 3)
+  assert.equal(frame(14), 4)
+  assert.equal(frame(16), 5)
+  assert.equal(frame(21), 0)
+})
+
+test('リンの全動作はモミジと同じこま番号で引け、専用の移動と足払いもそろう', () => {
+  const { RIN_FRAMES } = require('../assets/rin.js')
+  const [w, h] = webpSize('assets/chars/rin-hero.webp')
+  assert.equal(RIN_FRAMES.length, SPRITE.frames.length)
+  for (const [sx, sy, fw, fh, ax, ay] of RIN_FRAMES) {
+    assert.ok(sx >= 0 && sy >= 0 && fw > 0 && fh > 0 && sx + fw <= w && sy + fh <= h)
+    assert.ok(ax > -fw && ax < fw * 2 && ay > -fh && ay <= fh + R.ART_H * 0.4)
+  }
+  for (const part of ['motion', 'sweep']) {
+    assert.deepEqual(webpSize('assets/chars/rin-' + part + '.webp'), webpSize('assets/chars/' + part + '.webp'))
+  }
+  assert.deepEqual(webpSize('assets/chars/rin-face.webp'), [160, 160])
+  webpSize('assets/chars/rin-stand.webp')
+})
+
+test('選べる主人公は、選ぶ欄・保存の決まり・絵の座標でそろっている', () => {
+  assert.deepEqual([...html.matchAll(/name="hero" value="(\w+)"/g)].map((m) => m[1]), R.HEROES)
+  const { HERO_FRAMES } = require('../assets/heroes.js')
+  assert.deepEqual(Object.keys(HERO_FRAMES), R.HEROES.slice(2))
+  for (const [id, d] of Object.entries(HERO_FRAMES)) {
+    const [w, h] = webpSize(`assets/chars/${id}-hero.webp`)
+    assert.deepEqual(d.size, [w, h], id)
+    assert.equal(d.frames.length, SPRITE.frames.length, id)
+    for (const [sx, sy, fw, fh, ax, ay] of d.frames) {
+      assert.ok(sx >= 0 && sy >= 0 && fw > 0 && fh > 0 && sx + fw <= w && sy + fh <= h, id)
+      assert.ok(ax > -fw && ax < fw * 2 && ay > -fh && ay <= fh + R.ART_H * 0.4, `${id} 原点`)
+    }
+    // 止まっているときにこちらを向くこまは、向き替えの中にある
+    assert.ok(d.front >= 1 && d.front < SPRITE.clips.turn.seq.length, id)
+    assert.deepEqual(webpSize(`assets/chars/${id}-face.webp`), [160, 160])
+    webpSize(`assets/chars/${id}-stand.webp`)
+    assert.ok(sw.includes(`'assets/chars/${id}-hero.webp'`), `${id} を sw.js に`)
+  }
+})
+
 test('立ち絵と顔の画像がある', () => {
   for (const f of ['stand.webp', 'face.webp']) webpSize('assets/chars/' + f)
   assert.ok(css.includes('url("chars/face.webp")'))
