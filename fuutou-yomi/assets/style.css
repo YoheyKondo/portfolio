@@ -118,14 +118,14 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,
 .stamps{display:flex;gap:8px;padding:12px 14px 4px;flex-wrap:wrap}
 .st{position:relative;font-family:var(--f-mono);font-weight:700;font-size:13px;padding:8px 10px;border:2px dashed var(--rl);color:var(--sub);background:var(--soft)}
 .st.now{border-style:solid;border-color:var(--line);color:var(--ink)}
-.st.now::after{content:"いま";position:absolute;right:-10px;top:-12px;font-family:var(--f-head);font-weight:400;font-size:11px;color:var(--red);border:2px solid var(--red);border-radius:50%;width:34px;height:34px;display:grid;place-items:center;transform:rotate(-14deg);background:color-mix(in srgb,var(--sheet) 70%,transparent)}
+.st.now::after{content:"いま";position:absolute;right:-22px;top:-20px;font-family:var(--f-head);font-weight:400;font-size:11px;color:var(--red);border:2px solid var(--red);border-radius:50%;width:34px;height:34px;display:grid;place-items:center;transform:rotate(-14deg);background:color-mix(in srgb,var(--sheet) 70%,transparent)}
 .st.nx{border-color:var(--ok);color:var(--ok)}
-.el{display:grid;grid-template-columns:5.6em minmax(0,auto) minmax(0,1fr);gap:0 10px;border-bottom:1px solid var(--rl);align-items:baseline;padding:9px 14px;font-size:15px}
+.el{display:grid;grid-template-columns:7.4em minmax(0,auto) minmax(0,1fr);gap:0 10px;border-bottom:1px solid var(--rl);align-items:baseline;padding:9px 14px;font-size:15px}
 .el b{font-family:var(--f-head);font-weight:400;font-size:14px}
 .el .mono{font-size:13px}
 .el.ok b{color:var(--ok)}.el.pt b{color:var(--mid)}.el.ng b{color:var(--red)}
 .el.ng{background:linear-gradient(90deg,var(--redbg),transparent 80%)}
-@media(max-width:520px){.el{grid-template-columns:5.2em minmax(0,1fr)}.el span:last-child{grid-column:2}}
+@media(max-width:520px){.el{grid-template-columns:7em minmax(0,1fr)}.el span:last-child{grid-column:2}}
 .cap{margin:0;padding:10px 14px}
 
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:40px 0 10px}
@@ -150,8 +150,10 @@ label.drop{display:flex;flex-direction:column;align-items:center;justify-content
   background-image:repeating-linear-gradient(-45deg,transparent 0 22px,var(--fiber) 22px 24px)}
 label.drop:hover,label.drop.over{border-color:var(--red);background-color:var(--soft)}
 label.drop .dt{font-family:var(--f-head);font-size:clamp(20px,1.4vw + 14px,28px)}
+@media(max-width:640px){label.drop{min-height:160px}}
 label.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .prog{margin:12px 0;font-weight:700}
+label.drop+.prog,label.drop~.small{margin-top:12px}
 .prog .bar{display:block;height:8px;background:var(--soft);border:1px solid var(--rl);margin-top:6px}
 .prog i{display:block;height:100%;width:0;background:var(--air);transition:width .15s}
 .fl{display:block;font-weight:700;margin:16px 0 6px}
@@ -177,7 +179,7 @@ textarea.rec{width:100%;min-height:120px;font-size:14px;line-height:1.7;padding:
 /* 段階: 切手 3 枚と消印 */
 .stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 24px;align-items:center;background:var(--sheet);border:2px solid var(--line);padding:16px 18px;margin-bottom:14px}
 @media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
-.stage .stamps{padding:0;gap:12px}
+.stage .stamps{padding:12px 18px 0 0;gap:12px}
 .stage .st{font-size:14px;padding:12px 14px;min-width:7.4em;text-align:center}
 .stage h3{margin:0 0 6px;font-size:clamp(19px,1vw + 15px,24px)}
 .stage h3.go{color:var(--ok)}.stage h3.wait{color:var(--red)}.stage h3.almost{color:var(--mid)}
@@ -196,17 +198,17 @@ textarea.rec{width:100%;min-height:120px;font-size:14px;line-height:1.7;padding:
 .si{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:var(--sheet);border:0;border-left:6px solid var(--ok);padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
 .si:hover{background:var(--soft)}
 .si[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--line)}
-.si.part{border-left-color:var(--mid)}.si.none{border-left-color:var(--red)}
+.si.part,.si.mis{border-left-color:var(--mid)}.si.none{border-left-color:var(--red)}
 .si .ip{font-family:var(--f-mono);font-weight:700;font-size:14px;overflow-wrap:anywhere}
 .si .n{font-family:var(--f-mono);font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
 .si .sub{grid-column:1 / -1;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
 .si .kd{font-weight:700}
-.si.ok .kd{color:var(--ok)}.si.part .kd{color:var(--mid)}.si.none .kd{color:var(--red)}
+.si.ok .kd{color:var(--ok)}.si.part .kd,.si.mis .kd{color:var(--mid)}.si.none .kd{color:var(--red)}
 .meter{grid-column:1 / -1;display:block;height:6px;background:var(--redbg);margin:4px 0 2px}
 .meter i{display:block;height:100%;background:var(--ok)}
 
 .dcard{background:var(--sheet);border:2px solid var(--line);border-top:8px solid var(--ok);padding:14px 18px 8px;overflow-wrap:anywhere}
-.dcard.part{border-top-color:var(--mid)}.dcard.none{border-top-color:var(--red)}
+.dcard.part,.dcard.mis{border-top-color:var(--mid)}.dcard.none{border-top-color:var(--red)}
 .dcard h3{font-family:var(--f-mono);font-weight:700;font-size:clamp(18px,1vw + 14px,22px);margin:4px 0 8px}
 .dcard .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0 12px}
 .dcard .kv div{background:var(--soft);padding:6px 10px;font-size:13px;color:var(--sub)}
@@ -222,6 +224,8 @@ th,td{border-bottom:1px solid var(--rl);padding:8px 10px;text-align:left;vertica
 th{background:var(--soft);font-weight:700;white-space:nowrap}
 td{overflow-wrap:anywhere}
 td.num{font-family:var(--f-mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 認証の内訳のドメインは文字の途中で折らない（狭いときは表ごと横に動かす） */
+td.mono{overflow-wrap:break-word;font-size:13px}
 .bar2{display:inline-block;vertical-align:middle;width:70px;height:8px;background:var(--redbg);margin-left:6px}
 .bar2 i{display:block;height:100%;background:var(--ok)}
 .probs{margin:18px 0;border:1px solid var(--rl);background:var(--sheet);padding:4px 14px}

@@ -167,7 +167,7 @@ function summarize(reports, domain) {
     const uniq = f => [...new Set(s.rows.flatMap(f))].filter(Boolean).sort();
     return {
       ip: s.ip, count: s.count, pass: s.pass, dkimPass: s.dkimPass, spfPass: s.spfPass, rate, disp: s.disp,
-      kind: s.pass === 0 ? 'none' : rate >= 0.95 ? 'ok' : 'part',
+      kind: s.pass > 0 ? (rate >= 0.95 ? 'ok' : 'part') : misaligned(s.rows) ? 'mis' : 'none',
       headerFrom: uniq(r => [r.headerFrom]),
       dkimDomains: uniq(r => r.authDkim.map(d => d.domain)),
       spfDomains: uniq(r => r.authSpf.map(d => d.domain).concat(r.envFrom ? [r.envFrom] : [])),
@@ -180,6 +180,10 @@ function summarize(reports, domain) {
   sum.stage = judgeStage(sum);
   return sum;
 }
+
+/* 合格は 0 通だが、DKIM か SPF はどこかのドメインで通っている送信元（From と合っていないだけ）。
+   自分の使う送信サービスで独自ドメインの設定がまだ、という形に多い */
+const misaligned = rows => rows.some(r => r.authDkim.some(d => d.result === 'pass') || r.authSpf.some(x => x.result === 'pass'));
 
 /* 認証の内訳（From・エンベロープ・DKIM・SPF・評価の組ごとの通数） */
 function combos(rows) {
@@ -195,20 +199,25 @@ function combos(rows) {
 }
 
 /* 段階（none → quarantine → reject）の目安。
-   合格が 1 通もない送信元は、なりすましか、まだ設定していない自分の送信元のどちらか。
-   どちらかはレポートだけでは分からないので、合格率は「合格が 1 通でもある送信元」で計算し、残りは確かめる対象として別に出す */
+   合格が 1 通もない送信元は 2 つに分ける。
+   - DKIM か SPF はどこかで通っている（From と合っていないだけ）: 設定のまだな自分の送信サービスのことが多いので、
+     「自分のものらしい送信元」の失敗として合格率に入れる（進めると届かなくなるおそれがあるので、甘く見ない）
+   - 認証がまったく通っていない: なりすましか、まだ何も設定していない送信元。レポートだけでは見分けられないので、
+     合格率には入れず、確かめる対象として数を出す */
 const GO = 0.98, ALMOST = 0.95, FEW_MSGS = 100, FEW_DAYS = 7;
 function judgeStage(sum) {
   const cur = sum.policy ? sum.policy.p : '';
   const next = cur === 'none' || cur === '' ? 'quarantine' : cur === 'quarantine' ? 'reject' : '';
-  let lt = 0, lp = 0, ut = 0, us = 0;
+  let lt = 0, lp = 0, ut = 0, us = 0, mt = 0, ms = 0;
   for (const s of sum.sources) {
-    if (s.pass > 0) { lt += s.count; lp += s.pass; } else { ut += s.count; us++; }
+    if (s.kind === 'none') { ut += s.count; us++; continue; }
+    if (s.kind === 'mis') { mt += s.count; ms++; }
+    lt += s.count; lp += s.pass;
   }
   const legitRate = lt ? lp / lt : null;
   let level;
   if (!sum.total) level = 'nodata';
-  else if (!lt) level = 'nopass';
+  else if (!lp) level = 'nopass';
   else if (legitRate >= GO) level = cur === 'reject' ? 'keep' : 'go';
   else if (legitRate >= ALMOST) level = 'almost';
   else level = 'wait';
@@ -216,6 +225,7 @@ function judgeStage(sum) {
     cur, next, level, legitRate, legitTotal: lt,
     overallRate: sum.total ? sum.pass / sum.total : null,
     unknown: {sources: us, count: ut},
+    misaligned: {sources: ms, count: mt},
     few: sum.total < FEW_MSGS || sum.days < FEW_DAYS,
     testing: sum.testing
   };
@@ -231,8 +241,9 @@ function toText(sum) {
     '期間：' + utcDate(sum.begin) + ' 〜 ' + utcDate(sum.end && sum.end - 1) + '（UTC）／レポート ' + sum.reports + ' 通',
     '通数：' + sum.total + '（DMARC 合格 ' + sum.pass + '、' + pctText(sum.pass, sum.total) + '）',
     '公開ポリシー：p=' + (st.cur || '不明') + (sum.policy && sum.policy.sp ? ' sp=' + sum.policy.sp : '') + (sum.policy && sum.policy.np ? ' np=' + sum.policy.np : ''),
-    '合格が1通でもある送信元の合格率：' + (st.legitRate === null ? '—' : pctText(st.legitRate, 1)),
-    '合格が1通もない送信元：' + st.unknown.sources + ' か所（' + st.unknown.count + ' 通）', '', '送信元（多い順）'];
+    '自分のものらしい送信元の合格率：' + (st.legitRate === null ? '—' : pctText(st.legitRate, 1)),
+    'From と合っていない送信元（設定不足の可能性）：' + st.misaligned.sources + ' か所（' + st.misaligned.count + ' 通）',
+    '認証がまったく通っていない送信元：' + st.unknown.sources + ' か所（' + st.unknown.count + ' 通）', '', '送信元（多い順）'];
   sum.sources.slice(0, 50).forEach(s => out.push(s.ip + '  ' + s.count + '通  合格 ' + pctText(s.pass, s.count) + '  From: ' + (s.headerFrom.join(',') || '-')));
   if (sum.sources.length > 50) out.push('…ほか ' + (sum.sources.length - 50) + ' か所');
   return out.join('\n');

@@ -91,7 +91,7 @@ async function load(files) {
 function showError(msg) { const b = $('#err'); b.hidden = !msg; b.textContent = msg || ''; }
 
 /* ---------- 集計結果 ---------- */
-const KIND = {ok: '合格', part: '一部失敗', none: '合格なし'};
+const KIND = {ok: '合格', part: '一部失敗', mis: 'From と不一致', none: '認証なし'};
 const HINT = {
   'dkim-unaligned': ['DKIM の署名が別のドメイン', 'DKIM の署名は通っていますが、署名のドメインが From のドメインと合っていません。送信サービスで「独自ドメインの DKIM（自分のドメインでの署名）」を設定すると合格します。', 'guide/gen-in.html#service'],
   'spf-unaligned': ['SPF は通るがドメインが違う', 'SPF は合格していますが、エンベロープ（Return-Path）のドメインが From と合っていません。送信サービスの「独自の Return-Path（バウンスのドメイン）」を設定するか、DKIM で合格させます。', 'guide/gen-in.html#service'],
@@ -107,15 +107,17 @@ function stageHTML(st) {
   const order = ['none', 'quarantine', 'reject'];
   const stamps = order.map(p => `<span class="st${p === st.cur ? ' now' : ''}${p === st.next && (st.level === 'go') ? ' nx' : ''}">${p}</span>`).join('');
   const rate = st.legitRate === null ? '—' : pct(st.legitRate, 1);
+  const lr = '自分のものらしい送信元（合格が1通でもあるか、DKIM・SPF がどこかで通っている送信元）の合格率は ' + rate + ' です。';
   let h, cls, body;
   if (st.level === 'nodata') { h = '集計できるメールがありません'; cls = 'wait'; body = 'レポートに通数のある行がありません。'; }
   else if (st.level === 'nopass') { h = 'まだ合格したメールがありません'; cls = 'wait'; body = 'どの送信元も DMARC に合格していません。まず自分の送信元に SPF と DKIM を設定し、From のドメインと合わせます。いま強い段階にすると、自分のメールも届かなくなります。'; }
-  else if (st.level === 'keep') { h = 'reject のまま保てています'; cls = 'go'; body = '合格が1通でもある送信元の合格率は ' + rate + ' です。新しい送信サービスを使い始めるときは、先に SPF・DKIM を設定してください。'; }
-  else if (st.level === 'go') { h = st.next + ' へ進める目安です'; cls = 'go'; body = '合格が1通でもある送信元の合格率は ' + rate + ' です。' + (st.next === 'quarantine' ? 'まず p=quarantine に t=y（テスト中）を付けて受信側の扱いを1段軽くし、レポートで様子を見てから t=y を外す進め方もあります。' : 'p=reject にすると、失敗したメールは受け取られなくなります。t=y を付けて試してから進めることもできます。'); }
-  else if (st.level === 'almost') { h = 'もう少しで ' + st.next + ' へ進めます'; cls = 'almost'; body = '合格が1通でもある送信元の合格率は ' + rate + ' です（目安は ' + pct(R.GO, 1) + ' 以上）。下の「一部失敗」の送信元の原因を確かめてください。'; }
-  else { h = 'まだ ' + (st.cur || 'none') + ' のままが安全です'; cls = 'wait'; body = '合格が1通でもある送信元の合格率は ' + rate + ' です。いま進めると自分のメールの一部が届かなくなるおそれがあります。下の送信元の失敗の原因から直してください。'; }
+  else if (st.level === 'keep') { h = 'reject のまま保てています'; cls = 'go'; body = lr + '新しい送信サービスを使い始めるときは、先に SPF・DKIM を設定してください。'; }
+  else if (st.level === 'go') { h = st.next + ' へ進める目安です'; cls = 'go'; body = lr + (st.next === 'quarantine' ? 'まず p=quarantine に t=y（テスト中）を付けて受信側の扱いを1段軽くし、レポートで様子を見てから t=y を外す進め方もあります。' : 'p=reject にすると、失敗したメールは受け取られなくなります。t=y を付けて試してから進めることもできます。'); }
+  else if (st.level === 'almost') { h = 'もう少しで ' + st.next + ' へ進めます'; cls = 'almost'; body = lr + '目安は ' + pct(R.GO, 1) + ' 以上です。下の「一部失敗」「From と不一致」の送信元の原因を確かめてください。'; }
+  else { h = 'まだ ' + (st.cur || 'none') + ' のままが安全です'; cls = 'wait'; body = lr + 'いま進めると自分のメールの一部が届かなくなるおそれがあります。下の送信元の失敗の原因から直してください。'; }
   const extra = [];
-  if (st.unknown.sources && st.level !== 'nopass') extra.push('合格が1通もない送信元が ' + st.unknown.sources + ' か所（' + num(st.unknown.count) + ' 通）あります。なりすましか、まだ設定していない自分の送信元です。自分のものがないか確かめてから進めてください。');
+  if (st.misaligned.sources) extra.push('DKIM・SPF は通っているのに From のドメインと合っていない送信元が ' + st.misaligned.sources + ' か所（' + num(st.misaligned.count) + ' 通）あります。自分の使う送信サービスなら、独自ドメインの設定をすると合格します。心当たりがなければ、合格率から外して考えて構いません。');
+  if (st.unknown.sources && st.level !== 'nopass') extra.push('認証がまったく通っていない送信元が ' + st.unknown.sources + ' か所（' + num(st.unknown.count) + ' 通）あります。なりすましか、まだ何も設定していない自分の送信元です。自分のものがないか確かめてから進めてください。');
   if (st.few) extra.push('通数（' + R.FEW_MSGS + ' 通）か日数（' + R.FEW_DAYS + ' 日）が少ないので、目安としては弱めです。');
   if (st.testing) extra.push('レポートに t=y（テスト中）が出ています。受信側は書いたポリシーより1段軽い扱いをしています。');
   return `<div class="stamps" aria-label="いまの段階は ${esc(st.cur || '不明')}">${stamps}</div><div><h3 class="${cls}">${esc(h)}</h3><p>${esc(body)}</p>${extra.map(x => `<p class="small">${esc(x)}</p>`).join('')}<p class="small"><a href="guide/dankai.html">段階の進め方を読む</a></p></div>`;
