@@ -1,7 +1,7 @@
 // こまの位置（作者のキャラ素材「2D アクション用主要ポーズ版」のアトラスから、使う動作のこまだけを切り出して縮め、1 枚に並べた chars/hero.webp の中の位置）。
 // frames は [x, y, 幅, 高さ, 原点の x, 原点の y]。原点は素材の足もとの共通原点（セルの 384, 912）で、こまを替えても体が跳ねない。
 // clips は動作ごとの [こまの番号, 表示する長さ（1/30 秒）, 合図（strike=打点・cast=発動・land=着地 など）] の並び。loop は繰り返す範囲（番号は seq の何番目か）。
-// /mnt/project-files/side-rpg-work/build.py が書き出した物で、手では直さない
+// tools/build-sprites.py が書き出した物で、手では直さない（素材を足すときはスクリプトを直して書き出し直す）
 (function () {
   'use strict';
   const SPRITE = {

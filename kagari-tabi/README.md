@@ -32,6 +32,7 @@
 | `manifest.json`・`sw.js`・`icons/` | ホーム画面に追加して全画面・電波のない所でも遊べるようにする（PWA。ヨルカケと同じ作り） |
 | `version.json` | 公開している版の番号と、更新内容の一行 |
 | `sitemap.xml` | 検索エンジン向け |
+| `tools/build-sprites.py` | 切り出しのスクリプト（Python と Pillow。ページからは読まない） |
 | `tests/` | 決まり・ステージ・絵とページの部品・パスワード・お知らせのテスト。`node --test 'kagari-tabi/tests/*.test.mjs'` |
 
 ## しくみ（メモ）
@@ -50,7 +51,7 @@
 - 保存キーは `kagari-tabi-v1`。読み込み時に形を確かめ、壊れていれば既定値に戻す。旅を終えると、育てた力のままはじめのステージから遊べる
 - 新しい版のお知らせ：ゲームを直して公開するときは、`version.json` の `version` と `index.html` の `<meta name="app-version">` を 1 上げ、`note` に更新内容を一行で書く。ファイルを足したら `sw.js` の `PRECACHE` にも足す
 - URL に `?debug` を付けたときだけ、動作確認用の `window.KagariDebug` を出す（`?debug&stage=3` で 4 つ目のステージから始める）
-- 切り出しのスクリプト: `/mnt/project-files/side-rpg-work/build.py`（素材のアトラスのページ PNG と再生用 JSON から、hero.webp・sprites.js・立ち絵・顔・アイコンを書き出す）
+- 切り出しのスクリプト: `tools/build-sprites.py`（素材のアトラスのページ PNG と再生用 JSON から、hero.webp・sprites.js・立ち絵・顔・アイコンを書き出す。素材そのものはリポジトリに入れないので、作者の Drive から落として使う）
 
 ## 確かめていないこと
 

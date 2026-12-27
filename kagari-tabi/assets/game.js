@@ -185,7 +185,7 @@
     const hpUp = 1 + stageNo * 0.4;
     const base = { type: def.type, x: def.x, y: def.y, vx: 0, vy: 0, w: 24, h: 28, face: -1, t: k * 17, flash: 0, kb: 0, dying: 0, seed: k * 7, onGround: false };
     if (def.type === 'kiri') return { ...base, hp: Math.round(3 * hpUp), speed: 0.5 + stageNo * 0.1 };
-    if (def.type === 'hibana') return { ...base, hp: Math.round(2 * hpUp), w: 26, h: 20, baseY: def.y - 10, baseX: def.x, dive: 0, cool: 60 };
+    if (def.type === 'hibana') return { ...base, hp: Math.round(2 * hpUp), w: 26, h: 20, baseY: def.y - 10, baseX: def.x, dive: 0, dec: 0, cool: 60 };
     return { ...base, type: 'ishi', hp: Math.round(5 * hpUp), w: 30, h: 44, cool: 90 + (k % 3) * 30, charge: 0 };
   }
 
@@ -204,7 +204,8 @@
     if (!fromCp) cpIndex = -1;
     if (!fromCp || !retry) stageGems = 0;
     enemies = stage.enemies.filter((e) => !fromCp || e.x > startX + 160).map(makeEnemy);
-    items = stage.items.map((i) => ({ ...i, got: fromCp && i.x < startX }));
+    // 篝火からやり直すときは、倒れる前に拾った物を拾ったままにする（同じ紫晶を 2 度数えないように）
+    if (!(fromCp && retry && items.length)) items = stage.items.map((i) => ({ ...i, got: fromCp && i.x < startX }));
     shots = [];
     orbs = [];
     fx = [];
@@ -622,7 +623,13 @@
         const ahead = e.x + Math.sign(e.vx) * 12;
         if (e.kb === 0 && e.onGround && !R.groundAt(stage.solids, ahead, e.y)) e.vx = 0;
         R.moveBody(e, stage.solids, false);
-        if (e.y > H + 40) { e.hp = 0; e.dying = 1; }
+        // 蹴り飛ばして穴に落としても、倒したことにする
+        if (e.y > H + 40) {
+          e.hp = 0;
+          e.dying = 1;
+          P.mp = R.gainMp(P.mp, ST.maxMp, 'kill');
+          giveExp(EXP[e.type] || 3, clamp(e.x, camX + 30, camX + W - 30), VIEW.ground - 40);
+        }
       } else if (e.type === 'hibana') {
         if (e.kb > 0) {
           e.kb--;
@@ -632,7 +639,8 @@
           e.dive--;
           e.x += e.vx;
           e.y += e.vy;
-          e.vy -= 0.12;
+          e.vy -= e.dec;
+          e.y = Math.min(e.y, VIEW.ground - 10);
           if (e.dive === 0) e.cool = 90;
         } else {
           e.face = Math.sign(dx) || e.face;
@@ -641,10 +649,11 @@
           if (e.cool > 0) e.cool--;
           e.alert = Math.abs(dx) < 130 && e.cool < 20;
           if (e.cool === 0 && Math.abs(dx) < 130 && P.y > e.y && !P.down) {
-            // 主人公めがけて急降下し、弧を描いて戻る
+            // 主人公の胸の高さまで急降下し、弧を描いて元の高さへ戻る（40 刻みで深さ d なら、初めの速さは約 d / 10）
             e.dive = 40;
             e.vx = dx / 40;
-            e.vy = Math.min(5, (P.y - 30 - e.y) / 20 + 2.2);
+            e.vy = clamp((P.y - 36 - e.y) / 10, 0.5, 6);
+            e.dec = (e.vy * 2) / 40;
           }
         }
       } else if (e.type === 'ishi') {
@@ -1163,7 +1172,7 @@
     if (m === 'title') renderTitle();
     held.clear();
     tapped.clear();
-    const first = m !== 'play' && m !== 'story' && $('#' + m) && $('#' + m).querySelector('.b-hot');
+    const first = m !== 'play' && m !== 'story' && $('#' + m) && $('#' + m).querySelector('.b-hot:not([hidden])');
     // 合言葉の入力画面が出ている間は、入力欄から注目を奪わない
     if (first && !document.getElementById('gate') && !matchMedia('(pointer: coarse)').matches) first.focus({ preventScroll: true });
   }
@@ -1175,6 +1184,7 @@
     $('#contLabel').textContent = `${SAVE.stage + 1}. ${STAGES[SAVE.stage].name}・Lv ${SAVE.lv}`;
     resetArmed = false;
     $('#btnStart').textContent = has ? 'はじめから' : '旅に出る';
+    $('#btnStart').classList.toggle('b-hot', !has);
     $('#titleBest').textContent = String(SAVE.best);
     $('#titleCleared').hidden = SAVE.cleared === 0;
     $('#titleClearedN').textContent = String(SAVE.cleared);
@@ -1231,6 +1241,8 @@
   }
 
   function toTitle() {
+    // 一時停止から来たときは音を止めたままなので、設定どおりに戻す
+    S.setMuted(SAVE.mute);
     S.bgm(-1);
     if (RUN) {
       syncSave();
