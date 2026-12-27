@@ -22,7 +22,7 @@ function webpSize(path) {
 }
 
 // game.js が使う動作
-const CLIPS = ['walk', 'run', 'dash', 'jump', 'jab', 'combo', 'kick', 'counter', 'skill', 'hurt', 'down', 'rise', 'win', 'pickup']
+const CLIPS = ['walk', 'run', 'dash', 'jump', 'jab', 'combo', 'kick', 'counter', 'skill', 'hurt', 'down', 'rise', 'win', 'pickup', 'turn', 'crouch', 'low']
 
 test('こまはすべて画像の中に収まり、原点はこまの近くにある', () => {
   const [w, h] = webpSize('assets/chars/hero.webp')
@@ -32,7 +32,7 @@ test('こまはすべて画像の中に収まり、原点はこまの近くに�
     assert.ok(x >= 0 && y >= 0 && x + fw <= w && y + fh <= h, `こま ${x},${y}`)
     assert.ok(ax > -fw && ax < fw * 2, `原点の x ${ax}`)
     // 跳びのこまは絵の中で体が上がっているので、原点（足もと）がこまの下に出る
-    assert.ok(ay > -fh && ay <= fh + 60, `原点の y ${ay}`)
+    assert.ok(ay > -fh && ay <= fh + SPRITE.artH * 0.4, `原点の y ${ay}`)
   }
 })
 
@@ -62,11 +62,19 @@ test('攻撃の打点・技の発動・拾う・かわすの合図が、素材�
 })
 
 test('移動の絵は 8 列 3 段で、各セルに原点と立ち姿が収まる', () => {
-  const { cell, columns, originY } = R.MOTION
+  const { cell, columns, originY, artH } = R.MOTION
   assert.equal(columns, 8)
   assert.deepEqual(webpSize('assets/chars/motion.webp'), [cell * columns, cell * 3])
-  assert.ok(originY >= R.ART_H && originY < cell)
+  assert.ok(originY >= artH && originY < cell)
   assert.ok(game.includes("'assets/chars/motion.webp'"))
+})
+
+test('止まっているとき・しゃがみ・しゃがみ攻撃のこまが、素材の動作の中にある', () => {
+  // 向き替えの 5 こま目（正面）まで、しゃがみ、しゃがみ攻撃の打点
+  assert.ok(SPRITE.clips.turn.seq.length > R.STAND.front)
+  assert.equal(SPRITE.clips.crouch.seq.length, 1)
+  assert.equal(SPRITE.clips.low.seq.filter((s) => s[2] === 'strike').length, 1)
+  for (const name of Object.keys(R.ATTACKS)) assert.ok(SPRITE.clips[R.ATTACKS[name].clip], name)
 })
 
 test('立ち絵と顔の画像がある', () => {
