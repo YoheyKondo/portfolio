@@ -24,15 +24,20 @@
   const canvas = $('#screen');
   const ctx = canvas.getContext('2d');
   let scale = 1;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let heldShot = null;
 
   // 画面の大きさに合わせて、キャンバスの実際の点の数を決める（端末の画素の細かさまで使い、絵をにじませない）
   function resize() {
     const r = canvas.getBoundingClientRect();
+    // 横持ちで object-fit: contain が作る左右の余白には技名を置かない。
+    $('#frame').style.setProperty('--scene-width', Math.min(r.width, r.height * W / H) + 'px');
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const w = Math.max(W, Math.round(r.width * dpr));
     canvas.width = w;
     canvas.height = Math.round((w * H) / W);
     scale = canvas.width / W;
+    heldShot = null;
   }
   window.addEventListener('resize', resize);
 
@@ -49,10 +54,12 @@
   // front は止まっているときにこちらを向く、向き替えの何こま目か
   const heroes = {
     momiji: {
+      id: 'momiji', cutinSrc: 'assets/chars/momiji-cutin.webp',
       name: 'モミジ', frames: SPRITE.frames, front: R.STAND.front, face: 'assets/chars/face.webp', stand: 'assets/chars/stand.webp',
       files: { sheet: 'assets/chars/hero.webp', motion: 'assets/chars/motion.webp', sweep: 'assets/chars/sweep.webp' },
     },
     rin: {
+      id: 'rin',
       name: 'リン', frames: NS.RIN_FRAMES, front: R.STAND.front, face: 'assets/chars/rin-face.webp', stand: 'assets/chars/rin-stand.webp',
       files: { sheet: 'assets/chars/rin-hero.webp', motion: 'assets/chars/rin-motion.webp', sweep: 'assets/chars/rin-sweep.webp' },
     },
@@ -62,6 +69,11 @@
   // 絵は選んだ主人公の分だけ、選んだときに読み込む（全員分を最初に読むと、スマホでは始まるまで待たされる）
   function loadHero(h) {
     if (!h.ready) {
+      // 追加の表情がなくても開始を待たせない。
+      if (h.cutinSrc) {
+        h.cutin = new Image();
+        h.cutin.src = h.cutinSrc;
+      }
       h.ready = Promise.all(Object.entries(h.files).map(([key, src]) => new Promise((resolve) => {
         const image = new Image();
         h[key] = image;
@@ -342,6 +354,7 @@
       act: null, lastAtk: '', sinceAtk: 99, inv: 0, hurt: 0,
       moveT: 0, stride: R.MOTION.step / 2, stopT: 0, landT: 0, jumping: false, drop: 0, down: false, safeX: x, trail: [], ghosts: [], lastPose: null,
       anim: { key: '', t: 0 }, regen: 0, joy: 0,
+      turn: null, sway: null,
       // crouch: しゃがんでいる。downAgo: 下を離してからの刻み（コマンド技の受け付け）。idleT: 止まっている刻み。combo: 続けて当てた回数
       crouch: false, downAgo: 99, idleT: 0, combo: 0, lastHitT: -999,
     };
@@ -397,6 +410,7 @@
   // act は今している動作: attack（name で ATTACKS を引く）・counter・skill・dash・air（跳び蹴り）・pickup・rise・win
   function startAct(kind, name) {
     P.act = { kind, name: name || kind, t: 0, id: ++actId, hits: [], done: new Set(), buf: false, cast: false, got: false };
+    if (kind === 'skill' || kind === 'knee') P.act.cutinRight = P.x - camX < W / 2;
     return P.act;
   }
 
@@ -485,6 +499,8 @@
 
     const busyAtk = a && (a.kind === 'attack' || a.kind === 'dash');
     // 向き
+    const from = P.facing;
+    const idleBefore = P.idleT;
     if (dir && !locked && !busyAtk && dir !== P.facing) {
       P.facing = dir;
       P.moveT = Math.min(P.moveT, 4);
@@ -638,6 +654,9 @@
     }
 
     actTick();
+    const free = !reduced.matches && P.onGround && !P.act && !P.hurt && !P.crouch && !P.landT && !P.down;
+    P.turn = free ? R.nextTurn(P.turn, from, P.facing, idleBefore, dir) : null;
+    P.sway = free && !P.turn ? R.idleMotion(P.idleT, P.sway) : null;
     for (const t of P.trail) t.life--;
     P.trail = P.trail.filter((t) => t.life > 0);
     advanceAnim();
@@ -664,14 +683,14 @@
     P.cut = true; // 跳ボタンを押していなくても、跳び上がりを途中で弱めない
     S.play('kick');
     addFx({ kind: 'dust', x: P.x, y: P.y, life: 14, dir: -P.facing });
-    showBanner('昇り膝', '技');
+    showBanner('昇り膝', '技', P.act.cutinRight);
   }
 
   function startSkill() {
     P.mp -= SKILL_COST;
     startAct('skill');
     P.vx = 0;
-    showBanner('シオンショット', '技');
+    showBanner('シオンショット', '技', P.act.cutinRight);
   }
 
   // 動作ごとの時間の進みと、打点・発動の合図
@@ -805,6 +824,11 @@
 
   // 振り抜きの光（打点のこまが出たとき）
   function swing(h) {
+    const path = R.kickPath(h);
+    if (path && !reduced.matches && (h !== ATTACKS.low.hits[0] || hero.sweep?.naturalWidth)) {
+      addFx({ kind: 'kick', x: P.x, y: P.y, dir: P.facing, life: 15, path, color: h.strong ? '#e8d0ff' : '#ffcb85' });
+      return;
+    }
     const w = R.swingOf(h);
     addFx({ kind: 'swing', x: P.x + P.facing * w.dx, y: P.y + w.dy, r: w.r, low: w.low, dir: P.facing, life: 9, color: h.strong ? '#e8d0ff' : '#fff4e0' });
   }
@@ -1231,12 +1255,24 @@
   }
 
   // ---------- 描画 ----------
+  function finish() {
+    const a = P.act;
+    if (reduced.matches || P.down || P.hurt || !a || (a.kind !== 'skill' && a.kind !== 'knee')) return null;
+    return R.finishShot(CL[a.kind], a.t);
+  }
+
   // 今の動作から、出すこまと足もとのそろえ方を決める。key が変わったら動作の時間を 0 に戻す
   function chooseAnim() {
     if (P.down) return { key: 'down', clip: 'down' };
     const a = P.act;
     if (a) {
       if (a.kind === 'air') return { key: 'air' + a.id, clip: 'kick', fixed: 4, bottom: true };
+      const glance = finish()?.frame;
+      if (glance != null && P.onGround) return { key: 'act' + a.id, clip: 'turn', fixed: glance };
+      if (a.kind === 'win' && !reduced.matches) {
+        const frame = R.victoryFrame(a.t - R.clipLength(CL.win));
+        if (frame != null) return { key: 'act' + a.id, clip: 'turn', fixed: frame };
+      }
       return { key: 'act' + a.id, clip: actClip(a), t: a.t, bottom: a.kind === 'dash' && !P.onGround };
     }
     if (P.hurt > 0) return { key: 'hurt', clip: 'hurt', bottom: !P.onGround };
@@ -1247,6 +1283,7 @@
     }
     const landing = R.landingFrame(P.landT, P.moveT > 0);
     if (landing != null) return { key: 'land', motion: landing, clip: 'jump', start: 7 };
+    if (P.turn) return { key: 'turn', clip: 'turn', fixed: P.turn.frame, facing: P.turn.from };
     if (P.moveT > 0 && P.vx * P.facing > 0) {
       const running = Math.abs(P.vx) > PHYS.walk;
       const key = running ? 'run' : 'walk';
@@ -1275,7 +1312,7 @@
     if (last && last.id !== id && (fighting || last.fighting) && !P.down && !P.hurt) {
       P.ghosts.push({ f: last.f, x: last.x, y: last.y, facing: last.facing, age: 0 });
     }
-    P.lastPose = { id, f, x: P.x, y: P.y, facing: P.facing, fighting };
+    P.lastPose = { id, f, x: P.x, y: P.y, facing: f.facing ?? P.facing, fighting };
   }
 
   function currentFrame() {
@@ -1288,7 +1325,10 @@
     const clip = CL[c.clip];
     const t = c.t != null ? c.t : P.anim.t;
     const si = c.fixed != null ? c.fixed : R.seqIndexAt(clip, t, c.start || 0);
-    return { fi: clip.seq[si][0], bottom: !!c.bottom };
+    const pose = { fi: clip.seq[si][0], bottom: !!c.bottom };
+    if (c.facing) pose.facing = c.facing;
+    if (c.key === 'stand' && P.sway && (si === 0 || si === hero.front)) pose.idle = true;
+    return pose;
   }
 
   function drawFrame(fi, x, y, facing, alpha, bottom) {
@@ -1316,6 +1356,15 @@
       return;
     }
     if (f.motion == null) {
+      if (f.idle && P.sway && heroLoaded(hero) && !reduced.matches) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, y);
+        ctx.scale(facing * DRAW_S, DRAW_S);
+        NS.drawIdle(ctx, hero, f.fi, f.fi === CL.turn.seq[hero.front][0], P.sway);
+        ctx.restore();
+        return;
+      }
       drawFrame(f.fi, x, y, facing, alpha, f.bottom);
       return;
     }
@@ -1331,7 +1380,7 @@
     ctx.restore();
   }
 
-  function drawPlayer() {
+  function drawPlayer(shot) {
     const x = P.x - camX;
     if (P.onGround || P.y > VIEW.ground - 120) {
       ctx.fillStyle = '#00000044';
@@ -1340,9 +1389,13 @@
       ctx.fill();
     }
     for (const tr of P.trail) drawFrame(tr.fi, tr.x - camX, tr.y, tr.facing, tr.life / 30, false);
-    for (const g of P.ghosts) drawPose(g.f, g.x - camX, g.y, g.facing, R.ghostAlpha(g.age));
+    // 決めで前のこままで静止させると、主人公が二重に見える。
+    if (shot?.frame == null) {
+      for (const g of P.ghosts) drawPose(g.f, g.x - camX, g.y, g.facing, R.ghostAlpha(g.age));
+    }
     const blink = P.inv > 0 && !P.down && Math.floor(P.inv / 4) % 2 === 0;
-    drawPose(currentFrame(), x, P.y, P.facing, blink ? 0.45 : 1);
+    const frame = currentFrame();
+    drawPose(frame, x, P.y, frame.facing ?? P.facing, blink ? 0.45 : 1);
   }
 
   function groundBelow(x, y) {
@@ -1360,6 +1413,18 @@
       ctx.fillRect(0, 0, W, H);
       return;
     }
+    const shot = finish();
+    // こまを保持する間も update は通常どおり。被弾・別動作・リサイズでは描き直す。
+    if (shot?.hold && heldShot === P.act) return;
+    heldShot = shot?.hold ? P.act : null;
+    ctx.save();
+    if (shot) {
+      const x = P.x - camX;
+      const y = P.y - R.DRAW_H * 0.72;
+      ctx.translate(x, y);
+      ctx.scale(shot.zoom, shot.zoom);
+      ctx.translate(-x, -y);
+    }
     const sx = shake > 0.5 ? (Math.random() - 0.5) * shake : 0;
     const sy = shake > 0.5 ? (Math.random() - 0.5) * shake : 0;
     const cam = Math.round(camX * scale) / scale;
@@ -1374,13 +1439,17 @@
     for (const it of items) if (!it.got) NS.drawItem(ctx, it, cam, tick);
     if (boss) NS.drawBoss(ctx, boss, cam, tick);
     for (const e of enemies) NS.drawEnemy(ctx, e, cam, tick);
-    for (const f of fx) if (f.kind === 'ring') NS.drawFx(ctx, f, cam);
-    drawPlayer();
+    for (const f of fx) if (f.kind === 'ring' || f.kind === 'kick') NS.drawFx(ctx, f, cam);
+    drawPlayer(shot);
     for (const s of shots) NS.drawShot(ctx, s, cam, tick);
     for (const o of orbs) NS.drawOrb(ctx, o, cam, tick);
-    for (const f of fx) if (f.kind !== 'ring') NS.drawFx(ctx, f, cam);
+    for (const f of fx) if (f.kind !== 'ring' && f.kind !== 'kick') NS.drawFx(ctx, f, cam);
     ctx.restore();
     backdrop.front(ctx, tick);
+    ctx.restore();
+    if (!reduced.matches && P.act?.cutinRight != null) {
+      NS.drawCutin(ctx, hero.cutin, P.act.kind === 'knee', P.act.t, P.act.cutinRight);
+    }
     drawCombo();
     if (DEBUG) {
       ctx.fillStyle = '#fff';
@@ -1445,10 +1514,12 @@
   }
 
   let bannerTimer = 0;
-  function showBanner(big, small) {
+  function showBanner(big, small, right) {
     $('#bannerBig').textContent = big;
     $('#bannerSmall').textContent = small;
     const b = $('#banner');
+    b.classList.toggle('tech', right != null);
+    b.classList.toggle('right', !!right);
     b.hidden = false;
     b.classList.remove('go');
     void b.offsetWidth;
