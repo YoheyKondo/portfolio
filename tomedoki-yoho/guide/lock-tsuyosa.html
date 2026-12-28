@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16233f">
+<title>PostgreSQL のロックの強さ：ALTER TABLE と CREATE INDEX は何を止めるのか｜トメドキ予報</title>
+<meta name="description" content="PostgreSQL の表のロック（ACCESS EXCLUSIVE・SHARE ROW EXCLUSIVE・SHARE・SHARE UPDATE EXCLUSIVE など）が、普段の SELECT や INSERT・UPDATE・DELETE のどれを止めるのかと、マイグレーションでよく使う命令がどのロックを取るのかをまとめます。">
+<meta property="og:title" content="PostgreSQL のロックの強さ：ALTER TABLE と CREATE INDEX は何を止めるのか">
+<meta property="og:description" content="PostgreSQL の表のロック（ACCESS EXCLUSIVE・SHARE ROW EXCLUSIVE・SHARE・SHARE UPDATE EXCLUSIVE など）が、普段の SELECT や INSERT・UPDATE・DELETE のどれを止めるのかと、マイグレーションでよく使う命令がどのロックを取るのかをまとめます。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tomedoki-yoho/guide/lock-tsuyosa.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="トメドキ予報 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#f2b134"/><path d="M9 26h16a5 5 0 0 0 0-10 7 7 0 0 0-13-1 5.5 5.5 0 0 0-3 11z" fill="#f4f2ea" stroke="#16233f" stroke-width="2"/><path d="M17 18l-3 5h3l-2 4" stroke="#d23a2c" stroke-width="2" fill="none"/></svg>トメドキ予報</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">判定する</a><a href="lock-tsuyosa.html" aria-current="page">ロックの強さ</a><a href="lock-machi.html">ロック待ちの行列</a><a href="mysql-online-ddl.html">MySQL の Online DDL</a><a href="kakikae.html">安全な書き換え</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › ロックの強さ</p>
+<article>
+  <h1>PostgreSQL のロックの強さ：ALTER TABLE と CREATE INDEX は何を止めるのか</h1>
+  <p class="lead">マイグレーションの文が本番を止めるかどうかは、その文が取る表のロックの強さで決まります。強さごとに、普段の読み取り・書き込みのどちらとぶつかるかを整理します。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>普段の問い合わせが取るロック</h2>
+  <p>SELECT は表に ACCESS SHARE、INSERT・UPDATE・DELETE・MERGE は ROW EXCLUSIVE を取ります（PostgreSQL の資料「Explicit Locking」）。マイグレーションの文のロックが、この 2 つとぶつかるかどうかを見ます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">ロック</th><th scope="col">SELECT</th><th scope="col">書き込み</th><th scope="col">取る命令の例</th><th scope="col">トメドキ予報</th></tr></thead>
+    <tbody>
+      <tr><td><code>SHARE UPDATE EXCLUSIVE</code></td><td>通る</td><td>通る</td><td>CREATE INDEX CONCURRENTLY、VALIDATE CONSTRAINT、VACUUM（FULL なし）、ANALYZE</td><td>止めない</td></tr>
+      <tr><td><code>SHARE</code></td><td>通る</td><td>止まる</td><td>CREATE INDEX（CONCURRENTLY なし）</td><td>書き込み停止</td></tr>
+      <tr><td><code>SHARE ROW EXCLUSIVE</code></td><td>通る</td><td>止まる</td><td>ADD FOREIGN KEY（両方の表）、CREATE TRIGGER</td><td>書き込み停止</td></tr>
+      <tr><td><code>EXCLUSIVE</code></td><td>通る</td><td>止まる</td><td>REFRESH MATERIALIZED VIEW CONCURRENTLY</td><td>書き込み停止（マテリアライズドビューは止めない扱い）</td></tr>
+      <tr><td><code>ACCESS EXCLUSIVE</code></td><td>止まる</td><td>止まる</td><td>多くの ALTER TABLE、DROP TABLE、TRUNCATE、REINDEX、VACUUM FULL、CLUSTER</td><td>全て停止</td></tr>
+    </tbody>
+  </table></div>
+  <p>SELECT を止めるのは ACCESS EXCLUSIVE だけです。資料は「特に書かれていない限り、ALTER TABLE は ACCESS EXCLUSIVE ロックを取る」としています。</p>
+
+  <h2>強さと長さは別に見る</h2>
+  <p>ロックが強くても、すぐ終わる文なら止まるのは一瞬です。列を足す（既定値なし、または呼ぶたびに変わらない既定値）・列を消す・名前を変えるは、ACCESS EXCLUSIVE ですが表を書き直しません。反対に、次の文は ACCESS EXCLUSIVE のまま表の大きさに比例して時間がかかります。</p>
+  <ul>
+    <li><b>表を丸ごと書き直す</b>：列の型の変更（中身の形が変わる組み合わせ）、呼ぶたびに変わる既定値（<code>gen_random_uuid()</code>・<code>clock_timestamp()</code> など）・識別列・保存する生成列を足す、SET TABLESPACE、VACUUM FULL</li>
+    <li><b>全件を読む</b>：SET NOT NULL、CHECK 制約を NOT VALID なしで足す</li>
+    <li><b>索引を作る</b>：PRIMARY KEY・UNIQUE を制約として足す（索引を作り終えるまで ACCESS EXCLUSIVE）</li>
+  </ul>
+  <p>ただし、一瞬で終わる文でも油断はできません。ロックを取る前に待たされると、その間に後から来た問い合わせが詰まります。<a href="lock-machi.html">ロック待ちの行列</a>で説明します。</p>
+
+  <h2>版による違い</h2>
+  <ul>
+    <li><b>11 から</b>：呼ぶたびに変わらない既定値つきで列を足しても、表を書き直さない（10 までは書き直す）</li>
+    <li><b>12 から</b>：REINDEX CONCURRENTLY。確かめ済みの CHECK（<code>列 IS NOT NULL</code>）制約があれば SET NOT NULL は全件を読まない。ATTACH PARTITION は親の表を SHARE UPDATE EXCLUSIVE で済ませる</li>
+    <li><b>14 から</b>：DETACH PARTITION … CONCURRENTLY</li>
+    <li><b>18 から</b>：生成列は読むときに計算する仮想の列が既定（足しても書き直さない）。NOT NULL 制約を NOT VALID で足せる</li>
+    <li><b>19 から</b>：REPACK（CONCURRENTLY なら、ACCESS EXCLUSIVE はファイルの入れ替えの間だけ）</li>
+  </ul>
+  <p class="caution">この記事は公式文書をもとにした説明で、版や設定によって違うことがあります。本番の前に、同じ大きさの環境で確かめてください。</p>
+  <h2>出典</h2>
+  <ul class="src-list">
+    <li>PostgreSQL Documentation「Explicit Locking」：<a href="https://www.postgresql.org/docs/current/explicit-locking.html">https://www.postgresql.org/docs/current/explicit-locking.html</a></li>
+    <li>PostgreSQL Documentation「ALTER TABLE」：<a href="https://www.postgresql.org/docs/current/sql-altertable.html">https://www.postgresql.org/docs/current/sql-altertable.html</a></li>
+    <li>PostgreSQL 18 Release Notes：<a href="https://www.postgresql.org/docs/release/18.0/">https://www.postgresql.org/docs/release/18.0/</a></li>
+  </ul>
+</article>
+<p class="row gap"><a class="btn pri" href="../index.html#check">マイグレーションを判定する</a></p>
+<div class="ad-slot" data-ad="article-bottom"></div>
+</div></main>
+<footer><div class="w"><a href="lock-tsuyosa.html">ロックの強さ</a><a href="lock-machi.html">ロック待ちの行列</a><a href="mysql-online-ddl.html">MySQL の Online DDL</a><a href="kakikae.html">安全な書き換え</a><span>PostgreSQL・MySQL の開発元とは関係のない個人のツールです</span></div></footer>
+</body>
+</html>
