@@ -206,7 +206,7 @@ function mergeRanges(rs) {
 function clampNum(x, lo, hi, def) { const n = Number(x); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; }
 
 function estText(it) {
-  if (!it.est) return it.time === 'unknown' ? '分からない' : '行数が必要';
+  if (!it.est) return it.time === 'unknown' ? '分からない' : it.rowsPartial ? '条件に合う行の数による' : '行数が必要';
   if (it.est.instant) return '一瞬（ロックが取れれば）';
   return fmtRange(it.est.min, it.est.max);
 }

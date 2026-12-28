@@ -135,6 +135,8 @@ function myAlterTable(tk, it, ctx) {
   addDoc(it, myDoc(v, 'innodb-online-ddl-operations.html', 'Online DDL の操作ごとの表'));
   addDoc(it, myDoc(v, 'innodb-online-ddl-performance.html', 'Online DDL のロックと性能（メタデータロック）'));
   const parts = S.splitTop(tk.slice(n.next));
+  const first = parts.find(p => !isW(p[0], 'ALGORITHM', 'LOCK'));
+  if (first) it.head += ' ' + text(first.slice(0, 5)) + (first.length > 5 || parts.length > 1 ? ' …' : '');
   const ops = [];
   const opt = {};
   for (const p of parts) {

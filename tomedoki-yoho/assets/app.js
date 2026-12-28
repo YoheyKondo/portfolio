@@ -261,7 +261,8 @@ function sv(tag, attrs, txt) { const e = document.createElementNS(SVGNS, tag); f
 function tlFigure(tl, caption) {
   const fig = el('figure', 'tl');
   fig.append(el('figcaption', null, caption));
-  const W = 720, left = 8, right = 712, laneH = 46, top = 8;
+  // 狭い画面では、図を縮めるより描く幅を狭めて、文字の大きさを保つ
+  const W = Math.round(Math.max(320, Math.min(720, window.innerWidth - 64))), left = 8, right = W - 8, laneH = 46, top = 8;
   const H = top + tl.lanes.length * laneH + 30;
   const x = t => left + (right - left) * Math.min(1, t / tl.total);
   const svg = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': tlSummary(tl)});
@@ -282,7 +283,7 @@ function tlFigure(tl, caption) {
       }
       const w = Math.max(3, x(s.to) - x(s.from));
       svg.append(sv('rect', {x: x(s.from), y: y + 18, width: w, height: 16, rx: 2, class: 'seg ' + s.kind}));
-      if (s.kind === 'blocked' || s.kind === 'holdAll' || s.kind === 'holdWrite') svg.append(sv('rect', {x: x(s.from), y: y + 18, width: w, height: 16, fill: hatch, class: 'hatchfill'}));
+      if (s.kind === 'blocked') svg.append(sv('rect', {x: x(s.from), y: y + 18, width: w, height: 16, fill: hatch, class: 'hatchfill'}));
     }
   });
   // 時間の目盛り

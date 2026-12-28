@@ -242,6 +242,17 @@ test('時間軸: 新しい表を作るだけの文は図にしない', () => {
   assert.equal(R.timeline(one(my('CREATE TABLE t (id BIGINT);')), { longTx: 30 }), null)
 })
 
+test('一覧の見出しには最初の変更の頭の数語を入れ、元の空白のあり・なしを保つ', () => {
+  const it = one(pg('ALTER TABLE orders ADD COLUMN token uuid DEFAULT gen_random_uuid(), DROP COLUMN x;'))
+  assert.equal(it.head, 'ALTER TABLE orders ADD COLUMN token uuid DEFAULT …')
+  assert.match(it.reasons[0], /gen_random_uuid\(\)/)
+  assert.equal(one(my('ALTER TABLE m ADD COLUMN a INT, ALGORITHM=INSTANT;')).head, 'ALTER TABLE m ADD COLUMN a INT …')
+})
+
+test('条件つきの UPDATE の所要時間は、行数ではなく条件に合う行の数によると示す', () => {
+  assert.equal(R.estText(one(pg('UPDATE orders SET a = 1 WHERE b IS NULL;', 17, { orders: 1000 }))), '条件に合う行の数による')
+})
+
 test('時間の表示は秒・分・時間で丸める', () => {
   assert.equal(R.fmtSec(0.2), '1 秒未満')
   assert.equal(R.fmtSec(42), '42 秒')

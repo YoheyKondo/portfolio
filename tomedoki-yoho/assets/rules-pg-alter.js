@@ -25,7 +25,14 @@ function pgAlterTable(tk, it, ctx) {
   addDoc(it, pgDoc(v, 'explicit-locking.html', 'Explicit Locking（表のロックの強さ）'));
   const parts = S.splitTop(tk.slice(k));
   if (!parts.length) return act(it, {verdict: V.UNK, time: 'unknown', reason: 'ALTER TABLE の中身が読み取れませんでした。'});
+  it.head += ' ' + actionHead(parts);
   for (const p of parts) pgAlterAction(p, it, ctx, table);
+}
+
+/* 一覧で文を見分けられるよう、見出しに最初の変更の頭の数語を足す */
+function actionHead(parts) {
+  const words = parts[0].slice(0, 5);
+  return text(words) + (parts[0].length > 5 || parts.length > 1 ? ' …' : '');
 }
 
 function pgAlterAction(p, it, ctx, table) {
