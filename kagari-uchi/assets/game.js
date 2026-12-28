@@ -356,6 +356,11 @@
 
   function useBurst() {
     if (mode !== 'play' || !G || G.over || G.burst < 100) return;
+    // リンのバーストは払う敵がいないと空振りになるので、ためたまま残す
+    if (G.heroDef.burst === 'pierce' && !G.enemies.some((e) => e.alive)) {
+      hint('払う敵がいない。敵が出てから使う');
+      return;
+    }
     G.burst = 0;
     G.flashT = 1;
     S.play('burst');
@@ -502,7 +507,7 @@
 
   // ---- 描画 -----------------------------------------------------------------------
   function draw() {
-    const W = A.W, Hh = A.H;
+    const W = A.W;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#07050d';
     g.fillRect(0, 0, canvas.width, canvas.height);
@@ -612,7 +617,6 @@
     }
     if (G.hurt > 0) edge(`rgba(255,40,60,${G.hurt * 0.55})`);
     if (G.hp > 0 && G.hp <= G.hpMax * 0.3) edge(`rgba(255,40,60,${0.12 + 0.08 * Math.sin(t * 6)})`);
-    void Hh;
   }
 
   function edge(color) {
