@@ -82,6 +82,8 @@
         const next = unitAt(s, i + 1);
         if (next && next.kana !== 'ん') {
           const doubled = next.opts.filter((o) => !VOWEL_LIKE.includes(o[0]) && /^[a-z]/.test(o)).map((o) => o[0] + o);
+          // 「っち」「っちゃ」は tchi・tcha とも打てる（多くの日本語入力が受け付ける）
+          next.opts.filter((o) => o.startsWith('ch')).forEach((o) => doubled.push('t' + o));
           units.push({ kana: c + next.kana, opts: uniq(doubled.concat(product(SMALL_TU, next.opts))) });
           i += 1 + next.kana.length;
           continue;
@@ -222,7 +224,41 @@
   // 残りの打鍵数の目安（案内の長さ）
   function remaining(st) { return guide(st).rest.length; }
 
-  const KUKana = { toHira, parse, typeable, start, feed, guide, expected, romajiOf, firstKeys, remaining, isHira };
+  // ---- かなの入力（フリック入力・日本語入力の変換前のかな） ----------------------------
+  const SMALL = { 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'っ': 'つ', 'ゎ': 'わ' };
+  // 濁点・半濁点・小さい字を取った元の字（が→か、ぱ→は、ゃ→や）
+  function baseKana(ch) {
+    if (SMALL[ch]) return SMALL[ch];
+    const d = ch.normalize('NFD');
+    return d.length > 1 ? d[0] : ch;
+  }
+
+  // フリック入力では、が は「か」を打ってから濁点で置き換える。次に打つべき字の元の字を打ったときは、
+  // ミスにせず置き換えを待つ（true を返す）。Why not ミスにする: 濁点や小さい字のたびにミスになり、つながりが切れる
+  function pendingBase(st, ch) {
+    if (st.done || st.buf || !isHira(ch)) return false;
+    const want = st.units[st.i].kana[st.kbuf.length];
+    return !!want && want !== ch && baseKana(want) === ch;
+  }
+
+  // 変換前の文字列が prev から next に変わったとき、新しく打ったことにする字。
+  // 後ろに足された字に加えて、最後の 1 字が置き換わったとき（濁点・小さい字）はその字も数える。それ以外の変わり方（変換など）は数えない
+  function compositionDelta(prev, next) {
+    let p = 0;
+    while (p < prev.length && p < next.length && prev[p] === next[p]) p++;
+    if (p === prev.length) return next.slice(p);
+    if (prev.length - p === 1) return next.slice(p);
+    return '';
+  }
+
+  // かなで打った字を、ローマ字の打鍵数に直す（打鍵の速さをローマ字と同じ物差しにする）。
+  // 小さい字は前の字と合わせて 1 打増えるだけなので 1 打（き＋ゃ = ki＋1 = kya）
+  function kanaKeys(ch) {
+    if (SMALL[ch]) return 1;
+    return isHira(ch) ? Math.max(1, romajiOf(ch).length) : 1;
+  }
+
+  const KUKana = { toHira, parse, typeable, start, feed, guide, expected, romajiOf, firstKeys, remaining, isHira, baseKana, pendingBase, compositionDelta, kanaKeys };
   if (typeof module !== 'undefined' && module.exports) module.exports = KUKana;
   else window.KUKana = KUKana;
 })();

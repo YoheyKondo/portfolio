@@ -87,3 +87,45 @@ test('打てない文字を含む言葉は、表に入れられないと分か�
   assert.equal(K.typeable('星'), false)
   assert.equal(K.typeable(''), false)
 })
+
+test('「っち」は tchi でも打てる', () => {
+  assert.equal(typeAll('まっち', 'matchi'), 'done')
+  assert.equal(typeAll('まっちゃ', 'matcha'), 'done')
+})
+
+test('フリック入力: 濁点・小さい字の元の字を先に打っても、ミスにせず置き換えを待つ', () => {
+  assert.equal(K.baseKana('が'), 'か')
+  assert.equal(K.baseKana('ぱ'), 'は')
+  assert.equal(K.baseKana('ゃ'), 'や')
+  assert.equal(K.baseKana('っ'), 'つ')
+  assert.equal(K.baseKana('か'), 'か')
+  const st = K.start('かがみ')
+  assert.ok(K.feed(st, 'か'))
+  assert.ok(!K.feed(st, 'か'), '次は「が」なので「か」は受け付けない')
+  assert.ok(K.pendingBase(st, 'か'), 'ただし「が」の元の字なので、ミスにしない')
+  assert.ok(!K.pendingBase(st, 'さ'), '関係のない字はミス')
+  assert.ok(K.feed(st, 'が'))
+  const small = K.start('きゃく')
+  K.feed(small, 'き')
+  assert.ok(K.pendingBase(small, 'や'), '「ゃ」の前の「や」も待つ')
+  assert.ok(!K.pendingBase(K.start('しずく'), 'し'), '打つべき字そのものは待たない（受け付ける）')
+})
+
+test('変換前の文字列の変わり方から、新しく打った字を取り出す', () => {
+  assert.equal(K.compositionDelta('', 'か'), 'か')
+  assert.equal(K.compositionDelta('か', 'かき'), 'き')
+  assert.equal(K.compositionDelta('かか', 'かが'), 'が', '最後の字の置き換え（濁点）')
+  assert.equal(K.compositionDelta('きや', 'きゃ'), 'ゃ', '最後の字の置き換え（小さい字）')
+  assert.equal(K.compositionDelta('かきく', 'か'), '', '消しただけ')
+  assert.equal(K.compositionDelta('かきく', 'かこけ'), '', '2 字以上が変わったのは変換なので数えない')
+  assert.equal(K.compositionDelta('かか', 'かがみ'), 'がみ')
+})
+
+test('かなで打った字は、ローマ字の打鍵数に直して数える', () => {
+  assert.equal(K.kanaKeys('か'), 2)
+  assert.equal(K.kanaKeys('あ'), 1)
+  assert.equal(K.kanaKeys('ち'), 3)
+  assert.equal(K.kanaKeys('ゃ'), 1)
+  assert.equal(K.kanaKeys('っ'), 1)
+  assert.equal(K.kanaKeys('k'), 1)
+})

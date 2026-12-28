@@ -89,7 +89,7 @@
       time: 0, waveIdx: -1, queue: [], spawnT: 0, waveGap: 0, minionT: 6, enemies: [], target: null, rand: R.rng(Date.now() & 0xffff),
       hp: diff.hp, hpMax: diff.hp, coverHp: 12, coverMax: 12,
       ammo: hero.mag, reloadT: 0, exposed: false, lastKeyAt: -9, manualHideAt: null, emptyAt: null,
-      burst: 0, burstT: 0, score: 0, combo: 0, maxCombo: 0, keys: 0, misses: 0, missMap: {}, hpLost: 0, mikiri: 0,
+      burst: 0, burstT: 0, score: 0, combo: 0, maxCombo: 0, keys: 0, keysEq: 0, misses: 0, missMap: {}, hpLost: 0, mikiri: 0,
       fx: [], shake: 0, hurt: 0, flashT: 0, lit: false, over: false, endT: 0,
       pose: { expo: 0, aim: 0.6, recoil: 0, flinch: 0, stress: 0, reload: 0, gun: [0, 0] },
     };
@@ -148,6 +148,7 @@
   function nextWord(e) {
     e.wordIndex++;
     const used = usedKeys(e);
+    e.words.slice(0, e.wordIndex).forEach((w) => used.words.add(w));
     const tier = e.kind === 'banjin' ? Math.min(3, e.tier + (G.diff === 'easy' ? 0 : 1)) : e.tier;
     e.words[e.wordIndex] = R.pickWord(tier, used.keys, used.words, G.rand, save.focus);
     e.st = K.start(e.words[e.wordIndex]);
@@ -165,6 +166,8 @@
         e.dying += dt;
         return;
       }
+      // ステージが終わったら、もう攻撃しない
+      if (G.over) return;
       if (e.def.rush) {
         const sp = (G.diffDef.charge / e.def.approach) * (frozen ? 0.35 : 1);
         e.z = Math.min(0.95, e.z + dt * sp);
@@ -260,6 +263,7 @@
     }
     const expected = K.expected(e.st);
     if (!K.feed(e.st, ch)) {
+      if (K.pendingBase(e.st, ch)) return;
       miss(e, expected);
       return;
     }
@@ -269,6 +273,7 @@
     G.manualHideAt = null;
     if (!rapid) G.ammo--;
     G.keys++;
+    G.keysEq += K.kanaKeys(ch);
     G.combo++;
     G.maxCombo = Math.max(G.maxCombo, G.combo);
     G.score += R.keyScore(G.hero, G.combo, rapid);
@@ -292,6 +297,7 @@
       e.clean = false;
       G.exposed = true;
       G.lastKeyAt = G.time;
+      G.manualHideAt = null;
       floatText(e.x, A.enemyTop(e) - 26, 'ミス', '#ff8a96', 0.6);
     } else hint('その文字で始まる敵はいない');
     S.play('miss');
@@ -299,8 +305,8 @@
   }
 
   function wordDone(e) {
-    const keys = e.st.typed.length;
-    const ws = R.wordScore(G.hero, keys, G.combo, e.clean);
+    // 得点は打ち方によらず、言葉のローマ字の長さで決める（かなで打っても同じ得点）
+    const ws = R.wordScore(G.hero, R.keysOf(e.words[e.wordIndex]), G.combo, e.clean);
     G.score += ws.score;
     G.burst = Math.min(100, G.burst + 6 + 2 * Math.min(3, e.tier));
     G.target = null;
@@ -765,10 +771,12 @@
     showOnly('title');
     renderTitle();
     const start = $('btnStart');
-    if (start) start.focus({ preventScroll: true });
+    // パスワードの画面が出ているあいだは、その入力欄からフォーカスを奪わない（後ろのボタンを押せてしまう）
+    if (start && !document.getElementById('gate') && !touchUi) start.focus({ preventScroll: true });
   }
 
   function startStage(stage) {
+    if (document.getElementById('gate')) return;
     S.ensure();
     S.setMuted(save.muted);
     pickedStage = stage;
@@ -826,7 +834,7 @@
   function showResult() {
     mode = 'result';
     const minutes = Math.max(G.time, 1) / 60;
-    const kpm = Math.round(G.keys / minutes);
+    const kpm = Math.round(G.keysEq / minutes);
     const r = { cleared: G.cleared, diff: G.diff, keys: G.keys, misses: G.misses, kpm, hpLost: G.hpLost };
     const rank = R.rankOf(r);
     const isBest = R.record(save, G.diff, G.stage, { cleared: G.cleared, score: G.score, rank });
@@ -882,8 +890,7 @@
   });
   kb.addEventListener('compositionend', (e) => {
     composing = false;
-    const h = hiraOnly(e.data || kb.value);
-    if (h.startsWith(compDone)) feedString(h.slice(compDone.length));
+    feedString(K.compositionDelta(compDone, hiraOnly(e.data || kb.value)));
     compDone = '';
     // Safari では compositionend の中で値を消すと、確定した文字が残ることがあるので、次の刻みで消す
     setTimeout(() => { if (!composing) kb.value = ''; }, 0);
@@ -891,8 +898,9 @@
   kb.addEventListener('input', (e) => {
     if (composing || e.isComposing) {
       // 変換前のかなが増えた分だけ打ったことにする（ローマ字入力の途中の英字は、かなになったときに数える）
+      // フリック入力の濁点・小さい字は、最後の字の置き換えとして来るので、それも数える（compositionDelta）
       const h = hiraOnly(kb.value);
-      if (h.startsWith(compDone)) feedString(h.slice(compDone.length));
+      feedString(K.compositionDelta(compDone, h));
       compDone = h;
       return;
     }
