@@ -159,7 +159,7 @@ body[data-hero=rin] .story-face[data-who=self]{background-image:url("chars/rin-f
 .title-lead{margin:0;font-size:14px;line-height:1.8;color:var(--sub)}
 .heroes{padding:0;margin:0;border:0;width:min(100%,372px)}
 .heroes legend{margin:auto;padding:0 0 6px;font:400 18px var(--f-head);letter-spacing:.12em;color:var(--flame)}
-.hero-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.hero-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-bottom:6px}
 .hero-options label{position:relative;flex:1;cursor:pointer}
 .hero-options input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .hero-options span{display:flex;align-items:center;gap:6px;padding:4px 4px;border:1px solid var(--line);border-radius:40px;background:var(--panel);font-size:14px;font-weight:700;white-space:nowrap}

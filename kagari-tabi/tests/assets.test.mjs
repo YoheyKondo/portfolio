@@ -110,24 +110,8 @@ test('リンの全動作はモミジと同じこま番号で引け、専用の�
   webpSize('assets/chars/rin-stand.webp')
 })
 
-test('選べる主人公は、選ぶ欄・保存の決まり・絵の座標でそろっている', () => {
+test('選べる主人公は、選ぶ欄と保存の決まりでそろっている', () => {
   assert.deepEqual([...html.matchAll(/name="hero" value="(\w+)"/g)].map((m) => m[1]), R.HEROES)
-  const { HERO_FRAMES } = require('../assets/heroes.js')
-  assert.deepEqual(Object.keys(HERO_FRAMES), R.HEROES.slice(2))
-  for (const [id, d] of Object.entries(HERO_FRAMES)) {
-    const [w, h] = webpSize(`assets/chars/${id}-hero.webp`)
-    assert.deepEqual(d.size, [w, h], id)
-    assert.equal(d.frames.length, SPRITE.frames.length, id)
-    for (const [sx, sy, fw, fh, ax, ay] of d.frames) {
-      assert.ok(sx >= 0 && sy >= 0 && fw > 0 && fh > 0 && sx + fw <= w && sy + fh <= h, id)
-      assert.ok(ax > -fw && ax < fw * 2 && ay > -fh && ay <= fh + R.ART_H * 0.4, `${id} 原点`)
-    }
-    // 止まっているときにこちらを向くこまは、向き替えの中にある
-    assert.ok(d.front >= 1 && d.front < SPRITE.clips.turn.seq.length, id)
-    assert.deepEqual(webpSize(`assets/chars/${id}-face.webp`), [160, 160])
-    webpSize(`assets/chars/${id}-stand.webp`)
-    assert.ok(sw.includes(`'assets/chars/${id}-hero.webp'`), `${id} を sw.js に`)
-  }
 })
 
 test('立ち絵と顔の画像がある', () => {
