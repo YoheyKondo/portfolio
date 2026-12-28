@@ -226,7 +226,7 @@
 
   // ---------- 保存 ----------
   // タイトルで選べる主人公（index.html の選ぶ欄と同じ並び）
-  const HEROES = ['momiji', 'rin', 'azami', 'sumire', 'tsubaki', 'anzu'];
+  const HEROES = ['momiji', 'rin'];
   // hero はタイトルで選んだ主人公。進行や強化はみんなで共有する。
   function defaultSave() {
     return { v: 1, hero: 'momiji', stage: 0, lv: 1, exp: 0, gems: 0, upHp: 0, upAtk: 0, best: 0, cleared: 0, mute: false };

@@ -47,12 +47,6 @@
   // どの主人公も同じこま番号と打点を使う。絵と座標は主人公ごとにまとめて替える。
   // files は読み込む絵（sheet はこまを並べた絵、motion・sweep はモミジとリンだけにある、新たに描いた移動としゃがみの絵）。
   // front は止まっているときにこちらを向く、向き替えの何こま目か
-  const extra = (id, name) => ({
-    name, frames: NS.HERO_FRAMES && NS.HERO_FRAMES[id] && NS.HERO_FRAMES[id].frames,
-    front: NS.HERO_FRAMES && NS.HERO_FRAMES[id] ? NS.HERO_FRAMES[id].front : R.STAND.front,
-    face: `assets/chars/${id}-face.webp`, stand: `assets/chars/${id}-stand.webp`,
-    files: { sheet: `assets/chars/${id}-hero.webp` },
-  });
   const heroes = {
     momiji: {
       name: 'モミジ', frames: SPRITE.frames, front: R.STAND.front, face: 'assets/chars/face.webp', stand: 'assets/chars/stand.webp',
@@ -62,10 +56,6 @@
       name: 'リン', frames: NS.RIN_FRAMES, front: R.STAND.front, face: 'assets/chars/rin-face.webp', stand: 'assets/chars/rin-stand.webp',
       files: { sheet: 'assets/chars/rin-hero.webp', motion: 'assets/chars/rin-motion.webp', sweep: 'assets/chars/rin-sweep.webp' },
     },
-    azami: extra('azami', 'アザミ'),
-    sumire: extra('sumire', 'スミレ'),
-    tsubaki: extra('tsubaki', 'ツバキ'),
-    anzu: extra('anzu', 'アンズ'),
   };
   let hero = heroes.momiji;
   const choices = document.querySelectorAll('input[name="hero"]');
@@ -108,7 +98,7 @@
     loadHero(h).then((ok) => {
       if (hero !== h) return;
       for (const b of startBtns) b.disabled = !ok;
-      note.textContent = ok ? '進行とレベルはみんなで共有' : h.name + 'の絵を読み込めません。再読み込みしてください。';
+      note.textContent = ok ? '進行とレベルは二人で共有' : h.name + 'の絵を読み込めません。再読み込みしてください。';
     });
   }
 
