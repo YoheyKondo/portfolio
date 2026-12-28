@@ -176,8 +176,11 @@
     const rest = opt.points.map((p) => [p[0], p[1]]);
     if (rest.length < 2) throw new Error('房には 2 点以上が要る');
     const n = rest.length;
-    const lengths = [0];
-    for (let i = 1; i < n; i++) lengths.push(Math.hypot(rest[i][0] - rest[i - 1][0], rest[i][1] - rest[i - 1][1]));
+    const lengths = [0], reach = [0];
+    for (let i = 1; i < n; i++) {
+      lengths.push(Math.hypot(rest[i][0] - rest[i - 1][0], rest[i][1] - rest[i - 1][1]));
+      reach.push(reach[i - 1] + lengths[i]);
+    }
     const stiff = Array.isArray(opt.stiffness) ? opt.stiffness : [opt.stiffness === undefined ? 0.35 : opt.stiffness, opt.stiffness === undefined ? 0.08 : opt.stiffness];
     // 根元ほど硬く、先ほどやわらかく（1/60 秒あたりに元の形へ戻る割合）
     const kAt = (i) => lerp(stiff[0], stiff[stiff.length - 1], (i - 1) / Math.max(1, n - 2));
@@ -191,7 +194,8 @@
     }
 
     // anchor: 休みの形の座標から画面の座標への行列。
-    // force: 風など [x, y]。先がどれだけ流れるか（画面の点の数）で書き、根元に近いほど弱く効かせる。
+    // force: 風など [x, y]。房の長さ 100 点あたり、先がどれだけ流れるか（画面の点の数）で書く。
+    // 根元からの長さに比例させるので、短い前髪は少し、長い後ろ髪は大きく流れる。
     // Why not 加速度で書く: 元の形へ戻す力が強いので、加速度だと大きな数を入れないと見た目が変わらず、値を決めにくい
     function update(anchor, dt, force, stiffnessScale) {
       if (!pos) reset(anchor);
@@ -211,7 +215,7 @@
           p[0] += vx;
           p[1] += vy;
           const k = 1 - Math.pow(1 - clamp(kAt(i) * ks, 0, 1), frames);
-          const w = i / (n - 1);
+          const w = reach[i] / 100;
           p[0] += (restWorld[i][0] + fx * w - p[0]) * k;
           p[1] += (restWorld[i][1] + fy * w - p[1]) * k;
         }
@@ -608,9 +612,10 @@
     const m = triangleAffine(s0, s1, s2, d0, d1, d2);
     if (!m) return;
     const v0 = apply(view, d0[0], d0[1]), v1 = apply(view, d1[0], d1[1]), v2 = apply(view, d2[0], d2[1]);
-    // 隣の三角形とのあいだに細い隙間が見えないよう、切り抜きだけを重心から 0.7 画素ふくらませる
+    // 隣の三角形とのあいだに細い隙間が見えないよう、切り抜きだけを重心から 1.5 画素ふくらませる
+    // （0.7 画素では、縁のぼかしが重なりきらずに薄い斜めの線が見えた）
     const cx = (v0[0] + v1[0] + v2[0]) / 3, cy = (v0[1] + v1[1] + v2[1]) / 3;
-    const grow = (p) => { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1; return [p[0] + (dx / d) * 0.7, p[1] + (dy / d) * 0.7]; };
+    const grow = (p) => { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy) || 1; return [p[0] + (dx / d) * 1.5, p[1] + (dy / d) * 1.5]; };
     const a = grow(v0), b = grow(v1), c = grow(v2);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);

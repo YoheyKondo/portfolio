@@ -54,7 +54,7 @@
 </script>
 ```
 
-- `rig.state` で全体の位置（`x`・`y`・`rot`・`scale`）、呼吸の速さ（`breathPerMinute`）と量（`breathAmount`）、待機の揺らぎの量（`idleAmount`）、風（`wind`、先が何点流れるか）、房のかたさの倍率（`stiffnessScale`）を変えられる
+- `rig.state` で全体の位置（`x`・`y`・`rot`・`scale`）、呼吸の速さ（`breathPerMinute`）と量（`breathAmount`）、待機の揺らぎの量（`idleAmount`）、風（`wind`、房の長さ 100 点あたり先が何点流れるか）、房のかたさの倍率（`stiffnessScale`）を変えられる
 - `rig.state.offsets = { head: { rot: 0.1 } }` のように部位ごとの姿勢を足せる。`Ugoki.createTimeline(keys).sample(t)` の結果をそのまま入れると補間の動きになる
 - `rig.blinker.blink()` ですぐにまばたきする
 - `rig.draw(ctx, view, true)` で骨・軸・鎖・格子を重ねて描く
