@@ -103,14 +103,35 @@ test('絵はどれも 320×200 の WebP で、1枚 40KB 以下に収まってい
   }
 })
 
-test('仲間と並びは、作者の「はたらく車・乗り物 図鑑」と同じ（はたらく車50・きんきゅう車4・まちの車10・せんろ8・そらとうみ7・さらにいろいろ41）', () => {
+test('仲間と並びは、作者の「はたらく車・乗り物 図鑑」とその追加版と同じ（はたらく車50・きんきゅう車4・まちの車10・せんろ8・そらとうみ7・さらにいろいろ41、追加版は8種類ずつ5つの仲間）', () => {
   const count = (g) => V.VEHICLES.filter((v) => v.group === g).length
-  assert.deepEqual(V.GROUPS.map((g) => [g.id, count(g.id)]), [['hataraku', 50], ['kinkyu', 4], ['machi', 10], ['senro', 8], ['soraumi', 7], ['motto', 41]])
-  assert.equal(V.VEHICLES.length, 120)
+  assert.deepEqual(V.GROUPS.map((g) => [g.id, count(g.id)]), [
+    ['hataraku', 50], ['kinkyu', 4], ['machi', 10], ['senro', 8], ['soraumi', 7], ['motto', 41],
+    ['bousai', 8], ['infra', 8], ['kurashi', 8], ['kojo', 8], ['umi', 8]
+  ])
+  assert.equal(V.VEHICLES.length, 160)
   assert.equal(ids[0], 'ambulance')
   assert.equal(ids[78], 'tug')
   assert.equal(ids[79], 'dmat')
   assert.equal(ids[119], 'icebreaker')
+  assert.equal(ids[120], 'bigchemical')
+  assert.equal(ids[159], 'cgplane')
+})
+
+test('よく似た乗り物（like）は、どれも実在の乗り物を指し、自分自身を指さない', () => {
+  for (const v of V.VEHICLES) {
+    for (const o of v.like || []) {
+      assert.ok(V.byId(o), `${v.id} の like ${o}`)
+      assert.notEqual(o, v.id)
+    }
+  }
+})
+
+test('isLookAlike は like のどちら向きでも true になり、似ていない組と知らない id には false', () => {
+  assert.equal(V.isLookAlike('postcar', 'mail'), true)
+  assert.equal(V.isLookAlike('mail', 'postcar'), true)
+  assert.equal(V.isLookAlike('mail', 'ambulance'), false)
+  assert.equal(V.isLookAlike('ufo', 'mail'), false)
 })
 
 test('どの音の種類にも楽譜があり、長さは1秒から5秒のあいだ', () => {

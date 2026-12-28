@@ -209,7 +209,9 @@
       if (kind === 'sound') return V.isSoundLead(v.id);
       return true;
     },
-    clash: function (kind, answer, other) { return kind === 'sound' && other.sound === answer.sound; }
+    clash: function (kind, answer, other) {
+      return (kind === 'sound' && other.sound === answer.sound) || V.isLookAlike(answer.id, other.id);
+    }
   };
 
   var PROMPTS = {
