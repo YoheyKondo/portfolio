@@ -200,7 +200,7 @@
     if (HEROES[o.hero]) s.hero = o.hero;
     if (DIFFS[o.diff]) s.diff = o.diff;
     s.muted = o.muted === true;
-    if (Array.isArray(o.focus)) s.focus = o.focus.filter((k) => typeof k === 'string' && /^[a-z\-]$/.test(k)).slice(0, 3);
+    if (Array.isArray(o.focus)) s.focus = o.focus.filter((k) => typeof k === 'string' && /^[a-z-]$/.test(k)).slice(0, 3);
     if (o.cleared && typeof o.cleared === 'object') {
       DIFF_IDS.forEach((d) => {
         const n = o.cleared[d];

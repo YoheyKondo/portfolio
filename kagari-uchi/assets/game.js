@@ -842,7 +842,6 @@
     $('resStage').textContent = `${G.stage}. ${G.stageDef.name}・${G.diffDef.label}・${G.heroDef.name}`;
     $('resHead').textContent = G.cleared ? '灯りが戻った' : '倒れてしまった';
     $('resRank').textContent = rank;
-    $('resRank').setAttribute('aria-label', `評価 ${rank}`);
     $('resScore').textContent = G.score.toLocaleString('ja-JP');
     const acc = G.keys + G.misses ? Math.round((G.keys / (G.keys + G.misses)) * 1000) / 10 : 0;
     $('resAcc').textContent = `${acc}%`;

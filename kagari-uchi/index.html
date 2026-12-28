@@ -55,7 +55,7 @@
       <span class="tb-roma"><b id="tbDone"></b><span id="tbRest"></span></span>
     </div>
     <div class="tb-side">
-      <p class="ammo" id="ammo" role="img" aria-label="弾"><small>弾</small><b id="ammoNum">36</b><i id="ammoReload"></i></p>
+      <span class="ammo" id="ammo" role="img" aria-label="弾"><small>弾</small><b id="ammoNum">36</b><i id="ammoReload"></i></span>
       <button type="button" class="burst" id="btnBurst" disabled><span id="burstName">灯火連射</span><i id="burstFill"></i></button>
     </div>
   </section>
@@ -67,7 +67,7 @@
   </div>
 
   <!-- 文字を受ける見えない入力欄。ローマ字のキーも、かなの入力（フリック・日本語入力）もここで受ける（game.js） -->
-  <input class="kb" id="kb" type="text" aria-label="ここに打つ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+  <input class="kb" id="kb" type="text" aria-label="ここに打つ" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
 
   <!-- 合言葉の入力画面（いちばん上に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
   <div class="ov gate" id="gate">
@@ -139,7 +139,7 @@
     <p class="ov-kicker" id="resStage">灯の消えた野原</p>
     <p class="ov-head" id="resHead">灯りが戻った</p>
     <div class="res-main">
-      <p class="rank" id="resRank" aria-label="評価">A</p>
+      <p class="rank"><span class="vh">評価 </span><span id="resRank">A</span></p>
       <dl class="stats">
         <dt>得点</dt><dd id="resScore">0</dd>
         <dt>正確さ</dt><dd id="resAcc">0%</dd>
