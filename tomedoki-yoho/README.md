@@ -25,6 +25,7 @@ PostgreSQL と MySQL（InnoDB）のマイグレーション SQL を貼ると、�
 | `guide/lock-machi.html` | 解説：ロック待ちの行列と lock_timeout・lock_wait_timeout |
 | `guide/mysql-online-ddl.html` | 解説：MySQL の ALGORITHM=INSTANT・INPLACE・COPY と LOCK |
 | `guide/kakikae.html` | 解説：CONCURRENTLY・NOT VALID・段階的な型変更などの書き換え |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/sql.test.mjs` | `sql.js` の単体テスト |
 | `tests/rules.test.mjs` | 判定（`rules.js` とそこから使う `rules-*.js`）の単体テスト |
