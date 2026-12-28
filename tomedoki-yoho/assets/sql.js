@@ -132,21 +132,24 @@ function tokenize(text, dialect) {
   const s = String(text);
   const out = [];
   let i = 0;
+  let gap = false;
+  // 前に空白（かコメント）があったかを sp に残し、見出しや書き換え案で元の書き方に近い形に戻せるようにする
+  const add = (tk) => { tk.sp = gap; gap = false; out.push(tk); };
   while (i < s.length) {
     const c = s[i];
-    if (/\s/.test(c)) { i++; continue; }
-    if (c === '-' && s[i + 1] === '-') { const e = s.indexOf('\n', i); i = e < 0 ? s.length : e; continue; }
-    if (my && c === '#') { const e = s.indexOf('\n', i); i = e < 0 ? s.length : e; continue; }
-    if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); i = e < 0 ? s.length : e + 2; continue; }
+    if (/\s/.test(c)) { gap = true; i++; continue; }
+    if (c === '-' && s[i + 1] === '-') { const e = s.indexOf('\n', i); i = e < 0 ? s.length : e; gap = true; continue; }
+    if (my && c === '#') { const e = s.indexOf('\n', i); i = e < 0 ? s.length : e; gap = true; continue; }
+    if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); i = e < 0 ? s.length : e + 2; gap = true; continue; }
     if (c === "'" || (my && c === '"')) {
       const j = skipQuoted(s, i, c, my);
-      out.push({t: 's', v: s.slice(i, j), u: s.slice(i + 1, j - 1)});
+      add({t: 's', v: s.slice(i, j), u: s.slice(i + 1, j - 1)});
       i = j; continue;
     }
     if (c === '"' || (my && c === '`')) {
       const j = skipQuoted(s, i, c, false);
       const name = s.slice(i + 1, j - 1).split(c + c).join(c);
-      out.push({t: 'id', v: s.slice(i, j), u: name});
+      add({t: 'id', v: s.slice(i, j), u: name});
       i = j; continue;
     }
     if (!my && c === '$') {
@@ -154,22 +157,22 @@ function tokenize(text, dialect) {
       if (m) {
         const e = s.indexOf(m[0], i + m[0].length);
         const j = e < 0 ? s.length : e + m[0].length;
-        out.push({t: 's', v: s.slice(i, j), u: s.slice(i + m[0].length, e < 0 ? s.length : e)});
+        add({t: 's', v: s.slice(i, j), u: s.slice(i + m[0].length, e < 0 ? s.length : e)});
         i = j; continue;
       }
     }
     if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1] || ''))) {
       const m = /^[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?/.exec(s.slice(i));
-      out.push({t: 'n', v: m[0], u: m[0]});
+      add({t: 'n', v: m[0], u: m[0]});
       i += m[0].length; continue;
     }
     if (/[A-Za-z_\u0080-\uffff]/.test(c)) {
       const m = /^[A-Za-z_\u0080-\uffff][A-Za-z0-9_$\u0080-\uffff]*/.exec(s.slice(i));
-      out.push({t: 'w', v: m[0], u: m[0].toUpperCase()});
+      add({t: 'w', v: m[0], u: m[0].toUpperCase()});
       i += m[0].length; continue;
     }
-    if (c === ':' && s[i + 1] === ':') { out.push({t: 'p', v: '::', u: '::'}); i += 2; continue; }
-    out.push({t: 'p', v: c, u: c});
+    if (c === ':' && s[i + 1] === ':') { add({t: 'p', v: '::', u: '::'}); i += 2; continue; }
+    add({t: 'p', v: c, u: c});
     i++;
   }
   return out;

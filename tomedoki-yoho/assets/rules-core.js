@@ -87,7 +87,8 @@ function hasSeq(tokens, ...words) {
   }
   return -1;
 }
-const text = tokens => tokens.map(t => t.v).join(' ').replace(/\s+([,)])/g, '$1').replace(/\(\s+/g, '(').replace(/\s*\.\s*/g, '.');
+/* 語の並びを文字に戻す。元の空白のあり・なしに従い、改行や連続した空白は 1 つにまとめる */
+const text = tokens => tokens.map((t, k) => (k > 0 && t.sp !== false ? ' ' : '') + t.v).join('');
 /* 見出し用に、文の頭の数語（括弧の前まで） */
 function headOf(tokens, n) {
   const out = [];
