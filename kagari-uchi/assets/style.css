@@ -121,6 +121,7 @@ body.touch-ui .touch{display:flex}
 .b:hover{border-color:var(--ember-soft)}
 .b-hot{background:linear-gradient(180deg,var(--flame),var(--ember));border-color:#fff1d6;color:var(--dark-ink)}
 .b[hidden]{display:none}
+.b-sm{min-height:44px;padding:0 14px;font-size:13px}
 
 .gate{z-index:30;background:var(--night)}
 .gate-form{display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -166,6 +167,15 @@ body.touch-ui .touch{display:flex}
 .upd-note[hidden]{display:none}
 .upd-go{min-height:40px;padding:0 12px;border-radius:999px;border:0;background:var(--flame);color:var(--dark-ink);font:700 13px var(--f-body);cursor:pointer}
 .upd-close{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+
+/* ---------- サイトについて（about.html） ---------- */
+body.doc-page{overflow:auto}
+.doc{max-width:640px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+.doc a{color:var(--ember-soft)}
+.doc h1{margin:.4em 0 .5em;font:400 clamp(30px,8vw,44px)/1.3 var(--f-head);text-shadow:0 0 18px var(--ember)}
+.doc h2{display:inline-block;margin:1.8em 0 .4em;padding:2px 14px;border-radius:999px;font:700 18px/1.5 var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line)}
+.doc h3{margin:1.2em 0 .3em;font-size:16px;color:var(--flame)}
+.doc p{color:var(--ink)}
 
 @media (max-width:620px){
   .hud{gap:6px;padding:4px 8px}
