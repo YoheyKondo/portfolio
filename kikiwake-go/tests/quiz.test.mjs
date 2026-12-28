@@ -138,3 +138,15 @@ test('出せる乗り物が足りない種類の問題は、「使われ方」�
   assert.ok(r.filter((q) => q.kind !== 'picture').every((q) => q.kind === 'usage'))
   assert.equal(new Set(r.map((q) => q.answer)).size, 10)
 })
+
+test('よく似た乗り物（isLookAlike）を clash にすると、正解とよく似た乗り物は選択肢に並ばない', () => {
+  const rules = { clash: (kind, a, o) => V.isLookAlike(a.id, o.id) }
+  let checked = 0
+  for (let seed = 0; seed < 200; seed++) {
+    for (const q of Q.makeRound(V.VEHICLES, 'mix', Q.seeded(seed), 10, rules)) {
+      for (const o of q.options) if (o !== q.answer) assert.equal(V.isLookAlike(q.answer, o), false, `${q.answer} と ${o}`)
+      if (V.byId(q.answer).like) checked++
+    }
+  }
+  assert.ok(checked > 0)
+})

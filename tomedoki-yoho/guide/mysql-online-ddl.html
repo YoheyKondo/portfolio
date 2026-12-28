@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16233f">
+<title>MySQL の Online DDL：ALGORITHM=INSTANT・INPLACE・COPY と LOCK の意味｜トメドキ予報</title>
+<meta name="description" content="MySQL（InnoDB）の ALTER TABLE が、INSTANT・INPLACE・COPY のどれで動き、同時の書き込みを許すかどうかを、操作ごとと版ごと（5.7・8.0.12・8.0.28・8.0.29・8.4）にまとめます。ALGORITHM と LOCK を明示する理由も解説します。">
+<meta property="og:title" content="MySQL の Online DDL：ALGORITHM=INSTANT・INPLACE・COPY と LOCK の意味">
+<meta property="og:description" content="MySQL（InnoDB）の ALTER TABLE が、INSTANT・INPLACE・COPY のどれで動き、同時の書き込みを許すかどうかを、操作ごとと版ごと（5.7・8.0.12・8.0.28・8.0.29・8.4）にまとめます。ALGORITHM と LOCK を明示する理由も解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tomedoki-yoho/guide/mysql-online-ddl.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="トメドキ予報 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#f2b134"/><path d="M9 26h16a5 5 0 0 0 0-10 7 7 0 0 0-13-1 5.5 5.5 0 0 0-3 11z" fill="#f4f2ea" stroke="#16233f" stroke-width="2"/><path d="M17 18l-3 5h3l-2 4" stroke="#d23a2c" stroke-width="2" fill="none"/></svg>トメドキ予報</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">判定する</a><a href="lock-tsuyosa.html">ロックの強さ</a><a href="lock-machi.html">ロック待ちの行列</a><a href="mysql-online-ddl.html" aria-current="page">MySQL の Online DDL</a><a href="kakikae.html">安全な書き換え</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › MySQL の Online DDL</p>
+<article>
+  <h1>MySQL の Online DDL：ALGORITHM=INSTANT・INPLACE・COPY と LOCK の意味</h1>
+  <p class="lead">MySQL（InnoDB）の ALTER TABLE は、変更の種類によって 3 つのやり方のどれかで動きます。どれで動くかで、本番を止めるかどうかと、かかる時間が決まります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>3 つのやり方</h2>
+  <ul>
+    <li><b>INSTANT</b>：表の定義だけを書き換える。一瞬で終わり、表は写さない</li>
+    <li><b>INPLACE</b>：表を写さずにその場で変える。操作によっては表を作り直す（時間は表の大きさに比例）が、多くは作業中も読み書きできる</li>
+    <li><b>COPY</b>：新しい表に全行を写す。写し終えるまで書き込みが止まる</li>
+  </ul>
+  <p>どのやり方でも、始めと終わりに一瞬、排他のメタデータロックが要ります。長いトランザクションがあるとここで待ち、<a href="lock-machi.html">後から来た問い合わせが詰まります</a>。</p>
+
+  <h2>LOCK の意味</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">LOCK</th><th scope="col">意味</th><th scope="col">トメドキ予報</th></tr></thead>
+    <tbody>
+      <tr><td><code>NONE</code></td><td>読み取りも書き込みも許す</td><td>止めない</td></tr>
+      <tr><td><code>SHARED</code></td><td>読み取りは許し、書き込みを止める</td><td>書き込み停止</td></tr>
+      <tr><td><code>EXCLUSIVE</code></td><td>読み取りも書き込みも止める</td><td>全て停止</td></tr>
+      <tr><td><code>DEFAULT</code>（書かない）</td><td>できるだけ並んで動けるように選ぶ</td><td>操作ごとに判定</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>よく使う操作</h2>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">操作</th><th scope="col">やり方</th><th scope="col">同時の書き込み</th></tr></thead>
+    <tbody>
+      <tr><td>列を足す</td><td>INSTANT（8.0.12 から。8.0.29 より前は末尾だけ）</td><td>許す</td></tr>
+      <tr><td>列を消す</td><td>INSTANT（8.0.29 から）。それより前は INPLACE で作り直し</td><td>許す</td></tr>
+      <tr><td>列の名前を変える</td><td>INSTANT（8.0.28 から）。それより前は INPLACE</td><td>許す（型を変えないとき）</td></tr>
+      <tr><td>既定値を付ける・外す</td><td>INSTANT</td><td>許す</td></tr>
+      <tr><td>VARCHAR を伸ばす</td><td>INPLACE（長さを表すバイト数が変わらないとき）。255 バイトをまたぐと COPY</td><td>許す（COPY は止まる）</td></tr>
+      <tr><td>列の型を変える</td><td>COPY だけ</td><td>止まる</td></tr>
+      <tr><td>NULL・NOT NULL の切り替え</td><td>INPLACE で作り直し</td><td>許す</td></tr>
+      <tr><td>副索引を足す・消す</td><td>INPLACE</td><td>許す</td></tr>
+      <tr><td>FULLTEXT・SPATIAL 索引を足す</td><td>INPLACE</td><td>止まる</td></tr>
+      <tr><td>主キーを足す</td><td>INPLACE で作り直し</td><td>許す</td></tr>
+      <tr><td>主キーを消すだけ</td><td>COPY だけ</td><td>止まる</td></tr>
+      <tr><td>外部キーを足す</td><td>foreign_key_checks を切っていれば INPLACE、入っていれば COPY</td><td>COPY は止まる</td></tr>
+      <tr><td>文字コードの変換（CONVERT TO）</td><td>INPLACE で作り直し</td><td>止まる</td></tr>
+    </tbody>
+  </table></div>
+  <p>INSTANT でできない変更を同じ文にまとめると、文全体が INSTANT でなくなります。列を足すのが INPLACE になると、表を作り直します。</p>
+
+  <h2>ALGORITHM と LOCK を明示する</h2>
+  <p>書かないと、MySQL はできるやり方を自分で選びます。期待と違って COPY になっても、黙って書き込みを止めてしまいます。明示すると、そのやり方でできない変更はエラーで止まるので、本番で驚かずに済みます。</p>
+<pre><code>ALTER TABLE members ADD COLUMN bio TEXT, ALGORITHM=INSTANT;
+ALTER TABLE members ADD INDEX idx_plan (plan), ALGORITHM=INPLACE, LOCK=NONE;</code></pre>
+  <p>型の変更のように COPY でしかできない変更は、<a href="kakikae.html">新しい列を足して段階的に移す</a>か、表の写しを作って入れ替える道具（gh-ost・pt-online-schema-change など）を使います。</p>
+  <p class="caution">この記事は公式文書をもとにした説明で、版や設定によって違うことがあります。本番の前に、同じ大きさの環境で確かめてください。</p>
+  <h2>出典</h2>
+  <ul class="src-list">
+    <li>MySQL 8.4 Reference Manual「Online DDL Operations」：<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html">https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html</a></li>
+    <li>MySQL 8.0 Reference Manual「Online DDL Operations」（版ごとの違い）：<a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html">https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html</a></li>
+    <li>MySQL 8.4 Reference Manual「Online DDL Performance and Concurrency」：<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-performance.html">https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-performance.html</a></li>
+  </ul>
+</article>
+<p class="row gap"><a class="btn pri" href="../index.html#check">マイグレーションを判定する</a></p>
+<div class="ad-slot" data-ad="article-bottom"></div>
+</div></main>
+<footer><div class="w"><a href="lock-tsuyosa.html">ロックの強さ</a><a href="lock-machi.html">ロック待ちの行列</a><a href="mysql-online-ddl.html">MySQL の Online DDL</a><a href="kakikae.html">安全な書き換え</a><a href="../about.html">このサイトについて・プライバシー</a><span>PostgreSQL・MySQL の開発元とは関係のない個人のツールです</span></div></footer>
+</body>
+</html>

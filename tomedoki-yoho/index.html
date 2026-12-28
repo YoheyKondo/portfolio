@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>トメドキ予報｜マイグレーション SQL が本番をどこまで止めるかを文ごとに判定</title>
+<meta name="description" content="PostgreSQL と MySQL のマイグレーション SQL を貼ると、文ごとに「止めない・書き込み停止・全て停止」を判定し、版ごとのロックの強さ、表の書き直しの有無、行数からの所要時間の目安、ロック待ちの行列の時間軸、安全な書き換え案を出します。処理はブラウザの中だけで、どこにも送りません。">
+<meta property="og:title" content="トメドキ予報｜マイグレーションの止まり方を文ごとに判定">
+<meta property="og:description" content="PostgreSQL・MySQL のマイグレーション SQL を貼るだけで、文ごとに本番を止める度合いと所要時間の目安、安全な書き換え案を出します。処理はブラウザの中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tomedoki-yoho/">
+<meta name="theme-color" content="#16233f">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23f2b134'/%3E%3Cpath d='M9 26h16a5 5 0 0 0 0-10 7 7 0 0 0-13-1 5.5 5.5 0 0 0-3 11z' fill='%23f4f2ea' stroke='%2316233f' stroke-width='2'/%3E%3Cpath d='M17 18l-3 5h3l-2 4' stroke='%23d23a2c' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header><div class="w">
+  <a class="logo" href="#top" aria-label="トメドキ予報 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#f2b134"/><path d="M9 26h16a5 5 0 0 0 0-10 7 7 0 0 0-13-1 5.5 5.5 0 0 0-3 11z" fill="#f4f2ea" stroke="#16233f" stroke-width="2"/><path d="M17 18l-3 5h3l-2 4" stroke="#d23a2c" stroke-width="2" fill="none"/></svg>トメドキ予報</a>
+  <nav aria-label="メイン">
+    <a href="#top" data-nav="top">トップ</a>
+    <a href="#check" data-nav="check">判定する</a>
+    <a href="guide/lock-tsuyosa.html">ロックの強さ</a>
+    <a href="guide/lock-machi.html">ロック待ちの行列</a>
+    <a href="guide/mysql-online-ddl.html">MySQL の Online DDL</a>
+    <a href="guide/kakikae.html">安全な書き換え</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="view" id="v-top">
+  <div class="band"><div class="w">
+    <div class="hero">
+      <div class="q">
+        <p class="kicker">PostgreSQL・MySQL のマイグレーション向け</p>
+        <h1>その ALTER、<span class="mark">どこまで止める</span>か先に知る。</h1>
+        <p class="lead">マイグレーションの SQL を貼るだけで、文ごとに「止めない」「書き込み停止」「全て停止」を予報します。表を書き直すか、行数からどれくらいかかるか、長いトランザクションの後ろでロックを待つと何が詰まるかを示し、止めずに済む書き方を出します。貼った SQL はこの端末のブラウザの中だけで判定し、どこにも送りません。</p>
+        <div class="row"><a class="btn pri" href="#check">SQL を判定する</a><a class="btn line" href="guide/lock-machi.html">ロック待ちの行列とは</a></div>
+      </div>
+      <div class="board" role="group" aria-label="予報の例">
+        <div class="bh"><span>本日の予報</span><span>PostgreSQL 17 ・ orders 2,000 万行</span></div>
+        <div class="bl all"><span class="wx" data-wx="all" aria-hidden="true"></span><span><code>ALTER COLUMN amount TYPE bigint</code><small>表を丸ごと書き直す ・ 約 40 秒〜6.7 分</small></span><b>全て停止</b></div>
+        <div class="bl write"><span class="wx" data-wx="write" aria-hidden="true"></span><span><code>CREATE INDEX … ON orders</code><small>索引を作る ・ 約 20 秒〜3.3 分</small></span><b>書き込み停止</b></div>
+        <div class="bl all"><span class="wx" data-wx="all" aria-hidden="true"></span><span><code>ADD COLUMN note text</code><small>一瞬（ロックが取れれば）</small></span><b>全て停止</b></div>
+        <div class="bl none"><span class="wx" data-wx="none" aria-hidden="true"></span><span><code>CREATE INDEX CONCURRENTLY …</code><small>索引を作る ・ 読み書きは止めない</small></span><b>止めない</b></div>
+        <p class="small cap">「判定する」画面の例に、この SQL が入っています。</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div><b><span class="no">1</span>貼る</b>マイグレーションの SQL を貼り、データベースと版を選びます。表の行数を入れると時間の目安も出ます。</div>
+      <div><b><span class="no">2</span>予報を見る</b>文ごとの止まり方と、ロックを待つ間に後から来た問い合わせがどう詰まるかを時間軸で見ます。</div>
+      <div><b><span class="no">3</span>書き換える</b>CONCURRENTLY・NOT VALID・段階的な型変更など、止めずに済む書き方をコピーできます。</div>
+    </div>
+    <h2>予報の見方</h2>
+    <div class="legend">
+      <div class="none"><span class="wx" data-wx="none" aria-hidden="true"></span><b>止めない</b><span>普段の読み書きとはぶつからない。時間がかかっても本番は動く</span></div>
+      <div class="write"><span class="wx" data-wx="write" aria-hidden="true"></span><b>書き込み停止</b><span>読み取りは通るが、INSERT・UPDATE・DELETE が待たされる</span></div>
+      <div class="all"><span class="wx" data-wx="all" aria-hidden="true"></span><b>全て停止</b><span>SELECT も待たされる。一瞬で終わる文でも、ロックを待つ間は行列ができる</span></div>
+    </div>
+    <h2>解説</h2>
+    <div class="list">
+      <a href="guide/lock-tsuyosa.html">PostgreSQL のロックの強さ<span>ACCESS EXCLUSIVE・SHARE・SHARE UPDATE EXCLUSIVE は、何を止めるのか</span></a>
+      <a href="guide/lock-machi.html">ロック待ちの行列と lock_timeout<span>一瞬で終わる ALTER が、なぜ本番を何十秒も止めるのか</span></a>
+      <a href="guide/mysql-online-ddl.html">MySQL の Online DDL<span>ALGORITHM=INSTANT・INPLACE・COPY と LOCK の意味、版ごとの違い</span></a>
+      <a href="guide/kakikae.html">止めずに済む書き換え<span>CONCURRENTLY、NOT VALID、列を足して段階的に移す型の変更</span></a>
+    </div>
+    <p class="small note">予報は公式文書をもとにした目安で、結果を保証するものではありません。実際のロックや時間は、表の大きさ・索引・同時に動く処理・設定で変わります。本番の前に、同じ大きさの環境で確かめてください。PostgreSQL・MySQL の開発元とは関係のない個人のツールです。</p>
+    <div class="ad-slot" data-ad="top"></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-check">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>マイグレーションを判定する</h1>
+    <p class="card" id="noRes" role="status" hidden></p>
+    <div class="cols in">
+      <div>
+        <fieldset class="db">
+          <legend>データベース</legend>
+          <label class="pick"><input type="radio" name="dialect" value="pg" checked><span>PostgreSQL</span></label>
+          <label class="pick"><input type="radio" name="dialect" value="mysql"><span>MySQL（InnoDB）</span></label>
+          <label class="ver"><span>版</span><select id="version"></select></label>
+        </fieldset>
+        <label class="fl" for="sql">マイグレーションの SQL（例が入っています）</label>
+        <textarea id="sql" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="sqlHelp err"></textarea>
+        <p class="small" id="sqlHelp">判定はこの端末のブラウザの中だけで行い、どこにも送りません。パスワードなどの秘密の値は貼らないでください。</p>
+        <div class="err" id="err" role="alert" hidden></div>
+      </div>
+      <div>
+        <h2 class="h3">ファイルから読む</h2>
+        <label class="file" for="file"><span>.sql を選ぶ</span><input id="file" type="file" accept=".sql,text/plain,application/sql"></label>
+        <p class="small">入力欄にファイルを落としても読み込めます。</p>
+        <h2 class="h3">例を読み込む</h2>
+        <div class="chips" id="samples"></div>
+        <h2 class="h3">表の行数（任意）</h2>
+        <p class="small">入れると、所要時間の目安を出します。SQL に出てくる表を並べています。</p>
+        <div id="rowsBox" class="rows"></div>
+        <h2 class="h3">時間軸の前提</h2>
+        <div class="pre">
+          <label><span>先に動いている長いトランザクション</span><span class="num"><input id="longTx" type="number" inputmode="numeric" min="0" max="86400" step="1"><em>秒</em></span></label>
+          <label><span>試すロック待ちの上限（lock_timeout）</span><span class="num"><input id="timeout" type="number" inputmode="numeric" min="0" max="3600" step="1"><em>秒</em></span></label>
+        </div>
+        <label class="opt"><input type="checkbox" id="keep"><span><b>貼った内容をこの端末に残す</b><br><span class="small">オフのときは、画面を閉じると消えます</span></span></label>
+        <div class="row gap"><button class="btn pri" type="button" id="go">判定する</button><button class="btn line" type="button" id="clear">空にする</button></div>
+        <div class="card mt">
+          <h2 class="h3">判定すること</h2>
+          <p class="small">ALTER TABLE（列・型・NOT NULL・制約・パーティション）、CREATE・DROP・REINDEX の索引、VACUUM FULL・CLUSTER、REFRESH MATERIALIZED VIEW、TRUNCATE、全件の UPDATE、BEGIN … COMMIT の中のロック、lock_timeout の有無。MySQL は INSTANT・INPLACE・COPY と同時の書き込みの可否、メタデータロックの待ち。貼った SQL だけを読み、データベースにはつなぎません。</p>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="view" id="v-result">
+  <div class="band"><div class="w">
+    <button class="back" type="button" data-back>← 戻る</button>
+    <h1>予報</h1>
+    <p class="small" id="rMeta"></p>
+    <div class="cnt" role="group" aria-label="文の数"><div class="all"><b id="nAll">0</b>全て停止</div><div class="write"><b id="nWrite">0</b>書き込み停止</div><div class="none"><b id="nNone">0</b>止めない</div></div>
+    <p class="caution">予報は公式文書をもとにした目安で、保証するものではありません。本番の前に、同じ大きさの環境で確かめてください。</p>
+    <div id="rNotes"></div>
+    <h2>文ごとの予報</h2>
+    <ol class="slist" id="slist"></ol>
+    <div class="row gap"><button class="btn line" type="button" id="copyMd">結果を Markdown でコピー</button><a class="btn line" href="#check">入力に戻る</a></div>
+    <div class="ad-slot" data-ad="result-bottom"></div>
+  </div></div>
+</section>
+
+<section class="view" id="v-detail">
+  <div class="band"><div class="w">
+    <div class="row between"><button class="back" type="button" id="toList">← 予報の一覧へ</button><span class="row"><button class="btn sm line" type="button" id="prev">前の文</button><button class="btn sm line" type="button" id="next">次の文</button></span></div>
+    <div id="detail" aria-live="polite"></div>
+  </div></div>
+</section>
+</main>
+
+<footer><div class="w"><a href="guide/lock-tsuyosa.html">ロックの強さ</a><a href="guide/lock-machi.html">ロック待ちの行列</a><a href="guide/mysql-online-ddl.html">MySQL の Online DDL</a><a href="guide/kakikae.html">安全な書き換え</a><a href="about.html">このサイトについて・プライバシー</a><span>PostgreSQL・MySQL の開発元とは関係のない個人のツールです</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/sql.js"></script>
+<script src="assets/rules-core.js"></script>
+<script src="assets/rules-pg-alter.js"></script>
+<script src="assets/rules-pg.js"></script>
+<script src="assets/rules-my.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

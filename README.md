@@ -83,6 +83,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [ナガレミハリ](https://yoheykondo.github.io/portfolio/nagare-mihari/) | GitHub Actions 向けのワークフロー（YAML）を貼ると、スクリプト注入・危ないトリガー・SHA で固定していないアクション・権限の付けすぎなどを危険度別に示し、直した例を差分で出す | [nagare-mihari/](nagare-mihari/) |
 | [フウトウヨミ](https://yoheykondo.github.io/portfolio/fuutou-yomi/) | 受信事業者から届く DMARC の集計レポート（XML・.gz・.zip）を選ぶと、送信元ごとの合格・不合格と none・quarantine・reject の段階の目安、日別・受信事業者別の内訳を示し、SPF・DMARC レコードの書き方も点検する | [fuutou-yomi/](fuutou-yomi/) |
 | [サシズ点検](https://yoheykondo.github.io/portfolio/sashizu-tenken/) | AI 向けの指示書（AGENTS.md・CLAUDE.md など）を貼ると、毎回読まれる分量の目安、する指示としない指示の食い違いの候補、重複、API キーらしき文字列、古い・混ざったコマンドを示し、整理案を差分で出す | [sashizu-tenken/](sashizu-tenken/) |
+| [トメドキ予報](https://yoheykondo.github.io/portfolio/tomedoki-yoho/) | PostgreSQL・MySQL のマイグレーション SQL を貼ると、文ごとに「止めない・書き込み停止・全て停止」を判定し、表の書き直しの有無、行数からの所要時間の目安、ロック待ちの行列の時間軸、止めずに済む書き換え案を出す | [tomedoki-yoho/](tomedoki-yoho/) |
 | [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [イトデンワ](https://yoheykondo.github.io/portfolio/ito-denwa/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに 1 対 1 の音声・ビデオ通話をつなぐ（WebRTC） | [ito-denwa/](ito-denwa/) |
@@ -129,6 +130,8 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [ネオンワタリ](https://yoheykondo.github.io/portfolio/neon-watari/) | ドット絵を使わない横スクロールアクション。作者が描いたキャラ設定シートの動きの絵の 4 人から 1 人を選び、連続攻撃と技で夜の街を駆け抜ける | [neon-watari/](neon-watari/) |
 | [キキワケ号](https://yoheykondo.github.io/portfolio/kikiwake-go/) | 救急車・消防車・電車・船などの乗り物を、サイレンやクラクションの合成音と絵、使われ方で紹介する図鑑と、音・絵・ヒントから当てる 4 択クイズ | [kikiwake-go/](kikiwake-go/) |
 | [ユビマイ](https://yoheykondo.github.io/portfolio/yubi-mai/) | スマホ縦画面の片手アクション。スワイプでダッシュ・ジャンプ・見切り、タップで連続攻撃。作者が描いたキャラ設定シートの高品質モーションを大きく見せる | [yubi-mai/](yubi-mai/) |
+| [カガリタビ](https://yoheykondo.github.io/portfolio/kagari-tabi/) | 霧に消えた篝火をともして旅する横スクロールのアクションRPG。作者が作ったキャラ素材の動きで拳と蹴りを繰り出し、レベルを上げて技を覚える | [kagari-tabi/](kagari-tabi/) |
+| [カガリウチ](https://yoheykondo.github.io/portfolio/kagari-uchi/) | 石垣の陰から身を出し、霧の魔物の言葉を打って撃つタイピングのシューティング。カガリタビのモミジとリンが、速射と狙撃の打ち方の違いで戦う | [kagari-uchi/](kagari-uchi/) |
 
 ## About (English)
 

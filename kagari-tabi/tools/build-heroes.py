@@ -1,4 +1,4 @@
-# モミジとリンのほかの主人公の絵（assets/chars/<id>-hero.webp・-stand.webp・-face.webp）と assets/heroes.js を、作者のキャラ素材から書き出すスクリプト。
+# 主人公を足すときに使う。モミジとリンのほかの主人公の絵（assets/chars/<id>-hero.webp・-stand.webp・-face.webp）と assets/heroes.js を、作者のキャラ素材から書き出すスクリプト。
 # 使い方: python3 -I kagari-tabi/tools/build-heroes.py kagari-tabi <id>=<素材フォルダ> [<id>=<素材フォルダ> ...]  （Pillow と node が要る）
 #   素材フォルダ: Drive の各主人公の素材のうち、Atlas の再生用 JSON（action.json という名で置く）と、それが指すページの PNG（body と overlay）
 # やること: assets/sprites.js（モミジ）のこまの番号ごとに、同じ動作の同じこま目を各主人公の素材から切り出す。

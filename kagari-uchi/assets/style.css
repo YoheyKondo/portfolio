@@ -1,0 +1,209 @@
+@import url("../../fonts/yuji-syuku/font.css");
+@import url("../../fonts/space-grotesk/font.css");
+
+/* 方向性: 霧の夜の野営地で、石垣の陰から灯の弾を撃つ。カガリタビと同じ夜の藍と篝火の橙を使い、
+   撃つ直前の危険だけを赤（--warn）で見せる。題字は筆の Yuji Syuku、数字と打ち方の文字は Space Grotesk。
+   打っている言葉はゲーム画面の外の帯にも大きく出し、小さな画面でも読めるようにする */
+:root{
+  color-scheme:dark;
+  --f-body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  --f-head:"Yuji Syuku","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-num:"Space Grotesk",system-ui,sans-serif;
+  --night:#120e1c;
+  --night2:#1b1529;
+  --panel:#251d38;
+  --line:#463a66;
+  --ember:#ff9a3c;
+  --ember-soft:#ffc98a;
+  --flame:#ffdf9a;
+  --violet:#b98bff;
+  --hp:#ff6a7a;
+  --stone:#9ea6c4;
+  --warn:#ff4d5e;
+  --ink:#f7f1ea;
+  --sub:#d9cfe6;
+  --dark-ink:#1e1208;
+  --veil:#120e1ceb;
+  --shadow:#00000099;
+  --focus:#ffdf9a;
+  --firelight:#ff9a3c30;
+  --app-h:100vh;
+}
+@supports (height:100dvh){:root{--app-h:100dvh}}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--night);height:100%}
+body{margin:0;min-height:100%;overscroll-behavior:none;background:var(--night);color:var(--ink);font:15px/1.7 var(--f-body);overflow:hidden;
+  background-image:radial-gradient(55% 45% at 50% 105%,#ff9a3c22,transparent),radial-gradient(40% 35% at 10% 0%,#b98bff18,transparent)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- 全体 ---------- */
+.app{position:relative;display:flex;flex-direction:column;width:min(100vw,1040px);height:var(--app-h);margin:0 auto;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body:not(.playing) .hud,body:not(.playing) .typebar,body:not(.playing) .touch{visibility:hidden}
+
+/* ---------- 上の状態表示 ---------- */
+.hud{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px;background:linear-gradient(180deg,var(--panel),var(--night2));border-bottom:1px solid var(--line)}
+.hud-face{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--ember),0 0 12px #ff9a3c66}
+.hud-main{flex:1;display:flex;flex-direction:column;gap:3px}
+.hud-row{margin:0;display:flex;align-items:center;gap:8px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.hud-name{font:400 17px/1 var(--f-head);color:var(--ember-soft)}
+.hud-stage{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.hud-wave{font:700 12px/1 var(--f-num);color:var(--flame)}
+.bar{--v:100%;display:flex;align-items:center;gap:5px;width:min(170px,50%);font-size:11px;color:var(--sub)}
+.bar small{flex:none;font-size:11px}
+.bar i{position:relative;flex:1;height:7px;border-radius:4px;background:#ffffff1c;overflow:hidden}
+.bar i::before{content:"";position:absolute;inset:0;width:var(--v);transition:width .15s}
+.hp i::before{background:linear-gradient(90deg,#ff3d5a,var(--hp))}
+.cv i::before{background:linear-gradient(90deg,#6f7896,var(--stone))}
+.bar.low i::before{animation:low .6s ease-in-out infinite alternate}
+@keyframes low{to{opacity:.45}}
+.hud-score{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.hud-score b{font:700 20px/1 var(--f-num);color:var(--flame)}
+.hud-score small{font:600 11px var(--f-num);color:var(--sub)}
+.tools{flex:none;display:flex;gap:6px}
+.t{min-width:44px;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--night2);color:var(--ink);font:13px var(--f-body);cursor:pointer}
+.t[aria-pressed="true"]{color:var(--sub)}
+
+/* ---------- ゲーム画面 ---------- */
+.frame{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;background:#07050d;overflow:hidden}
+.frame canvas{display:block;width:480px;height:270px;touch-action:none;background:#07050d}
+.banner{position:absolute;inset:auto 0 42%;margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:0 2px 0 #000,0 0 18px var(--ember)}
+.banner b{font:400 clamp(24px,5.4vw,44px)/1.1 var(--f-head)}
+.banner small{max-width:92%;font:700 13px/1.4 var(--f-body);letter-spacing:.06em;color:var(--flame);text-align:center}
+.banner.go{animation:banner 2.4s ease forwards}
+.banner[hidden]{display:none}
+@keyframes banner{0%{opacity:0;transform:translateY(8px)}12%,78%{opacity:1;transform:none}100%{opacity:0}}
+.hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:92%;margin:0;padding:4px 12px;border-radius:999px;background:#120e1cd9;border:1px solid var(--line);font-size:13px;line-height:1.4;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+.hint.on{opacity:1}
+
+/* ---------- 打つ言葉の帯 ---------- */
+.typebar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--night2);border-top:1px solid var(--line)}
+.typebar.danger{border-top-color:var(--warn);box-shadow:inset 0 3px 0 var(--warn),0 -6px 18px #ff4d5e44}
+.tb-word{flex:1;display:flex;flex-direction:column;line-height:1.2;overflow:hidden}
+.tb-kana{font:700 clamp(18px,3.4vw,26px)/1.2 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-kana.idle{font-size:14px;font-weight:400;color:var(--sub)}
+.tb-roma{font:600 clamp(14px,2.4vw,18px)/1.3 var(--f-num);letter-spacing:.04em;color:var(--sub);white-space:nowrap;overflow:hidden}
+.tb-roma b{color:var(--ember)}
+.tb-side{flex:none;display:flex;align-items:center;gap:10px}
+.ammo{position:relative;margin:0;display:flex;align-items:baseline;gap:4px;min-width:64px;padding:4px 8px 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.ammo small{font-size:11px;color:var(--sub)}
+.ammo b{font:700 20px/1 var(--f-num);color:var(--flame)}
+.ammo.empty b{color:var(--warn)}
+.ammo i{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:2px;background:var(--ember);transform-origin:left;transform:scaleX(var(--r,0))}
+.burst{position:relative;min-width:104px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--sub);font:700 13px var(--f-body);overflow:hidden;cursor:pointer}
+.burst span{position:relative;z-index:1}
+.burst i{position:absolute;inset:0;background:linear-gradient(90deg,#ff9a3c55,#ffdf9a77);transform-origin:left;transform:scaleX(var(--g,0))}
+.burst.ready{border-color:var(--flame);color:var(--dark-ink);background:linear-gradient(180deg,var(--flame),var(--ember));box-shadow:0 0 14px #ff9a3c88}
+.burst.ready i{display:none}
+.burst:disabled{cursor:default}
+
+/* ---------- タッチの端末の操作 ---------- */
+.touch{flex:none;display:none;gap:8px;padding:6px 10px 8px;background:var(--night2)}
+body.touch-ui .touch{display:flex}
+.tc{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px var(--f-body);touch-action:manipulation}
+.tc.on{border-color:var(--flame);color:var(--flame)}
+
+/* 文字を受ける見えない入力欄。iPhone は 16px 未満の入力欄に触れると拡大するので 16px にする */
+.kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none;caret-color:transparent}
+
+/* ---------- 重ねる画面 ---------- */
+.ov{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;overflow-y:auto;background:var(--veil);text-align:center}
+.ov[hidden]{display:none}
+.ov-logo{margin:0;font:400 clamp(40px,9vw,68px)/1.05 var(--f-head);color:#fff;text-shadow:0 0 6px #fff4c8,0 0 22px var(--ember),0 0 44px #ff9a3c88;letter-spacing:.04em}
+.ov-kicker{margin:0;font-size:13px;color:var(--flame);letter-spacing:.12em}
+.ov-head{margin:0;font:400 30px/1.2 var(--f-head);color:#fff;text-shadow:0 0 16px var(--ember)}
+.ov-text{margin:0;max-width:34em;line-height:1.8}
+.ov-note{margin:0;max-width:40em;font-size:13px;color:var(--sub)}
+.ov-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px var(--f-body);text-decoration:none;cursor:pointer}
+.b:hover{border-color:var(--ember-soft)}
+.b-hot{background:linear-gradient(180deg,var(--flame),var(--ember));border-color:#fff1d6;color:var(--dark-ink)}
+.b[hidden]{display:none}
+.b-sm{min-height:44px;padding:0 14px;font-size:13px}
+
+.gate{z-index:30;background:var(--night)}
+.gate-form{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gate-pin{width:8em;min-height:48px;padding:0 .6em;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:700 22px/1 var(--f-num);letter-spacing:.3em;text-align:center}
+.gate-pin:focus{border-color:var(--focus);outline:none}
+
+.ov-title{justify-content:flex-start;padding-top:max(16px,env(safe-area-inset-top));background:radial-gradient(ellipse at 40% 120%,var(--firelight),transparent 68%),var(--night)}
+.title-head{display:flex;flex-direction:column;align-items:center;gap:4px}
+.title-lead{margin:0;max-width:30em;font-size:14px;color:var(--sub)}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;border:0}
+.pick legend{width:100%;margin-bottom:4px;font-size:12px;color:var(--flame);letter-spacing:.1em}
+.hero-card{display:flex;align-items:flex-end;gap:8px;width:min(46vw,300px);min-height:150px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;overflow:hidden}
+.hero-card img{flex:none;width:auto;height:140px;object-fit:contain;object-position:top}
+.hero-card span{display:flex;flex-direction:column;gap:2px;align-self:center}
+.hero-card b{font:400 22px/1.1 var(--f-head);color:var(--ember-soft)}
+.hero-card small{font:700 12px var(--f-body);color:var(--flame)}
+.hero-card em{font-style:normal;font-size:12px;line-height:1.5;color:var(--sub)}
+.hero-card[aria-pressed="true"]{border-color:var(--flame);box-shadow:0 0 0 2px var(--flame),0 0 18px #ff9a3c55;background:linear-gradient(180deg,#3a2a40,var(--panel))}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 14px var(--f-body);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--flame);color:var(--dark-ink);background:var(--flame)}
+.stage-btn{display:flex;flex-direction:column;align-items:center;min-width:120px;min-height:56px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 14px var(--f-body);cursor:pointer}
+.stage-btn small{font:600 11px var(--f-num);color:var(--sub)}
+.stage-btn[aria-pressed="true"]{border-color:var(--flame);box-shadow:0 0 0 2px var(--flame)}
+.stage-btn:disabled{opacity:.45;cursor:default}
+
+.howto{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;max-width:40em;margin:0;text-align:left;font-size:14px}
+.howto dt{font-weight:700;color:var(--flame)}
+.howto dd{margin:0;color:var(--ink)}
+
+.res-main{display:flex;align-items:center;gap:22px}
+.rank{margin:0;font:400 88px/1 var(--f-head);color:var(--flame);text-shadow:0 0 24px var(--ember)}
+.stats{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:0;text-align:left;font-size:14px}
+.stats dt{color:var(--sub)}
+.stats dd{margin:0;font:700 15px var(--f-num);color:var(--ink);text-align:right}
+.focus-note{color:var(--flame)}
+.res-best{margin:0;padding:2px 12px;border-radius:999px;background:var(--flame);color:var(--dark-ink);font-weight:700;font-size:13px}
+.res-best[hidden]{display:none}
+
+.upd{position:absolute;z-index:20;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:8px;width:min(94%,420px);padding:8px 10px;border-radius:14px;background:var(--panel);border:1px solid var(--flame);box-shadow:0 6px 20px var(--shadow)}
+.upd.show:not([hidden]){display:flex}
+.upd-text{flex:1;margin:0;display:flex;flex-direction:column;text-align:left;font-size:13px;line-height:1.4}
+.upd-note{color:var(--sub)}
+.upd-note[hidden]{display:none}
+.upd-go{min-height:40px;padding:0 12px;border-radius:999px;border:0;background:var(--flame);color:var(--dark-ink);font:700 13px var(--f-body);cursor:pointer}
+.upd-close{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+
+/* ---------- サイトについて（about.html） ---------- */
+body.doc-page{overflow:auto}
+.doc{max-width:640px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+.doc a{color:var(--ember-soft)}
+.doc h1{margin:.4em 0 .5em;font:400 clamp(30px,8vw,44px)/1.3 var(--f-head);text-shadow:0 0 18px var(--ember)}
+.doc h2{display:inline-block;margin:1.8em 0 .4em;padding:2px 14px;border-radius:999px;font:700 18px/1.5 var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line)}
+.doc h3{margin:1.2em 0 .3em;font-size:16px;color:var(--flame)}
+.doc p{color:var(--ink)}
+
+@media (max-width:620px){
+  .hud{gap:6px;padding:4px 8px}
+  .hud-face{width:38px;height:38px}
+  .hud-stage{display:none}
+  .hud-score b{font-size:17px}
+  .hero-card{min-height:120px}
+  .hero-card img{height:110px}
+  .hero-card em{display:none}
+  .stage-btn{min-width:96px}
+  .res-main{flex-direction:column;gap:6px}
+  .rank{font-size:64px}
+}
+@media (max-height:520px){
+  .ov-title{gap:6px}
+  .title-lead,.ov-title .ov-kicker{display:none}
+  .hero-card{min-height:96px}
+  .hero-card img{height:84px}
+}
+@media (prefers-reduced-motion:reduce){
+  .banner.go{animation-duration:.01s}
+  .bar i::before,.hint{transition:none}
+  .bar.low i::before{animation:none}
+}
+
+/* ダブルタップでの拡大を止める（全作品で共通。ボタンの連打で画面が拡大されないように。2本指で広げる拡大は残す）
+   Why not viewport の user-scalable=no / maximum-scale=1: iPhone の Safari は無視するうえ、拡大したい人が困る。
+   touch-action は親の指定と重ねて効くので、ゲーム画面に付けた touch-action: none はそのまま残る。
+   user-select は入力欄に付けない（Safari では入力できなくなることがある）。押すものだけ、連打で文字が選ばれないようにする */
+html { touch-action: manipulation; }
+button, summary, [role="button"] { -webkit-user-select: none; user-select: none; }

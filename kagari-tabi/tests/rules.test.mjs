@@ -279,3 +279,77 @@ test('止まっているときにこちらを向くこまは、主人公ごと�
   assert.equal(R.standFrame(10000, 5), 5)
   assert.equal(R.standFrame(10000), R.STAND.front)
 })
+
+test('昇り膝は、回避の身をかがめたこまから前蹴りの膝上げ・打点へつなぎ、打点が 2 つある', () => {
+  const clips = {
+    counter: { seq: [[1, 1, ''], [2, 2, ''], [3, 1, ''], [4, 2, 'evade'], [5, 1, '']] },
+    kick: { seq: [[10, 1, ''], [11, 2, ''], [12, 2, ''], [13, 2, ''], [14, 2, 'strike'], [15, 2, ''], [16, 1, 'land'], [17, 3, '']] },
+  }
+  const k = R.kneeClip(clips)
+  assert.deepEqual(k.seq.map((s) => s[0]), [4, 12, 13, 14, 15, 16, 17])
+  assert.equal(R.eventTimes(k, 'strike').length, 2)
+  assert.equal(R.ATTACKS.knee.hits.length, 2)
+})
+
+test('昇り膝はシオンショットのあとのレベルで覚え、シオンショットより魔力が少なくてすむ', () => {
+  assert.ok(R.UNLOCK.knee > R.UNLOCK.skill)
+  assert.ok(R.KNEE_COST < R.SKILL_COST)
+  assert.deepEqual(R.learnedAt(R.UNLOCK.knee), ['knee'])
+})
+
+test('残像は替わった直後がいちばん濃く、決めた刻みで消える', () => {
+  assert.equal(R.ghostAlpha(0), R.GHOST.alpha)
+  assert.ok(R.ghostAlpha(2) < R.ghostAlpha(1))
+  assert.equal(R.ghostAlpha(R.GHOST.life), 0)
+})
+
+test('振り抜きの弧は当たる四角の高さに出て、足払いは低い弧になる', () => {
+  const punch = R.swingOf(R.ATTACKS.jab.hits[0])
+  assert.ok(punch.dy < -20 && !punch.low)
+  assert.equal(R.swingOf(R.ATTACKS.low.hits[0]).low, true)
+})
+
+test('待機中の呼吸と重心は小さく、髪と裾は違う遅れで追いつき、移動開始時に戻る', () => {
+  let motion = null
+  for (let t = 1; t <= 1800; t++) {
+    motion = R.idleMotion(t, motion)
+    assert.ok(Math.abs(motion.lift) <= 1.5 && Math.abs(motion.lean) < 0.014)
+    assert.ok(Math.abs(motion.hair.pos) < 2 && Math.abs(motion.hem.pos) < 2)
+    if (t === 22) {
+      assert.ok(motion.hair.pos > 0 && motion.hair.pos < motion.hem.pos)
+      assert.ok(motion.hem.pos < 1)
+    }
+  }
+  assert.equal(R.idleMotion(0, motion), null)
+})
+
+test('左右どちらからも斜めと正面を通る。再反転では途中から戻る', () => {
+  for (const from of [-1, 1]) {
+    let turn = R.nextTurn(null, from, -from, 0, true)
+    const frames = []
+    for (let i = 0; i < 12; i++) {
+      assert.equal(turn.from, from)
+      frames.push(turn.frame)
+      if (i === 6) assert.equal(R.nextTurn(turn, -from, from, 0, true).frame, 3)
+      turn = R.nextTurn(turn, -from, -from, 0, true)
+    }
+    assert.deepEqual(frames, [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6])
+    assert.equal(turn, null)
+    assert.equal(R.nextTurn(null, from, from, 120, false), null)
+    assert.equal(R.nextTurn(null, from, from, 120, true).frame, 3)
+    assert.equal(R.nextTurn(null, from, -from, 120, true).frame, 5)
+  }
+})
+
+test('長い軌跡は蹴り脚だけに付き、足払いでは地面を越えない', () => {
+  const a = R.ATTACKS
+  for (const h of [a.jab.hits[0], ...a.combo.hits.slice(0, 2), a.counter.hits[0], a.rising.hits[0], a.knee.hits[0]]) {
+    assert.equal(R.kickPath(h), null)
+  }
+  for (const h of [a.combo.hits[2], a.kick.hits[0], a.knee.hits[1], R.AIR_KICK]) {
+    const path = R.kickPath(h)
+    assert.ok(path[7] < path[1] && path[6] > path[0])
+  }
+  const low = R.kickPath(a.low.hits[0])
+  assert.ok(low[7] < 0 && low[7] > low[1])
+})

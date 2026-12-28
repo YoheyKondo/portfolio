@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-tabi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（上げると、開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="8">
+<meta name="app-version" content="12">
 <link rel="stylesheet" href="assets/style.css">
 <!-- ホーム画面に追加して開くと、ブラウザの枠のない全画面になる。sw.js がファイルを端末に保存するので、電波のない所でも遊べる -->
 <link rel="manifest" href="manifest.json">
@@ -101,12 +101,8 @@
         <div class="hero-options">
           <label><input type="radio" name="hero" value="momiji" checked><span><img src="assets/chars/face.webp" alt="" width="46" height="46">モミジ</span></label>
           <label><input type="radio" name="hero" value="rin"><span><img src="assets/chars/rin-face.webp" alt="" width="46" height="46">リン</span></label>
-          <label><input type="radio" name="hero" value="azami"><span><img src="assets/chars/azami-face.webp" alt="" width="46" height="46">アザミ</span></label>
-          <label><input type="radio" name="hero" value="sumire"><span><img src="assets/chars/sumire-face.webp" alt="" width="46" height="46">スミレ</span></label>
-          <label><input type="radio" name="hero" value="tsubaki"><span><img src="assets/chars/tsubaki-face.webp" alt="" width="46" height="46">ツバキ</span></label>
-          <label><input type="radio" name="hero" value="anzu"><span><img src="assets/chars/anzu-face.webp" alt="" width="46" height="46">アンズ</span></label>
         </div>
-        <p class="ov-note" id="heroNote" role="status">進行とレベルはみんなで共有</p>
+        <p class="ov-note" id="heroNote" role="status">進行とレベルは二人で共有</p>
       </fieldset>
       <div class="ov-btns">
         <button type="button" class="b b-hot" id="btnCont" hidden>つづきから（<span id="contLabel">1. 灯の消えた野原</span>）</button>
@@ -115,6 +111,7 @@
       <div class="ov-links">
         <button type="button" class="b b-sm" id="btnHowto">遊び方</button>
         <a class="b b-sm" href="../">ほかのアプリ</a>
+        <a class="b b-sm" href="about.html">このサイトについて</a>
       </div>
       <p class="ov-note">いちばん多く持っていた紫晶 <b id="titleBest">0</b><span id="titleCleared" hidden>・旅を終えた回数 <b id="titleClearedN">0</b></span></p>
     </div>
@@ -130,7 +127,7 @@
       <dt>跳</dt><dd>跳ぶ。長く押すほど高く跳ぶ</dd>
       <dt>攻</dt><dd>続けて押すと ジャブ → 連撃 → 前蹴り。前蹴りは敵を大きく飛ばし、霧の玉も打ち消す。跳んでいる間は跳び蹴り</dd>
       <dt>駆</dt><dd>スティックを倒しながらで前へ素早く抜ける（抜けている間は攻撃を受けない）。レベル 2 からは、スティックを離して押すと「かわして反撃」</dd>
-      <dt>技</dt><dd>レベル 3 で覚える「シオンショット」。魔力を使って紫の光を放つ。魔力は敵に当てる・倒す・紫晶を拾うとたまる</dd>
+      <dt>技</dt><dd>レベル 3 で覚える「シオンショット」。魔力を使って紫の光を放つ。魔力は敵に当てる・倒す・紫晶を拾うとたまる。レベル 4 からは、下を押しながら技で「昇り膝」（跳び上がりながら膝と前蹴りの 2 回当てる。膝を出すまでは攻撃を受けない）</dd>
       <dt>キーボード</dt><dd>← → で移動、↓ でしゃがむ、Z か Space で跳ぶ、X で攻撃、C で技、Shift で駆、Esc で一時停止</dd>
       <dt>育て方</dt><dd>敵を倒すと経験値がたまってレベルが上がり、体力と攻撃が伸びる。ステージをクリアすると休憩所で、拾った紫晶を強化に使える</dd>
       <dt>進み方</dt><dd>4 つのステージ。石の門まで進むとクリア。最後は篝の塔で霧の主と戦う。篝火をともすと、倒れたときにそこからやり直せる</dd>
@@ -195,7 +192,6 @@
 
 <script src="assets/sprites.js"></script>
 <script src="assets/rin.js"></script>
-<script src="assets/heroes.js"></script>
 <script src="assets/rules.js"></script>
 <script src="assets/levels.js"></script>
 <script src="assets/audio.js"></script>

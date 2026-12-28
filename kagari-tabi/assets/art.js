@@ -642,6 +642,94 @@
   }
 
   // ---------- 技の光 ----------
+  // 待機の横姿と正面だけ、切り出したこまの左上から測った支点と輪郭を使う。
+  // 髪型も裾の位置も主人公ごとに違うため、ほかの主人公の切り分けは使わない。
+  const idleParts = {
+    momiji: [
+      [[12, 34, 'M0 32H16L21 91H0Z'], [43, 95, 'M44 94L60 105V156H48Z']],
+      [[38, 30, 'M24 29L33 30L32 76H24Z M45 27L51 25L61 69H55Z'], [60, 95, 'M52 95L67 92L84 131L73 161H61Z']],
+    ],
+    rin: [
+      [[30, 33, 'M25 34L32 31L49 55L45 60Z'], [32, 98, 'M0 100H13V130H0Z M42 98H60V130H44Z']],
+      [[52, 28, 'M38 27H44L47 56H41Z M58 27H64L70 57H64Z'], [52, 96, 'M23 96H34L28 130H12Z M70 96H77L94 125H77Z']],
+    ],
+  };
+
+  function idleLayers(hero, fi, front) {
+    const [x, y, w, h] = hero.frames[fi];
+    const make = () => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c.getContext('2d');
+    };
+    const base = make();
+    base.drawImage(hero.sheet, x, y, w, h, 0, 0, w, h);
+    const parts = idleParts[hero.id][front ? 1 : 0].map(([px, py, outline]) => {
+      const path = new Path2D(outline);
+      const g = make();
+      // 回転時に継ぎ目が透けないよう、もとの絵を内側に数点重ねる。
+      g.fill(path);
+      g.lineWidth = 5;
+      g.stroke(path);
+      g.globalCompositeOperation = 'source-in';
+      g.drawImage(hero.sheet, x, y, w, h, 0, 0, w, h);
+      base.globalCompositeOperation = 'destination-out';
+      base.fill(path);
+      return { px, py, image: g.canvas };
+    });
+    return { body: base.canvas, parts };
+  }
+
+  function drawIdle(ctx, hero, fi, front, motion) {
+    const [, , w, h, ax, ay] = hero.frames[fi];
+    // 毎回輪郭を切り抜くとスマホで重くなる。絵は主人公・姿勢ごとに一度だけ分ける。
+    hero.layers ??= {};
+    const { body, parts } = hero.layers[fi] ??= idleLayers(hero, fi, front);
+    const ankle = Math.round(ay * 0.82);
+    ctx.translate(-ax, -ay);
+    ctx.drawImage(body, 0, ankle - 3, w, h - ankle + 3, 0, ankle - 3, w, h - ankle + 3);
+    ctx.translate(ax, ankle - motion.lift);
+    ctx.rotate(motion.lean);
+    ctx.translate(-ax, -ankle);
+    ctx.drawImage(body, 0, 0, w, ankle, 0, 0, w, ankle);
+    parts.forEach(({ px, py, image }, i) => {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(i ? motion.hem.pos * 0.023 : motion.hair.pos * 0.029);
+      ctx.drawImage(image, -px, -py);
+      ctx.restore();
+    });
+  }
+
+  function drawCutin(ctx, image, knee, t, right) {
+    if (!image?.naturalWidth || t < 1 || t >= 16) return;
+    const reveal = Math.min(1, t / 4, (16 - t) / 5);
+    ctx.save();
+    ctx.translate(right ? W : 0, 12);
+    ctx.scale(right ? -1 : 1, 1);
+    ctx.translate(-175 * (1 - reveal) ** 2, 0);
+    ctx.globalAlpha = reveal;
+    ctx.beginPath();
+    ctx.moveTo(0, 7);
+    ctx.lineTo(177, 0);
+    ctx.lineTo(140, 51);
+    ctx.lineTo(0, 62);
+    ctx.closePath();
+    ctx.fillStyle = vgrad(ctx, 0, 62, [[0, '#201739'], [0.6, '#8652ae'], [1, '#281939']]);
+    ctx.fill();
+    ctx.strokeStyle = '#ffd494';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = '#e1baff66';
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(0, 10 + i * 8, 160 - i * 3, i % 2 ? 0.6 : 1.5);
+    }
+    ctx.drawImage(image, knee ? 176 : 0, 0, 176, 144, 17 + t * 0.55, -21, 132, 108);
+    ctx.restore();
+  }
+
   function drawFx(ctx, f, camX) {
     const x = f.x - camX;
     const k = f.t / f.life; // 0 → 1
@@ -670,6 +758,44 @@
         ctx.ellipse(x, f.y, f.r * (0.3 + k), f.r * (0.3 + k) * 0.4, 0, 0, TAU);
         ctx.stroke();
       });
+    } else if (f.kind === 'kick') {
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = f.path;
+      ctx.translate(x, f.y);
+      ctx.scale(f.dir, 1);
+      // 靴先が通った弧を細く残す。手前は淡く、伸ばし切った先だけ光らせる。
+      const fade = ctx.createLinearGradient(x0, y0, x3, y3);
+      fade.addColorStop(0, '#ffd39200');
+      fade.addColorStop(0.65, f.color);
+      fade.addColorStop(1, '#fff9df');
+      ctx.strokeStyle = fade;
+      ctx.lineCap = 'round';
+      for (const width of [7, 2]) {
+        ctx.globalAlpha = (width === 7 ? 0.28 : 0.92) * (1 - k);
+        ctx.lineWidth = width * (1 - k);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.bezierCurveTo(x1, y1, x2, y2, x3, y3);
+        ctx.stroke();
+      }
+    } else if (f.kind === 'swing') {
+      // 拳や足の振り抜きの弧。先が速く伸び、根もとから消える（こまの間の動きを目に補わせる）
+      const head = -1.15 + 1.9 * Math.min(1, k * 2.2);
+      const tail = -1.15 + 1.9 * Math.max(0, (k - 0.25) / 0.75);
+      if (head > tail + 0.02) {
+        ctx.translate(x, f.y);
+        ctx.scale(f.dir, f.low ? 0.35 : 0.5);
+        ctx.globalAlpha = 0.9 * (1 - k);
+        ctx.strokeStyle = f.color || '#fff4e0';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          // 内側ほど細く薄く重ねて、刃のような三日月にする
+          ctx.lineWidth = (4 - i * 1.2) * (1 - k * 0.6);
+          ctx.globalAlpha = (0.9 - i * 0.25) * (1 - k);
+          ctx.beginPath();
+          ctx.arc(-f.r * 0.15 * i, 0, f.r * (1 - i * 0.12), tail, head);
+          ctx.stroke();
+        }
+      }
     } else if (f.kind === 'spark') {
       ctx.globalAlpha = 1 - k;
       ctx.strokeStyle = f.color || '#fff4c8';
@@ -726,5 +852,5 @@
     ctx.restore();
   }
 
-  Object.assign(NS, { THEMES, makeBackdrop, drawSolid, drawEnemy, drawOrb, drawBoss, drawItem, drawCheckpoint, drawSign, drawGoal, drawFx, drawShot });
+  Object.assign(NS, { THEMES, makeBackdrop, drawSolid, drawEnemy, drawOrb, drawBoss, drawItem, drawCheckpoint, drawSign, drawGoal, drawFx, drawShot, drawIdle, drawCutin });
 })();

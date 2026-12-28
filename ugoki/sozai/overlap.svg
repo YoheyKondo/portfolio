@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" font-size="14">
+  <title>隠れる部分の描き足し（重なりしろ）の例</title>
+  <rect width="820" height="330" fill="#f8f5ec"/>
+  <g font-weight="700" fill="#2a2320" text-anchor="middle">
+    <text x="140" y="30">首はあごの下まで伸ばす</text>
+    <text x="410" y="30">前髪の下のおでこも描く</text>
+    <text x="680" y="30">肩は腕の下まで描く</text>
+  </g>
+
+  <!-- 首 -->
+  <g stroke="#2a2320" stroke-width="1.4">
+    <path d="M90 240 Q140 222 190 240 L196 290 L84 290 Z" fill="#9cc3c6"/>
+    <rect x="124" y="140" width="32" height="104" fill="#f6e3d6" stroke="#c8432b" stroke-dasharray="5 4"/>
+    <path d="M86 110 Q86 196 140 206 Q194 196 194 110 Q140 50 86 110 Z" fill="#f6e3d6" opacity=".55"/>
+  </g>
+  <text x="140" y="306" text-anchor="middle" font-size="12" fill="#5b5148">首は胴（body）に描く。</text><text x="140" y="322" text-anchor="middle" font-size="12" fill="#5b5148">顔が傾くと隠れていた所が見える</text>
+
+  <!-- おでこ -->
+  <g stroke="#2a2320" stroke-width="1.4">
+    <path d="M350 130 Q350 220 410 232 Q470 220 470 130 Q410 64 350 130 Z" fill="#f6e3d6"/>
+    <path d="M362 112 Q410 96 458 112 L458 150 Q410 140 362 150 Z" fill="#efd3c1" stroke="#c8432b" stroke-dasharray="5 4"/>
+    <g fill="#aab1dd" opacity=".6">
+      <path d="M352 96 Q354 130 362 152 Q374 128 382 96 Z"/><path d="M378 96 Q380 136 392 160 Q402 136 410 96 Z"/>
+      <path d="M406 96 Q410 136 426 158 Q432 136 438 96 Z"/><path d="M432 96 Q438 128 456 150 Q460 128 466 96 Z"/>
+    </g>
+    <path d="M340 140 Q336 64 410 58 Q484 64 480 140 Q462 98 410 92 Q358 98 340 140 Z" fill="#8f97c9" opacity=".6"/>
+  </g>
+  <text x="410" y="306" text-anchor="middle" font-size="12" fill="#5b5148">前髪が揺れると、すき間から</text><text x="410" y="322" text-anchor="middle" font-size="12" fill="#5b5148">おでこと眉が見える</text>
+
+  <!-- 肩 -->
+  <g stroke="#2a2320" stroke-width="1.4">
+    <path d="M610 120 Q680 104 750 120 Q770 130 768 180 L760 284 L600 284 L592 180 Q590 130 610 120 Z" fill="#9cc3c6"/>
+    <path d="M600 124 Q584 150 590 200 L612 200 Q616 150 626 126 Z" fill="#7fb0b4" stroke="#c8432b" stroke-dasharray="5 4"/>
+    <path d="M598 118 Q578 170 582 272 L612 276 Q612 190 628 122 Z" fill="#d3e5e6" opacity=".6"/>
+  </g>
+  <text x="680" y="306" text-anchor="middle" font-size="12" fill="#5b5148">腕は肩で回る。付け根の下の胴が</text><text x="680" y="322" text-anchor="middle" font-size="12" fill="#5b5148">見えても途切れないように</text>
+
+  <g font-size="12" fill="#5b5148"><rect x="20" y="44" width="22" height="12" fill="none" stroke="#c8432b" stroke-dasharray="5 4"/><text x="48" y="54">描き足す所（上の部位に隠れていても描く）</text></g>
+</svg>

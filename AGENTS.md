@@ -14,6 +14,7 @@
 - アプリはルート直下にフォルダを分けて置く（例: `koori-dandori/`）。各フォルダの `README.md` が人間向けの資料
 - ルートの `README.md`: GitHub で読むプロフィール。作品一覧（手で書く表）とリポジトリの構成も載せている。作品を公開したときの更新は `/new-app` スキル
 - `fonts/`: 同梱フォント（OFL）。どのアプリからも相対パスで読む（index.html がないのでトップの一覧には出ない）
+- `ugoki/`: 部位に分けたキャラの絵を動かす共通ライブラリ（髪や裾の揺れ・呼吸・まばたき）。作品ではないのでトップの `index.html` の `NOT_APPS` に入れて一覧から外す（GitHub Pages が README.md を index.html にして公開するため）。試験台は `ugoki/demo.html`、絵を描く人向けの素材の決まりは `ugoki/sozai/README.md`
 - `<app>/tests/`: アプリのロジック（`assets/` の計算・判定の部分）の単体テスト。`node:test` で書き、`*.test.mjs` という名前にする
 - `.github/scripts/`: 検査スクリプト（Node.js 標準モジュールのみ）。`.claude/`: Claude Code のルール・スキル・フック
 

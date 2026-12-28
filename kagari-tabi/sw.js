@@ -9,7 +9,7 @@
 'use strict';
 
 // 保存の作りを変えて、古い保存をまとめて捨てたいときに上げる（ファイルの更新だけなら上げなくてよい）
-const VERSION = 8;
+const VERSION = 12;
 const SCOPE = new URL(self.registration.scope).pathname; // 例: /portfolio/kagebashiri/
 const PREFIX = 'pwa:' + SCOPE + 'v'; // キャッシュは同じドメインのほかのアプリと共有なので、フォルダ名で分ける
 const CACHE = PREFIX + VERSION;
@@ -20,11 +20,11 @@ const NETWORK_TIMEOUT = 4000;
 const PRECACHE = [
   './',
   'index.html',
+  'about.html',
   'manifest.json',
   'assets/style.css',
   'assets/sprites.js',
   'assets/rin.js',
-  'assets/heroes.js',
   'assets/rules.js',
   'assets/levels.js',
   'assets/audio.js',
@@ -33,6 +33,7 @@ const PRECACHE = [
   'assets/update.js',
   'assets/gate.js',
   'assets/chars/hero.webp',
+  'assets/chars/momiji-cutin.webp',
   'assets/chars/motion.webp',
   'assets/chars/sweep.webp',
   'assets/chars/rin-hero.webp',
@@ -40,18 +41,6 @@ const PRECACHE = [
   'assets/chars/rin-sweep.webp',
   'assets/chars/rin-stand.webp',
   'assets/chars/rin-face.webp',
-  'assets/chars/azami-hero.webp',
-  'assets/chars/azami-stand.webp',
-  'assets/chars/azami-face.webp',
-  'assets/chars/sumire-hero.webp',
-  'assets/chars/sumire-stand.webp',
-  'assets/chars/sumire-face.webp',
-  'assets/chars/tsubaki-hero.webp',
-  'assets/chars/tsubaki-stand.webp',
-  'assets/chars/tsubaki-face.webp',
-  'assets/chars/anzu-hero.webp',
-  'assets/chars/anzu-stand.webp',
-  'assets/chars/anzu-face.webp',
   'assets/chars/stand.webp',
   'assets/chars/face.webp',
   'icons/icon-192.png',

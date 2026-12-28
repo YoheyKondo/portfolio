@@ -50,10 +50,14 @@ test('ゲームで使う動作がそろい、どの動作もあるこまを指�
   assert.ok(SPRITE.clips.walk.loop && SPRITE.clips.run.loop, '歩きと走りは繰り返す')
 })
 
+// ゲームで使う動作（素材の動作と、素材のこまをつないだ昇り膝）
+const GAME_CLIPS = { ...SPRITE.clips, knee: R.kneeClip(SPRITE.clips) }
+
 test('攻撃の打点・技の発動・拾う・かわすの合図が、素材の動作の中にある', () => {
   for (const a of Object.values(R.ATTACKS)) {
-    assert.equal(R.eventTimes(SPRITE.clips[a.clip], 'strike').length, a.hits.length, a.clip)
+    assert.equal(R.eventTimes(GAME_CLIPS[a.clip], 'strike').length, a.hits.length, a.clip)
   }
+  for (const [fi] of GAME_CLIPS.knee.seq) assert.ok(SPRITE.frames[fi], '昇り膝のこまはアトラスにある')
   assert.equal(R.eventTimes(SPRITE.clips.skill, 'cast').length, 1)
   assert.equal(R.eventTimes(SPRITE.clips.pickup, 'pickup').length, 1)
   assert.equal(R.eventTimes(SPRITE.clips.counter, 'evade').length, 1)
@@ -74,7 +78,7 @@ test('止まっているとき・しゃがみ・しゃがみ攻撃のこまが�
   assert.ok(SPRITE.clips.turn.seq.length > R.STAND.front)
   assert.equal(SPRITE.clips.crouch.seq.length, 1)
   assert.equal(SPRITE.clips.low.seq.filter((s) => s[2] === 'strike').length, 1)
-  for (const name of Object.keys(R.ATTACKS)) assert.ok(SPRITE.clips[R.ATTACKS[name].clip], name)
+  for (const name of Object.keys(R.ATTACKS)) assert.ok(GAME_CLIPS[R.ATTACKS[name].clip], name)
 })
 
 test('足払いは専用の6こまを使い、伸ばした脚に打点を合わせて構えに戻る', () => {
@@ -110,24 +114,8 @@ test('リンの全動作はモミジと同じこま番号で引け、専用の�
   webpSize('assets/chars/rin-stand.webp')
 })
 
-test('選べる主人公は、選ぶ欄・保存の決まり・絵の座標でそろっている', () => {
+test('選べる主人公は、選ぶ欄と保存の決まりでそろっている', () => {
   assert.deepEqual([...html.matchAll(/name="hero" value="(\w+)"/g)].map((m) => m[1]), R.HEROES)
-  const { HERO_FRAMES } = require('../assets/heroes.js')
-  assert.deepEqual(Object.keys(HERO_FRAMES), R.HEROES.slice(2))
-  for (const [id, d] of Object.entries(HERO_FRAMES)) {
-    const [w, h] = webpSize(`assets/chars/${id}-hero.webp`)
-    assert.deepEqual(d.size, [w, h], id)
-    assert.equal(d.frames.length, SPRITE.frames.length, id)
-    for (const [sx, sy, fw, fh, ax, ay] of d.frames) {
-      assert.ok(sx >= 0 && sy >= 0 && fw > 0 && fh > 0 && sx + fw <= w && sy + fh <= h, id)
-      assert.ok(ax > -fw && ax < fw * 2 && ay > -fh && ay <= fh + R.ART_H * 0.4, `${id} 原点`)
-    }
-    // 止まっているときにこちらを向くこまは、向き替えの中にある
-    assert.ok(d.front >= 1 && d.front < SPRITE.clips.turn.seq.length, id)
-    assert.deepEqual(webpSize(`assets/chars/${id}-face.webp`), [160, 160])
-    webpSize(`assets/chars/${id}-stand.webp`)
-    assert.ok(sw.includes(`'assets/chars/${id}-hero.webp'`), `${id} を sw.js に`)
-  }
 })
 
 test('立ち絵と顔の画像がある', () => {
@@ -168,4 +156,37 @@ test('hidden で隠して出す要素は、クラスに display があっても 
     if (!setsDisplay) continue
     assert.match(css, new RegExp('\\.' + c + '\\[hidden\\][^{]*\\{display:none\\}'), '.' + c + '[hidden]{display:none} がない')
   }
+})
+
+test('大技の静止は打点・発動後の最終こまに収まり、終了とともに寄りも解除する', () => {
+  for (const clip of [GAME_CLIPS.skill, GAME_CLIPS.knee]) {
+    const len = R.clipLength(clip)
+    const poses = Array.from({ length: len }, (_, t) => R.finishShot(clip, t))
+    const last = clip.seq.length - 1
+    const held = poses.flatMap((pose, t) => pose?.hold ? [t] : [])
+    assert.equal(held.length, 4)
+    for (const t of held) {
+      assert.equal(R.seqIndexAt(clip, t), last)
+      assert.equal(poses[t].frame, R.STAND.front)
+      assert.equal(poses[t].zoom, 1.06)
+    }
+    for (const event of ['strike', 'cast']) {
+      for (const hit of R.eventTimes(clip, event)) assert.equal(poses[hit.from], null)
+    }
+    assert.equal(R.finishShot(clip, len), null)
+  }
+})
+
+test('勝利は既存の決めのあとに振り向き、両主人公の正面の絵で止まる', () => {
+  const { RIN_FRAMES } = require('../assets/rin.js')
+  assert.equal(R.victoryFrame(-1), null)
+  assert.deepEqual([0, 4, 8, 12, 39].map(R.victoryFrame), [1, 2, 3, 4, 4])
+  for (const [i] of GAME_CLIPS.turn.seq) assert.ok(RIN_FRAMES[i] && SPRITE.frames[i])
+})
+
+test('大技の表情はモミジの2枚だけを使う', () => {
+  assert.deepEqual(webpSize('assets/chars/momiji-cutin.webp'), [352, 144])
+  const heroes = game.slice(game.indexOf('const heroes ='), game.indexOf('let hero ='))
+  assert.match(heroes.split('rin:')[0], /cutinSrc: 'assets\/chars\/momiji-cutin\.webp'/)
+  assert.doesNotMatch(heroes.split('rin:')[1], /cutinSrc/)
 })
