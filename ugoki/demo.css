@@ -1,0 +1,153 @@
+@import url("../fonts/shippori-mincho-b1/font.css");
+@import url("../fonts/jetbrains-mono/font.css");
+
+/* トーン: アニメの動画用紙を載せた作画机。薄い青の方眼、上のタップ穴、朱の色鉛筆のアクセント */
+:root {
+  --desk: #e6dfcf;
+  --paper: #f8f5ec;
+  --grid: rgba(70, 110, 170, 0.13);
+  --grid-strong: rgba(70, 110, 170, 0.22);
+  --ink: #2a2320;
+  --muted: #5b5148;
+  --accent: #c8432b;
+  --accent-ink: #ffffff;
+  --line: #cfc6b4;
+  --panel: #fbf9f3;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  line-height: 1.8;
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.018) 0 2px, transparent 2px 7px),
+    var(--desk);
+  min-height: 100vh;
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 56px; }
+
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+.head { margin-bottom: 22px; }
+.kicker { margin: 0; color: var(--accent); font-weight: 700; letter-spacing: 0.06em; font-size: 0.86rem; }
+h1 {
+  margin: 4px 0 8px;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.lead { margin: 0; max-width: 46em; color: var(--muted); }
+
+.desk { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+
+/* 動画用紙: 方眼とタップ穴 */
+.sheet {
+  position: relative;
+  margin: 0;
+  padding: 34px 14px 14px;
+  background:
+    linear-gradient(var(--grid-strong) 1px, transparent 1px) 0 0 / 100% 80px,
+    linear-gradient(90deg, var(--grid-strong) 1px, transparent 1px) 0 0 / 80px 100%,
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 100% 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 16px 100%,
+    var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 30px -18px rgba(60, 40, 20, 0.45);
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 150px;
+  height: 14px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle 7px at 7px 7px, var(--desk) 6px, transparent 7px),
+    radial-gradient(ellipse 18px 7px at 75px 7px, var(--desk) 6px, transparent 7px),
+    radial-gradient(circle 7px at 143px 7px, var(--desk) 6px, transparent 7px);
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: min(72vh, 620px);
+  min-height: 420px;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+#stage:active { cursor: grabbing; }
+#stage:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+
+.readout { position: absolute; top: 38px; right: 18px; margin: 0; font-size: 0.78rem; color: var(--muted); white-space: pre; }
+.hint { margin: 6px 4px 0; font-size: 0.86rem; color: var(--muted); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 18px 18px 8px; }
+.panel h2 {
+  margin: 0 0 12px;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+}
+.panel h2 + .row { margin-top: 0; }
+.panel dl + .links, .panel h2:not(:first-child) { margin-top: 22px; }
+
+.row { display: flex; gap: 10px; margin-bottom: 10px; }
+.row button { flex: 1; }
+
+button {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: transform 0.12s ease-out, background-color 0.12s;
+}
+button:hover { background: #fff; }
+button:active { transform: translateY(1px); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.primary:hover { background: #b23a24; }
+
+.slider { display: block; margin: 12px 0; }
+.slider-head { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.95rem; }
+.slider output { font-weight: 400; color: var(--muted); }
+.slider input { width: 100%; accent-color: var(--accent); min-height: 32px; }
+.check { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-weight: 700; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.parts { margin: 0; font-size: 0.92rem; }
+.parts dt { font-weight: 700; color: var(--accent); }
+.parts dd { margin: 0 0 8px; color: var(--muted); }
+.links { font-size: 0.9rem; }
+a { color: #8a2b1a; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  #stage { height: 62vh; min-height: 380px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}
+
+/* ダブルタップでの拡大を止める（全作品で共通。ボタンの連打で画面が拡大されないように。2本指で広げる拡大は残す）
+   Why not viewport の user-scalable=no / maximum-scale=1: iPhone の Safari は無視するうえ、拡大したい人が困る。
+   touch-action は親の指定と重ねて効くので、ゲーム画面や操作盤に付けた touch-action: none はそのまま残る。
+   user-select は入力欄に付けない（Safari では入力できなくなることがある）。押すものだけ、連打で文字が選ばれないようにする */
+html { touch-action: manipulation; }
+button, summary, [role="button"] { -webkit-user-select: none; user-select: none; }

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ウゴキの試験台｜髪の揺れ・呼吸・まばたきを部位の絵で動かす</title>
+<meta name="description" content="部位に分けた 2D キャラの絵を、骨と軸で組んで動かす小さなライブラリ「ウゴキ」の動作確認。図形で描いた仮のキャラで、呼吸、遅れて揺れる髪と裾、まばたき、姿勢の補間、格子による絵の曲げを試せます。">
+<meta name="theme-color" content="#f3eee2">
+<link rel="stylesheet" href="demo.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='5' fill='%23f3eee2'/%3E%3Cpath d='M9 6c-2 6 0 12 3 16M14 5c-1 6 1 12 4 16M19 6c0 6 2 11 4 14' fill='none' stroke='%23c8432b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">共通ライブラリ <span class="mono">ugoki.js</span></p>
+    <h1>ウゴキの試験台</h1>
+    <p class="lead">部位に分けた絵を骨と軸で組み、呼吸で胴を伸び縮みさせ、髪や裾をばねで遅れて揺らします。素材はまだないので、図形で描いた仮のキャラで動きを確かめるページです。</p>
+  </header>
+
+  <div class="desk">
+    <section class="sheet" aria-labelledby="stage-title">
+      <h2 id="stage-title" class="visually-hidden">動きの表示</h2>
+      <canvas id="stage" tabindex="0" role="img" aria-label="仮のキャラ。ドラッグか矢印キーで動かすと、髪と裾が遅れてついてくる"></canvas>
+      <p class="readout mono" id="readout" aria-hidden="true"></p>
+      <p class="hint">キャラをつかんで動かすと、放したあと元の場所へ戻ります（矢印キーでも動かせます）。</p>
+    </section>
+
+    <section class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title">動かしてみる</h2>
+      <div class="row">
+        <button type="button" id="play" class="primary" aria-pressed="true">止める</button>
+        <button type="button" id="blink">まばたき</button>
+      </div>
+      <div class="row">
+        <button type="button" id="tilt">首をかしげる</button>
+        <button type="button" id="hop">跳ねる</button>
+      </div>
+      <div class="slider"><div class="slider-head"><label for="breath">呼吸の速さ</label> <output id="breath-out" class="mono" for="breath"></output></div>
+        <input type="range" id="breath" min="8" max="30" step="1" value="16"></div>
+      <div class="slider"><div class="slider-head"><label for="soft">髪と裾のかたさ</label> <output id="soft-out" class="mono" for="soft"></output></div>
+        <input type="range" id="soft" min="0.3" max="2" step="0.1" value="1"></div>
+      <div class="slider"><div class="slider-head"><label for="wind">風</label> <output id="wind-out" class="mono" for="wind"></output></div>
+        <input type="range" id="wind" min="0" max="40" step="1" value="0"></div>
+      <label class="check" for="debug"><input type="checkbox" id="debug"> 骨と格子を見る</label>
+
+      <h2>何が動いているか</h2>
+      <dl class="parts">
+        <dt>呼吸</dt><dd>胴を縦に 2.5% 伸ばし、腕と頭を少し持ち上げる。吸うより吐くほうを長く取る</dd>
+        <dt>揺れ</dt><dd>後ろ髪 4 房・横髪 2 房・前髪 4 房・アホ毛・マフラーの端・コートの裾を、根元から先へ並べた点の鎖で遅らせる</dd>
+        <dt>曲げ</dt><dd>房の絵を格子に分け、鎖の形に沿って三角形ごとに曲げて描く</dd>
+        <dt>まばたき</dt><dd>開き・半目・閉じの 3 枚を、2〜6 秒のばらつきで切り替える。ときどき 2 回続ける</dd>
+        <dt>補間</dt><dd>「首をかしげる」「跳ねる」はキーの姿勢のあいだを補間する</dd>
+      </dl>
+      <p class="links">使い方は <a href="https://github.com/YoheyKondo/portfolio/tree/master/ugoki">ugoki の README</a>、描く素材の決まりは <a href="https://github.com/YoheyKondo/portfolio/tree/master/ugoki/sozai">素材の設計書</a>。</p>
+    </section>
+  </div>
+</main>
+<script src="ugoki.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
