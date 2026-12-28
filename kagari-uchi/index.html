@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>カガリウチ｜遮蔽物の陰から言葉を打って撃つタイピングシューティング</title>
-<meta name="description" content="霧の魔物を、言葉を打って撃つタイピングのシューティング。石垣の陰に隠れ、打つあいだだけ身を出して撃ち、敵の溜めが満ちる前に隠れます。モミジかリンを選んで、灯の消えた野原から篝の塔を目指します。ローマ字でもかなでも打てます。">
-<meta property="og:title" content="カガリウチ｜遮蔽物の陰から言葉を打って撃つタイピングシューティング">
-<meta property="og:description" content="石垣の陰から身を出し、言葉を打って霧の魔物を撃つ。溜めが満ちる前に隠れて、弾を込め直す。登録不要・無料。">
+<title>カガリウチ｜石垣に隠れて撃つ射撃アクションとタイピング</title>
+<meta name="description" content="霧の魔物を灯火銃で撃つ。マウスやタッチで狙う射撃と、言葉を打つタイピングを選べます。モミジかリンを選んで、灯の消えた野原から篝の塔を目指します。ローマ字でもかなでも打てます。">
+<meta property="og:title" content="カガリウチ｜石垣に隠れて撃つ射撃アクションとタイピング">
+<meta property="og:description" content="石垣の陰から身を出し、照準や言葉で霧の魔物を撃つ。溜めが満ちる前に隠れて、弾を込め直す。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-uchi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,7 +22,7 @@
 <link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
-<h1 class="vh">カガリウチ ― 遮蔽物の陰から言葉を打って撃つタイピングシューティング</h1>
+<h1 class="vh">カガリウチ｜石垣に隠れて撃つ射撃アクションとタイピング</h1>
 
 <main class="app" id="app">
   <!-- 上: 顔・名前・ステージと波・体力・遮蔽物・得点とつながり -->
@@ -82,10 +82,15 @@
 
   <div class="ov ov-title" id="title">
     <div class="title-head">
-      <p class="ov-kicker">霧の国のタイピングシューティング</p>
+      <p class="ov-kicker">霧の国の灯火銃</p>
       <p class="ov-logo">カガリウチ</p>
-      <p class="title-lead">石垣の陰に隠れ、言葉を打つあいだだけ身を出して撃つ。赤い溜めが満ちる前に隠れて、弾を込め直す。</p>
+      <p class="title-lead" id="lead">敵を長押しで撃ち、離して隠れる。</p>
     </div>
+    <fieldset class="pick controls">
+      <legend class="vh">操作</legend>
+      <button type="button" class="chip" data-control="action" aria-pressed="true">射撃アクション</button>
+      <button type="button" class="chip" data-control="typing" aria-pressed="false">タイピング</button>
+    </fieldset>
     <fieldset class="pick heroes">
       <legend>撃ち手</legend>
       <button type="button" class="hero-card" data-hero="momiji" aria-pressed="true">
@@ -113,12 +118,19 @@
       <a class="b b-sm" href="../">ほかのアプリ</a>
       <a class="b b-sm" href="about.html">このサイトについて</a>
     </div>
-    <p class="ov-note">キーボードはローマ字で打ちます（日本語入力のままでも、かなで打てます）。スマホは画面のキーボードで打てます。</p>
+    <p class="ov-note typing-only">キーボードはローマ字で打ちます（日本語入力のままでも、かなで打てます）。スマホは画面のキーボードで打てます。</p>
   </div>
 
   <div class="ov" id="howto" hidden>
     <p class="ov-head">遊び方</p>
-    <dl class="howto">
+    <dl class="howto action-only">
+      <dt>撃つ</dt><dd>敵の中心に照準を合わせ、マウスの左ボタンか指で長押し。押したまま動かすと照準を移せる。弾が切れたら自動で隠れる。</dd>
+      <dt>隠れる</dt><dd>離すと石垣の陰で弾を込める。敵の輪が赤くなり「!」が出てから攻撃直前に隠れると見切りを狙える。</dd>
+      <dt>撃ち手</dt><dd>モミジは速射、リンは中心に当てると威力が倍。水色の帯は盾。盾を割ってから本体を撃つ。</dd>
+      <dt>バースト</dt><dd>ゲージが満ちたら右下のボタンか Enter。モミジは弾を使わず連射、リンは最大3体を同時に撃つ。</dd>
+      <dt>一時停止</dt><dd>右上の一時停止ボタンか Esc。記録は操作と難しさごとに分かれる。</dd>
+    </dl>
+    <dl class="howto typing-only">
       <dt>撃つ</dt><dd>敵の札の言葉を打つ。打ち始めの 1 文字でその敵を狙い、1 文字ごとに 1 発撃つ。打ち切ると倒せる（石の番人と霧の主は言葉が 2 つ以上）</dd>
       <dt>隠れる</dt><dd>打っているあいだは石垣から身を出す。少し手を止めるか、スペース（スマホは「隠れる」）で隠れる。隠れているあいだに弾を込め直す</dd>
       <dt>溜め</dt><dd>敵の頭の上の輪が満ちると撃ってくる。赤くなって「!」が出たら撃つ直前。身を出していると体力が、隠れていると石垣が削れる</dd>
@@ -147,7 +159,7 @@
       <dl class="stats">
         <dt>得点</dt><dd id="resScore">0</dd>
         <dt>正確さ</dt><dd id="resAcc">0%</dd>
-        <dt>打鍵の速さ</dt><dd id="resKpm">0 打/分</dd>
+        <dt id="resMetric">打鍵の速さ</dt><dd id="resKpm">0 打/分</dd>
         <dt>いちばん長いつながり</dt><dd id="resCombo">0</dd>
         <dt>見切り</dt><dd id="resMikiri">0 回</dd>
         <dt>受けた痛さ</dt><dd id="resHurt">0</dd>
@@ -176,6 +188,8 @@
 <script src="assets/words.js"></script>
 <script src="assets/rules.js"></script>
 <script src="assets/hero.js"></script>
+<script src="assets/shooter.js"></script>
+<script src="assets/action.js"></script>
 <script src="assets/art.js"></script>
 <script src="assets/audio.js"></script>
 <script src="assets/game.js"></script>
