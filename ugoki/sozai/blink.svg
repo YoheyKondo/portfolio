@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" font-size="14">
+  <title>まばたきの差分（目の 3 枚）と、顔のレイヤーの準備</title>
+  <defs>
+    <pattern id="clear" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#ffffff"/><rect width="8" height="8" fill="#e7e2d8"/><rect x="8" y="8" width="8" height="8" fill="#e7e2d8"/>
+    </pattern>
+    <g id="eye-open">
+      <ellipse rx="16" ry="21" fill="#fff" stroke="#2a2320" stroke-width="1.4"/>
+      <ellipse cy="3" rx="12" ry="17" fill="#4a6fa5"/><ellipse cy="5" rx="6" ry="9" fill="#2a2320"/><circle cx="5" cy="-6" r="4" fill="#fff"/>
+      <path d="M-18 -18 Q0 -28 18 -18" fill="none" stroke="#2a2320" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="eye-half">
+      <path d="M-16 -4 Q0 -10 16 -4 Q16 14 0 18 Q-16 14 -16 -4 Z" fill="#fff" stroke="#2a2320" stroke-width="1.4"/>
+      <path d="M-11 -6 Q0 -9 11 -6 L11 10 Q0 18 -11 10 Z" fill="#4a6fa5"/><ellipse cy="8" rx="6" ry="6" fill="#2a2320"/>
+      <path d="M-18 -4 Q0 -14 18 -4" fill="none" stroke="#2a2320" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="eye-closed">
+      <path d="M-18 4 Q0 14 18 4" fill="none" stroke="#2a2320" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="820" height="460" fill="#f8f5ec"/>
+
+  <g fill="#2a2320">
+    <text x="20" y="30" font-weight="700">1. 目の差分は同じ大きさのキャンバスの、同じ位置に描く（背景は透明）</text>
+  </g>
+  <g>
+    <rect x="20" y="46" width="240" height="130" fill="url(#clear)" stroke="#cfc6b4"/>
+    <use href="#eye-open" x="100" y="110"/><use href="#eye-open" x="180" y="110"/>
+    <text x="140" y="198" text-anchor="middle" font-weight="700" fill="#2a2320">eyes_open.png</text><text x="140" y="216" text-anchor="middle" font-size="12" fill="#c8432b">必須</text>
+
+    <rect x="290" y="46" width="240" height="130" fill="url(#clear)" stroke="#cfc6b4"/>
+    <use href="#eye-half" x="370" y="110"/><use href="#eye-half" x="450" y="110"/>
+    <text x="410" y="198" text-anchor="middle" font-weight="700" fill="#2a2320">eyes_half.png</text><text x="410" y="216" text-anchor="middle" font-size="12" fill="#5b5148">あると自然（なくても動く）</text>
+
+    <rect x="560" y="46" width="240" height="130" fill="url(#clear)" stroke="#cfc6b4"/>
+    <use href="#eye-closed" x="640" y="110"/><use href="#eye-closed" x="720" y="110"/>
+    <text x="680" y="198" text-anchor="middle" font-weight="700" fill="#2a2320">eyes_closed.png</text><text x="680" y="216" text-anchor="middle" font-size="12" fill="#c8432b">必須</text>
+  </g>
+  <path d="M100 236 h580" stroke="#5b5148" stroke-dasharray="4 4"/>
+
+  <g fill="#2a2320"><text x="20" y="266" font-weight="700">2. 顔のレイヤーには目を描かず、目のあたりを「閉じたまぶたの肌」で塗っておく</text></g>
+  <g transform="translate(0 34)">
+  <g stroke="#2a2320" stroke-width="1.4">
+    <path d="M60 290 Q60 400 160 410 Q260 400 260 290 Q160 240 60 290 Z" fill="#f6e3d6"/>
+    <ellipse cx="120" cy="336" rx="22" ry="26" fill="#efd3c1" stroke="#c8432b" stroke-dasharray="4 3"/>
+    <ellipse cx="200" cy="336" rx="22" ry="26" fill="#efd3c1" stroke="#c8432b" stroke-dasharray="4 3"/>
+    <path d="M150 378 Q160 384 170 378" fill="none"/>
+  </g>
+  </g>
+  <text x="300" y="354" fill="#2a2320">head.png（目なし）</text>
+  <text x="300" y="376" font-size="12" fill="#5b5148">点線の内側は、目の差分よりひとまわり大きく肌を塗る。</text>
+  <text x="300" y="394" font-size="12" fill="#5b5148">差分を切り替えた一瞬に、すき間や下の絵が見えないように。</text>
+  <text x="300" y="412" font-size="12" fill="#5b5148">眉は顔に描く（眉も動かしたいときは eyebrows.png に分ける）。</text>
+  <text x="300" y="430" font-size="12" fill="#5b5148">前髪がかかる目も、隠れる部分まで全部描く。</text>
+</svg>
