@@ -228,7 +228,8 @@
     // 隠れると決めた瞬間（体が下がり切る前）も隠れていることにする。身を出し始めたばかりで体がまだ下にあるときも同じ
     const heroState = { cover: !G.exposed || (!action && G.pose.expo < 0.5), coverHp: G.coverHp, manualHideAt: G.manualHideAt };
     const res = R.hitResult(heroState, G.time);
-    const to = res === 'hero' ? [HERO_X + 10, 190] : [100 + G.rand() * 120, A.COVER_TOP + 4];
+    const to = res === 'hero' ? [HERO_X + 10, G.model.poses ? 154 : 190]
+      : G.model.poses ? [118, 101 + G.rand() * 95] : [100 + G.rand() * 120, A.COVER_TOP + 4];
     G.fx.push({ type: 'enemyShot', x1: e.x, y1: A.enemyTop(e) + 10 * e.scale, x2: to[0], y2: to[1], t: 0, life: 0.18 });
     if (res === 'mikiri') {
       G.mikiri++;
@@ -554,7 +555,7 @@
     // 1 フレーム内で指が離れても銃口が隠れたままにならないよう、反動の間は構えを残す。
     const intro = !reduce && G.time < 0.88 && G.keys + G.misses === 0;
     const raised = intro || G.exposed || (!G.over && G.time - G.pose.firedAt < 0.14);
-    P.move(G.model, G.pose, dt, { exposed: raised, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0 });
+    P.move(G.model, G.pose, dt, { exposed: raised, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
   }
 
   // ---- 描画 -----------------------------------------------------------------------
@@ -582,16 +583,20 @@
     });
 
     // 主人公（ウゴキ）と、銃口から敵への弾
-    const coverTop = A.cover(g, G.coverHp / G.coverMax, reduce ? 0 : Math.min(2, G.shake));
+    A.cover(g, G.coverHp / G.coverMax, reduce ? 0 : Math.min(2, G.shake), !!G.model.poses);
     const { model, pose } = G;
     const rig = model.rig;
-    rig.draw(g, [k, 0, 0, k, ox * k, (oy + pose.drop) * k]);
-    g.setTransform(k, 0, 0, k, ox * k, oy * k);
-    const muzzle = P.point(model, pose, 'gun', model.muzzle);
-    const chamber = P.point(model, pose, 'gun', model.chamber);
-    A.lantern(g, chamber, muzzle, G.hero, reduce ? 0 : pose.recoil);
+    const { muzzle, chamber, cartridge } = P.draw(g, model, pose, k, ox, oy);
+    const firing = pose.stance === 'aim' || pose.stance === 'ready';
+    A.lantern(g, chamber, muzzle, G.hero, reduce || !firing ? 0 : pose.recoil);
+    if (cartridge && !reduce) {
+      const q = U.clamp((pose.cycle - 0.38) / 0.31, 0, 1);
+      const x = cartridge[0] + (chamber[0] - cartridge[0]) * q;
+      const y = cartridge[1] + (chamber[1] - cartridge[1]) * q;
+      A.spark(g, x, y, 2.5 + 3 * Math.sin(q * Math.PI), 0.88, G.hero === 'rin' ? '#e4cbff' : '#ffdb94');
+    }
     G.fx.forEach((f) => {
-      if (f.type === 'shot') {
+      if (f.type === 'shot' && firing) {
         const a = 1 - f.t / f.life;
         A.tracer(g, muzzle[0], muzzle[1], f.x2, f.y2, a, G.hero === 'rin' ? '#d9c8ff' : '#ffd27a');
         if (f.wide) A.tracer(g, muzzle[0], muzzle[1] - 1, f.x2, f.y2 - 1, a * 0.6, '#ffffff');
@@ -656,18 +661,27 @@
     });
 
     // 撃たれそうなのに身を出しているときの印（主人公の頭の上）
-    if (G.danger) {
+    if (G.danger && pose.stance === 'aim') {
       const head = P.point(model, pose, 'hair_top', rig.part('hair_top').pivot);
       if (head) A.chargeMark(g, head[0], head[1] - 18, 1, true, t, 1);
     }
 
-    // 隠れている合図（石垣の上の小さな印）と弾込め
-    if (G.pose.expo < 0.3 && !G.over) {
+    // 膝や手元に重ならないように、石垣の右端に弾込めの進み具合を置く。
+    if (pose.expo < 0.25 && !G.over) {
+      const filling = G.ammo < G.heroDef.mag;
+      const x = 167, y = 244, w = 53 * kk;
+      g.save();
+      g.fillStyle = 'rgba(12,13,26,0.82)';
+      g.fillRect(x - w / 2, y - 10 * kk, w, 17 * kk);
       g.font = `700 ${Math.round(9 * kk)}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;
       g.textAlign = 'center';
-      g.fillStyle = '#c8cde0';
-      const label = G.ammo < G.heroDef.mag ? '込め直し中' : '隠れている';
-      g.fillText(label, HERO_X + 84, coverTop - 6);
+      g.fillStyle = '#fff4df';
+      g.fillText(filling ? '込め直し中' : '隠れている', x, y + kk);
+      if (filling) {
+        g.fillStyle = G.hero === 'rin' ? '#dfbcff' : '#ffc474';
+        g.fillRect(x - w / 2, y + 5 * kk, w * G.reloadT / G.heroDef.reload, 1.6);
+      }
+      g.restore();
     }
 
     // バースト（モミジ）の光と、痛いときの赤いふち

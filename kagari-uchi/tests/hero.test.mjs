@@ -1,4 +1,4 @@
-// 背中側の主人公の部位の表 (assets/hero.js) のテスト。絵は描かず（ブラウザが要るため）、表の形だけを確かめる
+// 主人公の部位と、斜め撃ち・遮蔽・装填のテスト。描画に依存しない座標で確認する。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -95,7 +95,56 @@ for (const hero of ['momiji', 'rin']) {
     assert.deepEqual(hair.points, hair.restWorld)
     assert.equal(m.rig.state.breathAmount, 0)
     assert.equal(m.rig.state.idleAmount, 0)
-    assert.ok(P.point(m, p, 'gun', m.muzzle)[1] > 270)
+    assert.equal(p.stance, 'reload')
+    assert.equal(P.frame(m, p).sway, 0)
+    assert.ok(P.frame(m, p).muzzle[1] < 226)
+  })
+  test(hero + ' は片膝をついて装填し、足を地面に残して構える', () => {
+    const m = make(), p = P.pose()
+    for (const [progress, expected] of [[0, 'cover'], [0.2, 'reload'], [0.75, 'reload'], [0.94, 'cover']]) {
+      P.move(m, p, 1 / 60, { exposed: false, reload: progress > 0, progress, wind: 1 })
+      assert.equal(p.stance, expected)
+      const f = P.frame(m, p)
+      assert.ok(Math.abs(f.y + data.poses[expected].base * f.sy - 267) < 0.01)
+      assert.equal(!!f.cartridge, expected === 'reload')
+    }
+    P.kick(p, hero, 0.2, [280, 150])
+    P.move(m, p, 1 / 60, { exposed: true })
+    assert.equal(p.stance, 'ready')
+    assert.ok(P.frame(m, p).muzzle[0] < 220)
+    for (let i = 0; i < 10; i++) P.move(m, p, 1 / 60, { exposed: true })
+    assert.equal(p.stance, 'aim')
+    assert.equal(P.frame(m, p), null)
+    for (let i = 0; i < 15; i++) P.move(m, p, 1 / 60, { exposed: false })
+    assert.equal(p.stance, 'cover')
+  })
+  test(hero + ' は反動中も左手を石垣に置き、右手と銃が同じ角度を保つ', () => {
+    const m = make(), p = P.pose()
+    for (const target of [[265, 65], [360, 200], [298, 142]]) {
+      P.kick(p, hero, 0, target)
+      for (let i = 0; i < 25; i++) {
+        P.move(m, p, 1 / 60, { exposed: true, target, wind: 0.8 })
+        const [x, y] = P.point(m, p, 'arm_l', data.palm)
+        assert.ok(Math.hypot(x - 151, y - 226) < 0.001)
+        assert.deepEqual(m.rig.part('gun').world, m.rig.part('hand_r').world)
+      }
+    }
+  })
+  test(hero + ' のしゃがみ・構え・装填の各原画はオフラインで読める', () => {
+    for (const name of ['cover', 'ready', 'reload']) {
+      const def = data.poses[name]
+      assert.equal(def.file, name + '.webp')
+      assert.ok(sw.includes(path + def.file))
+      const bytes = read(def.file)
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
+      assert.equal(bytes.toString('ascii', 12, 16), 'VP8X')
+      assert.ok(bytes[20] & 0x10, '透過あり')
+      const width = bytes.readUIntLE(24, 3) + 1, height = bytes.readUIntLE(27, 3) + 1
+      assert.ok(def.base <= height && def.base > 0)
+      for (const [x, y] of [def.muzzle, def.chamber, ...(def.hair || [])]) {
+        assert.ok(x >= 0 && x < width && y >= 0 && y < height)
+      }
+    }
   })
 }
 

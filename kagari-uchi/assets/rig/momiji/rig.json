@@ -5,35 +5,138 @@
   ],
   "breathPerMinute": 17,
   "recoilDecay": 17,
-  "scale": 0.204,
+  "scale": 0.28551532033426186,
+  "palm": [
+    718,
+    739
+  ],
   "muzzle": [
-    883,
-    129
+    906,
+    370
   ],
   "chamber": [
-    827,
-    224
+    844,
+    375
   ],
   "barrel": [
-    823,
-    230
+    825,
+    375
   ],
+  "poses": {
+    "cover": {
+      "file": "cover.webp",
+      "left": 10,
+      "base": 970,
+      "scale": 0.219035,
+      "chamber": [
+        450,
+        381
+      ],
+      "muzzle": [
+        479,
+        344
+      ],
+      "hair": [
+        [
+          181,
+          383
+        ],
+        [
+          249,
+          274
+        ],
+        [
+          231,
+          363
+        ],
+        [
+          163,
+          415
+        ],
+        [
+          137,
+          506
+        ],
+        [
+          127,
+          592
+        ]
+      ]
+    },
+    "ready": {
+      "file": "ready.webp",
+      "left": 1,
+      "base": 996,
+      "scale": 0.205521,
+      "chamber": [
+        711,
+        232
+      ],
+      "muzzle": [
+        778,
+        224
+      ]
+    },
+    "reload": {
+      "file": "reload.webp",
+      "left": 3,
+      "base": 996,
+      "scale": 0.177,
+      "chamber": [
+        583,
+        377
+      ],
+      "muzzle": [
+        646,
+        304
+      ],
+      "hair": [
+        [
+          192,
+          234
+        ],
+        [
+          282,
+          115
+        ],
+        [
+          251,
+          230
+        ],
+        [
+          165,
+          303
+        ],
+        [
+          130,
+          409
+        ],
+        [
+          125,
+          534
+        ]
+      ],
+      "cartridge": [
+        578,
+        334
+      ]
+    }
+  },
   "parts": [
-    {"id":"body","file":"body.png","pivot":[311,926],"z":20,"breath":{"sy":0.015},"idle":{"rot":0.009,"speed":0.2}},
-    {"id":"arm_l","file":"arm_l.png","parent":"body","pivot":[130,540],"z":18,"breath":{"y":-3,"rot":0.009}},
-    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[495,515],"z":26,"breath":{"y":-2,"rot":-0.008}},
-    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[784,404],"z":30},
-    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[784,404],"z":28},
-    {"id":"head","file":"head.png","parent":"body","pivot":[311,418],"z":35,"breath":{"y":-3},"idle":{"rot":0.015,"speed":0.25}},
-    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[311,118],"z":55},
-    {"id":"hair_back_base","file":"hair_back_base.png","parent":"head","pivot":[311,231],"z":37},
-    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[239,256],"z":41,"strand":{"points":[[239,256],[207,426],[176,595],[222,786]],"stiffness":[0.42,0.107],"damping":0.21,"cols":2,"rows":7}},
-    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[311,238],"z":44,"strand":{"points":[[311,238],[335,430],[326,655],[276,834]],"stiffness":[0.42,0.103],"damping":0.21,"cols":2,"rows":8}},
-    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[381,254],"z":42,"strand":{"points":[[381,254],[400,423],[426,618],[358,777]],"stiffness":[0.42,0.115],"damping":0.21,"cols":2,"rows":7}},
-    {"id":"hair_side_l","file":"hair_side_l.png","parent":"head","pivot":[213,286],"z":49,"strand":{"points":[[213,286],[167,410],[129,560],[129,665]],"stiffness":[0.42,0.082],"damping":0.21,"cols":2,"rows":6}},
-    {"id":"hair_side_r","file":"hair_side_r.png","parent":"head","pivot":[411,286],"z":50,"strand":{"points":[[411,286],[456,413],[484,544],[495,669]],"stiffness":[0.42,0.087],"damping":0.21,"cols":2,"rows":6}},
-    {"id":"earring_l","file":"sway_earring_l.png","parent":"head","pivot":[211,343],"z":52,"strand":{"points":[[211,343],[208,378],[206,413]],"stiffness":[0.42,0.16],"damping":0.21,"cols":2,"rows":3}},
-    {"id":"earring_r","file":"sway_earring_r.png","parent":"head","pivot":[412,343],"z":52,"strand":{"points":[[412,343],[415,378],[417,413]],"stiffness":[0.42,0.16],"damping":0.21,"cols":2,"rows":3}},
-    {"id":"peony","file":"peony.png","parent":"hair_top","pivot":[408,241],"z":58}
+    {"id":"body","file":"body.png","pivot":[449,614],"z":20,"breath":{"sy":0.012},"idle":{"rot":0.008,"speed":0.19}},
+    {"id":"arm_l","file":"arm_l.png","parent":"body","pivot":[530,414],"z":17},
+    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[383,401],"z":48,"breath":{"y":-2,"rot":-0.005}},
+    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[698,431],"z":49},
+    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[698,431],"z":50},
+    {"id":"head","file":"head.png","parent":"body","pivot":[467,325],"z":33,"idle":{"rot":0.012,"speed":0.24}},
+    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[482,143],"z":35},
+    {"id":"hair_back_base","file":"hair_back_base.png","parent":"head","pivot":[419,249],"z":12,"strand":{"points":[[419,249],[367,354],[273,424],[191,541]],"stiffness":[0.52,0.16],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[414,221],"z":6,"strand":{"points":[[414,221],[317,272],[221,323],[145,421]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[429,244],"z":7,"strand":{"points":[[429,244],[364,362],[266,485],[165,565]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[444,267],"z":8,"strand":{"points":[[444,267],[412,392],[378,538],[287,633]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_side_l","file":"hair_side_l.png","parent":"head","pivot":[413,241],"z":15,"strand":{"points":[[413,241],[305,273],[182,323],[111,377]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_side_r","file":"hair_side_r.png","parent":"head","pivot":[422,254],"z":16,"strand":{"points":[[422,254],[397,375],[358,492],[307,596]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"peony","file":"peony.png","parent":"hair_top","pivot":[451,199],"z":39},
+    {"id":"earring_r","file":"sway_earring_r.png","parent":"head","pivot":[476,266],"z":36,"strand":{"points":[[476,266],[468,283],[468,295]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}}
   ]
 }

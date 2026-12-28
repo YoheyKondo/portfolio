@@ -163,12 +163,35 @@
   // ---- 遮蔽物（主人公の前の石垣） ------------------------------------------------------
   // hp01 は残りの割合（0 で壊れて低くなる）
   const COVER_TOP = 226;
-  function cover(g, hp01, shake) {
+  function cover(g, hp01, shake, stepped) {
     const broken = hp01 <= 0;
     const top = broken ? 250 : COVER_TOP;
     const dx = shake ? (Math.random() - 0.5) * shake : 0;
     g.save();
     g.translate(dx, 0);
+    if (field.wall && stepped) {
+      // 二段の石垣。左はしゃがんだ頭を守り、右は射撃中に手を置く一段低い石。
+      const high = broken ? 221 : 88;
+      const row = broken ? 558 : 163;
+      g.drawImage(field.wall, 585, 163, 1178, 232, -8, 210, 225, 82);
+      if (!broken) {
+        g.drawImage(field.wall, 115, 255, 760, 115, -10, high + 66, 136, 61);
+        g.drawImage(field.wall, 211, 255, 766, 115, -10, high + 119, 136, 66);
+      }
+      g.drawImage(field.wall, 936, row, 837, 232, -13, high - 14, 141, 104);
+      const shade = g.createLinearGradient(0, high, 0, 270);
+      shade.addColorStop(0, 'rgba(8,9,26,0.1)');
+      shade.addColorStop(1, 'rgba(5,3,19,0.63)');
+      g.fillStyle = shade;
+      g.fillRect(-2, high + 6, 125, 270 - high);
+      g.fillRect(123, 229, 89, 42);
+      g.fillStyle = 'rgba(9,5,18,0.48)';
+      g.beginPath(); g.ellipse(156, 228, 17, 2.5, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(8,5,16,0.45)';
+      g.beginPath(); g.ellipse(65, 265, 63, 5, 0, 0, TAU); g.fill();
+      g.restore();
+      return high;
+    }
     if (field.wall) {
       g.drawImage(field.wall, 0, broken ? 558 : 163, 1774, 232, -7, top - 9, 264, 60);
       g.restore();
