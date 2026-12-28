@@ -73,10 +73,11 @@
     arm: (side) => (g) => {
       const x = side < 0 ? 150 : 250;
       shape(g, C.coat, (p) => {
-        p.moveTo(x - 14, 258); p.quadraticCurveTo(x + side * 18, 300, x + side * 16, 372);
-        p.lineTo(x + side * 16 - 22 * side, 376); p.quadraticCurveTo(x - side * 8, 310, x - side * 12, 262); p.closePath();
+        p.moveTo(x - side * 6, 254); p.quadraticCurveTo(x + side * 16, 260, x + side * 15, 300);
+        p.lineTo(x + side * 13, 372); p.lineTo(x - side * 9, 374); p.lineTo(x - side * 10, 290);
+        p.quadraticCurveTo(x - side * 10, 262, x - side * 6, 254); p.closePath();
       });
-      shape(g, C.skin, (p) => { p.arc(x + side * 6, 384, 11, 0, Math.PI * 2); });
+      shape(g, C.skin, (p) => { p.arc(x + side * 2, 384, 11, 0, Math.PI * 2); });
     },
     scarf: (g) => {
       shape(g, C.scarf, (p) => {
@@ -132,7 +133,7 @@
       });
       shape(g, C.hairHi, (p) => { p.moveTo(170, 112); p.quadraticCurveTo(200, 100, 230, 112); p.quadraticCurveTo(200, 108, 170, 118); p.closePath(); }, false);
     },
-    side: (side) => (g) => lock(g, side < 0 ? 154 : 246, 162, 22, 140, side * 4),
+    side: (side) => (g) => lock(g, side < 0 ? 158 : 242, 168, 20, 134, side * 4),
     bang: (i) => (g) => {
       const xs = [170, 189, 209, 229], lens = [50, 58, 56, 48], bends = [-6, -3, 4, 7];
       lock(g, xs[i], 122, 30, lens[i], bends[i]);
@@ -175,8 +176,8 @@
       });
     }
     [-1, 1].forEach((side, i) => {
-      const x = side < 0 ? 154 : 246;
-      defs.push({ id: `hair_side_${i ? 'r' : 'l'}`, parent: 'head', pivot: [x, 162], z: 50, image: layer(LAYERS.side(side)), strand: { points: [[x, 162], [x + side, 232], [x + side * 4, 302]], stiffness: [0.3, 0.1] } });
+      const x = side < 0 ? 158 : 242;
+      defs.push({ id: `hair_side_${i ? 'r' : 'l'}`, parent: 'head', pivot: [x, 168], z: 50, image: layer(LAYERS.side(side)), strand: { points: [[x, 168], [x + side, 235], [x + side * 4, 302]], stiffness: [0.3, 0.1] } });
     });
     for (let i = 0; i < 4; i++) {
       const xs = [170, 189, 209, 229], lens = [50, 58, 56, 48], bends = [-6, -3, 4, 7];

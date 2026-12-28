@@ -116,10 +116,13 @@ test('房: 根元が動くと先が遅れてついてきて、やがて元の形
 })
 
 test('房: 風を当てると風下へ流れ、大きな刻みでも数が壊れない', () => {
-  const s = U.createStrand({ points: [[0, 0], [0, 30], [0, 60]], stiffness: 0.2 })
+  const s = U.createStrand({ points: [[0, 0], [0, 50], [0, 100]], stiffness: 0.2 })
   run((dt) => s.update(U.IDENTITY, dt, [20, 0]), 3)
-  assert.ok(s.points[2][0] > 15 && s.points[2][0] < 25, '先が指定に近い分だけ風下（右）へ流れる')
+  assert.ok(s.points[2][0] > 15 && s.points[2][0] < 25, '長さ 100 の房の先が、指定に近い分だけ風下（右）へ流れる')
   assert.ok(s.points[1][0] < s.points[2][0], '根元に近いほど流れが小さい')
+  const short = U.createStrand({ points: [[0, 0], [0, 25], [0, 50]], stiffness: 0.2 })
+  run((dt) => short.update(U.IDENTITY, dt, [20, 0]), 3)
+  assert.ok(short.points[2][0] < s.points[2][0] * 0.7, '短い房は長い房より流れが小さい')
   s.update(U.translate(500, 0), 10)
   assert.ok(s.points.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])))
   assert.throws(() => U.createStrand({ points: [[0, 0]] }))
