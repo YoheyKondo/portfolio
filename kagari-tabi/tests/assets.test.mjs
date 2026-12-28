@@ -50,10 +50,14 @@ test('ゲームで使う動作がそろい、どの動作もあるこまを指�
   assert.ok(SPRITE.clips.walk.loop && SPRITE.clips.run.loop, '歩きと走りは繰り返す')
 })
 
+// ゲームで使う動作（素材の動作と、素材のこまをつないだ昇り膝）
+const GAME_CLIPS = { ...SPRITE.clips, knee: R.kneeClip(SPRITE.clips) }
+
 test('攻撃の打点・技の発動・拾う・かわすの合図が、素材の動作の中にある', () => {
   for (const a of Object.values(R.ATTACKS)) {
-    assert.equal(R.eventTimes(SPRITE.clips[a.clip], 'strike').length, a.hits.length, a.clip)
+    assert.equal(R.eventTimes(GAME_CLIPS[a.clip], 'strike').length, a.hits.length, a.clip)
   }
+  for (const [fi] of GAME_CLIPS.knee.seq) assert.ok(SPRITE.frames[fi], '昇り膝のこまはアトラスにある')
   assert.equal(R.eventTimes(SPRITE.clips.skill, 'cast').length, 1)
   assert.equal(R.eventTimes(SPRITE.clips.pickup, 'pickup').length, 1)
   assert.equal(R.eventTimes(SPRITE.clips.counter, 'evade').length, 1)
@@ -74,7 +78,7 @@ test('止まっているとき・しゃがみ・しゃがみ攻撃のこまが�
   assert.ok(SPRITE.clips.turn.seq.length > R.STAND.front)
   assert.equal(SPRITE.clips.crouch.seq.length, 1)
   assert.equal(SPRITE.clips.low.seq.filter((s) => s[2] === 'strike').length, 1)
-  for (const name of Object.keys(R.ATTACKS)) assert.ok(SPRITE.clips[R.ATTACKS[name].clip], name)
+  for (const name of Object.keys(R.ATTACKS)) assert.ok(GAME_CLIPS[R.ATTACKS[name].clip], name)
 })
 
 test('足払いは専用の6こまを使い、伸ばした脚に打点を合わせて構えに戻る', () => {

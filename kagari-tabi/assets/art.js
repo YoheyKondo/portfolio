@@ -670,6 +670,25 @@
         ctx.ellipse(x, f.y, f.r * (0.3 + k), f.r * (0.3 + k) * 0.4, 0, 0, TAU);
         ctx.stroke();
       });
+    } else if (f.kind === 'swing') {
+      // 拳や足の振り抜きの弧。先が速く伸び、根もとから消える（こまの間の動きを目に補わせる）
+      const head = -1.15 + 1.9 * Math.min(1, k * 2.2);
+      const tail = -1.15 + 1.9 * Math.max(0, (k - 0.25) / 0.75);
+      if (head > tail + 0.02) {
+        ctx.translate(x, f.y);
+        ctx.scale(f.dir, f.low ? 0.35 : 0.5);
+        ctx.globalAlpha = 0.9 * (1 - k);
+        ctx.strokeStyle = f.color || '#fff4e0';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          // 内側ほど細く薄く重ねて、刃のような三日月にする
+          ctx.lineWidth = (4 - i * 1.2) * (1 - k * 0.6);
+          ctx.globalAlpha = (0.9 - i * 0.25) * (1 - k);
+          ctx.beginPath();
+          ctx.arc(-f.r * 0.15 * i, 0, f.r * (1 - i * 0.12), tail, head);
+          ctx.stroke();
+        }
+      }
     } else if (f.kind === 'spark') {
       ctx.globalAlpha = 1 - k;
       ctx.strokeStyle = f.color || '#fff4c8';

@@ -5,9 +5,9 @@
   'use strict';
   const NS = window.Kagari;
   const R = NS;
-  const { VIEW, PHYS, DRAW_S, HURT, ATTACKS, AIR_KICK, UNLOCK, SKILL_COST, EXP, SHOP } = R;
+  const { VIEW, PHYS, DRAW_S, HURT, ATTACKS, AIR_KICK, UNLOCK, SKILL_COST, KNEE_COST, EXP, SHOP } = R;
   const { STAGES, STORY, BOSS, SPRITE } = NS;
-  const CL = SPRITE.clips;
+  const CL = { ...SPRITE.clips, knee: R.kneeClip(SPRITE.clips) };
   const S = NS.Audio;
   const $ = (s) => document.querySelector(s);
   const W = VIEW.w;
@@ -340,7 +340,7 @@
       x, y: VIEW.ground, w: 18, h: 70, vx: 0, vy: 0, onGround: true, facing: 1,
       hp: ST.maxHp, mp: 0, jumpBuf: 0, coyote: 0, cut: false, airDash: true,
       act: null, lastAtk: '', sinceAtk: 99, inv: 0, hurt: 0,
-      moveT: 0, stride: R.MOTION.step / 2, stopT: 0, landT: 0, jumping: false, drop: 0, down: false, safeX: x, trail: [],
+      moveT: 0, stride: R.MOTION.step / 2, stopT: 0, landT: 0, jumping: false, drop: 0, down: false, safeX: x, trail: [], ghosts: [], lastPose: null,
       anim: { key: '', t: 0 }, regen: 0, joy: 0,
       // crouch: しゃがんでいる。downAgo: 下を離してからの刻み（コマンド技の受け付け）。idleT: 止まっている刻み。combo: 続けて当てた回数
       crouch: false, downAgo: 99, idleT: 0, combo: 0, lastHitT: -999,
@@ -406,7 +406,7 @@
   }
 
   // 動けない動作（このあいだは左右・跳ぶ・攻撃を受け付けない）
-  const LOCKED = new Set(['counter', 'skill', 'pickup', 'rise', 'win']);
+  const LOCKED = new Set(['counter', 'skill', 'knee', 'pickup', 'rise', 'win']);
 
   // ---------- 主人公の動き ----------
   function invincible() {
@@ -416,6 +416,8 @@
     if (a.kind === 'dash' || a.kind === 'pickup' || a.kind === 'rise' || a.kind === 'win') return true;
     // かわして反撃: かわす姿勢（素材の「かわす」の合図）のあいだは当たらない
     if (a.kind === 'counter') return a.t <= R.eventTimes(CL.counter, 'evade')[0].to;
+    // 昇り膝: 膝を突き上げるまでは当たらない（飛び込んで来た敵を返せる）
+    if (a.kind === 'knee') return a.t <= R.eventTimes(CL.knee, 'strike')[0].to;
     return false;
   }
 
@@ -627,7 +629,10 @@
     }
     // 技
     if (pressed.skill && !locked && !(P.act && P.act.kind === 'dash')) {
-      if (RUN.lv < UNLOCK.skill) setHint(`技はレベル ${UNLOCK.skill} で覚える`, 90);
+      if (btn.down && P.onGround && RUN.lv >= UNLOCK.knee) {
+        if (P.mp < KNEE_COST) setHint('魔力が足りない（敵に当てる・紫晶を拾うとたまる）', 90);
+        else startKnee();
+      } else if (RUN.lv < UNLOCK.skill) setHint(`技はレベル ${UNLOCK.skill} で覚える`, 90);
       else if (P.mp < SKILL_COST) setHint('魔力が足りない（敵に当てる・紫晶を拾うとたまる）', 90);
       else startSkill();
     }
@@ -649,6 +654,19 @@
     S.play(name === 'kick' || name === 'rising' || name === 'low' ? 'kick' : 'punch');
   }
 
+  function startKnee() {
+    P.mp -= KNEE_COST;
+    startAct('knee');
+    P.vx = P.facing * R.KNEE_HOP.vx;
+    P.vy = R.KNEE_HOP.vy;
+    P.onGround = false;
+    P.crouch = false;
+    P.cut = true; // 跳ボタンを押していなくても、跳び上がりを途中で弱めない
+    S.play('kick');
+    addFx({ kind: 'dust', x: P.x, y: P.y, life: 14, dir: -P.facing });
+    showBanner('昇り膝', '技');
+  }
+
   function startSkill() {
     P.mp -= SKILL_COST;
     startAct('skill');
@@ -661,8 +679,8 @@
     const a = P.act;
     if (!a) return;
     a.t++;
-    if (a.kind === 'attack' || a.kind === 'counter') {
-      const def = ATTACKS[a.kind === 'counter' ? 'counter' : a.name];
+    if (a.kind === 'attack' || a.kind === 'counter' || a.kind === 'knee') {
+      const def = ATTACKS[a.kind === 'attack' ? a.name : a.kind];
       if (def.command && a.t > 6) P.vx *= 0.85;
       const clip = def.clip === 'low' ? R.SWEEP : CL[def.clip];
       const wins = R.eventTimes(clip, 'strike');
@@ -671,6 +689,7 @@
           if (!a.hits[i]) {
             a.hits[i] = new Set();
             if (i > 0) S.play(def.hits[i].strong || i === 2 ? 'kick' : 'punch');
+            swing(def.hits[Math.min(i, def.hits.length - 1)]);
           }
           doHits(def.hits[Math.min(i, def.hits.length - 1)], a.hits[i]);
         }
@@ -694,7 +713,10 @@
       }
     } else if (a.kind === 'air') {
       if (a.t >= 2 && a.t <= 14) {
-        if (!a.hits[0]) a.hits[0] = new Set();
+        if (!a.hits[0]) {
+          a.hits[0] = new Set();
+          swing(AIR_KICK);
+        }
         doHits(AIR_KICK, a.hits[0]);
       }
       if (a.t >= AIR_KICK.dur) P.act = null;
@@ -781,6 +803,12 @@
     }
   }
 
+  // 振り抜きの光（打点のこまが出たとき）
+  function swing(h) {
+    const w = R.swingOf(h);
+    addFx({ kind: 'swing', x: P.x + P.facing * w.dx, y: P.y + w.dy, r: w.r, low: w.low, dir: P.facing, life: 9, color: h.strong ? '#e8d0ff' : '#fff4e0' });
+  }
+
   function impact(box, tx, ty, strong) {
     const x = clamp(tx, box.x, box.x + box.w);
     const y = clamp(ty, box.y, box.y + box.h);
@@ -799,7 +827,7 @@
       S.play('level');
       const learned = [];
       for (let lv = before + 1; lv <= RUN.lv; lv++) learned.push(...R.learnedAt(lv));
-      const NAMES = { counter: '駆 で「かわして反撃」を覚えた', skill: '技「シオンショット」を覚えた', pierce: 'シオンショットが敵を貫くようになった' };
+      const NAMES = { counter: '駆 で「かわして反撃」を覚えた', skill: '技「シオンショット」を覚えた', knee: '下を押しながら技で「昇り膝」を覚えた', pierce: 'シオンショットが敵を貫くようになった' };
       showBanner(`レベル ${RUN.lv}`, learned.length ? NAMES[learned[0]] : '体力が満ちた');
       if (learned.length) setHint(NAMES[learned[learned.length - 1]], 200);
       addFx({ kind: 'ring', x: P.x, y: P.y - 2, r: 70, life: 30, color: '#ffe08a' });
@@ -1232,6 +1260,22 @@
     const c = chooseAnim();
     if (c.key !== P.anim.key) P.anim = { key: c.key, t: 0 };
     else P.anim.t++;
+    trackGhost();
+  }
+
+  // 攻撃の間と、攻撃から戻るときは、こまが替わったら前のこまを残像として少しのあいだ残す（R.GHOST）
+  const FIGHT = new Set(['attack', 'counter', 'knee', 'air']);
+  function trackGhost() {
+    for (const g of P.ghosts) g.age++;
+    P.ghosts = P.ghosts.filter((g) => g.age < R.GHOST.life);
+    const f = currentFrame();
+    const id = f.motion != null ? 'm' + f.motion : f.sweep != null ? 's' + f.sweep : 'f' + f.fi;
+    const fighting = !!(P.act && FIGHT.has(P.act.kind));
+    const last = P.lastPose;
+    if (last && last.id !== id && (fighting || last.fighting) && !P.down && !P.hurt) {
+      P.ghosts.push({ f: last.f, x: last.x, y: last.y, facing: last.facing, age: 0 });
+    }
+    P.lastPose = { id, f, x: P.x, y: P.y, facing: P.facing, fighting };
   }
 
   function currentFrame() {
@@ -1259,6 +1303,34 @@
     ctx.restore();
   }
 
+  // 1 つの姿を描く（素材のアトラス・移動用の絵・足払いの絵のどれか）
+  function drawPose(f, x, y, facing, alpha) {
+    if (f.sweep != null) {
+      const { width, height, originX, originY } = R.SWEEP;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * DRAW_S, DRAW_S);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(hero.sweep, f.sweep * width, 0, width, height, -originX, -originY, width, height);
+      ctx.restore();
+      return;
+    }
+    if (f.motion == null) {
+      drawFrame(f.fi, x, y, facing, alpha, f.bottom);
+      return;
+    }
+    const { cell, columns, originY, artH } = R.MOTION;
+    const ms = R.DRAW_H / artH;
+    const size = cell * ms;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(hero.motion, (f.motion % columns) * cell, Math.floor(f.motion / columns) * cell,
+      cell, cell, -size / 2, -originY * ms, size, size);
+    ctx.restore();
+  }
+
   function drawPlayer() {
     const x = P.x - camX;
     if (P.onGround || P.y > VIEW.ground - 120) {
@@ -1268,32 +1340,9 @@
       ctx.fill();
     }
     for (const tr of P.trail) drawFrame(tr.fi, tr.x - camX, tr.y, tr.facing, tr.life / 30, false);
-    const f = currentFrame();
+    for (const g of P.ghosts) drawPose(g.f, g.x - camX, g.y, g.facing, R.ghostAlpha(g.age));
     const blink = P.inv > 0 && !P.down && Math.floor(P.inv / 4) % 2 === 0;
-    if (f.sweep != null) {
-      const { width, height, originX, originY } = R.SWEEP;
-      ctx.save();
-      ctx.translate(x, P.y);
-      ctx.scale(P.facing * DRAW_S, DRAW_S);
-      ctx.globalAlpha = blink ? 0.45 : 1;
-      ctx.drawImage(hero.sweep, f.sweep * width, 0, width, height, -originX, -originY, width, height);
-      ctx.restore();
-      return;
-    }
-    if (f.motion == null) {
-      drawFrame(f.fi, x, P.y, P.facing, blink ? 0.45 : 1, f.bottom);
-      return;
-    }
-    const { cell, columns, originY, artH } = R.MOTION;
-    const ms = R.DRAW_H / artH;
-    const size = cell * ms;
-    ctx.save();
-    ctx.translate(x, P.y);
-    ctx.scale(P.facing, 1);
-    ctx.globalAlpha = blink ? 0.45 : 1;
-    ctx.drawImage(hero.motion, (f.motion % columns) * cell, Math.floor(f.motion / columns) * cell,
-      cell, cell, -size / 2, -originY * ms, size, size);
-    ctx.restore();
+    drawPose(currentFrame(), x, P.y, P.facing, blink ? 0.45 : 1);
   }
 
   function groundBelow(x, y) {

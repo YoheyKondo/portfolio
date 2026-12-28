@@ -279,3 +279,32 @@ test('止まっているときにこちらを向くこまは、主人公ごと�
   assert.equal(R.standFrame(10000, 5), 5)
   assert.equal(R.standFrame(10000), R.STAND.front)
 })
+
+test('昇り膝は、回避の身をかがめたこまから前蹴りの膝上げ・打点へつなぎ、打点が 2 つある', () => {
+  const clips = {
+    counter: { seq: [[1, 1, ''], [2, 2, ''], [3, 1, ''], [4, 2, 'evade'], [5, 1, '']] },
+    kick: { seq: [[10, 1, ''], [11, 2, ''], [12, 2, ''], [13, 2, ''], [14, 2, 'strike'], [15, 2, ''], [16, 1, 'land'], [17, 3, '']] },
+  }
+  const k = R.kneeClip(clips)
+  assert.deepEqual(k.seq.map((s) => s[0]), [4, 12, 13, 14, 15, 16, 17])
+  assert.equal(R.eventTimes(k, 'strike').length, 2)
+  assert.equal(R.ATTACKS.knee.hits.length, 2)
+})
+
+test('昇り膝はシオンショットのあとのレベルで覚え、シオンショットより魔力が少なくてすむ', () => {
+  assert.ok(R.UNLOCK.knee > R.UNLOCK.skill)
+  assert.ok(R.KNEE_COST < R.SKILL_COST)
+  assert.deepEqual(R.learnedAt(R.UNLOCK.knee), ['knee'])
+})
+
+test('残像は替わった直後がいちばん濃く、決めた刻みで消える', () => {
+  assert.equal(R.ghostAlpha(0), R.GHOST.alpha)
+  assert.ok(R.ghostAlpha(2) < R.ghostAlpha(1))
+  assert.equal(R.ghostAlpha(R.GHOST.life), 0)
+})
+
+test('振り抜きの弧は当たる四角の高さに出て、足払いは低い弧になる', () => {
+  const punch = R.swingOf(R.ATTACKS.jab.hits[0])
+  assert.ok(punch.dy < -20 && !punch.low)
+  assert.equal(R.swingOf(R.ATTACKS.low.hits[0]).low, true)
+})
