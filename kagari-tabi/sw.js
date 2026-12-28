@@ -9,7 +9,7 @@
 'use strict';
 
 // 保存の作りを変えて、古い保存をまとめて捨てたいときに上げる（ファイルの更新だけなら上げなくてよい）
-const VERSION = 9;
+const VERSION = 10;
 const SCOPE = new URL(self.registration.scope).pathname; // 例: /portfolio/kagebashiri/
 const PREFIX = 'pwa:' + SCOPE + 'v'; // キャッシュは同じドメインのほかのアプリと共有なので、フォルダ名で分ける
 const CACHE = PREFIX + VERSION;
@@ -20,6 +20,7 @@ const NETWORK_TIMEOUT = 4000;
 const PRECACHE = [
   './',
   'index.html',
+  'about.html',
   'manifest.json',
   'assets/style.css',
   'assets/sprites.js',

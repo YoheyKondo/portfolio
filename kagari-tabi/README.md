@@ -39,6 +39,7 @@
 | `assets/gate.js` | パスワードの入力画面（番号はヨルカケと同じ。番号そのものは書かず、ハッシュで照合する） |
 | `manifest.json`・`sw.js`・`icons/` | ホーム画面に追加して全画面・電波のない所でも遊べるようにする（PWA。ヨルカケと同じ作り） |
 | `version.json` | 公開している版の番号と、更新内容の一行 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tools/build-sprites.py` | 切り出しのスクリプト（Python と Pillow。ページからは読まない） |
 | `tests/` | 決まり・ステージ・絵とページの部品・パスワード・お知らせのテスト。`node --test 'kagari-tabi/tests/*.test.mjs'` |
