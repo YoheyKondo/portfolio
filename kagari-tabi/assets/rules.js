@@ -95,7 +95,19 @@
     low: { clip: 'low', crouch: true, hits: [sc({ x0: 2, x1: 44, y0: -16, y1: 0, dmg: 1, kb: 2.8 })] },
     // コマンド技「灯し突き」（下 → 前 → 攻）: 反撃と同じ、身をかがめてから突き上げる動作。敵を大きく浮かせる。かわす合図の間も当たる
     rising: { clip: 'counter', command: true, hits: [sc({ x0: 0, x1: 44, y0: -72, y1: -20, dmg: 2.5, kb: 4, up: -6, strong: true })] },
+    // 技「昇り膝」（下＋技）: 跳び上がりながら膝で突き上げ、そのまま前蹴りでもう一度当てる。打点は KNEE の 2 つ
+    knee: { clip: 'knee', hits: [sc({ x0: 0, x1: 38, y0: -74, y1: -30, dmg: 2, kb: 2, up: -6.5, strong: true }), sc({ x0: 4, x1: 50, y0: -66, y1: -26, dmg: 2.5, kb: 6, up: -3, strong: true })] },
   };
+
+  // 昇り膝の動き。素材に膝蹴りの動作はないので、回避の身をかがめたこまから、前蹴りの「踏み替え・膝上げ・打点・引き・接地・吸収」へつなぐ。
+  // こま番号を書き写すと絵を書き出し直したときにずれるので、動作の何こま目かで引く
+  function kneeClip(clips) {
+    const c = clips.counter.seq;
+    const k = clips.kick.seq;
+    return { seq: [[c[3][0], 2, ''], [k[2][0], 1, ''], [k[3][0], 3, 'strike'], [k[4][0], 3, 'strike'], [k[5][0], 2, ''], [k[6][0], 1, 'land'], [k[7][0], 3, '']] };
+  }
+  // 昇り膝の跳び上がり（横の速さ・上への速さ）
+  const KNEE_HOP = { vx: 3.2, vy: -5.2 };
   // 攻 を続けて押したときの順番。前の攻撃が終わってから CHAIN 刻みを過ぎると 1 段目に戻る
   const CHAIN_ORDER = ['jab', 'combo', 'kick'];
   const CHAIN = 16;
@@ -108,6 +120,19 @@
 
   // 跳んでいる間の攻撃（跳び蹴り）
   const AIR_KICK = sc({ x0: 2, x1: 42, y0: -48, y1: -8, dmg: 1.5, kb: 3.5, up: -2, dur: 20 });
+
+  // ---------- 攻撃の見え方 ----------
+  // 素材のこまは 1/15 秒ほどで大きく姿が変わるので、そのままだと拳や足が飛んで見える。
+  // こまを長く見せる（遅くする）と速さが落ちるため、こまが替わった直後だけ前のこまを薄く重ねて（残像）、動きの途中を目に補わせる
+  const GHOST = { life: 6, alpha: 0.5 };
+  function ghostAlpha(age) {
+    return age >= GHOST.life ? 0 : GHOST.alpha * (1 - age / GHOST.life);
+  }
+  // 打点のこまが出たときの振り抜きの光。当たる四角から、弧の中心（足もとから）・半径・高さの向きを決める
+  function swingOf(h) {
+    const r = (h.x1 - h.x0) / 2 + 10;
+    return { dx: h.x0 + r - 10, dy: (h.y0 + h.y1) / 2, r, low: h.y1 > -6 };
+  }
 
   // 体の足もと (x, y) と向きから、当たる四角を作る
   function hitBox(h, x, y, facing) {
@@ -122,8 +147,10 @@
   // そのレベルから次のレベルまでに要る経験値
   const expNeed = (lv) => 15 * lv;
   // 覚える技（2026-12-27: 素材の「回避・反撃」と「スキル」を、育てると使えるようにして RPG らしさを出す）
-  const UNLOCK = { counter: 2, skill: 3, pierce: 5 };
+  const UNLOCK = { counter: 2, skill: 3, knee: 4, pierce: 5 };
   const SKILL_COST = 30;
+  // 昇り膝は弾を出さないぶん軽い
+  const KNEE_COST = 20;
 
   // レベルと休憩所の強化から、最大体力・攻撃力・最大魔力を出す
   function statsFor(lv, upHp, upAtk) {
@@ -344,7 +371,7 @@
   }
 
   const API = {
-    VIEW, PHYS, HEROES, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
+    VIEW, PHYS, HEROES, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, kneeClip, KNEE_HOP, KNEE_COST, GHOST, ghostAlpha, swingOf, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
     moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, SWEEP, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
   };
