@@ -224,13 +224,15 @@ function act(it, a) {
 }
 function mergeActions(it) {
   if (!it.actions.length) return;
+  // 分かる動作の中でいちばん強い判定。分からない動作があり、分かる動作が止めないだけなら「判定できない」にする
   let v = V.NONE, t = 'instant', lock = '';
+  const unknown = it.actions.some(a => a.verdict === V.UNK);
   for (const a of it.actions) {
-    if (a.verdict === V.UNK) v = v === V.NONE ? V.UNK : v;
-    else if (a.verdict > v || v === V.UNK) v = Math.max(a.verdict, v === V.UNK ? -1 : v);
+    if (a.verdict > v) v = a.verdict;
     if (T_ORDER.indexOf(a.time) > T_ORDER.indexOf(t)) t = a.time;
     if (a.lock && (!lock || lockRank(a.lock) > lockRank(lock))) lock = a.lock;
   }
+  if (unknown && v === V.NONE) v = V.UNK;
   it.verdict = v; it.time = t; if (lock && !it.lock) it.lock = lock;
 }
 
@@ -1274,7 +1276,7 @@ function timeline(it, opt) {
   const my = it.dialect === 'mysql';
   let blocksR, blocksW, waits;
   if (my) {
-    waits = true;
+    waits = !!it.waits;
     blocksR = it.verdict === V.ALL;
     blocksW = it.verdict >= V.WRITE;
   } else {
@@ -1282,6 +1284,8 @@ function timeline(it, opt) {
     blocksR = !!it.lock && pgBlocksReads(it.lock);
     blocksW = !!it.lock && pgBlocksWrites(it.lock);
   }
+  // 新しい表を作るだけのような、何ともぶつからない一瞬の文は図にしない
+  if (!waits && !blocksR && !blocksW && it.time === 'instant') return null;
   const lanes = [];
   const gaveUp = waits && timeout > 0 && T - a > timeout;
   const waitEnd = waits ? (gaveUp ? a + timeout : T) : a;

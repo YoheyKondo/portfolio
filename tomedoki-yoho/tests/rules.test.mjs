@@ -237,6 +237,11 @@ test('時間軸: MySQL の INSTANT でも、メタデータロックを待つ間
   assert.ok(tl.readStop >= 18)
 })
 
+test('時間軸: 新しい表を作るだけの文は図にしない', () => {
+  assert.equal(R.timeline(one(pg('CREATE TABLE t (id bigint);')), { longTx: 30 }), null)
+  assert.equal(R.timeline(one(my('CREATE TABLE t (id BIGINT);')), { longTx: 30 }), null)
+})
+
 test('時間の表示は秒・分・時間で丸める', () => {
   assert.equal(R.fmtSec(0.2), '1 秒未満')
   assert.equal(R.fmtSec(42), '42 秒')

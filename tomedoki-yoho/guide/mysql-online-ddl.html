@@ -34,7 +34,7 @@
 
   <h2>LOCK の意味</h2>
   <div class="tbl"><table>
-    <thead><tr><th>LOCK</th><th>意味</th><th>トメドキ予報</th></tr></thead>
+    <thead><tr><th scope="col">LOCK</th><th scope="col">意味</th><th scope="col">トメドキ予報</th></tr></thead>
     <tbody>
       <tr><td><code>NONE</code></td><td>読み取りも書き込みも許す</td><td>止めない</td></tr>
       <tr><td><code>SHARED</code></td><td>読み取りは許し、書き込みを止める</td><td>書き込み停止</td></tr>
@@ -45,7 +45,7 @@
 
   <h2>よく使う操作</h2>
   <div class="tbl"><table>
-    <thead><tr><th>操作</th><th>やり方</th><th>同時の書き込み</th></tr></thead>
+    <thead><tr><th scope="col">操作</th><th scope="col">やり方</th><th scope="col">同時の書き込み</th></tr></thead>
     <tbody>
       <tr><td>列を足す</td><td>INSTANT（8.0.12 から。8.0.29 より前は末尾だけ）</td><td>許す</td></tr>
       <tr><td>列を消す</td><td>INSTANT（8.0.29 から）。それより前は INPLACE で作り直し</td><td>許す</td></tr>

@@ -27,7 +27,7 @@
   <h2>普段の問い合わせが取るロック</h2>
   <p>SELECT は表に ACCESS SHARE、INSERT・UPDATE・DELETE・MERGE は ROW EXCLUSIVE を取ります（PostgreSQL の資料「Explicit Locking」）。マイグレーションの文のロックが、この 2 つとぶつかるかどうかを見ます。</p>
   <div class="tbl"><table>
-    <thead><tr><th>ロック</th><th>SELECT</th><th>書き込み</th><th>取る命令の例</th><th>トメドキ予報</th></tr></thead>
+    <thead><tr><th scope="col">ロック</th><th scope="col">SELECT</th><th scope="col">書き込み</th><th scope="col">取る命令の例</th><th scope="col">トメドキ予報</th></tr></thead>
     <tbody>
       <tr><td><code>SHARE UPDATE EXCLUSIVE</code></td><td>通る</td><td>通る</td><td>CREATE INDEX CONCURRENTLY、VALIDATE CONSTRAINT、VACUUM（FULL なし）、ANALYZE</td><td>止めない</td></tr>
       <tr><td><code>SHARE</code></td><td>通る</td><td>止まる</td><td>CREATE INDEX（CONCURRENTLY なし）</td><td>書き込み停止</td></tr>
