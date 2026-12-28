@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" font-family="Hiragino Sans, Noto Sans JP, sans-serif" font-size="12">
+  <title>背中側の構図と部位の分け方</title>
+  <rect width="640" height="360" fill="#1b1529"/>
+  <rect y="150" width="640" height="210" fill="#262036"/>
+  <!-- 敵 -->
+  <g fill="#b9aee0" opacity="0.8">
+    <ellipse cx="430" cy="150" rx="16" ry="20"/>
+    <ellipse cx="530" cy="200" rx="22" ry="27"/>
+  </g>
+  <text x="480" y="110" fill="#ffdf9a">敵（右奥に出る）</text>
+  <!-- 主人公（背中） -->
+  <g stroke="#120e1c" stroke-width="2">
+    <path d="M110 205 Q150 192 190 205 Q215 214 218 240 L206 360 L94 360 L82 240 Q85 214 110 205 Z" fill="#3a3550"/>
+    <path d="M86 214 Q66 230 64 262 Q62 300 74 326 L98 324 Q100 290 104 240 Z" fill="#4a4566"/>
+    <path d="M206 212 Q238 222 244 252 L256 290 L236 300 Q222 268 196 236 Z" fill="#4a4566"/>
+    <rect x="236" y="196" width="16" height="70" rx="3" transform="rotate(35 244 266)" fill="#2d2a33"/>
+    <ellipse cx="150" cy="150" rx="46" ry="50" fill="#efc9b4"/>
+    <path d="M102 158 Q96 92 150 90 Q204 92 198 158 Q196 196 150 204 Q104 196 102 158 Z" fill="#7a5240"/>
+    <path d="M110 150 Q104 250 116 320 Q150 336 184 320 Q196 250 190 150 Z" fill="#5b3a2b" opacity="0.92"/>
+  </g>
+  <!-- 石垣 -->
+  <path d="M0 300 L300 300 L314 360 L0 360 Z" fill="#2b2733"/>
+  <rect y="300" width="300" height="4" fill="#5c5468"/>
+  <!-- 札 -->
+  <g fill="#f7f1ea">
+    <text x="16" y="24" font-size="14" fill="#ffdf9a">背中側・腰から上（真後ろから）</text>
+    <text x="16" y="44" fill="#d9cfe6">隠れると体ごと下がり、石垣の後ろへ</text>
+  </g>
+  <g fill="#f7f1ea" stroke="#d9cfe6" stroke-width="1">
+    <line x1="150" y1="96" x2="250" y2="70"/><text x="254" y="74" stroke="none">頭頂の髪 hair_top（揺れない）</text>
+    <line x1="190" y1="240" x2="320" y2="226"/><text x="324" y="230" stroke="none">後ろ髪の房 hair_back_*（揺れる）</text>
+    <line x1="160" y1="300" x2="330" y2="262"/><text x="334" y="266" stroke="none">後ろ髪の地 hair_back_base</text>
+    <line x1="214" y1="232" x2="330" y2="298"/><text x="334" y="302" stroke="none">胴 body（軸は腰。呼吸・反動）</text>
+    <line x1="250" y1="270" x2="330" y2="334"/><text x="334" y="338" stroke="none">右腕 arm_r ＋ 銃 gun（軸は肩。狙う向きへ回る）</text>
+    <line x1="70" y1="270" x2="20" y2="210"/><text x="8" y="204" stroke="none">左腕 arm_l</text>
+  </g>
+</svg>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>カガリウチ｜遮蔽物の陰から言葉を打って撃つタイピングシューティング</title>
+<meta name="description" content="霧の魔物を、言葉を打って撃つタイピングのシューティング。石垣の陰に隠れ、打つあいだだけ身を出して撃ち、敵の溜めが満ちる前に隠れます。モミジかリンを選んで、灯の消えた野原から篝の塔を目指します。ローマ字でもかなでも打てます。">
+<meta property="og:title" content="カガリウチ｜遮蔽物の陰から言葉を打って撃つタイピングシューティング">
+<meta property="og:description" content="石垣の陰から身を出し、言葉を打って霧の魔物を撃つ。溜めが満ちる前に隠れて、弾を込め直す。登録不要・無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-uchi/">
+<meta name="theme-color" content="#120e1c">
+<!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（開いている人に「新しい版があります」が出る。assets/update.js） -->
+<meta name="app-version" content="1">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="カガリウチ">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+<h1 class="vh">カガリウチ ― 遮蔽物の陰から言葉を打って撃つタイピングシューティング</h1>
+
+<main class="app" id="app">
+  <!-- 上: 顔・名前・ステージと波・体力・遮蔽物・得点とつながり -->
+  <header class="hud" aria-label="状態">
+    <img class="hud-face" id="hudFace" src="assets/chars/face.webp" alt="モミジ" width="48" height="48">
+    <div class="hud-main">
+      <p class="hud-row"><b class="hud-name" id="hudName">モミジ</b><span class="hud-stage" id="hudStage">1. 灯の消えた野原</span><b class="hud-wave" id="hudWave">波 1/3</b></p>
+      <p class="hud-row">
+        <span class="bar hp" id="hudHp" role="img" aria-label="体力"><small>体力</small><i></i></span>
+        <span class="bar cv" id="hudCover" role="img" aria-label="遮蔽物"><small>石垣</small><i></i></span>
+      </p>
+    </div>
+    <div class="hud-score"><b id="hudScore">0</b><small id="hudCombo">0 つながり</small></div>
+    <div class="tools">
+      <button type="button" class="t" id="btnPause" aria-label="一時停止">Ⅱ</button>
+      <button type="button" class="t" id="btnMute" aria-pressed="false" aria-label="音を消す">音あり</button>
+    </div>
+  </header>
+
+  <section class="frame" id="frame" aria-label="ゲーム">
+    <canvas id="screen" width="480" height="270" aria-label="ゲーム画面"></canvas>
+    <p class="banner" id="banner" hidden><small id="bannerSmall"></small><b id="bannerBig"></b></p>
+    <p class="hint" id="hint" role="status"></p>
+  </section>
+
+  <!-- 狙っている言葉を大きく出す帯（小さな画面でも読めるように）と、弾・バースト -->
+  <section class="typebar" id="typebar" aria-label="打つ言葉">
+    <div class="tb-word">
+      <span class="tb-kana" id="tbKana">打ち始めると狙う</span>
+      <span class="tb-roma"><b id="tbDone"></b><span id="tbRest"></span></span>
+    </div>
+    <div class="tb-side">
+      <p class="ammo" id="ammo" role="img" aria-label="弾"><small>弾</small><b id="ammoNum">36</b><i id="ammoReload"></i></p>
+      <button type="button" class="burst" id="btnBurst" disabled><span id="burstName">灯火連射</span><i id="burstFill"></i></button>
+    </div>
+  </section>
+
+  <!-- タッチの端末だけに出す: 隠れる・キーボードを出す -->
+  <div class="touch" id="touch">
+    <button type="button" class="tc" id="btnHide">隠れる</button>
+    <button type="button" class="tc" id="btnKb">キーボード</button>
+  </div>
+
+  <!-- 文字を受ける見えない入力欄。ローマ字のキーも、かなの入力（フリック・日本語入力）もここで受ける（game.js） -->
+  <input class="kb" id="kb" type="text" aria-label="ここに打つ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+
+  <!-- 合言葉の入力画面（いちばん上に重ねる。正しく入れた端末ではすぐ消える。assets/gate.js） -->
+  <div class="ov gate" id="gate">
+    <p class="ov-logo">カガリウチ</p>
+    <form class="gate-form" id="gateForm">
+      <label class="ov-text" for="gatePin">パスワードを入力してください</label>
+      <input class="gate-pin" id="gatePin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+      <button type="submit" class="b b-hot">はじめる</button>
+      <p class="ov-note" id="gateMsg" role="status"></p>
+    </form>
+  </div>
+
+  <div class="ov ov-title" id="title">
+    <div class="title-head">
+      <p class="ov-kicker">霧の国のタイピングシューティング</p>
+      <p class="ov-logo">カガリウチ</p>
+      <p class="title-lead">石垣の陰に隠れ、言葉を打つあいだだけ身を出して撃つ。赤い溜めが満ちる前に隠れて、弾を込め直す。</p>
+    </div>
+    <fieldset class="pick heroes">
+      <legend>撃ち手</legend>
+      <button type="button" class="hero-card" data-hero="momiji" aria-pressed="true">
+        <img src="assets/chars/stand.webp" alt="" width="94" height="280"><span><b>モミジ</b><small>速射</small><em id="leadMomiji"></em></span>
+      </button>
+      <button type="button" class="hero-card" data-hero="rin" aria-pressed="false">
+        <img src="assets/chars/rin-stand.webp" alt="" width="112" height="280"><span><b>リン</b><small>狙撃</small><em id="leadRin"></em></span>
+      </button>
+    </fieldset>
+    <fieldset class="pick diffs">
+      <legend>難しさ</legend>
+      <button type="button" class="chip" data-diff="easy" aria-pressed="false">やさしい</button>
+      <button type="button" class="chip" data-diff="normal" aria-pressed="true">ふつう</button>
+      <button type="button" class="chip" data-diff="hard" aria-pressed="false">むずかしい</button>
+    </fieldset>
+    <fieldset class="pick stages" id="stagePick">
+      <legend>ステージ</legend>
+    </fieldset>
+    <p class="ov-note focus-note" id="focusNote" hidden></p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnStart">はじめる</button>
+      <button type="button" class="b" id="btnHowto">遊び方</button>
+    </div>
+    <p class="ov-note">キーボードはローマ字で打ちます（日本語入力のままでも、かなで打てます）。スマホは画面のキーボードで打てます。</p>
+  </div>
+
+  <div class="ov" id="howto" hidden>
+    <p class="ov-head">遊び方</p>
+    <dl class="howto">
+      <dt>撃つ</dt><dd>敵の札の言葉を打つ。打ち始めの 1 文字でその敵を狙い、1 文字ごとに 1 発撃つ。打ち切ると倒せる（石の番人と霧の主は言葉が 2 つ以上）</dd>
+      <dt>隠れる</dt><dd>打っているあいだは石垣から身を出す。少し手を止めるか、スペース（スマホは「隠れる」）で隠れる。隠れているあいだに弾を込め直す</dd>
+      <dt>溜め</dt><dd>敵の頭の上の輪が満ちると撃ってくる。赤くなって「!」が出たら撃つ直前。身を出していると体力が、隠れていると石垣が削れる</dd>
+      <dt>見切り</dt><dd>撃たれる直前に自分で隠れると「見切り」。痛くなく、石垣も削れず、弾がすぐ満ちてバーストがたまる</dd>
+      <dt>バースト</dt><dd>言葉を打ち切るとたまる。満ちたら Enter（スマホはバーストのボタン）。モミジは弾を使わず敵の溜めが止まる連射、リンは狙った敵と近くの 2 体を一度に払う</dd>
+      <dt>そのほか</dt><dd>Tab か Backspace で狙いを外す。Esc で一時停止。同じ打ち始めの言葉はなるべく並ばないので、打ち始めで狙いが決まる</dd>
+    </dl>
+    <p class="ov-note">クリアしたステージ・最高点・選んだ撃ち手は、この端末のブラウザにだけ保存します。</p>
+    <div class="ov-btns"><button type="button" class="b b-hot" id="btnHowtoBack">もどる</button></div>
+  </div>
+
+  <div class="ov" id="pause" hidden>
+    <p class="ov-head">一時停止</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnResume">つづける</button>
+      <button type="button" class="b" id="btnRetryPause">はじめから</button>
+      <button type="button" class="b" id="btnQuit">タイトルへ</button>
+    </div>
+  </div>
+
+  <div class="ov ov-result" id="result" hidden>
+    <p class="ov-kicker" id="resStage">灯の消えた野原</p>
+    <p class="ov-head" id="resHead">灯りが戻った</p>
+    <div class="res-main">
+      <p class="rank" id="resRank" aria-label="評価">A</p>
+      <dl class="stats">
+        <dt>得点</dt><dd id="resScore">0</dd>
+        <dt>正確さ</dt><dd id="resAcc">0%</dd>
+        <dt>打鍵の速さ</dt><dd id="resKpm">0 打/分</dd>
+        <dt>いちばん長いつながり</dt><dd id="resCombo">0</dd>
+        <dt>見切り</dt><dd id="resMikiri">0 回</dd>
+        <dt>受けた痛さ</dt><dd id="resHurt">0</dd>
+      </dl>
+    </div>
+    <p class="ov-note" id="resWeak"></p>
+    <p class="res-best" id="resBest" hidden>最高点を更新</p>
+    <div class="ov-btns">
+      <button type="button" class="b b-hot" id="btnNext">つぎのステージへ</button>
+      <button type="button" class="b" id="btnRetry">もう一度</button>
+      <button type="button" class="b" id="btnResTitle">タイトルへ</button>
+    </div>
+  </div>
+
+  <!-- 新しい版のお知らせ（assets/update.js）。重ねる画面が出ているときだけ見せる -->
+  <div class="upd" id="upd" role="status" hidden>
+    <p class="upd-text"><b class="upd-msg"></b><span class="upd-note" hidden></span></p>
+    <button type="button" class="upd-go">読み込み直す</button>
+    <button type="button" class="upd-close" aria-label="お知らせを閉じる">×</button>
+  </div>
+</main>
+
+<script src="assets/gate.js"></script>
+<script src="../ugoki/ugoki.js"></script>
+<script src="assets/kana.js"></script>
+<script src="assets/words.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/hero.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/update.js"></script>
+<script>
+// ゲームのファイルを端末に保存して、ホーム画面から開いたときや電波のない所でも遊べるようにする（sw.js）
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = performance.getEntriesByType('resource').map((e) => e.name);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      })
+      .catch(() => { /* 保存できなくても、つながっていれば遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
