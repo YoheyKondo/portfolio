@@ -308,3 +308,48 @@ test('振り抜きの弧は当たる四角の高さに出て、足払いは低�
   assert.ok(punch.dy < -20 && !punch.low)
   assert.equal(R.swingOf(R.ATTACKS.low.hits[0]).low, true)
 })
+
+test('待機中の呼吸と重心は小さく、髪と裾は違う遅れで追いつき、移動開始時に戻る', () => {
+  let motion = null
+  for (let t = 1; t <= 1800; t++) {
+    motion = R.idleMotion(t, motion)
+    assert.ok(Math.abs(motion.lift) <= 1.5 && Math.abs(motion.lean) < 0.014)
+    assert.ok(Math.abs(motion.hair.pos) < 2 && Math.abs(motion.hem.pos) < 2)
+    if (t === 22) {
+      assert.ok(motion.hair.pos > 0 && motion.hair.pos < motion.hem.pos)
+      assert.ok(motion.hem.pos < 1)
+    }
+  }
+  assert.equal(R.idleMotion(0, motion), null)
+})
+
+test('左右どちらからも斜めと正面を通る。再反転では途中から戻る', () => {
+  for (const from of [-1, 1]) {
+    let turn = R.nextTurn(null, from, -from, 0, true)
+    const frames = []
+    for (let i = 0; i < 12; i++) {
+      assert.equal(turn.from, from)
+      frames.push(turn.frame)
+      if (i === 6) assert.equal(R.nextTurn(turn, -from, from, 0, true).frame, 3)
+      turn = R.nextTurn(turn, -from, -from, 0, true)
+    }
+    assert.deepEqual(frames, [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6])
+    assert.equal(turn, null)
+    assert.equal(R.nextTurn(null, from, from, 120, false), null)
+    assert.equal(R.nextTurn(null, from, from, 120, true).frame, 3)
+    assert.equal(R.nextTurn(null, from, -from, 120, true).frame, 5)
+  }
+})
+
+test('長い軌跡は蹴り脚だけに付き、足払いでは地面を越えない', () => {
+  const a = R.ATTACKS
+  for (const h of [a.jab.hits[0], ...a.combo.hits.slice(0, 2), a.counter.hits[0], a.rising.hits[0], a.knee.hits[0]]) {
+    assert.equal(R.kickPath(h), null)
+  }
+  for (const h of [a.combo.hits[2], a.kick.hits[0], a.knee.hits[1], R.AIR_KICK]) {
+    const path = R.kickPath(h)
+    assert.ok(path[7] < path[1] && path[6] > path[0])
+  }
+  const low = R.kickPath(a.low.hits[0])
+  assert.ok(low[7] < 0 && low[7] > low[1])
+})

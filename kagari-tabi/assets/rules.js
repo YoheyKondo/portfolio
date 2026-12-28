@@ -134,6 +134,25 @@
     return { dx: h.x0 + r - 10, dy: (h.y0 + h.y1) / 2, r, low: h.y1 > -6 };
   }
 
+  // 右向きの靴先を、足もとの原点から画面の点でたどる。判定の中心と靴の先は一致しない。
+  function kickPath(h) {
+    if (h === ATTACKS.low.hits[0]) return [22, -28, 48, -32, 70, -21, 69, -7];
+    if (h === ATTACKS.kick.hits[0] || h === ATTACKS.combo.hits[2] || h === ATTACKS.knee.hits[1] || h === AIR_KICK) {
+      return [13, -17, 37, -29, 55, -50, 54, -79];
+    }
+    return null;
+  }
+
+  // 大技の戻りに重ねる。hitStop を延ばすと入力も止まるので、静止するのは最後のこまの描画だけ。
+  function finishShot(clip, t) {
+    const left = clipLength(clip) - t;
+    const hold = clip.seq[clip.seq.length - 1][1] * 2;
+    if (left <= 0 || left >= hold + 5) return null;
+    const amount = Math.min(1, (hold + 5 - left) / 5, left / 3);
+    const frame = left <= hold ? STAND.front : left <= hold + 2 ? 2 : null;
+    return { zoom: 1 + 0.06 * amount * (2 - amount), hold: left <= hold && left >= 3, frame };
+  }
+
   // 体の足もと (x, y) と向きから、当たる四角を作る
   function hitBox(h, x, y, facing) {
     const left = facing > 0 ? x + h.x0 : x - h.x1;
@@ -332,6 +351,42 @@
     return Math.min(last, 1 + Math.floor((idleT - STAND.turnAfter) / STAND.perFrame));
   }
 
+  // 移動・攻撃の向きは入力した瞬間に変える。描画だけが元の向きから斜め、正面、逆向きと進む。
+  // 折り返したときは途中から逆再生する。正面で待っていた場合も横顔からやり直さない。
+  function nextTurn(turn, from, facing, idleT, moving) {
+    if (!turn) {
+      const stand = standFrame(idleT);
+      if (from === facing && !(moving && stand)) return null;
+      turn = { from, step: stand * 2 + (from === facing ? 0 : 1) };
+    }
+    const step = turn.step + (turn.from === facing ? -1 : 1);
+    if (step < 2 || step >= 14) return null;
+    return { from: turn.from, step, frame: Math.floor(step / 2) };
+  }
+
+  // 勝利の最後に元からある40刻みを使う。クリア画面とボスの会話の時刻は同じ。
+  function victoryFrame(t) {
+    return t < 0 ? null : Math.min(STAND.front, 1 + Math.floor(t / 4));
+  }
+
+  // 60 Hzの更新でのみ進める。重心と呼吸の周期をずらし、毛先と布は別々のばねで追わせる。
+  function idleMotion(t, prev) {
+    if (!t) return null;
+    const breath = Math.sin(t * Math.PI / 92);
+    const shift = Math.sin(t * Math.PI / 141);
+    const ease = Math.min(t / 22, 1);
+    const drive = ease * (shift + 0.52 * breath);
+    const spring = (part, stiffness, drag) => {
+      const { pos, v } = part || { pos: 0, v: 0 };
+      const speed = (v + (drive - pos) * stiffness) * drag;
+      return { pos: pos + speed, v: speed };
+    };
+    return {
+      lift: 1.45 * breath * ease, lean: 0.013 * shift * ease,
+      hair: spring(prev?.hair, 0.018, 0.84), hem: spring(prev?.hem, 0.032, 0.8),
+    };
+  }
+
   // コマンド技（下 → 前 → 攻）。downAgo は下を離してからの刻み（押したままなら 0）、dir は今の左右、facing は向き。
   // 下を離して前に倒してから少しのうちだけ受け付ける。
   // Why not 下を押したままの前（斜め下）でも出す: スティックを斜め下に倒したしゃがみ攻撃が、いつもコマンド技に化けてしまう
@@ -371,6 +426,7 @@
   }
 
   const API = {
+    kickPath, finishShot, nextTurn, victoryFrame, idleMotion,
     VIEW, PHYS, HEROES, ART_H, DRAW_H, DRAW_S, BODY_K, HURT, STAND, standFrame, COMMAND, isCommand, COMBO, comboAfterHit, guardedDamage, ATTACKS, kneeClip, KNEE_HOP, KNEE_COST, GHOST, ghostAlpha, swingOf, CHAIN_ORDER, CHAIN, AIR_KICK, LV_MAX, UNLOCK, SKILL_COST, SHOP, MP_GAIN, EXP,
     clipLength, seqIndexAt, eventTimes, nextAttack, hitBox, overlap, expNeed, statsFor, gainExp, learnedAt, shopCost, gainMp,
     moveBody, groundAt, jumpReach, defaultSave, loadSave, rng, MOTION, SWEEP, strideFrame, jumpFrame, landingFrame, STICK, stickInput,
