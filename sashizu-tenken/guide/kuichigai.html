@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1c18">
+<title>指示の食い違いと重複を見つけて直す｜サシズ点検</title>
+<meta name="description" content="AI 向けの指示書で、同じ話題に「必ず〜する」と「〜しない」が並ぶ食い違いと、同じ指示の重複を見つけて直す方法。サシズ点検の見つけ方と、条件を書き足す直し方を解説します。">
+<meta property="og:title" content="指示の食い違いと重複を見つけて直す">
+<meta property="og:description" content="AI 向けの指示書で、同じ話題に「必ず〜する」と「〜しない」が並ぶ食い違いと、同じ指示の重複を見つけて直す方法。サシズ点検の見つけ方と、条件を書き足す直し方を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sashizu-tenken/guide/kuichigai.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="サシズ点検 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" fill="#fbf7ec" stroke="currentColor" stroke-width="2"/><path d="M9 10h14M9 15h14M9 20h9" stroke="currentColor" stroke-width="2"/><path d="M18 24l4-6 5 3" fill="none" stroke="#e0533d" stroke-width="2.5"/></svg>サシズ点検</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">点検する</a><a href="bunryou.html">分量の目安</a><a href="kuichigai.html" aria-current="page">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html">親子の重なり</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › 食い違いと重複</p>
+<article>
+  <h1>指示の食い違いと重複を見つけて直す</h1>
+  <p class="lead">指示書は、何人もが何か月もかけて書き足していくうちに、逆向きの指示や同じ指示が混ざります。AI はどちらかを選んで従うので、結果が毎回ぶれる原因になります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>食い違いはなぜ起きるか</h2>
+  <ul>
+    <li>決まりを変えたとき、新しい指示だけを足して古い指示を消し忘れる</li>
+    <li>ルートの指示書とサブフォルダの指示書を、別の人が書いている</li>
+    <li>場面ごとに違う決まり（「普段はテストを実行する」「この重いテストは CI に任せる」）を、条件を書かずに並べている</li>
+  </ul>
+  <p>Claude Code の資料は、2 つの指示が食い違うと、AI がどちらかを選んでしまうことがあると書き、ルート・サブフォルダの CLAUDE.md や <code>.claude/rules/</code> を時々見直して、古い指示と食い違う指示を消すようすすめています。</p>
+
+  <h2>サシズ点検の見つけ方</h2>
+  <p>指示の行（コードブロック・見出しを除く）ごとに、「必ず・する・使う・always・must」のような<b>する指示</b>か、「しない・禁止・避ける・never・don't」のような<b>しない指示</b>かを見分けます。そのうえで、逆向きの 2 行が同じ語（コードの名前、英単語、カタカナ語、漢字の語）を含んでいれば、食い違いの候補として出します。</p>
+  <ul>
+    <li><b>中くらい</b>：<code>npm test</code> のようなコードの名前が重なる、または重なる語が多い</li>
+    <li><b>参考</b>：重なる語が少しだけ</li>
+  </ul>
+  <p>語の重なりだけで見ているので、本当は食い違っていない組も出ます。たとえば「外部ライブラリを使わない」と「外部ライブラリの React を使う」は、例外として正しいこともあります。そのときは、例外の条件を書いておくと、人にも AI にも誤解がなくなります。</p>
+
+  <h2>直し方：条件を書き足す</h2>
+<pre><code>- テストは必ず `npm test` を実行する
+- `npm test` は実行しない（遅いので CI に任せる）</code></pre>
+  <p>この 2 行は、どの場面の話かが書いていません。たとえば次のように直します。</p>
+<pre><code>- ロジックを変えたら、変えたパッケージの `npm test` を実行する
+- web/ の画面テスト（`npm run test:e2e`）は手元で実行せず、CI に任せる</code></pre>
+  <p>下のフォルダの指示書は、上のフォルダのものより後に読まれるので、優先されやすくなります（Codex の資料は、作業フォルダに近いファイルほど後に読まれ、前の指示を上書きすると書いています）。サブフォルダで決まりを変えるときは、「このフォルダでは、ルートの〇〇の代わりに」と書くと意図がはっきりします。</p>
+
+  <h2 id="chouhuku">重複</h2>
+  <p>同じ指示を 2 回書いても、守られやすくはなりません。読む量が増え、片方だけを直したときに食い違いの元になります。サシズ点検は、同じファイルの中か、一緒に読まれる親子のフォルダの間で、同じ指示を探します。兄弟のフォルダ（<code>web/</code> と <code>api/</code> など）は一緒に読まれないので、重複として数えません。</p>
+  <ul>
+    <li><b>中くらい</b>：記号と空白を除いて完全に同じ指示。整理案では、後に読まれるほう（子のフォルダ、同じファイルなら後の行）を消します</li>
+    <li><b>参考</b>：言い回しが少し違うだけの指示（話題の語がすべて同じで、文字の並びが 7 割以上重なるもの）。どちらを残すかは自分で決めてください</li>
+  </ul>
+
+  <p><a class="btn pri" href="../index.html#check">指示書を点検する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+
+  <h2>出典（2026年12月に確認）</h2>
+  <ul class="src-list"><li>Claude Code Docs「How Claude remembers your project」：https://code.claude.com/docs/en/memory</li><li>OpenAI「Custom instructions with AGENTS.md」（Codex）：https://developers.openai.com/codex/guides/agents-md</li></ul>
+  <p class="small">説明と点検の結果は目安です。このサイトは、どの AI サービスとも関係のない個人のツールです。AGENTS.md・CLAUDE.md などの名前は、どのファイルを扱うかを説明するためだけに使っています。</p>
+</article>
+</div></main>
+<footer><div class="w"><a href="bunryou.html">分量の目安</a><a href="kuichigai.html">食い違いと重複</a><a href="himitsu.html">秘密情報</a><a href="oyako.html">親子の重なり</a><a href="kakikata.html">書き方とコマンド</a><a href="../about.html">このサイトについて・プライバシー</a></div></footer>
+</body>
+</html>
