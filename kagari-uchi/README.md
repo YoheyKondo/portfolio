@@ -65,6 +65,7 @@
 | `assets/chars/` | カガリタビの立ち絵（`stand.webp`・`rin-stand.webp`）と顔（`face.webp`・`rin-face.webp`）の写し |
 | `manifest.json`・`sw.js`・`icons/` | ホーム画面に追加して全画面・電波のない所でも遊べるようにする（PWA。カガリタビと同じ作り）。アイコンはモミジの顔に照準を重ねたもの |
 | `version.json` | 公開している版の番号と、更新内容の一行 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `sozai/README.md` | 背中側の本番の絵の設計書（必要な絵の一覧・部位の分け方・描き方） |
 | `tests/` | 打ち方の判定・言葉の表・決まり・部位の表・パスワード・お知らせのテスト。`node --test 'kagari-uchi/tests/*.test.mjs'` |

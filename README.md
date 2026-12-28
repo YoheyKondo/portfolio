@@ -131,6 +131,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [キキワケ号](https://yoheykondo.github.io/portfolio/kikiwake-go/) | 救急車・消防車・電車・船などの乗り物を、サイレンやクラクションの合成音と絵、使われ方で紹介する図鑑と、音・絵・ヒントから当てる 4 択クイズ | [kikiwake-go/](kikiwake-go/) |
 | [ユビマイ](https://yoheykondo.github.io/portfolio/yubi-mai/) | スマホ縦画面の片手アクション。スワイプでダッシュ・ジャンプ・見切り、タップで連続攻撃。作者が描いたキャラ設定シートの高品質モーションを大きく見せる | [yubi-mai/](yubi-mai/) |
 | [カガリタビ](https://yoheykondo.github.io/portfolio/kagari-tabi/) | 霧に消えた篝火をともして旅する横スクロールのアクションRPG。作者が作ったキャラ素材の動きで拳と蹴りを繰り出し、レベルを上げて技を覚える | [kagari-tabi/](kagari-tabi/) |
+| [カガリウチ](https://yoheykondo.github.io/portfolio/kagari-uchi/) | 石垣の陰から身を出し、霧の魔物の言葉を打って撃つタイピングのシューティング。カガリタビのモミジとリンが、速射と狙撃の打ち方の違いで戦う | [kagari-uchi/](kagari-uchi/) |
 
 ## About (English)
 
