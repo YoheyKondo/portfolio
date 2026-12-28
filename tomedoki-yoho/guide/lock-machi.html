@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16233f">
+<title>ロック待ちの行列と lock_timeout：一瞬で終わる ALTER が本番を止める理由｜トメドキ予報</title>
+<meta name="description" content="一瞬で終わるはずの ALTER TABLE が、長いトランザクションの後ろでロックを待つ間に、後から来た SELECT や書き込みを止めてしまう仕組みと、PostgreSQL の lock_timeout・MySQL の lock_wait_timeout で被害を小さくする書き方を解説します。">
+<meta property="og:title" content="ロック待ちの行列と lock_timeout：一瞬で終わる ALTER が本番を止める理由">
+<meta property="og:description" content="一瞬で終わるはずの ALTER TABLE が、長いトランザクションの後ろでロックを待つ間に、後から来た SELECT や書き込みを止めてしまう仕組みと、PostgreSQL の lock_timeout・MySQL の lock_wait_timeout で被害を小さくする書き方を解説します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tomedoki-yoho/guide/lock-machi.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="../index.html" aria-label="トメドキ予報 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#f2b134"/><path d="M9 26h16a5 5 0 0 0 0-10 7 7 0 0 0-13-1 5.5 5.5 0 0 0-3 11z" fill="#f4f2ea" stroke="#16233f" stroke-width="2"/><path d="M17 18l-3 5h3l-2 4" stroke="#d23a2c" stroke-width="2" fill="none"/></svg>トメドキ予報</a>
+  <nav aria-label="メイン"><a href="../index.html">トップ</a><a href="../index.html#check">判定する</a><a href="lock-tsuyosa.html">ロックの強さ</a><a href="lock-machi.html" aria-current="page">ロック待ちの行列</a><a href="mysql-online-ddl.html">MySQL の Online DDL</a><a href="kakikae.html">安全な書き換え</a></nav>
+</div></header>
+<main><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › ロック待ちの行列</p>
+<article>
+  <h1>ロック待ちの行列と lock_timeout：一瞬で終わる ALTER が本番を止める理由</h1>
+  <p class="lead">「列を足すだけなので一瞬」のはずのマイグレーションで、本番が何十秒も止まることがあります。原因は文そのものの重さではなく、ロックを待つ間にできる行列です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>何が起きるか</h2>
+  <ol>
+    <li>集計や、閉じ忘れたトランザクションが、表を読んだまま 30 秒動き続けている</li>
+    <li>そこへ <code>ALTER TABLE … ADD COLUMN</code> が来る。ACCESS EXCLUSIVE ロックが要るので、先のトランザクションが終わるまで待つ</li>
+    <li>後から来た SELECT や INSERT は、待っている ALTER とぶつかるので、ALTER の後ろに並ぶ</li>
+    <li>先のトランザクションが終わり、ALTER が一瞬で終わって、やっと行列が流れる</li>
+  </ol>
+  <p>ALTER 自体は 1 秒もかからなくても、後から来た問い合わせは待った時間だけ止まります。PostgreSQL の資料は、ロックを求めるトランザクションは、ぶつかるロックが外れるまで待ち続けると書いています。MySQL の資料も、Online DDL が求める排他のメタデータロックが待っている間は、後から来たトランザクションが止まると書いています。</p>
+
+  <h2>待つ時間に上限を付ける</h2>
+  <p>待ち続けないように、上限を付けます。上限を過ぎるとマイグレーションの文はエラーになりますが、止まるのはその上限の時間だけで済みます。エラーになったら、少し間を空けてやり直します。</p>
+<pre><code>-- PostgreSQL
+SET lock_timeout = '3s';
+ALTER TABLE orders ADD COLUMN note text;
+
+-- MySQL
+SET SESSION lock_wait_timeout = 5;
+ALTER TABLE orders ADD COLUMN note TEXT, ALGORITHM=INSTANT;</code></pre>
+  <ul>
+    <li>PostgreSQL の <code>lock_timeout</code> は、既定の 0 だと待ち続けます。単位を書かない数はミリ秒です</li>
+    <li>MySQL の <code>lock_wait_timeout</code> は秒で、既定は 1 年（31536000 秒）です</li>
+    <li>トランザクションの中だけに効かせたいときは、PostgreSQL なら <code>SET LOCAL lock_timeout</code> にします</li>
+  </ul>
+
+  <h2>トランザクションで包むとロックは長くなる</h2>
+  <p>PostgreSQL で BEGIN … COMMIT の中に重い文を並べると、最初に取ったロックは COMMIT まで続きます。ACCESS EXCLUSIVE を取った後に全件の UPDATE を続けると、UPDATE の間ずっと表が止まります。ロックの強い文は、短いトランザクションに分けます。MySQL の DDL は前のトランザクションを暗黙に COMMIT するので、包んでもまとめて取り消せません。</p>
+
+  <h2>長いトランザクションを先に見つける</h2>
+  <p>マイグレーションの前に、長く動いているトランザクションがないかを確かめます。</p>
+<pre><code>-- PostgreSQL
+SELECT pid, now() - xact_start AS 経過, state, left(query, 60)
+  FROM pg_stat_activity
+ WHERE xact_start IS NOT NULL
+ ORDER BY xact_start;
+
+-- MySQL
+SELECT trx_id, trx_started, trx_mysql_thread_id
+  FROM information_schema.innodb_trx
+ ORDER BY trx_started;</code></pre>
+  <p>トメドキ予報の詳細画面では、先に動いている長いトランザクションの秒数と上限を変えて、行列がどうなるかを時間軸で見られます。</p>
+  <p class="caution">この記事は公式文書をもとにした説明で、版や設定によって違うことがあります。本番の前に、同じ大きさの環境で確かめてください。</p>
+  <h2>出典</h2>
+  <ul class="src-list">
+    <li>PostgreSQL Documentation「Explicit Locking」：<a href="https://www.postgresql.org/docs/current/explicit-locking.html">https://www.postgresql.org/docs/current/explicit-locking.html</a></li>
+    <li>PostgreSQL Documentation「Client Connection Defaults」（lock_timeout）：<a href="https://www.postgresql.org/docs/current/runtime-config-client.html">https://www.postgresql.org/docs/current/runtime-config-client.html</a></li>
+    <li>MySQL 8.4 Reference Manual「Online DDL Performance and Concurrency」：<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-performance.html">https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-performance.html</a></li>
+    <li>MySQL 8.4 Reference Manual「Server System Variables」（lock_wait_timeout）：<a href="https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html">https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html</a></li>
+  </ul>
+</article>
+<p class="row gap"><a class="btn pri" href="../index.html#check">マイグレーションを判定する</a></p>
+<div class="ad-slot" data-ad="article-bottom"></div>
+</div></main>
+<footer><div class="w"><a href="lock-tsuyosa.html">ロックの強さ</a><a href="lock-machi.html">ロック待ちの行列</a><a href="mysql-online-ddl.html">MySQL の Online DDL</a><a href="kakikae.html">安全な書き換え</a><span>PostgreSQL・MySQL の開発元とは関係のない個人のツールです</span></div></footer>
+</body>
+</html>
