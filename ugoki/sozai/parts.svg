@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 650" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" font-size="15">
+  <title>部位の分け方と軸（回転の中心）の位置</title>
+  <rect width="820" height="650" fill="#f8f5ec"/>
+  <defs><g id="pv"><circle r="6"/><path d="M-10 0 H10 M0 -10 V10"/></g></defs>
+  <g stroke="#2a2320" stroke-width="1.6" stroke-linejoin="round" transform="translate(200 20)">
+    <!-- 後ろ髪 -->
+    <g fill="#c8cbe8">
+      <path d="M147 150 Q150 310 156 386 Q170 300 193 150 Z"/>
+      <path d="M167 150 Q170 330 186 422 Q196 330 213 150 Z"/>
+      <path d="M189 150 Q192 330 215 422 Q220 330 235 150 Z"/>
+      <path d="M209 150 Q214 310 245 400 Q240 300 255 150 Z"/>
+    </g>
+    <!-- 脚 -->
+    <g fill="#ddd6e8"><rect x="167" y="470" width="26" height="118"/><rect x="207" y="470" width="26" height="118"/></g>
+    <!-- 裾 -->
+    <path d="M152 372 L248 372 Q268 450 286 532 Q200 552 114 532 Q132 450 152 372 Z" fill="#bfd8d9"/>
+    <!-- 胴 -->
+    <path d="M188 222 h24 v34 l26 0 Q256 262 254 296 L250 388 L150 388 L146 296 Q144 262 162 256 l26 0 Z" fill="#9cc3c6"/>
+    <!-- 腕 -->
+    <g fill="#d3e5e6">
+      <path d="M136 258 Q132 300 134 372 L156 376 Q158 310 162 262 Z"/>
+      <path d="M264 258 Q268 300 266 372 L244 376 Q242 310 238 262 Z"/>
+    </g>
+    <!-- マフラーの端 -->
+    <path d="M214 262 L236 262 Q246 310 252 352 L226 356 Q222 310 214 262 Z" fill="#eab0a2"/>
+    <!-- 顔 -->
+    <path d="M156 160 Q156 236 200 246 Q244 236 244 160 Q200 100 156 160 Z" fill="#f6e3d6"/>
+    <!-- 目 -->
+    <g fill="#2a2320" stroke="none"><ellipse cx="180" cy="194" rx="8" ry="11"/><ellipse cx="220" cy="194" rx="8" ry="11"/></g>
+    <!-- 横髪 -->
+    <g fill="#b9bfe6"><path d="M143 162 Q144 250 150 302 Q160 250 165 162 Z"/><path d="M235 162 Q240 250 250 302 Q256 250 257 162 Z"/></g>
+    <!-- 頭頂の髪 -->
+    <path d="M150 176 Q144 96 200 92 Q256 96 250 176 Q236 134 200 128 Q164 134 150 176 Z" fill="#8f97c9"/>
+    <!-- 前髪 -->
+    <g fill="#aab1dd">
+      <path d="M155 122 Q156 152 164 172 Q176 150 185 122 Z"/>
+      <path d="M174 122 Q176 156 186 180 Q196 156 204 122 Z"/>
+      <path d="M194 122 Q198 156 213 178 Q218 156 224 122 Z"/>
+      <path d="M214 122 Q220 150 236 170 Q240 150 244 122 Z"/>
+    </g>
+  </g>
+
+  <!-- 骨（親から子への線） -->
+  <g transform="translate(200 20)" stroke="#c8432b" stroke-width="2" stroke-dasharray="5 4" fill="none" opacity=".85">
+    <path d="M200 585 L200 386 L200 248 L200 150"/>
+    <path d="M200 386 L152 262 M200 386 L248 262 M200 386 L200 374"/>
+    <path d="M200 150 L170 122 M200 150 L229 122 M200 248 L154 162 M200 248 L246 162 M200 248 L170 150 M200 248 L232 150"/>
+  </g>
+
+  <!-- 軸 -->
+  <g transform="translate(200 20)" fill="#fff" stroke="#c8432b" stroke-width="2.4">
+    <use href="#pv" x="200" y="585"/>
+    <use href="#pv" x="200" y="386"/>
+    <use href="#pv" x="152" y="262"/>
+    <use href="#pv" x="248" y="262"/>
+    <use href="#pv" x="200" y="248"/>
+    <use href="#pv" x="200" y="150"/>
+    <use href="#pv" x="225" y="262"/>
+  </g>
+  <g transform="translate(200 20)" fill="#c8432b">
+    <circle cx="170" cy="122" r="4"/><circle cx="189" cy="122" r="4"/><circle cx="209" cy="122" r="4"/><circle cx="229" cy="122" r="4"/>
+    <circle cx="154" cy="162" r="4"/><circle cx="246" cy="162" r="4"/>
+    <circle cx="170" cy="150" r="4"/><circle cx="190" cy="150" r="4"/><circle cx="212" cy="150" r="4"/><circle cx="232" cy="150" r="4"/>
+    <circle cx="200" cy="374" r="4"/>
+  </g>
+
+  <!-- 引き出し線と名前 -->
+  <g stroke="#5b5148" stroke-width="1" fill="none">
+    <path d="M296 170 H350"/><path d="M296 270 H348"/><path d="M296 350 H338"/><path d="M296 402 H352"/><path d="M296 520 H330"/><path d="M296 580 H367"/>
+    <path d="M440 160 H512"/><path d="M428 214 H512"/><path d="M432 248 H512"/><path d="M440 340 H512"/>
+  </g>
+  <g fill="#2a2320" text-anchor="end">
+    <text x="290" y="165" font-weight="700">頭頂の髪</text><text x="290" y="183" font-size="12" fill="#5b5148">hair_top・揺れない髪のかたまり</text>
+    <text x="290" y="265" font-weight="700">横髪</text><text x="290" y="283" font-size="12" fill="#5b5148">hair_side_l / _r</text>
+    <text x="290" y="345" font-weight="700">腕</text><text x="290" y="363" font-size="12" fill="#5b5148">arm_l / _r・軸は肩の関節</text>
+    <text x="290" y="397" font-weight="700">胴</text><text x="290" y="415" font-size="12" fill="#5b5148">body・軸は腰。呼吸で上へ伸びる</text>
+    <text x="290" y="515" font-weight="700">裾</text><text x="290" y="533" font-size="12" fill="#5b5148">hem・軸は腰。遅れて揺れる</text>
+    <text x="290" y="575" font-weight="700">脚</text><text x="290" y="593" font-size="12" fill="#5b5148">legs・土台。軸は足もと</text>
+  </g>
+  <g fill="#2a2320">
+    <text x="520" y="155"><tspan font-weight="700">前髪</tspan> bang_1〜4</text><text x="520" y="173" font-size="12" fill="#5b5148">房ごとに 1 枚。根元が軸</text>
+    <text x="520" y="219"><tspan font-weight="700">目</tspan> eyes_open / _half / _closed</text>
+    <text x="520" y="253"><tspan font-weight="700">顔</tspan> head</text><text x="520" y="271" font-size="12" fill="#5b5148">軸はあごの下（首の上端）</text>
+    <text x="520" y="335"><tspan font-weight="700">揺れもの</tspan> sway_*</text><text x="520" y="353" font-size="12" fill="#5b5148">例: マフラーの端・リボン</text>
+    <text x="520" y="420" font-size="13" fill="#5b5148"><tspan font-weight="700" fill="#2a2320">後ろ髪</tspan> hair_back_1〜4</text>
+    <text x="520" y="438" font-size="12" fill="#5b5148">顔の後ろの房（薄い色）。根元が軸</text>
+  </g>
+  <g font-size="13" fill="#5b5148">
+    <g transform="translate(530 615)"><circle r="6" fill="#fff" stroke="#c8432b" stroke-width="2.4"/><path d="M-10 0 H10 M0 -10 V10" stroke="#c8432b" stroke-width="2.4"/></g>
+    <text x="548" y="620">部位の軸（回転の中心）</text>
+    <circle cx="720" cy="615" r="4" fill="#c8432b"/>
+    <text x="732" y="620">房の根元</text>
+    <path d="M520 640 H552" stroke="#c8432b" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="560" y="644">骨（親 → 子）</text>
+  </g>
+</svg>
