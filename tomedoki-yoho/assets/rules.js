@@ -5,7 +5,7 @@
 (function (root) {
 'use strict';
 
-const {CONCURRENT_FACTOR, DEFAULTS, MY_VERSIONS, PG_VERSIONS, RATES, S, T_JA, T_ORDER, V, V_JA, V_KEY, fmtSec, parseType, addFix, fmtRange, mergeActions, pgBlocksReads, pgBlocksWrites, text, versionLabel} = (typeof module !== 'undefined' && module.exports) ? require('./rules-core.js') : root.TomedokiCore;
+const {CONCURRENT_FACTOR, DEFAULTS, MY_VERSIONS, PG_VERSIONS, RATES, S, T_JA, T_ORDER, V, V_JA, V_KEY, fmtSec, parseType, addFix, fmtRange, mergeActions, pgBlocksReads, pgBlocksWrites, versionLabel} = (typeof module !== 'undefined' && module.exports) ? require('./rules-core.js') : root.TomedokiCore;
 const {judgePg, pgDuration} = (typeof module !== 'undefined' && module.exports) ? require('./rules-pg.js') : root.TomedokiPg;
 const {judgeMy} = (typeof module !== 'undefined' && module.exports) ? require('./rules-my.js') : root.TomedokiMy;
 const {pgCoercible, volatility} = (typeof module !== 'undefined' && module.exports) ? require('./rules-pg-alter.js') : root.TomedokiPgAlter;
