@@ -454,7 +454,7 @@
     }
 
     // 部位ごとの姿勢（呼吸・待機の揺らぎ・外から足した offsets の合計）。
-    // breath / idle の sx・sy は伸び縮みの量（0.02 なら 2% 伸びる）、offsets の sx・sy・alpha は掛ける倍率
+    // breath の sx・sy は伸び縮みの量（0.02 なら 2% 伸びる）、offsets の sx・sy・alpha は掛ける倍率
     function poseOf(p) {
       const v = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, alpha: 1 };
       const b = p.breath, k = state.breath * state.breathAmount;
