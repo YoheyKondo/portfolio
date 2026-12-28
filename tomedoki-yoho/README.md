@@ -14,7 +14,11 @@ PostgreSQL と MySQL（InnoDB）のマイグレーション SQL を貼ると、�
 | --- | --- |
 | `index.html` | ツール本体（トップ `#top`・入力 `#check`・予報の一覧 `#result`・文ごとの詳細 `#detail`） |
 | `assets/sql.js` | SQL の分解（文に分ける・語に分ける。ドル記号の引用、バッククォート、`#` のコメント、DELIMITER を扱う） |
-| `assets/rules.js` | 判定のロジック（文ごとのロック・時間の性質・所要時間の目安・トランザクションのつながり・時間軸のモデル・書き換え案・Markdown） |
+| `assets/rules-core.js` | 判定に共通の定数と道具（段階・時間の性質・ロックの強さ・処理の速さの仮定・語の扱い・列の型） |
+| `assets/rules-pg-alter.js` | PostgreSQL の ALTER TABLE の判定（列の追加・型の変更・NOT NULL・制約・パーティション）と書き換え案 |
+| `assets/rules-pg.js` | PostgreSQL のそれ以外の文の判定（索引・表・VACUUM・DML・lock_timeout） |
+| `assets/rules-my.js` | MySQL の判定（INSTANT・INPLACE・COPY と同時の書き込みの可否、ALGORITHM・LOCK の指定）と書き換え案 |
+| `assets/rules.js` | 判定のまとめ（文ごとの解析・所要時間の目安・トランザクションのつながり・時間軸のモデル・Markdown）。画面とテストはこれを使う |
 | `assets/app.js` | 画面の切り替え・入力・表の行数の欄・一覧と詳細の表示・時間軸の SVG・コピー |
 | `assets/style.css` | 見た目 |
 | `guide/lock-tsuyosa.html` | 解説：PostgreSQL のロックの強さと、命令ごとのロック、版による違い |
@@ -23,7 +27,7 @@ PostgreSQL と MySQL（InnoDB）のマイグレーション SQL を貼ると、�
 | `guide/kakikae.html` | 解説：CONCURRENTLY・NOT VALID・段階的な型変更などの書き換え |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/sql.test.mjs` | `sql.js` の単体テスト |
-| `tests/rules.test.mjs` | `rules.js` の単体テスト |
+| `tests/rules.test.mjs` | 判定（`rules.js` とそこから使う `rules-*.js`）の単体テスト |
 
 ## 判定のしかた（メモ）
 
@@ -34,7 +38,7 @@ PostgreSQL と MySQL（InnoDB）のマイグレーション SQL を貼ると、�
 - MySQL の VARCHAR の長さバイトは、文字コードの指定がなければ utf8mb4（1 字 4 バイト）と仮定する
 - 既定値が呼ぶたびに変わる関数かは、関数名の一覧（`gen_random_uuid`・`clock_timestamp`・`random`・`nextval` など）で見る。知らない関数は「性質による」と添える
 - PostgreSQL の BEGIN … COMMIT の中では、ロックが COMMIT まで続くとして、後に続く文の時間も足す。CONCURRENTLY の文がトランザクションの中にあれば注意を出す。MySQL の DDL は暗黙に COMMIT する
-- 所要時間の目安は「行数 ÷ 1 秒あたりの行数の幅」（`RATES`、このツールの仮定）。CREATE INDEX CONCURRENTLY は 2〜3 倍
+- 所要時間の目安は「行数 ÷ 1 秒あたりの行数の幅」（`rules-core.js` の `RATES`、このツールの仮定）。CREATE INDEX CONCURRENTLY は 2〜3 倍
 - 時間軸は、この表に書き込んだまま動き続ける長いトランザクション（入力した秒数）の 2 秒後にこの文が来たとして描く。PostgreSQL では書き込みとぶつかるロックの文だけが待ち、MySQL ではすべての DDL が排他のメタデータロックを待つ（待っている間は後から来た読み書きも止まる）
 - 入力の上限：30 万字、400 文
 
