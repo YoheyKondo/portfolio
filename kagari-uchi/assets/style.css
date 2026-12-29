@@ -63,7 +63,7 @@ body:not(.playing) .hud,body:not(.playing) .typebar,body:not(.playing) .touch{vi
 .hud-score b{font:700 20px/1 var(--f-num);color:var(--flame)}
 .hud-score small{font:600 11px var(--f-num);color:var(--sub)}
 .tools{flex:none;display:flex;gap:6px}
-.t{min-width:44px;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--night2);color:var(--ink);font:13px var(--f-body);cursor:pointer}
+.t{min-width:44px;height:44px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--night2);color:var(--ink);font:13px var(--f-body);cursor:pointer}
 .t[aria-pressed="true"]{color:var(--sub)}
 
 /* ---------- ゲーム画面 ---------- */
@@ -207,3 +207,30 @@ body.doc-page{overflow:auto}
    user-select は入力欄に付けない（Safari では入力できなくなることがある）。押すものだけ、連打で文字が選ばれないようにする */
 html { touch-action: manipulation; }
 button, summary, [role="button"] { -webkit-user-select: none; user-select: none; }
+
+/* 石垣と撃ち手を同時に見るため、射撃中はキーボード用の帯を空けない */
+body.action .touch,body.action .typing-only,body:not(.action) .action-only{display:none}
+body.action .frame canvas{cursor:crosshair}
+body.action .tb-roma{font:700 13px/1.5 var(--f-body)}
+.controls .chip{min-width:136px}
+.ov{justify-content:safe center}
+.ov-title{
+  justify-content:flex-start;
+  background:linear-gradient(180deg,var(--night2) 0%,transparent 18%,var(--night) 80%),linear-gradient(var(--shadow),var(--veil)),url("field/mist.webp") center top/auto 300% no-repeat var(--night)
+}
+.ov-title .title-lead{color:var(--ink)}
+#btnStart{min-width:175px}
+body.action .banner{inset:auto 0 60% 28%}
+body.action .banner.go{animation-duration:1.15s}
+.ov>*{flex-shrink:0}
+@media (prefers-reduced-motion:reduce){body.action .banner.go{animation-duration:.01s}}
+@media (max-width:620px){
+  .heroes{width:100%;flex-wrap:nowrap}
+  .hero-card{width:calc(50% - 5px);padding:5px}
+  .controls .chip,.diffs .chip{padding:0 10px}
+  .stages{width:100%;flex-wrap:nowrap;gap:5px}
+  .stage-btn{flex:1;min-width:0;padding:6px 3px;font-size:12px}
+  .tb-side{gap:5px}
+  .typebar{padding:6px 8px}
+  .burst{min-width:82px;padding:0 6px}
+}

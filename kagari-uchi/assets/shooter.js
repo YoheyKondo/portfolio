@@ -1,0 +1,306 @@
+// 斜め後ろからの射撃・片膝の遮蔽・装填と反動。画面は 480×270、関節は絵ごとの原寸で扱う。
+(function () {
+  'use strict';
+
+  const X = 67, Y = 242, DROP = 152;
+  const RISE = 0.3, RETURN = 0.31;
+  const STANCES = ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'push', 'stride', 'brace', 'aim'];
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  function model(rig, data, frames = {}) {
+    const { muzzle, barrel, chamber } = data;
+    const [x, y] = rig.part('gun').pivot;
+    const angle = Math.atan2(muzzle[1] - barrel[1], muzzle[0] - barrel[0]);
+    const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
+    return { rig, frames, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
+  }
+
+  function fallback(U, H, hero) {
+    const rin = hero === 'rin';
+    return model(H.buildRig(U, hero), {
+      muzzle: rin ? [398, 255] : [380, 281], barrel: [340, 336],
+      chamber: rin ? [384, 274] : [373, 290], scale: 0.42, breathPerMinute: 16,
+    });
+  }
+
+  // 絵を一度に全部展開すると、透明部分だけでも 1 人あたり約 90 MB を使う。
+  // 2 枚ずつ読み、切り詰めに使う大きなキャンバスも 1 枚だけにする。
+  async function load(U, hero) {
+    const base = 'assets/rig/' + hero + '/';
+    const response = await fetch(base + 'rig.json');
+    if (!response.ok) throw new Error('部位の表を取得できません');
+    const data = await response.json();
+    const points = [data.muzzle, data.barrel, data.chamber];
+    const names = [...STANCES.slice(0, -1), 'reload'];
+    if (!Array.isArray(data.rise) || data.rise.length !== STANCES.length ||
+        data.rise[0].at !== 0 || data.rise.at(-1).at !== 1 || !Number.isFinite(data.contacts?.support) ||
+        !data.rise.every((v, i) => v.pose === STANCES[i] && [v.at, v.x, v.y, v.ground].every(Number.isFinite) &&
+          v.ground > v.y && (!i || v.at > data.rise[i - 1].at)) ||
+        !['waist', 'leg_l', 'leg_r'].every((id) => Array.isArray(data.contacts?.[id]) && data.contacts[id].length === 2 && data.contacts[id].every(Number.isFinite))) {
+      throw new Error('立ち上がりの表が不正です');
+    }
+    if (U.validateManifest(data).length || data.canvas[0] !== 1024 || data.canvas[1] !== 1434 ||
+        !(data.scale > 0 && data.scale <= 1) || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every((n, i) => Number.isFinite(n) && n >= 0 && n < data.canvas[i])) ||
+        !['body', 'leg_l', 'leg_r', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
+      throw new Error('部位の表が不正です');
+    }
+    // 両手と握りを同じ座標系で回す。支え手だけが伸びる部位表は読み込まない。
+    const grip = data.parts.find((p) => p.id === 'gun').pivot;
+    if (!data.parts.filter((p) => ['gun', 'hand_l', 'hand_r'].includes(p.id))
+      .every((p) => p.parent === 'arm_r' && p.pivot[0] === grip[0] && p.pivot[1] === grip[1])) {
+      throw new Error('両手と銃の支点が一致しません');
+    }
+    const [w, h] = data.canvas;
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    const images = {};
+    const files = data.parts.map((p) => p.file);
+    async function worker() {
+      while (files.length) {
+        const file = files.shift();
+        const image = await U.loadImage(base + file);
+        if (image.width !== w || image.height !== h) throw new Error('部位の大きさが違います');
+        g.clearRect(0, 0, w, h);
+        g.drawImage(image, 0, 0);
+        const box = U.alphaBounds(g.getImageData(0, 0, w, h).data, w, h);
+        if (!box) throw new Error('部位の絵が空です');
+        const img = document.createElement('canvas');
+        img.width = box.w;
+        img.height = box.h;
+        img.getContext('2d').drawImage(cv, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+        images[file] = { img, x: box.x, y: box.y };
+      }
+    }
+    await Promise.all([worker(), worker()]);
+    cv.width = cv.height = 0;
+    const frames = {};
+    for (const name of names) {
+      const def = data.poses && data.poses[name];
+      if (!def || def.file !== name + '.webp' || !Number.isFinite(def.base) || !(def.scale > 0 && def.scale <= 1) ||
+          (name === 'reload' ? !Number.isFinite(def.left)
+            : !Array.isArray(def.crown) || !(def.crown[1] < def.base) || !Number.isFinite(def.sole ?? 0))) throw new Error('姿勢の表が不正です');
+      const image = await U.loadImage(base + def.file);
+      if (def.base <= 0 || def.base > image.height || ![def.muzzle, def.chamber, def.crown || def.cartridge].every((v) =>
+        Array.isArray(v) && v.length === 2 && v[0] >= 0 && v[0] < image.width && v[1] >= 0 && v[1] < image.height)) {
+        throw new Error('姿勢の座標が不正です');
+      }
+      frames[name] = splitLocks(image, def.hair);
+    }
+    return model(U.fromManifest(data, images), data, frames);
+  }
+
+  // 手・膝・銃が重なる原画はそのまま使い、輪郭から外に出た毛先だけを切り分ける。
+  // 根元を重ねておくと、風で傾いても肩との間にすき間が開かない。
+  function splitLocks(image, hair) {
+    if (!hair) return { body: image };
+    const [root, ...edge] = hair;
+    function layer(isHair) {
+      const out = document.createElement('canvas');
+      out.width = image.width;
+      out.height = image.height;
+      const ctx = out.getContext('2d');
+      ctx.beginPath();
+      if (!isHair) ctx.rect(0, 0, out.width, out.height);
+      ctx.moveTo(0, 0);
+      for (const [x, y] of edge) ctx.lineTo(x + (isHair ? 5 : -5), y);
+      ctx.lineTo(0, edge[edge.length - 1][1]);
+      ctx.closePath();
+      ctx.clip('evenodd');
+      ctx.drawImage(image, 0, 0);
+      return out;
+    }
+    return { body: layer(false), hair: layer(true), root };
+  }
+
+  function pose() {
+    return { stance: 'cover', lift: 0, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
+  }
+
+  function kick(p, hero, time, point) {
+    // 一瞬のタップでも最初の一発だけは構え切る。命中・回避・装填の時計には足さない。
+    if (p.lift === 0) p.finishAt = time + RISE + 0.03;
+    p.firedAt = time;
+    p.expo = Math.max(p.expo, 0.32);
+    p.at = point;
+    p.recoil = Math.min(1.45, p.recoil + (hero === 'rin' ? 1.32 : 0.82));
+  }
+
+  function barrelOut(p) {
+    return ['turn', 'plant', 'push', 'stride', 'brace', 'aim'].includes(p.stance);
+  }
+
+  // 原画の時刻は等間隔でない。時間を巻き戻す場合も同じ二枚の間を通る。
+  function interval(keys, t) {
+    let i = 0;
+    while (i < keys.length - 2 && t > keys[i + 1].at) i++;
+    return i;
+  }
+
+  // 方向が変わる点で速度をゼロにし、頭頂の軌道が原画の位置を行き過ぎないようにする。
+  function tangent(keys, i, prop) {
+    if (!i || i === keys.length - 1) return 0;
+    const prev = keys[i - 1], key = keys[i], next = keys[i + 1];
+    const a = (key[prop] - prev[prop]) / (key.at - prev.at);
+    const b = (next[prop] - key[prop]) / (next.at - key.at);
+    return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+  }
+
+  function track(keys, i, t, prop) {
+    const a = keys[i], b = keys[i + 1], span = b.at - a.at;
+    const u = (t - a.at) / span;
+    return a[prop] + (b[prop] - a[prop]) * u * u * (3 - 2 * u) +
+      span * u * (1 - u) * ((1 - u) * tangent(keys, i, prop) - u * tangent(keys, i + 1, prop));
+  }
+
+  function move(m, p, dt, action) {
+    const { rig, scale } = m, st = rig.state;
+    const { exposed, reload, clear, reduce, wind = 0, target } = action;
+    const side = !!m.poses;
+    const ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate));
+    const rising = exposed || clear;
+    p.expo = reduce && side ? Number(!!rising) : ease(p.expo, rising ? 1 : 0, rising ? 22 : 13);
+
+    p.flinch *= Math.exp(-dt * 6);
+    p.stress = Math.max(0, p.stress - dt * 0.12);
+    p.reload = ease(p.reload, reload && !clear ? 1 : 0, 10);
+    if (target) p.at = target;
+    // 途中で入力が反転しても同じ進み具合から戻す。被弾判定の expo とは独立。
+    const up = rising || action.finish;
+    p.lift = reduce ? Number(!!rising) : clamp(p.lift + (up ? dt / RISE : -dt / RETURN), 0, 1);
+    p.cycle = reload && !up ? clamp(action.progress ?? 0.5, 0, 1) : 0;
+    if (side) {
+      const i = interval(m.rise, p.lift), a = m.rise[i], b = m.rise[i + 1];
+      p.stance = p.lift < (a.at + b.at) / 2 ? a.pose : b.pose;
+    } else p.stance = 'aim';
+    // 斜め前で肩の横から銃を胸に引き寄せる。装填の行き帰りにも同じ原画を使う。
+    if (p.stance === 'cover') {
+      if (p.cycle >= 0.14 && p.cycle < 0.88) p.stance = 'reload';
+      else if (!reduce && p.cycle >= 0.06 && p.cycle < 0.94) p.stance = 'draw';
+    }
+    // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
+    const settle = side ? clamp((1 - p.lift) / (1 - m.rise.at(-2).at), 0, 1) : 0;
+    const bend = settle * settle * (3 - 2 * settle);
+    p.drop = side ? 0 : DROP * (1 - p.expo);
+    if (!up || barrelOut(p)) {
+      p.shoulder = ease(p.shoulder, p.recoil, 18);
+      p.recoil *= Math.exp(-dt * m.decay);
+    }
+    const r = p.recoil * (reduce ? 0.22 : 1), back = reduce ? 0 : p.shoulder;
+    const [wx, wy] = rig.part('body').pivot;
+    const lean = clamp((p.at[1] - 122) / 120, -1, 1);
+    // 肩から狙い、残った角度を握りで補正する。手の大きさと両腕の長さを保つ。
+    const [sx, sy] = rig.part('arm_r').pivot;
+    const waist = side ? m.contacts.waist : [X + p.expo * 5, Y];
+    const line = Math.atan2(p.at[1] - (waist[1] + (sy - wy) * scale + p.drop),
+      Math.max(1, p.at[0] - waist[0] - (sx - wx) * scale));
+    const angle = side ? (clear ? 0.14 : clamp(line * 0.83 + 0.067, -0.04, 0.43)) : (clear ? 0.24 : 0.53 + lean * 0.24);
+    p.aim = reduce || p.aim === null ? angle : ease(p.aim, angle, 22);
+    st.scale = scale;
+    st.x = waist[0] - wx * scale - (side ? 0 : 3 * p.flinch);
+    st.y = waist[1] - wy * scale + (side ? 0 : 2 * p.flinch);
+    st.breathPerMinute = m.rate + 14 * p.stress;
+    st.breathAmount = st.idleAmount = reduce ? 0 : 1;
+    st.wind = reduce ? [0, 0] : [wind - 0.65 * back, 0];
+    st.offsets = {
+      body: side ? { x: -1.4 * p.flinch / scale, y: (back + 5 * bend) / scale, rot: 0.008 + 0.095 * bend - 0.021 * back + 0.035 * p.flinch }
+        : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * p.flinch },
+      arm_l: side ? {} : { rot: -0.09 * p.reload + 0.035 * p.flinch + 0.04 * back },
+      arm_r: { rot: p.aim - 0.095 * bend - (side ? 0.038 : 0.13) * r + (side ? 0 : 0.33 * p.reload), x: -(side ? 0.68 : 2.1) * r / scale, y: -(side ? 0.65 : 1.4) * back / scale },
+      head: side ? { rot: 0.048 * p.aim - 0.018 * back + 0.027 * p.flinch }
+        : { rot: clear ? -0.15 : -0.054 * back + 0.07 * p.flinch + 0.07 * lean * p.expo, y: (2 * p.flinch - back) / scale },
+    };
+    rig.update(dt);
+    if (reduce) rig.resetPhysics();
+
+    // 先に肩と手の位置を解き、握りから銃身までの偏りを補正して手首で残りの角度を合わせる。
+    const hand = rig.part('gun').world;
+    const dx = Math.max(1, p.at[0] - hand[4]), dy = p.at[1] - hand[5] - p.drop;
+    const offset = Math.asin(clamp(m.cross * scale / Math.hypot(dx, dy), -1, 1));
+    const aim = Math.atan2(dy, dx) - offset - m.angle - Math.atan2(hand[1], hand[0]);
+    const turn = clear ? 0.08 : side ? clamp(aim, -0.74, 0.88) - 0.105 * r
+      : clamp(aim, -0.6, 0.78) * p.expo + 0.48 * (1 - p.expo) - 0.11 * r;
+    st.offsets.gun = { rot: turn };
+    if (side) {
+      st.offsets.hand_r = st.offsets.hand_l = st.offsets.gun;
+      // 両足を地面に残し、腰と肩の反動を膝で受ける。
+      for (const id of ['leg_l', 'leg_r']) {
+        const foot = m.contacts[id];
+        pinFoot(rig, id, foot, st.x + foot[0] * scale, st.y + foot[1] * scale);
+      }
+    }
+    rig.solve();
+  }
+
+  function pinFoot(rig, id, anchor, x, y) {
+    const joint = rig.part(id);
+    const [u, v] = rig.sheetPoint(id, ...anchor);
+    const [, , , , cx, cy] = joint.world;
+    const rot = Math.atan2(y - cy, x - cx) - Math.atan2(v - cy, u - cx);
+    const ratio = Math.hypot(x - cx, y - cy) / Math.hypot(u - cx, v - cy);
+    rig.state.offsets[id] = { rot: joint.pose.rot + rot, sx: ratio, sy: ratio };
+  }
+
+  function point(m, p, part, xy) {
+    const v = m.rig.sheetPoint(part, ...xy);
+    return [v[0], v[1] + p.drop];
+  }
+
+  // 膝をついた原画の表示位置と、発光・弾道に使う位置を同じ式で計算する。
+  function frame(m, p) {
+    if (!m.poses || p.stance === 'aim') return null;
+    const def = m.poses[p.stance], st = m.rig.state;
+    // 屈んだ絵を立ち姿の縦幅まで拡大すると、膝を伸ばす前に顔と銃が膨らむ。
+    // 倍率は一枚ごとに固定し、頭頂を移動させる。接地中は手前の靴が横滑りしないよう最小限傾ける。
+    const sx = def.scale, sy = sx;
+    let x = def.left, y = 267 - def.base * sy, tilt = 0;
+    if (def.crown) {
+      const keys = m.rise;
+      const t = p.stance === 'draw' && p.lift < keys[1].at ? keys.find((key) => key.pose === 'draw').at : p.lift;
+      const i = interval(keys, t);
+      const cx = track(keys, i, t, 'x'), cy = track(keys, i, t, 'y');
+      const [u, v] = def.crown;
+      if (def.sole !== undefined) {
+        const dx = (def.sole - u) * sx, dy = (def.base - v) * sy;
+        const ratio = (m.contacts.support - cx) / Math.hypot(dx, dy);
+        tilt = Math.atan2(dx, dy) - Math.asin(clamp(ratio, -1, 1));
+      }
+      x = cx - (u * Math.cos(tilt) - v * Math.sin(tilt)) * sx;
+      y = cy - (u * Math.sin(tilt) + v * Math.cos(tilt)) * sy;
+    }
+    x -= 2 * p.flinch;
+    const cos = Math.cos(tilt), sin = Math.sin(tilt);
+    const project = ([u, v]) => [x + u * sx * cos - v * sy * sin, y + u * sx * sin + v * sy * cos];
+    const sway = st.idleAmount ? 0.017 * Math.sin(3.6 * st.time) + 0.024 * st.wind[0] : 0;
+    const cartridge = def.cartridge ? project(def.cartridge) : null;
+    return { x, y, sx, sy, tilt, sway, cartridge, muzzle: project(def.muzzle), chamber: project(def.chamber) };
+  }
+
+  function draw(g, m, p, k, ox, oy) {
+    const view = frame(m, p);
+    if (view) {
+      g.save();
+      g.translate(view.x, view.y);
+      g.rotate(view.tilt);
+      g.scale(view.sx, view.sy);
+      const { body, hair, root } = m.frames[p.stance];
+      if (hair) {
+        g.save();
+        g.translate(...root);
+        g.rotate(view.sway);
+        g.drawImage(hair, -root[0], -root[1]);
+        g.restore();
+      }
+      g.drawImage(body, 0, 0);
+      g.restore();
+      return view;
+    }
+    m.rig.draw(g, [k, 0, 0, k, ox * k, (oy + p.drop) * k]);
+    return { muzzle: point(m, p, 'gun', m.muzzle), chamber: point(m, p, 'gun', m.chamber) };
+  }
+
+  const api = { X, model, load, fallback, pose, kick, barrelOut, move, point, frame, draw };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else window.KUShooter = api;
+})();

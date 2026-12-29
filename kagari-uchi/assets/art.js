@@ -1,5 +1,5 @@
-// カガリウチの絵（キャンバスに図形で描く）: 背景・遮蔽物・敵・溜めの合図・言葉の札・弾と火花。
-// 敵と背景は暫定の絵。主人公はウゴキで動かす（hero.js）。
+// カガリウチの絵: 背景・遮蔽物・敵・溜めの合図・言葉の札・弾と火花。
+// 読み込み中や通信切れでも、図形で敵と地形を表示する。
 // ゲーム画面は 480×270 点。奥行き z（0 が奥、1 が手前）から画面の高さと大きさを決める。
 (function () {
   'use strict';
@@ -11,6 +11,15 @@
   function depthScale(z) { return 0.45 + 0.6 * z; }
 
   // ---- 背景 -------------------------------------------------------------------
+  const field = {};
+  function preload(loadImage) {
+    for (const name of ['mist', 'foes', 'wall']) {
+      loadImage('assets/field/' + name + '.webp').then((image) => {
+        field[name] = image;
+      }).catch(() => { /* 未取得の絵だけ図形で表示する */ });
+    }
+  }
+
   const SKIES = [
     ['#0e0b1e', '#2a1d47', '#4a2c58'], // 野原
     ['#08120f', '#11302b', '#1d4440'], // 霧の森
@@ -18,6 +27,19 @@
   ];
 
   function background(g, stage, t, lit) {
+    if (field.mist) {
+      g.drawImage(field.mist, 0, (stage - 1) * 557 + 3, 941, 549, 0, 0, W, H);
+      if (lit) {
+        flame(g, 185, 158, 1.4, t);
+        flame(g, 434, 151, 1.1, t);
+      }
+    } else {
+      landscape(g, stage, t, lit);
+    }
+    fogLayer(g, stage, t);
+  }
+
+  function landscape(g, stage, t, lit) {
     const sky = SKIES[(stage - 1) % SKIES.length];
     const grd = g.createLinearGradient(0, 0, 0, HORIZON + 20);
     grd.addColorStop(0, sky[0]);
@@ -70,7 +92,9 @@
     }
     // 灯りの消えた篝の柱（奥と中ほど）
     [[220, 0.25], [440, 0.45], [150, 0.55]].forEach(([x, z]) => brazier(g, x, depthY(z), depthScale(z), lit, t));
-    // 流れる霧
+  }
+
+  function fogLayer(g, stage, t) {
     for (let i = 0; i < 4; i++) {
       const y = HORIZON + 6 + i * 22;
       const x = ((t * (8 + i * 3) + i * 140) % (W + 260)) - 130;
@@ -139,12 +163,39 @@
   // ---- 遮蔽物（主人公の前の石垣） ------------------------------------------------------
   // hp01 は残りの割合（0 で壊れて低くなる）
   const COVER_TOP = 226;
-  function cover(g, hp01, shake) {
+  function cover(g, hp01, shake, stepped) {
     const broken = hp01 <= 0;
     const top = broken ? 250 : COVER_TOP;
     const dx = shake ? (Math.random() - 0.5) * shake : 0;
     g.save();
     g.translate(dx, 0);
+    if (field.wall && stepped) {
+      // 二段の石垣。左はしゃがんだ頭を守り、右は両腕の下に一段低い石を置く。
+      const high = broken ? 221 : 88;
+      const row = broken ? 558 : 163;
+      g.drawImage(field.wall, 115, 255, 1178, 115, -8, 218, 225, 61);
+      g.drawImage(field.wall, 585, 163, 1178, 232, -8, 160, 225, 82);
+      if (!broken) {
+        g.drawImage(field.wall, 115, 255, 760, 115, -10, high + 66, 136, 61);
+        g.drawImage(field.wall, 211, 255, 766, 115, -10, high + 119, 136, 66);
+      }
+      g.drawImage(field.wall, 936, row, 837, 232, -13, high - 14, 141, 104);
+      const shade = g.createLinearGradient(0, high, 0, 270);
+      shade.addColorStop(0, 'rgba(8,9,26,0.1)');
+      shade.addColorStop(1, 'rgba(5,3,19,0.63)');
+      g.fillStyle = shade;
+      g.fillRect(-2, high + 6, 125, 270 - high);
+      g.fillRect(123, 179, 89, 92);
+      g.fillStyle = 'rgba(8,5,16,0.45)';
+      g.beginPath(); g.ellipse(65, 265, 63, 5, 0, 0, TAU); g.fill();
+      g.restore();
+      return high;
+    }
+    if (field.wall) {
+      g.drawImage(field.wall, 0, broken ? 558 : 163, 1774, 232, -7, top - 9, 264, 60);
+      g.restore();
+      return top;
+    }
     g.fillStyle = '#2b2733';
     g.beginPath();
     g.moveTo(-4, H); g.lineTo(-4, top + 4);
@@ -178,13 +229,31 @@
   }
 
   // ---- 敵 ---------------------------------------------------------------------
+  // 原画の矩形。盾は番人の前に別に重ねる。
+  const sprites = {
+    kiri: [78, 17, 375, 430], koumori: [510, 48, 516, 320],
+    banjin: [1030, 23, 505, 406], kagerou: [511, 503, 500, 516],
+    boss: [1021, 467, 515, 557], shield: [42, 530, 430, 433],
+  };
+
+  function sprite(g, e, t) {
+    const rect = sprites[e.kind];
+    const h = (e.y - enemyTop(e)) * 1.1, w = h * rect[2] / rect[3];
+    const bob = e.kind === 'banjin' ? 0 : Math.sin(t * 2 + e.seed) * 1.6;
+    g.drawImage(field.foes, ...rect, -w / 2, -h + bob, w, h);
+    if (e.kind === 'banjin' && !e.wordIndex) {
+      g.drawImage(field.foes, ...sprites.shield, -h * 0.31, -h * 0.69, h * 0.62, h * 0.62);
+    }
+  }
+
   function enemy(g, e, t) {
     const s = e.scale;
     g.save();
     g.translate(e.x, e.y);
     if (e.hitFlash > 0) g.filter = 'brightness(2.2)';
     g.globalAlpha = e.dying ? Math.max(0, 1 - e.dying * 2.5) : Math.min(1, e.age * 3);
-    if (e.kind === 'kiri') drawKiri(g, s, t + e.seed);
+    if (field.foes) sprite(g, e, t);
+    else if (e.kind === 'kiri') drawKiri(g, s, t + e.seed);
     else if (e.kind === 'koumori') drawKoumori(g, s, t + e.seed);
     else if (e.kind === 'banjin') drawBanjin(g, s, t + e.seed, e.wordIndex === 0);
     else if (e.kind === 'kagerou') drawKagerou(g, s, t + e.seed);
@@ -413,7 +482,42 @@
     g.globalAlpha = 1;
   }
 
+  // 銃身の向きから光の軸を決める。残光は反動よりも早く小さくする。
+  function lantern(g, chamber, muzzle, hero, recoil) {
+    const color = hero === 'rin' ? '#c488ff' : '#ff942e';
+    const power = Math.min(1, recoil * recoil);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    function glow([x, y], radius, strength) {
+      const fill = g.createRadialGradient(x, y, 0, x, y, radius);
+      fill.addColorStop(0, color);
+      fill.addColorStop(1, color + '00');
+      g.fillStyle = fill;
+      g.globalAlpha = strength;
+      g.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+    glow(chamber, 10 + power * 10, 0.32 + power * 0.5);
+    if (power > 0.02) {
+      glow(muzzle, 28 * power, 0.87 * power);
+      g.translate(...muzzle);
+      g.rotate(Math.atan2(muzzle[1] - chamber[1], muzzle[0] - chamber[0]));
+      g.scale((hero === 'rin' ? 2.9 : 2) * power, power);
+      spark(g, 3, 0, 9, power, '#fff1c2');
+    }
+    g.restore();
+  }
+
+  function lifeBar(g, e, y) {
+    const width = e.def.boss ? 78 : 32;
+    const left = e.x - width / 2;
+    g.fillStyle = '#120e1c';
+    g.fillRect(left - 1, y - 1, width + 2, 5);
+    g.fillStyle = e.kind === 'banjin' && !e.wordIndex ? '#9fe7ff' : '#ffcc83';
+    g.fillRect(left, y, width * Math.max(0, e.hp / e.hpMax), 3);
+  }
+
   const KUArt = {
+    preload, lantern, lifeBar,
     W, H, HORIZON, NEAR_Y, COVER_TOP, depthY, depthScale,
     background, cover, enemy, enemyTop, chargeMark, plate, reticle, tracer, spark, flame, roundRect,
   };

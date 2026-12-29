@@ -1,25 +1,33 @@
-// カガリウチの本体: 入力（ローマ字のキー・かなの入力）、狙いと射撃、隠れる・弾を込める、敵の波と溜め、主人公の動き、描画、画面の切り替え。
+// カガリウチの本体: 入力（照準・ローマ字のキー・かなの入力）、狙いと射撃、隠れる・弾を込める、敵の波と溜め、主人公の動き、描画、画面の切り替え。
 // 決まりと計算は rules.js・kana.js、絵は art.js（背景と敵）と hero.js（主人公。ウゴキで動かす）にある。
 (function () {
   'use strict';
 
   const U = window.Ugoki, K = window.KUKana, R = window.KURules, A = window.KUArt, H = window.KUHero, S = window.KUAudio;
+  const P = window.KUShooter, D = window.KUAction;
   const $ = (id) => document.getElementById(id);
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const touchUi = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (touchUi) document.body.classList.add('touch-ui');
 
   // ---- 保存 -------------------------------------------------------------------
+  // 既存のタイピングの進行・最高点・苦手キーは従来の保存先にだけ残す。
+  let action = true;
+  try { action = localStorage.getItem(R.STORE + '.mode') !== 'typing'; } catch {}
+  const saveKey = () => action ? R.STORE + '.action' : R.STORE;
   let save = R.normalizeSave(readStore());
   function readStore() {
     try {
-      return localStorage.getItem(R.STORE);
+      return localStorage.getItem(saveKey());
     } catch (e) {
       return null;
     }
   }
   function writeStore() {
-    try { localStorage.setItem(R.STORE, JSON.stringify(save)); } catch (e) { /* 保存できない端末では、その場かぎり */ }
+    try {
+      localStorage.setItem(saveKey(), JSON.stringify(save));
+      localStorage.setItem(R.STORE + '.mode', action ? 'action' : 'typing');
+    } catch (e) { /* 保存できない端末では、その場かぎり */ }
   }
 
   // ---- 画面の大きさ ---------------------------------------------------------------
@@ -52,23 +60,26 @@
   const textK = () => U.clamp(1.25 / cssScale, 1, 1.7);
 
   // ---- 主人公の絵（ウゴキのリグ） ------------------------------------------------------
-  const rigs = {};
-  function rigFor(hero) {
-    if (!rigs[hero]) {
-      rigs[hero] = H.buildRig(U, hero);
-      rigs[hero].state.scale = HERO_SCALE;
-    }
-    return rigs[hero];
+  const HERO_X = P.X;
+  const models = new Map(), pending = new Set();
+  function preload(hero) {
+    if (models.has(hero) || pending.has(hero)) return;
+    pending.add(hero);
+    P.load(U, hero).then((model) => {
+      models.set(hero, model);
+      if (G && G.hero === hero) {
+        G.model = model;
+        updateHero(0);
+        model.rig.resetPhysics();
+      }
+    }).catch(() => { /* 読み込めないときは図形で遊べる。タイトルに戻れば再試行する */ })
+      .finally(() => pending.delete(hero));
   }
-  const HERO_SCALE = 0.42, HERO_X = 112, HERO_Y = 268, COVER_DROP = 128;
-  // 銃口（gun の部位の素材の座標）。腕と一緒に回る
-  const MUZZLE = { momiji: [380, 281], rin: [398, 255] };
-  const GUN_BASE_ANGLE = -0.95;
 
   // ---- 敵の出る場所 -----------------------------------------------------------------
   // 主人公と石垣の上には出さない（札が主人公に重ならないように）
   const SLOTS = [
-    { x: 205, z: 0.08 }, { x: 278, z: 0.06 }, { x: 350, z: 0.09 }, { x: 420, z: 0.06 },
+    { x: 237, z: 0.08 }, { x: 301, z: 0.06 }, { x: 368, z: 0.09 }, { x: 433, z: 0.06 },
     { x: 238, z: 0.42 }, { x: 322, z: 0.46 }, { x: 404, z: 0.42 },
     { x: 282, z: 0.8 }, { x: 372, z: 0.82 }, { x: 452, z: 0.78 },
   ];
@@ -91,7 +102,8 @@
       ammo: hero.mag, reloadT: 0, exposed: false, lastKeyAt: -9, manualHideAt: null, emptyAt: null,
       burst: 0, burstT: 0, score: 0, combo: 0, maxCombo: 0, keys: 0, keysEq: 0, misses: 0, missMap: {}, hpLost: 0, mikiri: 0,
       fx: [], shake: 0, hurt: 0, flashT: 0, lit: false, over: false, endT: 0,
-      pose: { expo: 0, aim: 0.6, recoil: 0, flinch: 0, stress: 0, reload: 0, gun: [0, 0] },
+      pose: P.pose(), model: models.get(hero.id) || P.fallback(U, H, hero.id),
+      pointer: null, sight: null, cooldown: 0, assist: 12, defeated: 0,
     };
   }
 
@@ -103,7 +115,7 @@
     G.spawnT = 1.2;
     G.coverHp = Math.min(G.coverMax, G.coverHp + (i ? 4 : 0));
     const boss = w.list.includes('boss');
-    banner(boss ? '霧の主' : `波 ${i + 1} / ${G.stageDef.waves.length}`, boss ? '長い言葉を打ち切って、仮面を割る' : (i ? '' : G.stageDef.lead));
+    banner(boss ? '霧の主' : `波 ${i + 1} / ${G.stageDef.waves.length}`, action ? (boss ? '仮面を狙って撃つ' : G.stageDef.name) : boss ? '長い言葉を打ち切って、仮面を割る' : (i ? '' : G.stageDef.lead));
     S.play('wave');
     updateHud();
   }
@@ -131,15 +143,18 @@
       slot = free[Math.floor(G.rand() * free.length)];
     }
     const tier = R.tierFor(kind, G.diff);
-    const used = usedKeys(null);
-    const words = [];
-    for (let i = 0; i < def.words; i++) words.push(i ? null : R.pickWord(tier, used.keys, used.words, G.rand, save.focus));
+    const words = Array(def.words).fill(null);
+    if (!action) {
+      const used = usedKeys(null);
+      words[0] = R.pickWord(tier, used.keys, used.words, G.rand, save.focus);
+    }
     const e = {
       id: nextId++, kind, def, tier, slot: def.rush ? null : slot, x: slot.x, z: slot.z, y: A.depthY(slot.z), scale: A.depthScale(slot.z),
-      words, wordIndex: 0, st: K.start(words[0]), clean: true, charge: -0.1 - G.rand() * 0.35, warned: false,
+      words, wordIndex: 0, st: action ? null : K.start(words[0]), clean: true, charge: -0.1 - G.rand() * 0.35, warned: false,
       alive: true, dying: 0, age: 0, hitFlash: 0, seed: G.rand() * 10, danger: 0, driftX: (G.rand() - 0.5) * 30,
     };
     if (def.boss) e.scale *= 1.05;
+    if (action) e.hp = e.hpMax = D.health(e.kind, G.diff);
     G.enemies.push(e);
     return true;
   }
@@ -147,6 +162,10 @@
   // 次の言葉へ（石の番人の盾・霧の主の言い回し）
   function nextWord(e) {
     e.wordIndex++;
+    if (action) {
+      e.hp = e.hpMax;
+      return;
+    }
     const used = usedKeys(e);
     e.words.slice(0, e.wordIndex).forEach((w) => used.words.add(w));
     const tier = e.kind === 'banjin' ? Math.min(3, e.tier + (G.diff === 'easy' ? 0 : 1)) : e.tier;
@@ -155,7 +174,7 @@
     e.clean = true;
   }
 
-  function chargeTime(e) { return e.def.charge / G.diffDef.charge; }
+  function chargeTime(e) { return e.def.charge * (action ? 0.62 : 1) / G.diffDef.charge; }
 
   function updateEnemies(dt) {
     const frozen = G.burstT > 0 && G.heroDef.burst === 'rapid';
@@ -172,7 +191,7 @@
         const sp = (G.diffDef.charge / e.def.approach) * (frozen ? 0.35 : 1);
         e.z = Math.min(0.95, e.z + dt * sp);
         e.y = A.depthY(e.z) - 30 * (1 - e.z) - Math.sin(e.age * 3 + e.seed) * 6 * (1 - e.z);
-        e.x += (HERO_X + 70 - e.x) * dt * sp * 0.9 + Math.sin(e.age * 2 + e.seed) * 10 * dt;
+        e.x += (254 - e.x) * dt * sp * 0.9 + Math.sin(e.age * 2 + e.seed) * 10 * dt;
         e.scale = A.depthScale(e.z);
         e.danger = e.z;
         if (e.z >= 0.95) {
@@ -207,9 +226,10 @@
   // 敵の攻撃が届いた
   function enemyAttack(e, dmg) {
     // 隠れると決めた瞬間（体が下がり切る前）も隠れていることにする。身を出し始めたばかりで体がまだ下にあるときも同じ
-    const heroState = { cover: !G.exposed || G.pose.expo < 0.5, coverHp: G.coverHp, manualHideAt: G.manualHideAt };
+    const heroState = { cover: !G.exposed || (!action && G.pose.expo < 0.5), coverHp: G.coverHp, manualHideAt: G.manualHideAt };
     const res = R.hitResult(heroState, G.time);
-    const to = res === 'hero' ? [HERO_X + 10, 190] : [100 + G.rand() * 120, A.COVER_TOP + 4];
+    const to = res === 'hero' ? [HERO_X + 10, G.model.poses ? 154 : 190]
+      : G.model.poses ? [118, 101 + G.rand() * 95] : [100 + G.rand() * 120, A.COVER_TOP + 4];
     G.fx.push({ type: 'enemyShot', x1: e.x, y1: A.enemyTop(e) + 10 * e.scale, x2: to[0], y2: to[1], t: 0, life: 0.18 });
     if (res === 'mikiri') {
       G.mikiri++;
@@ -242,6 +262,7 @@
 
   // ---- 入力: 1 文字を打った -------------------------------------------------------------
   function typeKey(ch) {
+    if (action) return;
     if (mode !== 'play' || !G || G.over) return;
     const rapid = G.burstT > 0 && G.heroDef.burst === 'rapid';
     if (G.ammo <= 0 && !rapid) {
@@ -277,7 +298,7 @@
     G.combo++;
     G.maxCombo = Math.max(G.maxCombo, G.combo);
     G.score += R.keyScore(G.hero, G.combo, rapid);
-    G.pose.recoil = Math.min(1.6, G.pose.recoil + (G.hero === 'rin' ? 1 : 0.6));
+    P.kick(G.pose, G.hero, G.time, [e.x, (A.enemyTop(e) + e.y) / 2]);
     e.hitFlash = 0.06;
     const top = A.enemyTop(e);
     const hx = e.x + (G.rand() - 0.5) * 10 * e.scale, hy = (top + e.y) / 2 + (G.rand() - 0.5) * 10 * e.scale;
@@ -304,12 +325,47 @@
     updateHud();
   }
 
+  // 押している間は銃を構え、外れた弾も消費する。短いタップも最初の 1 発を受け付ける。
+  function shoot() {
+    if (G.cooldown > 0 || !G.ammo || G.over) return;
+    const hit = D.aim(G.enemies, G.sight, A.enemyTop, G.assist);
+    const rapid = G.burstT > 0;
+    const shot = D.fire(G.hero, !!hit && hit.precise, rapid);
+    G.cooldown = shot.interval;
+    G.lastKeyAt = G.time;
+    G.exposed = true;
+    G.manualHideAt = null;
+    if (!rapid && --G.ammo === 0) G.emptyAt = G.time;
+    const [x, y] = hit ? hit.center : G.sight;
+    P.kick(G.pose, G.hero, G.time, [x, y]);
+    G.fx.push({ type: 'shot', x2: x, y2: y, t: 0, life: 0.105 });
+    S.play(G.hero === 'rin' ? 'shotRin' : 'shotMomiji');
+    G.target = hit ? hit.enemy : null;
+    if (hit) {
+      const e = hit.enemy;
+      e.hitFlash = 0.06;
+      e.hp -= shot.damage;
+      G.keys++;
+      G.combo++;
+      G.maxCombo = Math.max(G.combo, G.maxCombo);
+      G.score += R.keyScore(G.hero, G.combo, rapid) * shot.damage;
+      G.fx.push({ type: 'spark', x, y, t: 0, life: 0.12, r: shot.crit ? 12 : 6 });
+      if (shot.crit) {
+        floatText(x, y - 22, '会心', '#ffdf9a', 0.95);
+        S.play('crit');
+      }
+      if (e.hp <= 0) finishLayer(e);
+    } else {
+      G.misses++;
+      G.combo = 0;
+    }
+    updateHud();
+  }
+
   function wordDone(e) {
     // 得点は打ち方によらず、言葉のローマ字の長さで決める（かなで打っても同じ得点）
     const ws = R.wordScore(G.hero, R.keysOf(e.words[e.wordIndex]), G.combo, e.clean);
     G.score += ws.score;
-    G.burst = Math.min(100, G.burst + 6 + 2 * Math.min(3, e.tier));
-    G.target = null;
     const top = A.enemyTop(e);
     if (ws.crit) {
       floatText(e.x, top - 30, '会心', '#ffdf9a', 1);
@@ -322,6 +378,13 @@
         other.hitFlash = 0.15;
       }
     }
+    finishLayer(e);
+  }
+
+  function finishLayer(e) {
+    G.burst = Math.min(100, G.burst + (action ? 14 : 6 + 2 * Math.min(3, e.tier)));
+    G.target = null;
+    const top = A.enemyTop(e);
     if (e.wordIndex + 1 < e.words.length) {
       nextWord(e);
       G.fx.push({ type: 'burstRing', x: e.x, y: (top + e.y) / 2, t: 0, life: 0.35, r: 30 * e.scale });
@@ -333,6 +396,7 @@
   }
 
   function kill(e) {
+    G.defeated++;
     e.alive = false;
     e.dying = 0.001;
     if (G.target === e) G.target = null;
@@ -349,6 +413,11 @@
   function hide() {
     if (mode !== 'play' || !G || G.over) return;
     if (G.exposed) G.manualHideAt = G.time;
+    if (action) {
+      G.pointer = null;
+      G.target = null;
+      updateHud();
+    }
     G.exposed = false;
     G.lastKeyAt = -9;
   }
@@ -379,6 +448,10 @@
       const alive = G.enemies.filter((e) => e.alive);
       const first = G.target && G.target.alive ? G.target : alive.slice().sort((a, b) => b.danger - a.danger)[0];
       if (first) {
+        G.exposed = true;
+        G.lastKeyAt = G.time;
+        G.manualHideAt = null;
+        P.kick(G.pose, G.hero, G.time, [first.x, (A.enemyTop(first) + first.y) / 2]);
         const near = alive.filter((e) => e !== first).sort((a, b) => Math.hypot(a.x - first.x, a.y - first.y) - Math.hypot(b.x - first.x, b.y - first.y)).slice(0, 2);
         [first].concat(near).forEach((e) => {
           G.fx.push({ type: 'shot', x2: e.x, y2: (A.enemyTop(e) + e.y) / 2, t: 0, life: 0.25, wide: true });
@@ -396,8 +469,12 @@
   // ---- 1 刻みの更新 -------------------------------------------------------------------
   function update(dt) {
     G.time += dt;
+    if (action && !G.over) {
+      G.cooldown = Math.max(0, G.cooldown - dt);
+      if (G.pointer !== null) shoot();
+    }
     // 自動で隠れる（手を止めたとき・弾切れのとき）
-    if (G.exposed && G.time - G.lastKeyAt > AUTO_HIDE) G.exposed = false;
+    if (G.exposed && G.time - G.lastKeyAt > (action ? 0.55 : AUTO_HIDE)) G.exposed = false;
     if (G.exposed && G.emptyAt !== null && G.time - G.emptyAt > 0.25 && G.ammo === 0) G.exposed = false;
     // 隠れているあいだに弾を込める
     if (!G.exposed && G.pose.expo < 0.3 && G.ammo < G.heroDef.mag) {
@@ -406,6 +483,7 @@
         G.ammo = G.heroDef.mag;
         G.reloadT = 0;
         G.emptyAt = null;
+        updateHud();
         S.play('reload');
       }
     } else if (G.exposed) G.reloadT = 0;
@@ -415,8 +493,9 @@
     const warnNow = G.enemies.some((e) => e.alive && ((!e.def.rush && e.charge > 0 && (1 - e.charge) * chargeTime(e) <= G.diffDef.warn) || (e.def.rush && e.z > 0.8)));
     G.danger = warnNow && G.exposed;
     typebar.classList.toggle('danger', G.danger);
-    if (G.danger) teach('warn', touchUi ? '赤い「!」は撃つ直前。「隠れる」を押すと見切り' : '赤い「!」は撃つ直前。スペースで隠れると見切り');
-    else if (G.time > 1.6 && G.stage === 1 && G.keys === 0) teach('aim', '札の言葉を打ち始めると、その敵を狙って 1 文字ごとに撃つ');
+    if (action && G.danger) teach('dodge', '赤い「!」で指を離すと見切り');
+    else if (G.danger) teach('warn', touchUi ? '赤い「!」は撃つ直前。「隠れる」を押すと見切り' : '赤い「!」は撃つ直前。スペースで隠れると見切り');
+    else if (!action && G.time > 1.6 && G.stage === 1 && G.keys === 0) teach('aim', '札の言葉を打ち始めると、その敵を狙って 1 文字ごとに撃つ');
     else if (!G.exposed && G.reloadT > 0) teach('reload', '隠れているあいだに弾を込め直す');
     else if (G.burst >= 100) teach('burst', touchUi ? `バーストがたまった。「${G.heroDef.burstName}」を押す` : `バーストがたまった。Enter で「${G.heroDef.burstName}」`);
 
@@ -449,8 +528,8 @@
     }
 
     updateEnemies(dt);
-    updateFx(dt);
     updateHero(dt);
+    updateFx(dt);
     G.shake = Math.max(0, G.shake - dt * 18);
     G.hurt = Math.max(0, G.hurt - dt * 2.2);
     G.flashT = Math.max(0, G.flashT - dt * 2.5);
@@ -459,6 +538,8 @@
 
   function updateFx(dt) {
     G.fx.forEach((f) => {
+      // 判定は即時。最初の弾道だけ、銃口が前へ向くまで表示の時計を待たせる。
+      if (f.type === 'shot' && !f.t && !G.over && !P.barrelOut(G.pose) && (G.exposed || G.time < G.pose.finishAt)) return;
       f.t += dt;
       if (f.type === 'puff') {
         f.x += f.vx * dt;
@@ -470,45 +551,14 @@
 
   // 主人公の姿勢: 隠れる・出る、狙う向き、撃った反動、痛がる、弾を込める、呼吸の速さ
   function updateHero(dt) {
-    const rig = rigFor(G.hero), p = G.pose;
-    const ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate));
-    p.expo = ease(p.expo, G.exposed ? 1 : 0, 16);
-    p.recoil *= Math.exp(-dt * (reduce ? 30 : 16));
-    p.flinch *= Math.exp(-dt * 6);
-    p.stress = Math.max(0, p.stress - dt * 0.12);
-    const reloading = !G.exposed && G.ammo < G.heroDef.mag && G.reloadT > 0;
-    p.reload = ease(p.reload, reloading ? 1 : 0, 10);
-
-    // 狙う向き（銃の根元から敵へ）。隠れているときは銃を下げる
-    let want = 0.55;
-    const t = G.target && G.target.alive ? G.target : null;
-    if (p.expo > 0.4) {
-      const aimAt = t ? [t.x, (A.enemyTop(t) + t.y) / 2] : [330, 150];
-      const ang = Math.atan2(aimAt[1] - p.gun[1], aimAt[0] - p.gun[0]);
-      want = U.clamp(ang - GUN_BASE_ANGLE, -0.6, 0.75);
-    }
-    p.aim = ease(p.aim, want, 14);
-
-    const st = rig.state;
-    st.scale = HERO_SCALE;
-    st.x = HERO_X - H.WAIST[0] * HERO_SCALE + 6 * p.expo - 4 * p.flinch;
-    st.y = HERO_Y - H.WAIST[1] * HERO_SCALE + (1 - p.expo) * COVER_DROP + 2 * p.flinch;
-    st.rot = 0.035 * p.expo - 0.02 * (1 - p.expo);
-    st.breathPerMinute = 16 + 16 * p.stress;
-    st.breathAmount = reduce ? 0.3 : 1;
-    st.idleAmount = reduce ? 0 : 1;
-    st.stiffnessScale = reduce ? 2.5 : 1;
-    st.wind = G.stage === 2 ? [3 + 2 * U.noise1(G.time * 0.6, 3), 0] : [1.2 * U.noise1(G.time * 0.4, 9), 0];
-    const r = p.recoil * (reduce ? 0.5 : 1);
-    st.offsets = {
-      body: { y: 4 * r, rot: 0.018 * r + 0.07 * p.flinch },
-      arm_r: { rot: p.aim - 0.14 * r + 0.3 * p.reload, x: -3 * r },
-      arm_l: { rot: -0.12 * p.reload + 0.05 * p.flinch },
-      head: { rot: -0.035 * r + 0.05 * p.flinch + 0.06 * (p.aim - 0.3) * p.expo },
-    };
-    rig.update(dt);
-    const gunPart = rig.part('gun');
-    if (gunPart) p.gun = U.apply(gunPart.world, 0, 0);
+    const e = G.target && G.target.alive ? G.target : null;
+    const wind = G.stage === 2 ? 0.85 + 0.55 * U.noise1(G.time * 0.6, 3) : 0.43 * U.noise1(G.time * 0.4, 9);
+    const target = e ? [e.x, (A.enemyTop(e) + e.y) / 2] : action && G.pointer !== null ? G.sight : null;
+    // 1 フレーム内で指が離れても銃口が隠れたままにならないよう、反動の間は構えを残す。
+    const intro = !reduce && G.time < 0.88 && G.keys + G.misses === 0;
+    const raised = intro || G.exposed || (!G.over && G.time - G.pose.firedAt < 0.14);
+    const finish = !G.over && G.time < G.pose.finishAt;
+    P.move(G.model, G.pose, dt, { exposed: raised, finish, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
   }
 
   // ---- 描画 -----------------------------------------------------------------------
@@ -518,13 +568,11 @@
     g.fillStyle = '#07050d';
     g.fillRect(0, 0, canvas.width, canvas.height);
     const k = canvas.width / W;
-    const sh = !reduce && G ? G.shake : 0;
+    const sh = reduce ? 0 : G.shake;
     const ox = sh ? (Math.random() - 0.5) * sh : 0, oy = sh ? (Math.random() - 0.5) * sh : 0;
     g.setTransform(k, 0, 0, k, ox * k, oy * k);
-    const stage = G ? G.stage : save.cleared[save.diff] ? Math.min(3, save.cleared[save.diff]) : 1;
-    const t = G ? G.time : performance.now() / 1000;
-    A.background(g, stage, t, G ? G.lit : false);
-    if (!G) return;
+    const t = G.time;
+    A.background(g, G.stage, reduce ? 0 : t, G.lit);
 
     const list = G.enemies.slice().sort((a, b) => a.z - b.z);
     list.forEach((e) => A.enemy(g, e, t));
@@ -538,21 +586,26 @@
     });
 
     // 主人公（ウゴキ）と、銃口から敵への弾
-    const rig = rigFor(G.hero);
-    rig.draw(g, [k, 0, 0, k, ox * k, oy * k]);
-    g.setTransform(k, 0, 0, k, ox * k, oy * k);
-    const m = MUZZLE[G.hero];
-    const muzzle = rig.sheetPoint('gun', m[0], m[1]);
+    A.cover(g, G.coverHp / G.coverMax, reduce ? 0 : Math.min(2, G.shake), !!G.model.poses);
+    const { model, pose } = G;
+    const rig = model.rig;
+    const { muzzle, chamber, cartridge } = P.draw(g, model, pose, k, ox, oy);
+    const firing = P.barrelOut(pose);
+    A.lantern(g, chamber, muzzle, G.hero, reduce || !firing ? 0 : pose.recoil);
+    if (cartridge && !reduce) {
+      const q = U.clamp((pose.cycle - 0.38) / 0.31, 0, 1);
+      const x = cartridge[0] + (chamber[0] - cartridge[0]) * q;
+      const y = cartridge[1] + (chamber[1] - cartridge[1]) * q;
+      A.spark(g, x, y, 2.5 + 3 * Math.sin(q * Math.PI), 0.88, G.hero === 'rin' ? '#e4cbff' : '#ffdb94');
+    }
     G.fx.forEach((f) => {
-      if (f.type === 'shot') {
+      if (f.type === 'shot' && firing) {
         const a = 1 - f.t / f.life;
         A.tracer(g, muzzle[0], muzzle[1], f.x2, f.y2, a, G.hero === 'rin' ? '#d9c8ff' : '#ffd27a');
         if (f.wide) A.tracer(g, muzzle[0], muzzle[1] - 1, f.x2, f.y2 - 1, a * 0.6, '#ffffff');
         if (f.t < 0.05) A.spark(g, muzzle[0], muzzle[1], G.hero === 'rin' ? 7 : 5, 1, '#fff1c2');
       }
     });
-
-    const coverTop = A.cover(g, G.coverHp / G.coverMax, reduce ? 0 : Math.min(2, G.shake));
 
     // 札・溜めの合図・照準（いちばん上に重ねる）
     const kk = textK();
@@ -563,10 +616,20 @@
       else if (e.z > 0.7) A.chargeMark(g, e.x, top - 8, (e.z - 0.7) / 0.25, true, t, e.scale);
     });
     list.forEach((e) => {
-      if (!e.alive || e === G.target) return;
+      if (!e.alive) return;
+      if (action) {
+        A.lifeBar(g, e, A.enemyTop(e) - 35);
+        return;
+      }
+      if (e === G.target) return;
       A.plate(g, e.x, A.enemyTop(e) - 20, e.words[e.wordIndex], K.guide(e.st), false, kk);
     });
-    if (G.target && G.target.alive) {
+    if (action && G.sight && !G.over) {
+      const hit = D.aim(list, G.sight, A.enemyTop, G.assist);
+      const [x, y] = G.sight;
+      A.reticle(g, x, y, hit ? 10 : 14, reduce ? 0 : t);
+      A.spark(g, x, y, 2, 1, hit ? '#ffdf9a' : '#ffffff');
+    } else if (!action && G.target && G.target.alive) {
       const e = G.target, top = A.enemyTop(e);
       A.reticle(g, e.x, (top + e.y) / 2, 16 * e.scale + 6, t);
       A.plate(g, e.x, top - 20, e.words[e.wordIndex], K.guide(e.st), true, kk);
@@ -601,18 +664,27 @@
     });
 
     // 撃たれそうなのに身を出しているときの印（主人公の頭の上）
-    if (G.danger) {
-      const head = rig.sheetPoint('hair_top', 200, 120);
-      if (head) A.chargeMark(g, head[0], head[1] - 4, 1, true, t, 1);
+    if (G.danger && pose.stance === 'aim') {
+      const head = P.point(model, pose, 'hair_top', rig.part('hair_top').pivot);
+      if (head) A.chargeMark(g, head[0], head[1] - 18, 1, true, t, 1);
     }
 
-    // 隠れている合図（石垣の上の小さな印）と弾込め
-    if (G.pose.expo < 0.3) {
+    // 膝や手元に重ならないように、石垣の右端に弾込めの進み具合を置く。
+    if (!G.over && (model.poses ? pose.stance === 'cover' || pose.stance === 'reload' || (pose.stance === 'draw' && pose.cycle > 0) : pose.expo < 0.25)) {
+      const filling = G.ammo < G.heroDef.mag;
+      const x = 167, y = 244, w = 53 * kk;
+      g.save();
+      g.fillStyle = 'rgba(12,13,26,0.82)';
+      g.fillRect(x - w / 2, y - 10 * kk, w, 17 * kk);
       g.font = `700 ${Math.round(9 * kk)}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;
       g.textAlign = 'center';
-      g.fillStyle = '#c8cde0';
-      const label = G.ammo < G.heroDef.mag ? '込め直し中' : '隠れている';
-      g.fillText(label, HERO_X, coverTop - 4);
+      g.fillStyle = '#fff4df';
+      g.fillText(filling ? '込め直し中' : '隠れている', x, y + kk);
+      if (filling) {
+        g.fillStyle = G.hero === 'rin' ? '#dfbcff' : '#ffc474';
+        g.fillRect(x - w / 2, y + 5 * kk, w * G.reloadT / G.heroDef.reload, 1.6);
+      }
+      g.restore();
     }
 
     // バースト（モミジ）の光と、痛いときの赤いふち
@@ -664,6 +736,13 @@
     hud.burst.classList.toggle('ready', ready);
     hud.burstFill.style.setProperty('--g', String(G.burst / 100));
     const e = G.target && G.target.alive ? G.target : null;
+    if (action) {
+      hud.kana.classList.add('idle');
+      hud.kana.textContent = !G.ammo ? '弾を込め直す' : e ? e.def.name : '長押しで射撃';
+      hud.done.textContent = e ? '残り ' + e.hp : '離すと隠れる';
+      hud.rest.textContent = '';
+      return;
+    }
     if (e) {
       const word = e.words[e.wordIndex];
       if (word !== lastWord) {
@@ -732,10 +811,16 @@
 
   let pickedStage = 1;
   function renderTitle() {
+    preload(save.hero);
+    document.body.classList.toggle('action', action);
+    document.querySelectorAll('[data-control]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.control === (action ? 'action' : 'typing'))));
+    $('lead').textContent = action ? '敵に照準を合わせて長押し。指を離して石垣に隠れ、弾を込め直す。' : '敵の札の言葉を打って撃つ。スペースで石垣に隠れ、弾を込め直す。';
+    $('typebar').setAttribute('aria-label', action ? '射撃状況' : '打つ言葉');
+    $('kb').disabled = action;
     document.querySelectorAll('.hero-card').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hero === save.hero)));
     document.querySelectorAll('.chip[data-diff]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.diff === save.diff)));
-    $('leadMomiji').textContent = R.HEROES.momiji.lead;
-    $('leadRin').textContent = R.HEROES.rin.lead;
+    $('leadMomiji').textContent = action ? '長押しで速射。灯火連射の間は弾が減らず、敵の溜めも止まる。' : R.HEROES.momiji.lead;
+    $('leadRin').textContent = action ? '中心を射抜くと威力が倍に。霧裂きで最大3体を同時に撃つ。' : R.HEROES.rin.lead;
     const focusNote = $('focusNote');
     focusNote.hidden = !save.focus.length;
     focusNote.textContent = save.focus.length ? `前回打ち間違えの多かった ${save.focus.map((k) => k.toUpperCase()).join('・')} を含む言葉が、少し多めに出ます` : '';
@@ -782,8 +867,8 @@
     pickedStage = stage;
     setHeroHud();
     G = newRun(stage);
-    const rig = rigFor(G.hero);
-    G.pose.expo = 0;
+    const rig = G.model.rig;
+    G.pose.lift = G.pose.expo = reduce ? 0 : 1;
     updateHero(0);
     rig.resetPhysics();
     mode = 'play';
@@ -799,6 +884,13 @@
 
   function pause() {
     if (mode !== 'play') return;
+    if (action) {
+      G.pointer = null;
+      G.exposed = false;
+      G.target = null;
+      G.sight = null;
+      updateHud();
+    }
     mode = 'pause';
     S.stopBgm();
     showOnly('pause');
@@ -820,6 +912,7 @@
     G.endT = 0;
     G.exposed = false;
     G.target = null;
+    G.pointer = null;
     if (cleared) {
       G.lit = true;
       banner('灯りが戻った', G.stageDef.name);
@@ -836,7 +929,7 @@
     const minutes = Math.max(G.time, 1) / 60;
     const kpm = Math.round(G.keysEq / minutes);
     const r = { cleared: G.cleared, diff: G.diff, keys: G.keys, misses: G.misses, kpm, hpLost: G.hpLost };
-    const rank = R.rankOf(r);
+    const rank = action ? D.rank(r) : R.rankOf(r);
     const isBest = R.record(save, G.diff, G.stage, { cleared: G.cleared, score: G.score, rank });
     writeStore();
     $('resStage').textContent = `${G.stage}. ${G.stageDef.name}・${G.diffDef.label}・${G.heroDef.name}`;
@@ -845,14 +938,15 @@
     $('resScore').textContent = G.score.toLocaleString('ja-JP');
     const acc = G.keys + G.misses ? Math.round((G.keys / (G.keys + G.misses)) * 1000) / 10 : 0;
     $('resAcc').textContent = `${acc}%`;
-    $('resKpm').textContent = `${kpm} 打/分`;
+    $('resMetric').textContent = action ? '撃破数' : '打鍵の速さ';
+    $('resKpm').textContent = action ? G.defeated + ' 体' : `${kpm} 打/分`;
     $('resCombo').textContent = String(G.maxCombo);
     $('resMikiri').textContent = `${G.mikiri} 回`;
     $('resHurt').textContent = String(G.hpLost);
     const weak = R.weakKeys(G.missMap);
     save.focus = weak.map((w) => w.key).filter((k) => /^[a-z-]$/.test(k));
     writeStore();
-    $('resWeak').textContent = weak.length
+    $('resWeak').textContent = action ? '命中 ' + G.keys + ' 発 ／ 発射 ' + (G.keys + G.misses) + ' 発' : weak.length
       ? `打ち間違えの多かったキー: ${weak.map((w) => `${w.key.toUpperCase()}（${w.count} 回）`).join('・')}。次はこのキーを含む言葉が少し多めに出る`
       : '打ち間違えの偏りはなかった';
     $('resBest').hidden = !isBest;
@@ -870,6 +964,7 @@
   const kb = $('kb');
   let composing = false, compDone = '';
   function focusKb() {
+    if (action || mode !== 'play') return;
     try { kb.focus({ preventScroll: true }); } catch (e) { /* フォーカスできなくても keydown で受ける */ }
   }
   function blurKb() { kb.blur(); }
@@ -910,6 +1005,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (mode === 'play') {
+      if (action && !['Escape', 'Enter', ' '].includes(e.key)) return;
       // 日本語入力の変換中のキー（確定の Enter・変換のスペースを含む）は、入力欄の input で受ける
       if (e.isComposing || e.key === 'Process') {
         if (e.target !== kb) imeHint();
@@ -939,11 +1035,34 @@
     focusKb();
   }
 
-  // ゲーム画面に触れたら入力欄に戻す（スマホでは画面のキーボードが出る）
+  // キャンバス外で指を離した場合や、端末側が操作を中断した場合も射撃を止める。
+  function sight(e) {
+    G.sight = D.position(canvas.getBoundingClientRect(), e.clientX, e.clientY);
+    G.assist = e.pointerType === 'touch' ? U.clamp(20 / cssScale, 15, 28) : 12;
+  }
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (mode === 'play') focusKb();
+    if (mode !== 'play' || G.over) return;
+    if (!action) { focusKb(); return; }
+    if (G.pointer !== null || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    G.pointer = e.pointerId;
+    sight(e);
+    shoot();
   });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!action || mode !== 'play' || G.over) return;
+    if (G.pointer === e.pointerId || (G.pointer === null && e.pointerType === 'mouse')) sight(e);
+  });
+  function release(e) {
+    if (!action || !G || G.pointer !== e.pointerId) return;
+    hide();
+    if (e.pointerType !== 'mouse') G.sight = null;
+  }
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, release);
+  canvas.addEventListener('pointerleave', () => { if (G && G.pointer === null) G.sight = null; });
+  window.addEventListener('blur', () => { if (action && G) hide(); });
+
   // 押しても入力欄のフォーカスを奪わないボタン（押した瞬間に動く。キーボードで押したときは click で動く）
   function holdFocusButton(el, act) {
     el.addEventListener('pointerdown', (e) => {
@@ -957,6 +1076,13 @@
   $('btnKb').addEventListener('click', focusKb);
 
   // ---- ボタン ------------------------------------------------------------------------
+  document.querySelectorAll('[data-control]').forEach((b) => b.addEventListener('click', () => {
+    action = b.dataset.control === 'action';
+    save = R.normalizeSave(readStore());
+    writeStore();
+    renderMute();
+    renderTitle();
+  }));
   document.querySelectorAll('.hero-card').forEach((b) => b.addEventListener('click', () => {
     save.hero = R.HEROES[b.dataset.hero] ? b.dataset.hero : 'momiji';
     writeStore();
@@ -999,11 +1125,12 @@
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     if (mode === 'play' && G) update(dt);
-    draw();
+    if (G && mode === 'play') draw();
     updateReloadBar();
     requestAnimationFrame(loop);
   }
 
+  A.preload(U.loadImage);
   renderMute();
   setHeroHud();
   fitApp();
