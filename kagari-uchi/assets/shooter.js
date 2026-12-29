@@ -4,6 +4,7 @@
 
   const X = 67, Y = 242, DROP = 152;
   const B = typeof module !== 'undefined' && module.exports ? require('./stance.js') : window.KUStance;
+  const Batch = typeof module !== 'undefined' && module.exports ? require('./batch.js') : window.KUBatch;
   const STANCES = ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'aim'];
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -36,7 +37,9 @@
       return across * tension;
     });
     const delay = mesh.src.map(([, v]) => smooth((v - top) / (hem - top)));
-    return { mesh, weights, delay, fall };
+    // 側面を内側へ圧縮すると、山の上下に少し逃げる。切り替え線と上下の端では両方ゼロ。
+    const spread = mesh.src.map(([, v], i) => (v - peak) * weights[i] * 0.72);
+    return { mesh, weights, delay, fall, width: side - seam, spread };
   }
 
   const WAVES = 8, DELAY = 2;
@@ -57,17 +60,17 @@
   }
 
   // 上着の縁取り、格子、陰影を一緒に伸縮させる。背中・袖付け・ウエストは変位ゼロ。
-  function stretch(m, amount, trailing) {
+  function stretch(m, amount, trailing, compression) {
     const part = m.rig.part('chest');
-    const { mesh, weights, delay, fall } = m.cloth;
-    part.mesh = Math.abs(amount) + Math.abs(trailing) > 0.001 ? mesh : null;
+    const { mesh, weights, delay, fall, width, spread } = m.cloth;
+    part.mesh = Math.abs(amount) + Math.abs(trailing) + Math.abs(compression) > 0.001 ? mesh : null;
     if (!part.mesh) return;
     for (let i = 0; i < mesh.src.length; i++) {
       const [x, y] = mesh.src[i];
       const pull = delay[i];
       const d = weights[i] * (amount + (trailing - amount) * pull);
-      mesh.dst[i][0] = x - 3.2 * d;
-      mesh.dst[i][1] = y + fall * d;
+      mesh.dst[i][0] = x - 3.2 * d - width * compression * weights[i];
+      mesh.dst[i][1] = y + fall * d + spread[i] * compression;
     }
   }
 
@@ -113,6 +116,9 @@
     }
     if (cloth && !(motion.riseMs >= 260 && motion.riseMs <= 500 && motion.returnMs >= 260 &&
         motion.returnMs <= 500 && motion.gatherMs >= 20 && motion.gatherMs <= 90)) throw new Error('姿勢の時間が不正です');
+    if (cloth && !(Number.isFinite(motion.compression) && motion.compression >= 0 && motion.compression <= 0.16)) {
+      throw new Error('胸元の圧縮率が不正です');
+    }
     const path = data.rise ? B.plan(data) : null;
     return { rig, frames, locks, cloth, motion, path, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
   }
@@ -170,8 +176,9 @@
       .every((p) => p.parent === 'arm_r' && p.pivot[0] === grip[0] && p.pivot[1] === grip[1])) {
       throw new Error('両手と銃の支点が一致しません');
     }
+    let atlas;
     async function readRig() {
-      const atlas = await U.loadImage(base + 'atlas.webp');
+      atlas = await U.loadImage(base + 'atlas.webp');
       return U.createRig(data.parts.map((part) => unpack(atlas, part, data.canvas)), { breathPerMinute: data.breathPerMinute });
     }
     const frames = {};
@@ -199,6 +206,8 @@
     const [rig] = await Promise.all([readRig(), poseWorker(), poseWorker(), poseWorker()]);
     const m = model(rig, data, frames);
     m.path.affine = U.triangleAffine;
+    m.atlas = atlas;
+    m.sources = new Map(data.parts.map((part) => [part.id, part]));
     // 一枚絵にも射撃時と同じ格子を描く。姿勢をまたいでも毛先の遅れを引き継ぐ。
     m.drawLocks = (ctx, view) => {
       const root = rig.sheetPoint('head', ...m.nape);
@@ -217,12 +226,12 @@
   }
 
   function pose() {
-    return { stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, fabric: 0, trailing: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
+    return { stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
   }
 
   function kick(p, hero, time, point) {
     // 一瞬のタップでも最初の一発だけは構え切る。命中・回避・装填の時計には足さない。
-    if (p.lift < 1) p.finishAt = time + ((1 - p.lift) * p.riseMs + 60 * p.tuck) / 1000 + 0.03;
+    if (p.lift < 1) p.finishAt = time + ((1 - p.lift) * p.riseMs + 60 * p.tuck) / 1000 + (p.highAim ? 0.11 : 0.03);
     p.firedAt = time;
     p.expo = Math.max(p.expo, 0.32);
     p.at = point;
@@ -242,7 +251,7 @@
   function settle(p, dt, reduce, motion) {
     if (reduce) {
       p.wave.fill(0);
-      p.fabric = p.trailing = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
+      p.squeeze = p.pressure = p.fabric = p.trailing = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
       return;
     }
     // 髪は発光してからたわみ始める。入力が先行しても、銃を起こすまでは下ろす。
@@ -251,17 +260,20 @@
       p.lockKick = 0;
     }
     // 胸元の弾性は胸郭と分け、立ち上がり中の初弾は射撃姿勢への移行時に受ける。
-    if (p.stance === 'aim' && p.impulse) {
+    if (p.stance === 'aim' && barrelOut(p) && p.impulse) {
+      // 縦の揺れの頂点より先に押し込む。連射でも速度と変形率を別々に制限する。
+      p.pressure = Math.min(91, p.pressure + p.impulse * 1.75);
       p.speed = clamp(p.speed + p.impulse, -56, 56);
       p.impulse = 0;
     }
     // 静止中は減衰の計算を繰り返さない。
-    if (!p.speed && !p.fabric && !p.trailing && !p.lockSpeed && !p.locks && !p.wave.some(Boolean)) return;
+    if (!p.pressure && !p.squeeze && !p.speed && !p.fabric && !p.trailing && !p.lockSpeed && !p.locks && !p.wave.some(Boolean)) return;
     // 毛先を同時に動かさず、隣の区間の角度を追わせる。30/60/120 fps で同じ刻み。
     const count = clamp(Math.ceil(dt * 240), 1, 24), step = dt / count;
     const follow = 1 - Math.exp(-step * 1000 / motion.hairStepMs), easeHem = 1 - Math.exp(-step * 1000 / motion.clothLagMs);
     for (let k = 0; k < count; k++) {
       // 張った生地の下側は少し遅れて追いつく。縫い目までの距離に応じて混ぜる。
+      [p.squeeze, p.pressure] = spring(p.squeeze, p.pressure, step, 33, 43);
       const prevFabric = p.fabric;
       [p.fabric, p.speed] = spring(p.fabric, p.speed, step, motion.clothDecay, 31);
       p.trailing += ((prevFabric + p.fabric) / 2 - p.trailing) * easeHem;
@@ -274,6 +286,7 @@
         drive = (prev + p.wave[i]) / 2;
       }
     }
+    if (Math.abs(p.squeeze) + Math.abs(p.pressure) < 0.0001) p.squeeze = p.pressure = 0;
     if (Math.abs(p.speed) + Math.abs(p.fabric) + Math.abs(p.trailing) < 0.0001) {
       p.speed = p.fabric = p.trailing = 0;
     }
@@ -289,6 +302,8 @@
   }
 
   function barrelOut(p) {
+    // 縦の場は水平の銃から上を狙う。手首が追いつく前に銃身を横切る弾道を見せない。
+    if (p.highAim) return p.stance === 'aim' && p.sight >= 0.78;
     return ['turn', 'plant', 'drive', 'extend', 'stride', 'brace', 'align', 'aim'].includes(p.stance);
   }
 
@@ -297,6 +312,7 @@
     const { exposed, reload, clear, reduce, target } = action;
     const side = !!m.poses;
     const ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate));
+    p.highAim = !!(side && action.portrait && !reduce);
     const rising = exposed || clear;
     p.expo = reduce && side ? Number(!!rising) : ease(p.expo, rising ? 1 : 0, rising ? 22 : 13);
 
@@ -316,7 +332,7 @@
     if (!up && p.stance !== 'aim') p.impulse = p.lockKick = 0;
     settle(p, dt, reduce || !side, m.motion);
     if (side) {
-      stretch(m, clamp(p.fabric, -1.1, 1.1), clamp(p.trailing, -1.1, 1.1));
+      stretch(m, clamp(p.fabric, -1.1, 1.1), clamp(p.trailing, -1.1, 1.1), clamp(p.squeeze, -0.25, 1) * m.motion.compression);
       bendHair(m, p.wave);
     }
     // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
@@ -338,7 +354,7 @@
     const waist = side ? m.contacts.waist : [X + p.expo * 5, Y];
     const line = Math.atan2(p.at[1] - (waist[1] + (sy - wy) * scale + p.drop),
       Math.max(1, p.at[0] - waist[0] - (sx - wx) * scale));
-    const angle = side ? (clear ? 0.14 : clamp(line * 0.83 + 0.067, -0.04, 0.43)) : (clear ? 0.24 : 0.53 + lean * 0.24);
+    const angle = side ? (clear ? 0.14 : clamp(line * 0.83 + 0.067, action.portrait ? -0.46 : -0.04, 0.43)) : (clear ? 0.24 : 0.53 + lean * 0.24);
     p.aim = reduce || p.aim === null ? angle : ease(p.aim, angle, 22);
     st.scale = scale;
     st.x = waist[0] - wx * scale - (side ? 0 : 3 * p.flinch);
@@ -353,7 +369,7 @@
       chest: { rot: 0.068 * bend - 0.061 * chest - 0.113 * impact, sy: 1 - 0.012 * chest - 0.024 * impact },
       shoulder: { rot: p.aim * sight - 0.098 * bend - 0.077 * back + 0.205 * impact, x: (-2.2 * back - impact) / scale, y: (1.8 * impact - 1.5 * back) / scale },
       arm_l: side ? { rot: 0.016 * (back - r) } : { rot: -0.09 * p.reload + 0.035 * impact + 0.04 * back },
-      arm_r: side ? { rot: -0.112 * r + 0.04 * back + 0.17 * impact, x: -1.35 * r / scale }
+      arm_r: side ? { rot: (action.portrait ? Math.min(0, p.aim) * 0.48 * sight : 0) - 0.112 * r + 0.04 * back + 0.17 * impact, x: -1.35 * r / scale }
         : { rot: p.aim - 0.13 * r + 0.33 * p.reload, x: -2.1 * r / scale, y: -1.4 * back / scale },
       head: side ? { rot: 0.048 * p.aim * sight + 0.042 * chest - 0.135 * impact, y: (0.85 * chest + impact) / scale }
         : { rot: clear ? -0.15 : -0.054 * back + 0.07 * impact + 0.07 * lean * p.expo, y: (2 * impact - back) / scale },
@@ -373,7 +389,7 @@
     const dx = Math.max(1, p.at[0] - hand[4]), dy = p.at[1] - hand[5] - p.drop;
     const offset = Math.asin(clamp(m.cross * scale / Math.hypot(dx, dy), -1, 1));
     const aim = Math.atan2(dy, dx) - offset - m.angle - Math.atan2(hand[1], hand[0]);
-    const turn = clear ? 0.08 : side ? clamp(aim, -0.74, 0.88) * sight - 0.123 * r + 0.10 * impact
+    const turn = clear ? 0.08 : side ? clamp(aim, action.portrait ? -0.98 : -0.74, 0.88) * sight - 0.123 * r + 0.10 * impact
       : clamp(aim, -0.6, 0.78) * p.expo + 0.48 * (1 - p.expo) - 0.11 * r;
     st.offsets.gun = { rot: turn };
     if (side) {
@@ -405,17 +421,18 @@
     return m.poses ? B.frame(m, p) : null;
   }
 
-  function draw(g, m, p, k, ox, oy) {
+  function draw(g, m, p, k, ox, oy, batch = false) {
     const view = frame(m, p);
+    const sent = batch && Batch.draw(g, m, view, k, ox, oy);
     if (view) {
-      B.draw(g, m, view, k, ox, oy);
+      if (!sent) B.draw(g, m, view, k, ox, oy);
       return view;
     }
-    m.rig.draw(g, [k, 0, 0, k, ox * k, (oy + p.drop) * k]);
+    if (!sent) m.rig.draw(g, [k, 0, 0, k, ox * k, (oy + p.drop) * k]);
     return { muzzle: point(m, p, 'gun', m.muzzle), chamber: point(m, p, 'gun', m.chamber) };
   }
 
-  const api = { X, model, load, fallback, pose, kick, hit, barrelOut, move, point, frame, draw };
+  const api = { X, prepare: Batch.prepare, ground: B.ground, model, load, fallback, pose, kick, hit, barrelOut, move, point, frame, draw };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.KUShooter = api;
 })();
