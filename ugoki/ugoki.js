@@ -528,7 +528,10 @@
         if (!img || !img.img) return;
         ctx.save();
         ctx.globalAlpha = clamp(p.pose ? p.pose.alpha : 1, 0, 1);
-        if (p.strand && p.grid && p.strand.points) {
+        // 固定端を持つ衣装などの格子は原画座標のまま受け、親の移動を一度だけ掛ける。
+        if (p.mesh) {
+          drawGrid(ctx, img, p.mesh, multiply(v, p.sheet));
+        } else if (p.strand && p.grid && p.strand.points) {
           const srcWorld = p.grid.src.map((s) => apply(p.anchor, s[0], s[1]));
           p.grid.dst = skinToChain(srcWorld, p.strand.restWorld, p.strand.points);
           drawGrid(ctx, img, p.grid, v);
@@ -599,8 +602,24 @@
   // 三角形ごとに切り抜いて、絵を曲げた形で描く
   function drawGrid(ctx, img, grid, view) {
     const { cols, rows, src, dst } = grid;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
+    // 左・上・下に固定部分があれば、一度に描く。縫い目で隙間が開かないよう半画素重ねる。
+    const x0 = grid.startCol || 0, y0 = grid.startRow || 0, y1 = grid.endRow ?? rows;
+    if (x0 || y0 || y1 < rows) {
+      const [left, top] = src[0], [right, bottom] = src[src.length - 1];
+      const [seam, start] = src[y0 * (cols + 1) + x0], end = src[y1 * (cols + 1)][1];
+      const pad = 0.5 / Math.hypot(view[0], view[1]);
+      ctx.save();
+      ctx.setTransform(...view);
+      ctx.beginPath();
+      if (x0) ctx.rect(left, top, seam - left + pad, bottom - top);
+      if (y0) ctx.rect(left, top, right - left, start - top + pad);
+      if (y1 < rows) ctx.rect(left, end - pad, right - left, bottom - end + pad);
+      ctx.clip();
+      ctx.drawImage(img.img, img.x, img.y);
+      ctx.restore();
+    }
+    for (let r = y0; r < y1; r++) {
+      for (let c = x0; c < cols; c++) {
         const i0 = r * (cols + 1) + c, i1 = i0 + 1, i2 = i0 + cols + 1, i3 = i2 + 1;
         drawTriangle(ctx, img, src[i0], src[i1], src[i3], dst[i0], dst[i1], dst[i3], view);
         drawTriangle(ctx, img, src[i0], src[i3], src[i2], dst[i0], dst[i3], dst[i2], view);

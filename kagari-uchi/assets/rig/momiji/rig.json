@@ -5,6 +5,11 @@
   ],
   "breathPerMinute": 17,
   "recoilDecay": 17,
+  "motion": {
+    "hairStepMs": 10,
+    "clothLagMs": 18,
+    "clothDecay": 10.8
+  },
   "scale": 0.2072727,
   "muzzle": [
     950,
@@ -81,23 +86,15 @@
     {"id":"leg_l","file":"atlas.webp","parent":"body","pivot":[351,708],"z":5,"rect":[448,4,409,702,41,720]},
     {"id":"leg_r","file":"atlas.webp","parent":"body","pivot":[530,693],"z":6,"rect":[4,4,434,716,421,706]},
     {"id":"body","file":"atlas.webp","pivot":[454,499],"z":20,"breath":{"sy":0.001},"idle":{"rot":0.0025,"speed":0.17},"rect":[868,4,443,445,230,480]},
-    {"id":"arm_l","file":"atlas.webp","parent":"arm_r","pivot":[561,283],"z":36,"rect":[4,1036,204,50,531,216]},
-    {"id":"arm_r","file":"atlas.webp","parent":"shoulder","pivot":[653,288],"z":39,"rect":[276,880,121,107,636,232]},
-    {"id":"gun","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":42,"rect":[608,716,231,169,737,105]},
-    {"id":"hand_r","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":44,"rect":[1084,984,127,81,711,202]},
-    {"id":"hand_l","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":45,"rect":[1304,912,117,93,721,220]},
-    {"id":"head","file":"atlas.webp","parent":"chest","pivot":[444,218],"z":30,"idle":{"rot":0.003,"speed":0.21},"rect":[1040,828,255,147,334,109]},
-    {"id":"hair_top","file":"atlas.webp","parent":"head","pivot":[475,79],"z":32,"rect":[608,896,333,147,285,12]},
-    {"id":"hair_back_1","file":"atlas.webp","parent":"head","pivot":[357,151],"z":21,"strand":{"points":[[357,151],[330,242],[297,351],[263,463]],"stiffness":[0.8,0.29],"damping":0.44,"cols":2,"rows":4},"lift":1.07,"rect":[448,716,152,342,244,124]},
-    {"id":"hair_back_2","file":"atlas.webp","parent":"head","pivot":[380,162],"z":22,"strand":{"points":[[380,162],[360,266],[336,392],[311,521]],"stiffness":[0.8,0.29],"damping":0.44,"cols":2,"rows":4},"lift":1.01,"rect":[868,460,161,395,270,134]},
-    {"id":"hair_back_3","file":"atlas.webp","parent":"head","pivot":[397,171],"z":23,"strand":{"points":[[397,171],[391,276],[384,403],[376,533]],"stiffness":[0.8,0.29],"damping":0.44,"cols":2,"rows":4},"lift":0.74,"rect":[1320,4,95,390,342,148]},
-    {"id":"hair_side_l","file":"atlas.webp","parent":"head","pivot":[356,176],"z":24,"strand":{"points":[[356,176],[312,275],[258,394],[203,517]],"stiffness":[0.8,0.29],"damping":0.44,"cols":2,"rows":4},"lift":1.09,"rect":[1040,460,175,359,205,150]},
-    {"id":"hair_back_base","file":"atlas.webp","parent":"head","pivot":[371,169],"z":25,"strand":{"points":[[371,169],[347,268],[317,388],[287,512]],"stiffness":[0.8,0.29],"damping":0.44,"cols":2,"rows":4},"lift":0.86,"rect":[1320,404,137,372,271,142]},
-    {"id":"hair_side_r","file":"atlas.webp","parent":"head","pivot":[413,178],"z":26,"strand":{"points":[[413,178],[398,270],[379,381],[361,495]],"stiffness":[0.8,0.29],"damping":0.44,"cols":2,"rows":4},"lift":0.74,"rect":[1224,460,81,330,352,157]},
-    {"id":"peony","file":"atlas.webp","parent":"hair_top","pivot":[460,107],"z":35,"rect":[952,984,124,91,407,55]},
-    {"id":"earring_r","file":"atlas.webp","parent":"head","pivot":[481,176],"z":34,"strand":{"points":[[481,176],[481,192],[481,210]],"stiffness":[0.65,0.38],"damping":0.36,"cols":1,"rows":2},"rect":[1220,984,52,56,454,166]},
-    {"id":"chest","parent":"body","pivot":[454,493],"file":"atlas.webp","z":19,"breath":{"sy":0.009},"rect":[4,728,261,298,325,208]},
-    {"id":"bodice","parent":"chest","pivot":[517,349],"file":"atlas.webp","z":21,"rect":[276,728,102,143,500,335]},
-    {"id":"shoulder","parent":"chest","pivot":[561,283],"file":"atlas.webp","z":38,"rect":[1316,784,150,118,524,235]}
+    {"id":"arm_l","file":"atlas.webp","parent":"arm_r","pivot":[561,283],"z":36,"rect":[4,884,204,50,531,216]},
+    {"id":"arm_r","file":"atlas.webp","parent":"shoulder","pivot":[653,288],"z":39,"rect":[288,728,121,107,636,232]},
+    {"id":"gun","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":42,"rect":[448,716,231,169,737,105]},
+    {"id":"hand_r","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":44,"rect":[688,844,127,81,711,202]},
+    {"id":"hand_l","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":45,"rect":[288,844,117,93,721,220]},
+    {"id":"head","file":"atlas.webp","parent":"chest","pivot":[444,218],"z":30,"idle":{"rot":0.003,"speed":0.21},"rect":[4,728,273,145,316,106]},
+    {"id":"hair_top","file":"atlas.webp","parent":"head","pivot":[475,79],"z":32,"rect":[1112,768,286,113,332,12]},
+    {"id":"chest","parent":"body","pivot":[454,493],"file":"atlas.webp","z":19,"breath":{"sy":0.009},"cloth":{"seam":465,"side":594,"top":331,"peak":400,"hem":480,"fall":12},"rect":[1112,460,277,298,325,208]},
+    {"id":"shoulder","parent":"chest","pivot":[561,283],"file":"atlas.webp","z":38,"rect":[688,716,150,118,524,235]},
+    {"id":"hair_back","file":"atlas.webp","parent":"head","pivot":[380,167],"z":25,"flow":{"top":240,"tip":546,"gain":1.24,"axis":345,"slope":0.2,"twist":0.45,"lag":0},"rect":[868,460,236,432,213,116]}
   ]
 }

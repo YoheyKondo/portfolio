@@ -12,13 +12,106 @@
     return t * t * (3 - 2 * t);
   };
 
+  // 分割線の両側で別々に絵を動かすと、柄や編み目が切れる。
+  // 原画上の点と変形後の点を対で持ち、縫い目と髪の根元を共有する。
+  function grid(xs, ys) {
+    const src = ys.flatMap((y) => xs.map((x) => [x, y]));
+    return { cols: xs.length - 1, rows: ys.length - 1, src, dst: src.map((v) => v.slice()) };
+  }
+
+  function material(part) {
+    const [, , w, h, x, y] = part.rect;
+    const end = x + w, bottom = y + h;
+    const { seam, side, top, peak, hem, fall } = part.cloth;
+    if (!(x < seam && seam < side && side <= end && y < top && top < peak && peak < hem && hem < bottom && fall > 0 && fall < (hem - peak) / 3)) {
+      throw new Error('衣装の固定位置が不正です');
+    }
+    const mesh = grid([x, seam, seam + (side - seam) * 0.36, seam + (side - seam) * 0.73, end],
+      [y, top, top + (peak - top) * 0.42, peak, peak + (hem - peak) * 0.55, hem, bottom]);
+    mesh.startCol = mesh.startRow = 1;
+    mesh.endRow = mesh.rows - 1;
+    const weights = mesh.src.map(([u, v]) => {
+      const across = smooth((u - seam) / (side - seam));
+      const tension = smooth((v - top) / (peak - top)) * smooth((hem - v) / (hem - peak));
+      return across * tension;
+    });
+    const delay = mesh.src.map(([, v]) => smooth((v - top) / (hem - top)));
+    return { mesh, weights, delay, fall };
+  }
+
+  const WAVES = 8, DELAY = 2;
+
+  function lock(part) {
+    const [, , w, h, x, y] = part.rect, { top, tip, axis, slope, gain, twist, lag } = part.flow;
+    if (!(y < top && top < tip && tip <= y + h && x < axis && axis < x + w && slope >= 0 && slope < 1 &&
+        gain > 0 && gain < 2 && twist > 0 && twist <= 1 && Number.isInteger(lag) && lag >= 0 && lag <= DELAY && part.parent === 'head')) {
+      throw new Error('毛束の支点が不正です');
+    }
+    const rows = [y, top];
+    for (let i = 1; i < WAVES; i++) rows.push(top + (tip - top) * i / WAVES);
+    rows.push(y + h);
+    const cols = w > 160 ? 2 : 1;
+    const mesh = grid(Array.from({ length: cols + 1 }, (_, i) => x + w * i / cols), rows);
+    mesh.startRow = 1;
+    return { id: part.id, mesh, flow: part.flow };
+  }
+
+  // 上着の縁取り、格子、陰影を一緒に伸縮させる。背中・袖付け・ウエストは変位ゼロ。
+  function stretch(m, amount, trailing) {
+    const part = m.rig.part('chest');
+    const { mesh, weights, delay, fall } = m.cloth;
+    part.mesh = Math.abs(amount) + Math.abs(trailing) > 0.001 ? mesh : null;
+    if (!part.mesh) return;
+    for (let i = 0; i < mesh.src.length; i++) {
+      const [x, y] = mesh.src[i];
+      const pull = delay[i];
+      const d = weights[i] * (amount + (trailing - amount) * pull);
+      mesh.dst[i][0] = x - 3.2 * d;
+      mesh.dst[i][1] = y + fall * d;
+    }
+  }
+
+  // 襟足の二列は頭部と一緒に動く。以下は中心線の長さを保ち、順番に接線を曲げる。
+  // 幅の広い髪は外側が折り重ならないよう、断面の傾きを三つ編みより小さくする。
+  function bendHair(m, wave) {
+    const moving = wave.some((v) => Math.abs(v) > 0.001);
+    for (const { id, mesh, flow } of m.locks) {
+      m.rig.part(id).mesh = moving ? mesh : null;
+      if (!moving) continue;
+      const stride = mesh.cols + 1;
+      let x = flow.axis, y = flow.top, angle = 0;
+      for (let row = 2; row <= mesh.rows; row++) {
+        const i = row * stride;
+        const rest = mesh.src[i][1], dy = rest - mesh.src[i - stride][1];
+        const a = wave[row - 2 + flow.lag] * flow.gain * smooth((row - 1) / 4.1);
+        const half = (angle + a) / 2;
+        x -= dy * (Math.sin(half) + flow.slope * Math.cos(half));
+        y += dy * (Math.cos(half) - flow.slope * Math.sin(half));
+        angle = a;
+        const center = flow.axis - flow.slope * (rest - flow.top);
+        const cos = Math.cos(angle * flow.twist), sin = Math.sin(angle * flow.twist);
+        for (let j = i; j < i + stride; j++) {
+          const offset = mesh.src[j][0] - center;
+          mesh.dst[j][0] = x + cos * offset;
+          mesh.dst[j][1] = y + sin * offset;
+        }
+      }
+    }
+  }
+
   function model(rig, data, frames = {}) {
     const { muzzle, barrel, chamber } = data;
     const [x, y] = rig.part('gun').pivot;
     const angle = Math.atan2(muzzle[1] - barrel[1], muzzle[0] - barrel[0]);
     const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
-    const locks = data.parts?.filter((part) => part.lift).sort((a, b) => a.z - b.z) || [];
-    return { rig, frames, locks, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
+    const locks = data.parts?.filter((part) => part.flow).sort((a, b) => a.z - b.z).map(lock) || [];
+    const cloth = data.parts ? material(data.parts.find((part) => part.id === 'chest')) : null;
+    const motion = data.motion;
+    if (cloth && !(motion?.hairStepMs >= 7 && motion.hairStepMs <= 16 &&
+        motion.clothLagMs >= 8 && motion.clothLagMs <= 32 && motion.clothDecay >= 9 && motion.clothDecay <= 16)) {
+      throw new Error('髪と生地の応答時間が不正です');
+    }
+    return { rig, frames, locks, cloth, motion, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
   }
 
   function fallback(U, H, hero) {
@@ -62,10 +155,10 @@
       throw new Error('立ち上がりの表が不正です');
     }
     if (U.validateManifest(data).length || !Array.isArray(data.nape) || data.nape.length !== 2 || !data.nape.every(Number.isFinite) ||
-        !data.parts.some((part) => part.lift) || data.parts.some((part) => part.lift && (!(part.lift > 0 && part.lift < 2) || !part.strand)) ||
+        !data.parts.some((part) => part.flow) || !data.parts.some((part) => part.id === 'chest' && part.cloth) ||
         data.canvas[0] !== 1024 || data.canvas[1] !== 1434 ||
         !(data.scale > 0 && data.scale <= 1) || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every((n, i) => Number.isFinite(n) && n >= 0 && n < data.canvas[i])) ||
-        !['body', 'leg_l', 'leg_r', 'chest', 'bodice', 'shoulder', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
+        !['body', 'leg_l', 'leg_r', 'chest', 'shoulder', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
       throw new Error('部位の表が不正です');
     }
     // 両手と握りを同じ座標系で回す。支え手だけが伸びる部位表は読み込まない。
@@ -102,30 +195,25 @@
     }
     const [rig] = await Promise.all([readRig(), poseWorker(), poseWorker(), poseWorker()]);
     const m = model(rig, data, frames);
-    m.drawLocks = (ctx, view, moving) => drawLocks(U, ctx, m, view, moving);
+    // 一枚絵にも射撃時と同じ格子を描く。姿勢をまたいでも毛先の遅れを引き継ぐ。
+    m.drawLocks = (ctx, view) => {
+      const root = rig.sheetPoint('head', ...m.nape);
+      const local = U.multiply(view, U.translate(-root[0], -root[1]));
+      for (const { id } of m.locks) {
+        const { image, mesh, sheet } = rig.part(id);
+        const mat = U.multiply(local, sheet);
+        if (mesh) U.drawGrid(ctx, image, mesh, mat);
+        else {
+          ctx.setTransform(...mat);
+          ctx.drawImage(image.img, image.x, image.y);
+        }
+      }
+    };
     return m;
   }
 
-  // 一枚絵の襟足に同じ房を重ね、射撃の関節へ移る前後で毛先の慣性を保つ。
-  function drawLocks(U, ctx, m, view, moving) {
-    const root = m.rig.sheetPoint('head', ...m.nape);
-    const atNape = U.multiply(view, U.translate(-root[0], -root[1]));
-    for (const { id } of m.locks) {
-      const { image, grid, strand, anchor } = m.rig.part(id);
-      if (!moving) {
-        const mat = U.multiply(atNape, anchor);
-        ctx.setTransform(...mat);
-        ctx.drawImage(image.img, image.x, image.y);
-      } else {
-        const src = grid.src.map(([x, y]) => U.apply(anchor, x, y));
-        grid.dst = U.skinToChain(src, strand.restWorld, strand.points);
-        U.drawGrid(ctx, image, grid, atNape);
-      }
-    }
-  }
-
   function pose() {
-    return { stance: 'cover', lift: 0, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, fabric: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
+    return { stance: 'cover', lift: 0, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, fabric: 0, trailing: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
   }
 
   function kick(p, hero, time, point) {
@@ -147,23 +235,48 @@
       e * (v * c - (v * decay + x * (freq * freq + decay * decay)) * s)];
   }
 
-  function settle(p, dt, reduce) {
+  function settle(p, dt, reduce, motion) {
     if (reduce) {
-      p.fabric = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
+      p.wave.fill(0);
+      p.fabric = p.trailing = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
       return;
     }
-    // 髪は発光と同時に根元が動く。入力が先行しても、銃を起こすまでは下ろす。
+    // 髪は発光してからたわみ始める。入力が先行しても、銃を起こすまでは下ろす。
     if (barrelOut(p) && p.lockKick) {
       p.lockSpeed = Math.min(p.lockSpeed + p.lockKick, 28 * (1 - clamp(p.locks, 0, 1)));
       p.lockKick = 0;
     }
-    [p.locks, p.lockSpeed] = spring(p.locks, p.lockSpeed, dt, 11.5, 15);
     // 胸元の弾性は胸郭と分け、立ち上がり中の初弾は射撃姿勢への移行時に受ける。
     if (p.stance === 'aim' && p.impulse) {
       p.speed = clamp(p.speed + p.impulse, -56, 56);
       p.impulse = 0;
     }
-    [p.fabric, p.speed] = spring(p.fabric, p.speed, dt, 10.8, 31);
+    // 静止中は減衰の計算を繰り返さない。
+    if (!p.speed && !p.fabric && !p.trailing && !p.lockSpeed && !p.locks && !p.wave.some(Boolean)) return;
+    // 毛先を同時に動かさず、隣の区間の角度を追わせる。30/60/120 fps で同じ刻み。
+    const count = clamp(Math.ceil(dt * 240), 1, 24), step = dt / count;
+    const follow = 1 - Math.exp(-step * 1000 / motion.hairStepMs), easeHem = 1 - Math.exp(-step * 1000 / motion.clothLagMs);
+    for (let k = 0; k < count; k++) {
+      // 張った生地の下側は少し遅れて追いつく。縫い目までの距離に応じて混ぜる。
+      const prevFabric = p.fabric;
+      [p.fabric, p.speed] = spring(p.fabric, p.speed, step, motion.clothDecay, 31);
+      p.trailing += ((prevFabric + p.fabric) / 2 - p.trailing) * easeHem;
+      let drive = p.locks;
+      [p.locks, p.lockSpeed] = spring(p.locks, p.lockSpeed, step, 10.2, 14);
+      drive = (drive + p.locks) / 2;
+      for (let i = 0; i < p.wave.length; i++) {
+        const prev = p.wave[i];
+        p.wave[i] += (drive - prev) * follow;
+        drive = (prev + p.wave[i]) / 2;
+      }
+    }
+    if (Math.abs(p.speed) + Math.abs(p.fabric) + Math.abs(p.trailing) < 0.0001) {
+      p.speed = p.fabric = p.trailing = 0;
+    }
+    if (Math.abs(p.lockSpeed) + Math.abs(p.locks) < 0.0001 && p.wave.every((v) => Math.abs(v) < 0.0001)) {
+      p.wave.fill(0);
+      p.locks = p.lockSpeed = 0;
+    }
   }
 
   function hit(p) {
@@ -226,8 +339,11 @@
       else if (!reduce && p.cycle >= 0.06 && p.cycle < 0.94) p.stance = 'draw';
     }
     if (!up && p.stance !== 'aim') p.impulse = p.lockKick = 0;
-    settle(p, dt, reduce || !side);
-    const soft = clamp(p.fabric, -1.1, 1.1);
+    settle(p, dt, reduce || !side, m.motion);
+    if (side) {
+      stretch(m, clamp(p.fabric, -1.1, 1.1), clamp(p.trailing, -1.1, 1.1));
+      bendHair(m, p.wave);
+    }
     // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
     const bend = side ? smooth((1 - p.lift) / 0.16) : 0;
     p.drop = side ? 0 : DROP * (1 - p.expo);
@@ -263,8 +379,6 @@
       body: side ? { x: -2.5 * impact / scale, y: (0.9 * chest + 4 * bend + 5 * impact) / scale, rot: 0.008 + 0.03 * bend - 0.012 * chest }
         : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * impact },
       chest: { rot: 0.068 * bend - 0.061 * chest - 0.113 * impact, sy: 1 - 0.012 * chest - 0.024 * impact },
-      // 脇の縫い目を支点にし、照準や手首、背中の刺繍には振動を渡さない。
-      bodice: { x: 2.8 * soft, y: 4.2 * soft, rot: 0.079 * soft, sx: 1 - 0.022 * soft, sy: 1 + 0.048 * soft },
       shoulder: { rot: p.aim * sight - 0.098 * bend - 0.077 * back + 0.205 * impact, x: (-2.2 * back - impact) / scale, y: (1.8 * impact - 1.5 * back) / scale },
       arm_l: side ? { rot: 0.016 * (back - r) } : { rot: -0.09 * p.reload + 0.035 * impact + 0.04 * back },
       arm_r: side ? { rot: -0.112 * r + 0.04 * back + 0.17 * impact, x: -1.35 * r / scale }
@@ -277,9 +391,6 @@
         if (!part.strand) continue;
         const ribbon = part.id.startsWith('ribbon');
         st.offsets[part.id] = { rot: (ribbon ? 0.052 : 0.019) * (impact + back) };
-      }
-      for (const { id, lift } of m.locks) {
-        st.offsets[id] = { rot: lift * p.locks + 0.045 * impact };
       }
     }
     rig.update(dt);
@@ -368,7 +479,7 @@
         if (!view.nape) return;
         const x = (ox + view.nape[0]) * k, y = (oy + view.nape[1]) * k;
         g.save();
-        m.drawLocks(g, [k, 0, 0, k, x, y], Math.abs(view.sway) + Math.abs(p.lockSpeed) > 0.005);
+        m.drawLocks(g, [k, 0, 0, k, x, y]);
         g.restore();
       };
       if (def.behind) drawHair();

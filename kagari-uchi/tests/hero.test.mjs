@@ -8,8 +8,8 @@ const require = createRequire(import.meta.url)
 const H = require('../assets/hero.js')
 const U = require('../../ugoki/ugoki.js')
 
-// 胸元の布は胸郭に重なる別の絵。発砲の揺れを銃と手の支点には伝えない。
-const ALLOWED = /^(bodice|chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
+// 胸元は身頃に描き込み、布の伸縮を銃と手の支点には伝えない。
+const ALLOWED = /^(hair_back|chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
 for (const hero of ['momiji', 'rin']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
@@ -54,7 +54,7 @@ for (const hero of ['momiji', 'rin']) {
     assert.deepEqual(data.canvas, [1024, 1434])
     assert.ok(sw.includes(path + 'rig.json'))
     const { rig } = make()
-    for (const id of ['bodice', 'chest', 'shoulder', 'body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
+    for (const id of ['chest', 'shoulder', 'body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', ...(hero === 'rin' ? ['braid_l', 'braid_r'] : ['hair_back'])]) {
       assert.ok(rig.part(id), id)
     }
     assert.equal(rig.part('gun').parent, 'arm_r')
@@ -65,7 +65,8 @@ for (const hero of ['momiji', 'rin']) {
     assert.ok(atlas[20] & 0x10, '透過あり')
     const width = atlas.readUIntLE(24, 3) + 1, height = atlas.readUIntLE(27, 3) + 1
     const boxes = []
-    assert.equal(data.parts.length, 21)
+    assert.equal(data.parts.length, hero === 'rin' ? 17 : 13)
+    assert.ok(!rig.part('bodice'))
     for (const part of data.parts) {
       assert.match(part.id, ALLOWED)
       assert.equal(part.file, 'atlas.webp')
@@ -117,10 +118,10 @@ for (const hero of ['momiji', 'rin']) {
     P.kick(p, hero, 0, [350, 130])
     P.move(m, p, 0.016, { exposed: true, wind: 1 })
     assert.ok(P.point(m, p, 'gun', m.muzzle)[1] < 226)
-    const hair = m.rig.part('hair_back_2').strand
+    const hair = m.rig.part(m.locks[0].id)
     for (let i = 0; i < 60; i++) P.move(m, p, 1 / 60, { exposed: false, reload: true, reduce: true })
     assert.ok(p.expo < 0.01 && p.reload > 0.99 && p.recoil < 0.001)
-    assert.deepEqual(hair.points, hair.restWorld)
+    assert.equal(hair.mesh, null)
     assert.equal(m.rig.state.breathAmount, 0)
     assert.equal(m.rig.state.idleAmount, 0)
     assert.equal(p.stance, 'reload')
@@ -282,12 +283,11 @@ for (const hero of ['momiji', 'rin']) {
   test(hero + ' は銃を引くと肘、肩、胸郭、毛先が別々に動く', () => {
     const m = make(), p = P.pose(), target = [360, 114]
     const step = () => P.move(m, p, 1 / 60, { target, exposed: true })
-    const strand = hero === 'rin' ? 'braid_r' : 'hair_back_2'
     for (const [part, parent] of [['chest', 'body'], ['shoulder', 'chest'], ['arm_r', 'shoulder']]) {
       assert.equal(m.rig.part(part).parent, parent)
     }
     for (let i = 0; i < 50; i++) step()
-    const sample = () => ['arm_r', 'shoulder', 'chest', strand].map((id) => m.rig.state.offsets[id].rot)
+    const sample = () => ['arm_r', 'shoulder', 'chest'].map((id) => m.rig.state.offsets[id].rot).concat(p.wave[0])
     const before = sample()
     P.kick(p, hero, 1, target)
     step()
@@ -301,73 +301,105 @@ for (const hero of ['momiji', 'rin']) {
     for (let i = 0; i < 42; i++) step()
     assert.ok(sample().every((n, i) => Math.abs(n - before[i]) < 0.002))
   })
-  test(hero + ' は風で髪が浮かず、銃口が出てから根元と毛先が順に浮いて戻る', () => {
-    const m = make(), p = P.pose()
-    const { id } = m.locks[0]
-    const hair = m.rig.part(id).strand
-    const height = () => hair.points.at(-1)[1] - hair.points[0][1]
-    const step = (exposed) => P.move(m, p, 1 / 60, { exposed, wind: 1.4, target: [355, 113] })
+  test(hero + ' は襟足を固定し、銃口が出た後に中ほどから毛先へ反動が伝わる', () => {
+    const m = make(), p = P.pose(), target = [355, 113]
+    const step = (exposed) => P.move(m, p, 1 / 60, { exposed, wind: 1.4, target })
     for (let i = 0; i < 120; i++) step(false)
     assert.equal(P.frame(m, p).sway, 0)
-    assert.ok(height() > 50)
-    const rest = height()
-    P.kick(p, hero, 2, [355, 113])
+    assert.ok(m.locks.every(({ id }) => m.rig.part(id).mesh === null))
+    P.kick(p, hero, 2, target)
     for (let i = 0; i < 5; i++) step(true)
     assert.equal(p.locks, 0)
-    const roots = [], tips = []
-    for (let i = 0; i < 60; i++) {
+    const peaks = m.locks.map(() => ({ middle: [], tip: [] }))
+    const peak = (samples) => samples.indexOf(Math.max(...samples))
+    for (let i = 0; i < 85; i++) {
       step(true)
-      roots.push(p.locks)
-      tips.push(rest - height())
+      m.locks.forEach(({ id }, k) => {
+        const mesh = m.rig.part(id).mesh
+        if (!mesh) return
+        const { cols, rows, src, dst } = mesh, n = cols + 1
+        assert.deepEqual(dst.slice(0, 2 * n), src.slice(0, 2 * n))
+        const displacement = (row) => {
+          const j = row * n + Math.floor(cols / 2)
+          return Math.hypot(dst[j][0] - src[j][0], dst[j][1] - src[j][1])
+        }
+        peaks[k].middle.push(displacement(4))
+        peaks[k].tip.push(displacement(rows))
+      })
     }
-    assert.ok(Math.max(...tips) > 12)
-    assert.ok(roots.indexOf(Math.max(...roots)) < tips.indexOf(Math.max(...tips)))
-    assert.ok(Math.abs(p.locks) < 0.001)
-    assert.ok(Math.hypot(...hair.points.at(-1).map((v, i) => v - hair.restWorld.at(-1)[i])) < 0.2)
-    for (let i = 0; i < 120; i++) {
-      if (i % 4 === 0) P.kick(p, hero, 4 + i / 60, [355, 113])
-      step(true)
-      assert.ok(Math.abs(p.locks) < 1)
+    for (const { middle, tip } of peaks) {
+      assert.ok(Math.max(...tip) > 100)
+      assert.ok(peak(middle) < peak(tip))
     }
-    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
-    assert.equal(p.locks, 0)
-    assert.deepEqual(hair.restWorld, hair.points)
+    if (hero === 'rin') assert.ok(peak(peaks[0].tip) < peak(peaks[1].tip))
+    assert.ok(m.locks.every(({ id }) => m.rig.part(id).mesh === null))
   })
-  test(hero + ' は発砲の直後に胸元が遅れて揺れ、反対に戻って収まる', () => {
+  test(hero + ' は背中と裾を保って胸元が伸び戻り、画面の更新頻度で変わらない', () => {
     const results = []
-    for (const fps of [30, 60, 120]) {
+    for (const fps of [30, 60, 120, 240]) {
       const m = make(), p = P.pose(), target = [360, 100]
       const step = () => P.move(m, p, 1 / fps, { exposed: true, target })
-      assert.equal(m.rig.part('bodice').parent, 'chest')
+      const part = m.rig.part('chest')
       for (let i = 0; i < fps; i++) step()
-      assert.equal(p.fabric, 0)
+      assert.equal(part.mesh, null)
       P.kick(p, hero, 1, target)
       assert.equal(p.fabric, 0)
       const samples = []
       for (let i = 1; i <= fps; i++) {
         step()
-        if (i % (fps / 30) === 0) samples.push(m.rig.state.offsets.bodice.y)
+        if (i % (fps / 30) !== 0) continue
+        const mesh = part.mesh
+        if (mesh) m.cloth.weights.forEach((weight, j) => {
+          if (!weight) assert.deepEqual(mesh.src[j], mesh.dst[j])
+        })
+        const j = 4 * (m.cloth.mesh.cols + 1) - 1
+        samples.push(mesh ? mesh.dst[j][1] - mesh.src[j][1] : 0)
       }
-      assert.ok(samples[0] > 2)
+      assert.ok(samples[0] > 4)
       assert.ok(samples[3] < 0 && Math.abs(samples[3]) < samples[0])
-      assert.ok(Math.abs(samples.at(-1)) < 0.001)
+      assert.equal(samples.at(-1), 0)
       results.push(samples.map((x) => Math.round(x * 10000)))
     }
-    assert.deepEqual(results[0], results[1])
-    assert.deepEqual(results[0], results[2])
+    for (const samples of results.slice(1)) assert.deepEqual(results[0], samples)
   })
-  test(hero + ' は連射でも振れ幅が有界で、動きを減らすと残りの反動も消える', () => {
+  test(hero + ' は連射でも生地と毛束が裏返らず、動きを減らすと余韻も消える', () => {
     const m = make(), p = P.pose()
+    const area = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (a - x) * (v - y)
+    const parts = ['chest', ...m.locks.map(({ id }) => id)].map((id) => m.rig.part(id))
     for (let i = 0; i < 125; i++) {
       if (i % 4 === 0) P.kick(p, hero, i / 60, [360, 110])
       P.move(m, p, 1 / 60, { exposed: true })
-      const panel = m.rig.state.offsets.bodice
-      assert.ok(Math.abs(panel.y) <= 4.63 && Math.abs(panel.rot) < 0.09)
+      assert.ok(Math.abs(p.locks) < 1.1)
+      for (const { mesh } of parts) {
+        if (!mesh) continue
+        const { rows, cols, dst } = mesh
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+          const a = y * (cols + 1) + x, b = a + cols + 1
+          assert.ok(area(dst[a], dst[a + 1], dst[b + 1]) > 0)
+          assert.ok(area(dst[a], dst[b + 1], dst[b]) > 0)
+        }
+      }
       assert.deepEqual(m.rig.part('hand_r').sheet, m.rig.part('gun').sheet)
     }
     P.move(m, p, 1 / 60, { exposed: true, reduce: true })
-    assert.deepEqual([p.fabric, p.speed, p.impulse], [0, 0, 0])
-    assert.equal(m.rig.state.offsets.bodice.rot, 0)
+    assert.deepEqual([p.fabric, p.trailing, p.speed, p.impulse, p.locks, ...p.wave], Array(5 + p.wave.length).fill(0))
+    P.move(m, p, 1 / 60, { exposed: true })
+    assert.ok(parts.every((part) => part.mesh === null))
+  })
+  test(hero + ' は部位表だけで毛先と生地の遅れを調整でき、照準は変わらない', () => {
+    const run = (hairStepMs, clothLagMs) => {
+      const m = P.model(U.createRig(data.parts), { ...data, motion: { ...data.motion, hairStepMs, clothLagMs } })
+      const p = P.pose(), target = [320, 95]
+      const step = () => P.move(m, p, 1 / 60, { target, exposed: true })
+      for (let i = 0; i < 60; i++) step()
+      P.kick(p, hero, 1, target)
+      for (let i = 0; i < 3; i++) step()
+      return { hair: p.wave[7], fabric: p.trailing, muzzle: P.point(m, p, 'gun', m.muzzle) }
+    }
+    const quick = run(7, 8), slow = run(16, 32)
+    assert.ok(quick.hair > slow.hair && quick.fabric > slow.fabric)
+    assert.deepEqual(quick.muzzle, slow.muzzle)
+    assert.throws(() => run(0, 18), /応答時間/)
   })
   test(hero + ' は被弾後に肩を引いて構え直し、動きを減らす設定では揺れない', () => {
     const m = make(), p = P.pose()
@@ -416,4 +448,31 @@ test('戦場と射撃のファイルをオフラインで使えるよう保存�
     assert.ok(sw.includes('assets/' + file))
     assert.ok(readFileSync(new URL('../assets/' + file, import.meta.url)).length)
   }
+})
+
+test('ウゴキは格子の有無によらず親と画面の変換を各一回だけ適用する', () => {
+  const rig = U.createRig([{ id: 'cloth', pivot: [0, 0], image: { img: {}, x: 0, y: 0 } }])
+  rig.state.x = 5
+  rig.solve()
+  const grid = U.createGrid(0, 0, 50, 60, 1, 1)
+  grid.dst = grid.src.map(([x, y]) => [x + 2, y + 3])
+  const draw = (mesh) => {
+    const calls = []
+    let matrix
+    const noop = () => {}
+    rig.part('cloth').mesh = mesh
+    rig.draw({
+      save: noop, restore: noop, beginPath: noop, rect: noop, moveTo: noop, lineTo: noop, closePath: noop, clip: noop,
+      setTransform: (...args) => { matrix = args },
+      drawImage: () => calls.push(matrix),
+    }, [2, 0, 0, 2, 0, 0])
+    return calls
+  }
+  const moved = [2, 0, 0, 2, 14, 6]
+  assert.deepEqual(draw(grid), [moved, moved])
+  const pinned = U.createGrid(0, 0, 50, 60, 4, 6)
+  pinned.startCol = pinned.startRow = 1
+  pinned.endRow = 5
+  assert.equal(draw(pinned).length, 1 + 3 * 4 * 2)
+  assert.deepEqual(draw(null), [[2, 0, 0, 2, 10, 0]])
 })
