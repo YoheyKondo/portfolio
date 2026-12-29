@@ -8,8 +8,8 @@ const require = createRequire(import.meta.url)
 const H = require('../assets/hero.js')
 const U = require('../../ugoki/ugoki.js')
 
-// 揺らしてよいのは髪・服の裾・小物と、呼吸と反動による胴・腕・頭の動きだけ（依頼の方針。体の部位だけを揺らす部位は作らない）
-const ALLOWED = /^(chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
+// 胸元の布は胸郭に重なる別の絵。発砲の揺れを銃と手の支点には伝えない。
+const ALLOWED = /^(bodice|chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
 for (const hero of ['momiji', 'rin']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
@@ -49,24 +49,35 @@ for (const hero of ['momiji', 'rin']) {
   const data = JSON.parse(read('rig.json'))
   const make = () => P.model(U.createRig(data.parts), data)
   const soleY = (f, d) => f.y + (d.sole ?? 0) * f.sx * Math.sin(f.tilt) + d.base * f.sy * Math.cos(f.tilt)
-  test(hero + ' の本番素材は透過 PNG で、大きさ・親子・保存先がそろう', () => {
+  test(hero + ' の全身の部位を透過 WebP 一枚から原寸で取り出せる', () => {
     assert.deepEqual(U.validateManifest(data), [])
     assert.deepEqual(data.canvas, [1024, 1434])
     assert.ok(sw.includes(path + 'rig.json'))
     const { rig } = make()
-    for (const id of ['chest', 'shoulder', 'body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
+    for (const id of ['bodice', 'chest', 'shoulder', 'body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
       assert.ok(rig.part(id), id)
     }
     assert.equal(rig.part('gun').parent, 'arm_r')
     assert.deepEqual(rig.part('gun').pivot, rig.part('hand_r').pivot)
     assert.ok(rig.part('gun').z < rig.part('hand_r').z)
+    const atlas = read('atlas.webp')
+    assert.equal(atlas.toString('ascii', 8, 16), 'WEBPVP8X')
+    assert.ok(atlas[20] & 0x10, '透過あり')
+    const width = atlas.readUIntLE(24, 3) + 1, height = atlas.readUIntLE(27, 3) + 1
+    const boxes = []
+    assert.equal(data.parts.length, 21)
     for (const part of data.parts) {
       assert.match(part.id, ALLOWED)
+      assert.equal(part.file, 'atlas.webp')
       assert.ok(sw.includes(path + part.file))
-      const png = read(part.file)
-      assert.equal(png.toString('ascii', 1, 4), 'PNG')
-      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], data.canvas)
-      assert.equal(png[25], 6, 'RGBA')
+      const [u, v, w, h, x, y] = part.rect
+      assert.ok(part.rect.every((n) => Number.isInteger(n) && n >= 0))
+      assert.ok(w > 0 && h > 0 && u + w <= width && v + h <= height)
+      assert.ok(x + w <= data.canvas[0] && y + h <= data.canvas[1])
+      for (const [a, b, c, d] of boxes) {
+        assert.ok(u + w <= a || v + h <= b || u >= a + c || v >= b + d, part.id + ' の絵が別の部位に重ならない')
+      }
+      boxes.push(part.rect)
       for (const p of [part.pivot, ...(part.strand?.points || []), data.muzzle, data.chamber, data.barrel]) {
         assert.ok(p.every((v, i) => v >= 0 && v < data.canvas[i]))
       }
@@ -149,7 +160,7 @@ for (const hero of ['momiji', 'rin']) {
     P.move(m, p, 0, { exposed: false, reload: true, progress: 0.9, reduce: true })
     assert.equal(p.stance, 'cover')
   })
-  test(hero + ' は立ち上がりの中間原画 14 枚を通り、頭頂を連続して動かして同じ道を戻る', () => {
+  test(hero + ' は立ち上がりの中間原画 16 枚を通り、頭頂を連続して動かして同じ道を戻る', () => {
     const m = make(), p = P.pose(), seq = []
     let last = Infinity
     for (let i = 0; i < 80; i++) {
@@ -162,7 +173,7 @@ for (const hero of ['momiji', 'rin']) {
       if (i) assert.ok(Math.abs(last - y) < 2.1, '頭頂が急に飛ばない')
       last = y
     }
-    assert.deepEqual(seq, ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'aim'])
+    assert.deepEqual(seq, ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'aim'])
     const back = []
     for (let i = 0; i < 80; i++) {
       P.move(m, p, 1 / 240, { exposed: false })
@@ -170,8 +181,14 @@ for (const hero of ['momiji', 'rin']) {
     }
     assert.deepEqual(back, seq.reverse())
   })
-  test(hero + ' は立ち上がりで同じ絵を伸縮せず、踏み込む靴が横に滑らない', () => {
+  test(hero + ' は右足だけ先に踏み出し、着地した靴の横位置と原画の縦横比を保つ', () => {
     const m = make(), p = P.pose()
+    const planted = data.rise.find((v) => v.pose === 'turn')
+    const [wx] = m.rig.part('body').pivot
+    const heel = data.contacts.waist[0] + (data.contacts.leg_r[0] - wx) * data.scale
+    assert.ok(Math.abs(planted.footX - heel) < 0.001)
+    assert.ok(heel - data.rise[0].footX >= 18)
+    let lastFoot = 0
     for (let i = 0; i <= 300; i++) {
       p.lift = i / 300
       P.move(m, p, 0, { exposed: true })
@@ -182,16 +199,22 @@ for (const hero of ['momiji', 'rin']) {
       assert.equal(f.sy, d.scale)
       const height = d.head * f.sy
       assert.ok(height >= 42 && height <= 47, p.stance + ' の頭の大きさ')
-      if (d.sole === undefined) continue
+      assert.ok(Number.isFinite(d.sole))
       const x = f.x + d.sole * f.sx * Math.cos(f.tilt) - d.base * f.sy * Math.sin(f.tilt)
-      assert.ok(Math.abs(x - data.contacts.support) < 0.001)
-      assert.ok(soleY(f, d) > 265, p.stance + ' の靴が浮かない')
+      assert.ok(x >= lastFoot - 0.001 && x <= heel + 0.001, '右足が着地前に後ろへ戻らない')
+      if (p.lift >= planted.at) {
+        assert.ok(Math.abs(x - heel) < 0.001)
+        assert.ok(soleY(f, d) > 265, p.stance + ' の靴が浮かない')
+      }
+      lastFoot = x
     }
     for (const key of data.rise.slice(0, -1)) {
       p.lift = key.at
       P.move(m, p, 0, { exposed: true })
       assert.equal(p.stance, key.pose)
-      assert.ok(Math.abs(soleY(P.frame(m, p), data.poses[key.pose]) - key.ground) < 0.001)
+      const f = P.frame(m, p), d = data.poses[key.pose]
+      assert.ok(Math.abs(soleY(f, d) - key.ground) < 0.001, key.pose)
+      assert.ok(Math.abs(f.x + d.sole * f.sx * Math.cos(f.tilt) - d.base * f.sy * Math.sin(f.tilt) - key.footX) < 0.001)
     }
   })
   test(hero + ' は 30・60・120 fps で同じ時間に同じ位置を通って構える', () => {
@@ -278,6 +301,74 @@ for (const hero of ['momiji', 'rin']) {
     for (let i = 0; i < 42; i++) step()
     assert.ok(sample().every((n, i) => Math.abs(n - before[i]) < 0.002))
   })
+  test(hero + ' は風で髪が浮かず、銃口が出てから根元と毛先が順に浮いて戻る', () => {
+    const m = make(), p = P.pose()
+    const { id } = m.locks[0]
+    const hair = m.rig.part(id).strand
+    const height = () => hair.points.at(-1)[1] - hair.points[0][1]
+    const step = (exposed) => P.move(m, p, 1 / 60, { exposed, wind: 1.4, target: [355, 113] })
+    for (let i = 0; i < 120; i++) step(false)
+    assert.equal(P.frame(m, p).sway, 0)
+    assert.ok(height() > 50)
+    const rest = height()
+    P.kick(p, hero, 2, [355, 113])
+    for (let i = 0; i < 5; i++) step(true)
+    assert.equal(p.locks, 0)
+    const roots = [], tips = []
+    for (let i = 0; i < 60; i++) {
+      step(true)
+      roots.push(p.locks)
+      tips.push(rest - height())
+    }
+    assert.ok(Math.max(...tips) > 12)
+    assert.ok(roots.indexOf(Math.max(...roots)) < tips.indexOf(Math.max(...tips)))
+    assert.ok(Math.abs(p.locks) < 0.001)
+    assert.ok(Math.hypot(...hair.points.at(-1).map((v, i) => v - hair.restWorld.at(-1)[i])) < 0.2)
+    for (let i = 0; i < 120; i++) {
+      if (i % 4 === 0) P.kick(p, hero, 4 + i / 60, [355, 113])
+      step(true)
+      assert.ok(Math.abs(p.locks) < 1)
+    }
+    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
+    assert.equal(p.locks, 0)
+    assert.deepEqual(hair.restWorld, hair.points)
+  })
+  test(hero + ' は発砲の直後に胸元が遅れて揺れ、反対に戻って収まる', () => {
+    const results = []
+    for (const fps of [30, 60, 120]) {
+      const m = make(), p = P.pose(), target = [360, 100]
+      const step = () => P.move(m, p, 1 / fps, { exposed: true, target })
+      assert.equal(m.rig.part('bodice').parent, 'chest')
+      for (let i = 0; i < fps; i++) step()
+      assert.equal(p.fabric, 0)
+      P.kick(p, hero, 1, target)
+      assert.equal(p.fabric, 0)
+      const samples = []
+      for (let i = 1; i <= fps; i++) {
+        step()
+        if (i % (fps / 30) === 0) samples.push(m.rig.state.offsets.bodice.y)
+      }
+      assert.ok(samples[0] > 2)
+      assert.ok(samples[3] < 0 && Math.abs(samples[3]) < samples[0])
+      assert.ok(Math.abs(samples.at(-1)) < 0.001)
+      results.push(samples.map((x) => Math.round(x * 10000)))
+    }
+    assert.deepEqual(results[0], results[1])
+    assert.deepEqual(results[0], results[2])
+  })
+  test(hero + ' は連射でも振れ幅が有界で、動きを減らすと残りの反動も消える', () => {
+    const m = make(), p = P.pose()
+    for (let i = 0; i < 125; i++) {
+      if (i % 4 === 0) P.kick(p, hero, i / 60, [360, 110])
+      P.move(m, p, 1 / 60, { exposed: true })
+      const panel = m.rig.state.offsets.bodice
+      assert.ok(Math.abs(panel.y) <= 4.63 && Math.abs(panel.rot) < 0.09)
+      assert.deepEqual(m.rig.part('hand_r').sheet, m.rig.part('gun').sheet)
+    }
+    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
+    assert.deepEqual([p.fabric, p.speed, p.impulse], [0, 0, 0])
+    assert.equal(m.rig.state.offsets.bodice.rot, 0)
+  })
   test(hero + ' は被弾後に肩を引いて構え直し、動きを減らす設定では揺れない', () => {
     const m = make(), p = P.pose()
     const step = (reduce = false) => P.move(m, p, 1 / 60, { exposed: true, reduce })
@@ -303,7 +394,7 @@ for (const hero of ['momiji', 'rin']) {
     }
   })
   test(hero + ' のしゃがみ・構え・装填の各原画はオフラインで読める', () => {
-    for (const name of ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'reload']) {
+    for (const name of ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'reload']) {
       const def = data.poses[name]
       assert.equal(def.file, name + '.webp')
       assert.ok(sw.includes(path + def.file))
@@ -313,7 +404,7 @@ for (const hero of ['momiji', 'rin']) {
       assert.ok(bytes[20] & 0x10, '透過あり')
       const width = bytes.readUIntLE(24, 3) + 1, height = bytes.readUIntLE(27, 3) + 1
       assert.ok(def.base <= height && def.base > 0)
-      for (const [x, y] of [def.muzzle, def.chamber, def.crown || def.cartridge, ...(def.hair || [])]) {
+      for (const [x, y] of [def.muzzle, def.chamber, def.crown || def.cartridge, ...(def.nape ? [def.nape] : [])]) {
         assert.ok(x >= 0 && x < width && y >= 0 && y < height)
       }
     }

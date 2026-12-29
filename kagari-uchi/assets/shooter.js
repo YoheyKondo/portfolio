@@ -4,7 +4,7 @@
 
   const X = 67, Y = 242, DROP = 152;
   const RISE = 0.3, RETURN = 0.31;
-  const STANCES = ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'aim'];
+  const STANCES = ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'aim'];
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
   const smooth = (x) => {
@@ -17,7 +17,8 @@
     const [x, y] = rig.part('gun').pivot;
     const angle = Math.atan2(muzzle[1] - barrel[1], muzzle[0] - barrel[0]);
     const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
-    return { rig, frames, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
+    const locks = data.parts?.filter((part) => part.lift).sort((a, b) => a.z - b.z) || [];
+    return { rig, frames, locks, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
   }
 
   function fallback(U, H, hero) {
@@ -28,8 +29,24 @@
     });
   }
 
-  // 絵を一度に全部展開すると、透明部分だけでも 1 人あたり約 90 MB を使う。
-  // 2 枚ずつ読み、切り詰めに使う大きなキャンバスも 1 枚だけにする。
+  // 原寸 PNG を全部展開してから余白を探すと、透明部分だけで約 90 MB。
+  // 配信時に余白を除き、支点の計算には元の 1024 × 1434 の座標を使う。
+  function unpack(atlas, part, canvas) {
+    if (part.file !== 'atlas.webp' || !Array.isArray(part.rect) ||
+        part.rect.length !== 6 || !part.rect.every((v) => Number.isInteger(v) && v >= 0)) {
+      throw new Error('部位の切り出し位置が不正です');
+    }
+    const [u, v, w, h, x, y] = part.rect;
+    if (!w || !h || u + w > atlas.width || v + h > atlas.height || x + w > canvas[0] || y + h > canvas[1]) {
+      throw new Error('部位が画像の外に出ています');
+    }
+    const img = document.createElement('canvas');
+    img.width = w;
+    img.height = h;
+    img.getContext('2d').drawImage(atlas, u, v, w, h, 0, 0, w, h);
+    return { ...part, image: { img, x, y } };
+  }
+
   async function load(U, hero) {
     const base = 'assets/rig/' + hero + '/';
     const response = await fetch(base + 'rig.json');
@@ -39,14 +56,16 @@
     const names = [...STANCES.slice(0, -1), 'reload'];
     if (!Array.isArray(data.rise) || data.rise.length !== STANCES.length ||
         data.rise[0].at !== 0 || data.rise.at(-1).at !== 1 || !Number.isFinite(data.contacts?.support) ||
-        !data.rise.every((v, i) => v.pose === STANCES[i] && [v.at, v.x, v.y, v.ground].every(Number.isFinite) &&
-          v.ground > v.y && (!i || v.at > data.rise[i - 1].at)) ||
+        !data.rise.every((v, i) => v.pose === STANCES[i] && [v.at, v.x, v.y, v.ground, v.footX].every(Number.isFinite) &&
+          v.ground > v.y && v.footX > 0 && (v.pose !== 'aim' || v.footX === data.contacts.support) && (!i || v.at > data.rise[i - 1].at)) ||
         !['waist', 'leg_l', 'leg_r'].every((id) => Array.isArray(data.contacts?.[id]) && data.contacts[id].length === 2 && data.contacts[id].every(Number.isFinite))) {
       throw new Error('立ち上がりの表が不正です');
     }
-    if (U.validateManifest(data).length || data.canvas[0] !== 1024 || data.canvas[1] !== 1434 ||
+    if (U.validateManifest(data).length || !Array.isArray(data.nape) || data.nape.length !== 2 || !data.nape.every(Number.isFinite) ||
+        !data.parts.some((part) => part.lift) || data.parts.some((part) => part.lift && (!(part.lift > 0 && part.lift < 2) || !part.strand)) ||
+        data.canvas[0] !== 1024 || data.canvas[1] !== 1434 ||
         !(data.scale > 0 && data.scale <= 1) || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every((n, i) => Number.isFinite(n) && n >= 0 && n < data.canvas[i])) ||
-        !['body', 'leg_l', 'leg_r', 'chest', 'shoulder', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
+        !['body', 'leg_l', 'leg_r', 'chest', 'bodice', 'shoulder', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
       throw new Error('部位の表が不正です');
     }
     // 両手と握りを同じ座標系で回す。支え手だけが伸びる部位表は読み込まない。
@@ -55,37 +74,19 @@
       .every((p) => p.parent === 'arm_r' && p.pivot[0] === grip[0] && p.pivot[1] === grip[1])) {
       throw new Error('両手と銃の支点が一致しません');
     }
-    const [w, h] = data.canvas;
-    const cv = document.createElement('canvas');
-    cv.width = w;
-    cv.height = h;
-    const g = cv.getContext('2d', { willReadFrequently: true });
-    const images = {};
-    const files = data.parts.map((p) => p.file);
-    async function worker() {
-      while (files.length) {
-        const file = files.shift();
-        const image = await U.loadImage(base + file);
-        if (image.width !== w || image.height !== h) throw new Error('部位の大きさが違います');
-        g.clearRect(0, 0, w, h);
-        g.drawImage(image, 0, 0);
-        const box = U.alphaBounds(g.getImageData(0, 0, w, h).data, w, h);
-        if (!box) throw new Error('部位の絵が空です');
-        const img = document.createElement('canvas');
-        img.width = box.w;
-        img.height = box.h;
-        img.getContext('2d').drawImage(cv, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
-        images[file] = { img, x: box.x, y: box.y };
-      }
+    async function readRig() {
+      const atlas = await U.loadImage(base + 'atlas.webp');
+      return U.createRig(data.parts.map((part) => unpack(atlas, part, data.canvas)), { breathPerMinute: data.breathPerMinute });
     }
-    await Promise.all([worker(), worker()]);
-    cv.width = cv.height = 0;
     const frames = {};
     async function readPose(name) {
       const def = data.poses && data.poses[name];
       if (!def || def.file !== name + '.webp' || !Number.isFinite(def.base) || !(def.scale > 0 && def.scale <= 1) ||
           (name === 'reload' ? !Number.isFinite(def.left)
-            : !Array.isArray(def.crown) || !(def.crown[1] < def.base) || !Number.isFinite(def.sole ?? 0))) throw new Error('姿勢の表が不正です');
+            : !Array.isArray(def.crown) || !(def.crown[1] < def.base) || !Number.isFinite(def.sole))) throw new Error('姿勢の表が不正です');
+      if (def.nape && (!Array.isArray(def.nape) || def.nape.length !== 2 || !def.nape.every(Number.isFinite))) {
+        throw new Error('髪の結び目が不正です');
+      }
       const image = await U.loadImage(base + def.file);
       // 初めて立ち上がる瞬間に WebP の展開が集中しないよう、先読み中に済ませる。
       if (image.decode) await image.decode().catch(() => { /* 読み込み済みなら通常の描画を使う */ });
@@ -93,41 +94,38 @@
         Array.isArray(v) && v.length === 2 && v[0] >= 0 && v[0] < image.width && v[1] >= 0 && v[1] < image.height)) {
         throw new Error('姿勢の座標が不正です');
       }
-      frames[name] = splitLocks(image, def.hair);
+      frames[name] = { body: image };
     }
     // 原画をすべて直列に待つと、ゲーム開始時に代替の絵が長く残る。
     async function poseWorker() {
       while (names.length) await readPose(names.shift());
     }
-    await Promise.all([poseWorker(), poseWorker(), poseWorker()]);
-    return model(U.fromManifest(data, images), data, frames);
+    const [rig] = await Promise.all([readRig(), poseWorker(), poseWorker(), poseWorker()]);
+    const m = model(rig, data, frames);
+    m.drawLocks = (ctx, view, moving) => drawLocks(U, ctx, m, view, moving);
+    return m;
   }
 
-  // 手・膝・銃が重なる原画はそのまま使い、輪郭から外に出た毛先だけを切り分ける。
-  // 根元を重ねておくと、風で傾いても肩との間にすき間が開かない。
-  function splitLocks(image, hair) {
-    if (!hair) return { body: image };
-    const [root, ...edge] = hair;
-    function layer(isHair) {
-      const out = document.createElement('canvas');
-      out.width = image.width;
-      out.height = image.height;
-      const ctx = out.getContext('2d');
-      ctx.beginPath();
-      if (!isHair) ctx.rect(0, 0, out.width, out.height);
-      ctx.moveTo(0, 0);
-      for (const [x, y] of edge) ctx.lineTo(x + (isHair ? 5 : -5), y);
-      ctx.lineTo(0, edge[edge.length - 1][1]);
-      ctx.closePath();
-      ctx.clip('evenodd');
-      ctx.drawImage(image, 0, 0);
-      return out;
+  // 一枚絵の襟足に同じ房を重ね、射撃の関節へ移る前後で毛先の慣性を保つ。
+  function drawLocks(U, ctx, m, view, moving) {
+    const root = m.rig.sheetPoint('head', ...m.nape);
+    const atNape = U.multiply(view, U.translate(-root[0], -root[1]));
+    for (const { id } of m.locks) {
+      const { image, grid, strand, anchor } = m.rig.part(id);
+      if (!moving) {
+        const mat = U.multiply(atNape, anchor);
+        ctx.setTransform(...mat);
+        ctx.drawImage(image.img, image.x, image.y);
+      } else {
+        const src = grid.src.map(([x, y]) => U.apply(anchor, x, y));
+        grid.dst = U.skinToChain(src, strand.restWorld, strand.points);
+        U.drawGrid(ctx, image, grid, atNape);
+      }
     }
-    return { body: layer(false), hair: layer(true), root };
   }
 
   function pose() {
-    return { stance: 'cover', lift: 0, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, locks: 0, sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
+    return { stance: 'cover', lift: 0, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, fabric: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
   }
 
   function kick(p, hero, time, point) {
@@ -136,7 +134,36 @@
     p.firedAt = time;
     p.expo = Math.max(p.expo, 0.32);
     p.at = point;
+    // 初弾の入力は片膝の姿勢でも受ける。構え切るまでの複数発は一度分に抑える。
+    p.impulse = hero === 'rin' ? 51 : 42;
+    p.lockKick = hero === 'rin' ? 28 : 24;
     p.recoil = Math.min(1.45, p.recoil + (hero === 'rin' ? 1.32 : 0.82));
+  }
+
+  // 減衰振動の解析解。連射中もフレームの刻み方で振幅が変わらないようにする。
+  function spring(x, v, dt, decay, freq) {
+    const e = Math.exp(-decay * dt), s = Math.sin(freq * dt) / freq, c = Math.cos(freq * dt);
+    return [e * (x * c + (v + decay * x) * s),
+      e * (v * c - (v * decay + x * (freq * freq + decay * decay)) * s)];
+  }
+
+  function settle(p, dt, reduce) {
+    if (reduce) {
+      p.fabric = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
+      return;
+    }
+    // 髪は発光と同時に根元が動く。入力が先行しても、銃を起こすまでは下ろす。
+    if (barrelOut(p) && p.lockKick) {
+      p.lockSpeed = Math.min(p.lockSpeed + p.lockKick, 28 * (1 - clamp(p.locks, 0, 1)));
+      p.lockKick = 0;
+    }
+    [p.locks, p.lockSpeed] = spring(p.locks, p.lockSpeed, dt, 11.5, 15);
+    // 胸元の弾性は胸郭と分け、立ち上がり中の初弾は射撃姿勢への移行時に受ける。
+    if (p.stance === 'aim' && p.impulse) {
+      p.speed = clamp(p.speed + p.impulse, -56, 56);
+      p.impulse = 0;
+    }
+    [p.fabric, p.speed] = spring(p.fabric, p.speed, dt, 10.8, 31);
   }
 
   function hit(p) {
@@ -145,7 +172,7 @@
   }
 
   function barrelOut(p) {
-    return ['turn', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'aim'].includes(p.stance);
+    return ['turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'aim'].includes(p.stance);
   }
 
   // 原画の時刻は等間隔でない。時間を巻き戻す場合も同じ二枚の間を通る。
@@ -173,7 +200,7 @@
 
   function move(m, p, dt, action) {
     const { rig, scale } = m, st = rig.state;
-    const { exposed, reload, clear, reduce, wind = 0, target } = action;
+    const { exposed, reload, clear, reduce, target } = action;
     const side = !!m.poses;
     const ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-dt * rate));
     const rising = exposed || clear;
@@ -198,6 +225,9 @@
       if (p.cycle >= 0.14 && p.cycle < 0.88) p.stance = 'reload';
       else if (!reduce && p.cycle >= 0.06 && p.cycle < 0.94) p.stance = 'draw';
     }
+    if (!up && p.stance !== 'aim') p.impulse = p.lockKick = 0;
+    settle(p, dt, reduce || !side);
+    const soft = clamp(p.fabric, -1.1, 1.1);
     // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
     const bend = side ? smooth((1 - p.lift) / 0.16) : 0;
     p.drop = side ? 0 : DROP * (1 - p.expo);
@@ -209,12 +239,10 @@
     if (!up || barrelOut(p)) {
       p.shoulder = ease(p.shoulder, p.recoil, 29);
       p.chest = ease(p.chest, p.shoulder, 21);
-      p.locks = ease(p.locks, p.chest, 13);
       p.recoil *= Math.exp(-dt * m.decay);
     }
     const r = reduce ? 0 : p.recoil, back = reduce ? 0 : p.shoulder;
     const chest = reduce ? 0 : p.chest, impact = p.flinch;
-    const follow = reduce ? 0 : p.locks - 0.68 * p.shoulder;
     const [wx, wy] = rig.part('body').pivot;
     const lean = clamp((p.at[1] - 122) / 120, -1, 1);
     // 肩から狙い、残った角度を握りで補正する。手の大きさと両腕の長さを保つ。
@@ -229,12 +257,14 @@
     st.y = waist[1] - wy * scale + (side ? 0 : 2 * p.flinch);
     st.breathPerMinute = m.rate + 14 * p.stress;
     st.breathAmount = st.idleAmount = reduce ? 0 : 1;
-    st.wind = reduce ? [0, 0] : [wind - 2.2 * back, 13 * follow - 4 * impact];
+    st.wind = [0, 0];
     // 胸郭の動きは腰を支点にする。肩、肘、握りは別の軸で受け、銃と両手は同時に動かす。
     st.offsets = {
       body: side ? { x: -2.5 * impact / scale, y: (0.9 * chest + 4 * bend + 5 * impact) / scale, rot: 0.008 + 0.03 * bend - 0.012 * chest }
         : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * impact },
       chest: { rot: 0.068 * bend - 0.061 * chest - 0.113 * impact, sy: 1 - 0.012 * chest - 0.024 * impact },
+      // 脇の縫い目を支点にし、照準や手首、背中の刺繍には振動を渡さない。
+      bodice: { x: 2.8 * soft, y: 4.2 * soft, rot: 0.079 * soft, sx: 1 - 0.022 * soft, sy: 1 + 0.048 * soft },
       shoulder: { rot: p.aim * sight - 0.098 * bend - 0.077 * back + 0.205 * impact, x: (-2.2 * back - impact) / scale, y: (1.8 * impact - 1.5 * back) / scale },
       arm_l: side ? { rot: 0.016 * (back - r) } : { rot: -0.09 * p.reload + 0.035 * impact + 0.04 * back },
       arm_r: side ? { rot: -0.112 * r + 0.04 * back + 0.17 * impact, x: -1.35 * r / scale }
@@ -245,8 +275,11 @@
     if (side && !reduce) {
       for (const part of rig.parts) {
         if (!part.strand) continue;
-        const weight = part.id.startsWith('braid') ? 0.95 : part.id.startsWith('ribbon') ? 0.56 : 0.65;
-        st.offsets[part.id] = { rot: weight * (0.16 * follow + 0.052 * impact) };
+        const ribbon = part.id.startsWith('ribbon');
+        st.offsets[part.id] = { rot: (ribbon ? 0.052 : 0.019) * (impact + back) };
+      }
+      for (const { id, lift } of m.locks) {
+        st.offsets[id] = { rot: lift * p.locks + 0.045 * impact };
       }
     }
     rig.update(dt);
@@ -288,7 +321,7 @@
   // 膝をついた原画の表示位置と、発光・弾道に使う位置を同じ式で計算する。
   function frame(m, p) {
     if (!m.poses || p.stance === 'aim') return null;
-    const def = m.poses[p.stance], st = m.rig.state;
+    const def = m.poses[p.stance];
     // 屈んだ絵を立ち姿の縦幅まで拡大すると、膝を伸ばす前に顔と銃が膨らむ。
     // 倍率は一枚ごとに固定し、頭頂を移動させる。接地中は手前の靴が横滑りしないよう最小限傾ける。
     const sx = def.scale, sy = sx;
@@ -299,9 +332,11 @@
       const i = interval(keys, t);
       const cx = track(keys, i, t, 'x'), cy = track(keys, i, t, 'y');
       const [u, v] = def.crown;
+      // 踏み込む右足だけを先に送り、着地後は射撃リグと同じ横位置に固定する。
+      // 左足の引きと骨盤の回転は各原画で描き分け、全身の横拡大は使わない。
       if (def.sole !== undefined) {
         const dx = (def.sole - u) * sx, dy = (def.base - v) * sy;
-        const ratio = (m.contacts.support - cx) / Math.hypot(dx, dy);
+        const ratio = (track(keys, i, t, 'footX') - cx) / Math.hypot(dx, dy);
         tilt = Math.atan2(dx, dy) - Math.asin(clamp(ratio, -1, 1));
       }
       x = cx - (u * Math.cos(tilt) - v * Math.sin(tilt)) * sx;
@@ -320,28 +355,30 @@
     }
     const cos = Math.cos(tilt), sin = Math.sin(tilt);
     const project = ([u, v]) => [x + u * sx * cos - v * sy * sin, y + u * sx * sin + v * sy * cos];
-    const sway = st.idleAmount ? 0.017 * Math.sin(3.6 * st.time) + 0.024 * st.wind[0] : 0;
+    const nape = def.nape ? project(def.nape) : null;
     const cartridge = def.cartridge ? project(def.cartridge) : null;
-    return { x, y, sx, sy, tilt, sway, cartridge, muzzle: project(def.muzzle), chamber: project(def.chamber) };
+    return { x, y, sx, sy, tilt, nape, sway: p.locks, cartridge, muzzle: project(def.muzzle), chamber: project(def.chamber) };
   }
 
   function draw(g, m, p, k, ox, oy) {
     const view = frame(m, p);
     if (view) {
+      const def = m.poses[p.stance];
+      const drawHair = () => {
+        if (!view.nape) return;
+        const x = (ox + view.nape[0]) * k, y = (oy + view.nape[1]) * k;
+        g.save();
+        m.drawLocks(g, [k, 0, 0, k, x, y], Math.abs(view.sway) + Math.abs(p.lockSpeed) > 0.005);
+        g.restore();
+      };
+      if (def.behind) drawHair();
       g.save();
       g.translate(view.x, view.y);
       g.rotate(view.tilt);
       g.scale(view.sx, view.sy);
-      const { body, hair, root } = m.frames[p.stance];
-      if (hair) {
-        g.save();
-        g.translate(...root);
-        g.rotate(view.sway);
-        g.drawImage(hair, -root[0], -root[1]);
-        g.restore();
-      }
-      g.drawImage(body, 0, 0);
+      g.drawImage(m.frames[p.stance].body, 0, 0);
       g.restore();
+      if (!def.behind) drawHair();
       return view;
     }
     m.rig.draw(g, [k, 0, 0, k, ox * k, (oy + p.drop) * k]);
