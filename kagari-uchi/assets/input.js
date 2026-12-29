@@ -10,13 +10,13 @@
   }
 
   // 立ち上がりの終盤は横画面の下に隠れていた靴まで見える。接地後は靴底を基準にする。
-  const PORTRAIT_HERO_SCALE = 0.8;
-  const LANDSCAPE_HERO_SCALE = 1.05;
+  const PORTRAIT_HERO_SCALE = 0.88;
+  const LANDSCAPE_HERO_SCALE = 1.1;
 
   function layer(portrait, ground) {
     const scale = portrait ? PORTRAIT_HERO_SCALE : LANDSCAPE_HERO_SCALE;
-    return portrait ? { x: 9, y: 554 - Math.max(267, ground) * scale, scale }
-      : { x: 67 * (1 - scale), y: 267 * (1 - scale), scale };
+    return portrait ? { x: 2, y: 554 - Math.max(267, ground) * scale, scale }
+      : { x: 0, y: 267 * (1 - scale), scale };
   }
 
   const world = (layer, [x, y]) => [layer.x + layer.scale * x, layer.y + layer.scale * y];

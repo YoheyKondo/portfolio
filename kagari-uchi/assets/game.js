@@ -655,10 +655,11 @@
       g.lineWidth = 1.2;
       g.stroke();
       g.clip();
-      const height = 322, width = height * img.width / img.height;
+      // 被弾枠の高さは顔の位置で約 80 点。リノは羽根から顎までが原画の約 4 割。
+      const height = G.hero === 'ginba_rino' ? 170 : 322, width = height * img.width / img.height;
       // リノの被弾絵では顔を枠の中央に合わせる。
-      const left = G.hero === 'ginba_rino' ? 55 - width / 2 : G.hero === 'momiji' ? -32 : -4;
-      g.drawImage(img, left, 188, width, height);
+      const left = G.hero === 'ginba_rino' ? 51 - width / 2 : G.hero === 'momiji' ? -32 : -4;
+      g.drawImage(img, left, G.hero === 'ginba_rino' ? 191 : 188, width, height);
     }
     g.restore();
   }

@@ -4,9 +4,10 @@
   "recoilDecay": 16,
   "motion": {
     "lowerStyle": "skirt",
+    "waist": 0.39, "hem": 0.95,
     "hairStepMs": 9,
     "clothLagMs": 16,
-    "clothDecay": 10.8,
+    "clothDecay": 9.5,
     "riseMs": 340,
     "returnMs": 350,
     "gatherMs": 54,
@@ -14,7 +15,7 @@
     "coverLean": 0.75,
     "hipShift": 1.85,
     "compression": 0.048,
-    "bounce": 0.94,
+    "bounce": 1.2,
     "sway": 0.95
   },
   "scale": 0.201,
@@ -692,7 +693,7 @@
         "top": 375,
         "peak": 420,
         "hem": 493,
-        "fall": 13
+        "fall": 14.6
       },
       "rect": [476, 685, 312, 312, 258, 219]
     },

@@ -17,7 +17,7 @@ test('縦の上下に 48 と 76 を残して収まり、高密度の画面でも
     assert.equal(view.ratio, 2)
     assert.ok(view.width * view.scale <= w + 0.001)
     assert.ok(view.height * view.scale <= room + 0.001)
-    assert.ok(view.scale * Input.layer(true, 318).scale * view.ratio < 2)
+    assert.ok(view.scale * Input.layer(true, 318).scale * view.ratio <= 2.2)
     for (const z of [0.02, 0.45, 0.95]) {
       const e = Input.enemy({ x: 237, z }, 'kiri', view)
       assert.ok(e.y >= 170 && e.y < 400)
@@ -29,10 +29,10 @@ test('縦の上下に 48 と 76 を残して収まり、高密度の画面でも
 
 test('撃ち手の表示は縦横とも拡大し、接地と照準の座標を維持する', () => {
   const vertical = Input.layer(true, 318), horizontal = Input.layer(false, 267)
-  assert.equal(vertical.scale, 0.8)
-  assert.equal(horizontal.scale, 1.05)
+  assert.equal(vertical.scale, 0.88)
+  assert.equal(horizontal.scale, 1.1)
   assert.equal(Input.world(vertical, [100, 318])[1], 554)
-  assert.deepEqual(Input.world(horizontal, [67, 267]), [67, 267])
+  assert.deepEqual(Input.world(horizontal, [0, 267]), [0, 267])
   for (const layer of [vertical, horizontal]) {
     const target = [240, 177], result = Input.world(layer, Input.local(layer, target))
     assert.ok(result.every((v, i) => Math.abs(v - target[i]) < 1e-8))

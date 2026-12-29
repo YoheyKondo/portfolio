@@ -10,7 +10,7 @@
     "lowerStyle": "fitted",
     "hairStepMs": 10,
     "clothLagMs": 18,
-    "clothDecay": 10.8,
+    "clothDecay": 9.5,
     "riseMs": 340,
     "returnMs": 350,
     "gatherMs": 54,
@@ -18,7 +18,7 @@
     "coverLean": 0.7,
     "hipShift": 1.85,
     "compression": 0.06,
-    "bounce": 1.12,
+    "bounce": 1.42,
     "sway": 0.95
   },
   "scale": 0.207,
@@ -1667,7 +1667,7 @@
         "top": 373,
         "peak": 448,
         "hem": 533,
-        "fall": 12.5
+        "fall": 16.0
       },
       "rect": [
         4,
