@@ -59,6 +59,10 @@
     points.push(add(kneeR, 11, 0), add(kneeL, -10, 0), add(heel, 29, -5), add(heel, -11, -4));
     for (const x of [-10, 24]) points.push(add(ankleL, x * Math.cos(boot) - 21 * Math.sin(boot), x * Math.sin(boot) + 21 * Math.cos(boot)));
     points.push([-60, -30], [270, -30], [270, 370], [-60, 370]);
+    // 目・鼻・口を含む頭の周囲に境界を置き、腕の三角形が顔を横切らないようにする。
+    for (const x of [-27, -16, -5, 6, 17, 28]) points.push(add(crown, x, 0), add(crown, x, 51));
+    for (const y of [10, 20, 30, 40]) points.push(add(crown, -27, y), add(crown, 28, y));
+    for (const x of [-20, -6, 8, 22]) points.push(add(crown, x, 45));
     return points;
   }
 
@@ -112,12 +116,14 @@
         Object.assign(joints, data.poses.reload.joints);
       }
       key.src = surface(joints);
+      const [cx, cy] = key.src[0];
+      key.head = key.src.map(([x, y]) => x >= cx - 27 && x <= cx + 28 && y >= cy && y <= cy + 51);
       key.faces = triangles(key.src);
       key.edges = [];
       for (const face of key.faces) {
         for (let i = 0; i < 3; i++) {
           const a = face[i], b = face[(i + 1) % 3];
-          if (a > b) continue;
+          if (a > b || (key.head[a] && key.head[b])) continue;
           const [x, y] = key.src[a], [u, v] = key.src[b];
           const cheek = (a === 0 || a === 1 || (b >= 16 && b <= 19)) && key.at < 0.3;
           key.edges.push([a, b, (cheek ? 0.27 : 0.52) * Math.hypot(u - x, v - y)]);
@@ -163,7 +169,10 @@
   function bind(key, target) {
     const dst = target.map((p) => p.slice());
     const { src, faces, edges } = key;
-    const flex = (i) => i < 2 ? 0.02 : i >= 16 ? 1 : i >= 9 ? 0.08 : 0.25;
+    // 顔の領域は頭頂の移動量だけで動かす。顔の作画自体を伸縮させない。
+    const [dx, dy] = dst[0].map((v, i) => v - src[0][i]);
+    for (let i = 0; i < src.length; i++) if (key.head[i]) dst[i] = add(src[i], dx, dy);
+    const flex = (i) => key.head[i] ? 0 : i < 2 ? 0.02 : i >= 16 ? 1 : i >= 9 ? 0.08 : 0.25;
     for (let pass = 0; pass < 6; pass++) {
       let safe = true;
       for (const [a, b, max] of edges) {
@@ -186,11 +195,17 @@
         const ratio = area(dst[a], dst[b], dst[c]) / area(src[a], src[b], src[c]);
         if (ratio > 0.32 && ratio < 2.4) continue;
         safe = false;
-        for (const i of [a, b, c]) dst[i] = along(dst[i], src[i], 0.18);
+        for (const i of [a, b, c]) if (!key.head[i]) dst[i] = along(dst[i], src[i], 0.18);
       }
       if (safe) return dst;
     }
-    return faces.every(([a, b, c]) => area(dst[a], dst[b], dst[c]) > 0) ? dst : src;
+    // 極端な姿勢では変位を全体で縮める。顔だけを崩して反転を回避しない。
+    if (faces.every(([a, b, c]) => area(dst[a], dst[b], dst[c]) > 0)) return dst;
+    for (let t = 0.5; t >= 0.0625; t *= 0.5) {
+      const safe = src.map((p, i) => along(p, dst[i], t));
+      if (faces.every(([a, b, c]) => area(safe[a], safe[b], safe[c]) > 0)) return safe;
+    }
+    return src;
   }
 
   function move(m, p, dt, up, reload, reduce) {

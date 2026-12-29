@@ -225,6 +225,41 @@ for (const hero of ['momiji', 'rin', 'kohaku']) {
     assert.deepEqual(back, expected.reverse())
     assert.ok(hands.size > 130 && knees.size > 95)
   })
+  test(hero + ' は立ち上がり・戻り・反転・装填で顔の25点を同じ量だけ動かす', () => {
+    const m = make(), p = P.pose()
+    const area = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (v - y) * (a - x)
+    const checked = new Set()
+    const check = () => {
+      const f = P.frame(m, p)
+      if (!f || !f.key.head) return
+      const { key, dst } = f, src = key.src
+      checked.add(key.pose)
+      for (const dx of [-16, -7, 2, 11, 20]) {
+        for (const dy of [8, 17, 26, 35, 44]) {
+          const pt = [src[0][0] + dx, src[0][1] + dy]
+          let found = false
+          for (const [a, b, c] of key.faces) {
+            const total = area(src[a], src[b], src[c])
+            const weights = [area(pt, src[b], src[c]), area(src[a], pt, src[c]), area(src[a], src[b], pt)].map((v) => v / total)
+            if (weights.some((v) => v < -1e-8)) continue
+            const mapped = [0, 1].map((k) => weights[0] * dst[a][k] + weights[1] * dst[b][k] + weights[2] * dst[c][k])
+            const error = Math.hypot(mapped[0] - dst[0][0] - dx, mapped[1] - dst[0][1] - dy)
+            assert.ok(error < 1e-5, key.pose + ' の顔が伸縮しない: ' + dx + ',' + dy + ' (' + error + ')')
+            found = true
+            break
+          }
+          assert.ok(found, key.pose + ' の顔が格子の中にある')
+        }
+      }
+    }
+    for (const [count, state] of [[45, { exposed: true }], [18, {}], [12, { exposed: true }], [90, {}], [120, { reload: true, progress: 0.5 }], [48, { exposed: true }]]) {
+      for (let i = 0; i < count; i++) {
+        P.move(m, p, 1 / 120, { target: [275, 221], ...state })
+        check()
+      }
+    }
+    assert.deepEqual([...checked].sort(), Object.keys(data.poses).sort())
+  })
   test(hero + ' は右足を先に送り、左足を引いて膝を伸ばす間も支え足を保つ', () => {
     const m = make(), p = P.pose()
     const planted = data.rise.find((v) => v.pose === 'turn')
