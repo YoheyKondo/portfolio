@@ -136,12 +136,19 @@ body.touch-ui .touch{display:flex}
 .title-lead{margin:0;max-width:30em;font-size:14px;color:var(--sub)}
 .pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;border:0}
 .pick legend{width:100%;margin-bottom:4px;font-size:12px;color:var(--flame);letter-spacing:.1em}
-.hero-card{display:flex;align-items:flex-end;gap:8px;width:min(30vw,266px);min-height:150px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;overflow:hidden}
+.heroes{width:min(100%,1090px);min-width:0;flex-wrap:nowrap}
+.hero-card{display:flex;flex:1;min-width:0;align-items:flex-end;gap:8px;min-height:150px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;overflow:hidden}
 .hero-card img{flex:none;width:auto;height:140px;object-fit:contain;object-position:top}
 .hero-card span{display:flex;flex-direction:column;gap:2px;align-self:center}
 .hero-card b{font:400 22px/1.1 var(--f-head);color:var(--ember-soft)}
 .hero-card small{font:700 12px var(--f-body);color:var(--flame)}
 .hero-card em{font-style:normal;font-size:12px;line-height:1.5;color:var(--sub)}
+@media (max-width:920px){
+  .hero-card{flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+  .hero-card img{height:100px}
+  .hero-card b{font-size:clamp(13px,3.9vw,19px)}
+  .hero-card em{display:none}
+}
 .hero-card[aria-pressed="true"]{border-color:var(--flame);box-shadow:0 0 0 2px var(--flame),0 0 18px #ff9a3c55;background:linear-gradient(180deg,#3a2a40,var(--panel))}
 .chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 14px var(--f-body);cursor:pointer}
 .chip[aria-pressed="true"]{border-color:var(--flame);color:var(--dark-ink);background:var(--flame)}
@@ -259,10 +266,7 @@ body.action .banner.go{animation-duration:1.15s}
   .ov-result .ov-btns{gap:7px}
   .ov-result .ov-btns .b{flex:1;padding:7px 6px;font-size:14px}
   .ov-result .ov-btns .b-hot{flex-basis:100%}
-  .heroes{width:100%;flex-wrap:nowrap}
-  .hero-card{flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px}
-  .hero-card span{text-align:center}
-  .hero-card b{font-size:17px}
+  .hero-card{padding:5px 1px}
   .hero-card img{height:clamp(74px,12vh,100px)}
   .controls .chip,.diffs .chip{padding:0 10px}
   .stages{width:100%;flex-wrap:nowrap;gap:5px}
@@ -338,9 +342,9 @@ body.left-hand .tb-side{flex-direction:row-reverse}
 .meter-toggle{display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse;
   min-height:48px;cursor:pointer;font-weight:700;color:var(--flame);margin-top:4px}
 .meter-toggle input{width:24px;height:24px;margin:0}
-.tune-head{border-top:1px solid var(--line);padding:14px 0 8px;margin-top:15px}
+.tune-head{flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0 8px;margin-top:15px}
 .tune-head h3{font:400 21px var(--f-head);color:var(--flame);margin:0}
-.tune-head .chip{padding:0 14px}
+.tune-head .chip{padding:0 10px}
 .tuning{display:flex;flex-direction:column;margin:0;padding:12px 0;border:none}
 .tuning:disabled{opacity:.55}
 .tuning label span{font:700 18px var(--f-num);font-variant-numeric:tabular-nums;color:var(--ember-soft)}
@@ -351,7 +355,7 @@ body.left-hand .tb-side{flex-direction:row-reverse}
   .title-actions{width:100%;gap:6px;flex-wrap:nowrap}
   .title-actions .b{padding-inline:10px}
   .title-actions #btnStart{flex:auto;min-width:0}
-  .tune-head .chip{padding:0 10px}
+  .tune-head .chip{padding:0 6px;font-size:14px}
   .tune-head h3{font-size:18px}
 }
 @media (max-width:360px){

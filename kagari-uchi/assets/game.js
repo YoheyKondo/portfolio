@@ -657,7 +657,9 @@
       g.stroke();
       g.clip();
       const height = 322, width = height * img.width / img.height;
-      g.drawImage(img, G.hero === 'momiji' ? -32 : -4, 188, width, height);
+      // リノの被弾絵では顔を枠の中央に合わせる。
+      const left = G.hero === 'ginba_rino' ? 55 - width / 2 : G.hero === 'momiji' ? -32 : -4;
+      g.drawImage(img, left, 188, width, height);
     }
     g.restore();
   }
@@ -707,12 +709,12 @@
       const q = U.clamp((pose.cycle - 0.38) / 0.31, 0, 1);
       const x = cartridge[0] + (chamber[0] - cartridge[0]) * q;
       const y = cartridge[1] + (chamber[1] - cartridge[1]) * q;
-      A.spark(g, x, y, 2.5 + 3 * Math.sin(q * Math.PI), 0.88, G.hero === 'rin' ? '#e4cbff' : '#ffdb94');
+      A.spark(g, x, y, 2.5 + 3 * Math.sin(q * Math.PI), 0.88, G.hero === 'ginba_rino' ? '#bcfbff' : G.hero === 'rin' ? '#e4cbff' : '#ffdb94');
     }
     G.fx.forEach((f) => {
       if (f.type === 'shot' && firing) {
         const a = 1 - f.t / f.life;
-        A.tracer(g, muzzle[0], muzzle[1], f.x2, f.y2, a, G.hero === 'rin' ? '#d9c8ff' : '#ffd27a');
+        A.tracer(g, muzzle[0], muzzle[1], f.x2, f.y2, a, G.hero === 'ginba_rino' ? '#9cf8ff' : G.hero === 'rin' ? '#d9c8ff' : '#ffd27a');
         if (f.wide) A.tracer(g, muzzle[0], muzzle[1] - 1, f.x2, f.y2 - 1, a * 0.6, '#ffffff');
         if (f.t < 0.05) A.spark(g, muzzle[0], muzzle[1], G.hero === 'rin' ? 7 : 5, 1, '#fff1c2');
       }
@@ -795,7 +797,7 @@
       g.fillStyle = '#fff4df';
       g.fillText(filling ? '込め直し中' : '隠れている', x, y + kk);
       if (filling) {
-        g.fillStyle = G.hero === 'rin' ? '#dfbcff' : '#ffc474';
+        g.fillStyle = G.hero === 'ginba_rino' ? '#90f7ff' : G.hero === 'rin' ? '#dfbcff' : '#ffc474';
         g.fillRect(x - w / 2, y + 5 * kk, w * G.reloadT / G.heroDef.reload, 1.6);
       }
       g.restore();
@@ -805,7 +807,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (G.burstT > 0 || G.flashT > 0) {
       const a = G.burstT > 0 ? 0.25 + 0.1 * Math.sin(t * 10) : G.flashT * 0.5;
-      edge(G.hero === 'rin' ? `rgba(185,139,255,${a})` : `rgba(255,154,60,${a})`);
+      edge(G.hero === 'ginba_rino' ? `rgba(65,224,245,${a})` : G.hero === 'rin' ? `rgba(185,139,255,${a})` : `rgba(255,154,60,${a})`);
     }
     drawReaction();
     if (G.hurt > 0 && !reduce) edge(`rgba(255,40,60,${G.hurt * 0.55})`);
@@ -941,6 +943,7 @@
     document.querySelectorAll('.chip[data-diff]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.diff === save.diff)));
     $('leadMomiji').textContent = action ? '長押しで速射。灯火連射の間は弾が減らず、敵の溜めも止まる。' : R.HEROES.momiji.lead;
     $('leadRin').textContent = action ? '中心を射抜くと威力が倍に。霧裂きで最大3体を同時に撃つ。' : R.HEROES.rin.lead;
+    $('leadRino').textContent = action ? '24発を0.55秒で装填。銀羽の舞で4秒間、弾を使わず連射。' : R.HEROES.ginba_rino.lead;
     $('leadKohaku').textContent = action ? '24発の灯火銃。1発の威力はモミジの2倍。琥珀連射で5秒間、弾を使わず撃てる。' : R.HEROES.kohaku.lead;
     const focusNote = $('focusNote');
     focusNote.hidden = !save.focus.length;

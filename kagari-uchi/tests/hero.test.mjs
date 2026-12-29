@@ -11,7 +11,7 @@ const U = require('../../ugoki/ugoki.js')
 // 胸元は身頃に描き込み、布の伸縮を銃と手の支点には伝えない。
 const ALLOWED = /^(hair_back|chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
-for (const hero of ['momiji', 'rin', 'kohaku']) {
+for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
     const defs = H.rigDefs(hero, () => null)
     const ids = defs.map((d) => d.id)
@@ -43,7 +43,7 @@ test('game.js は ugoki.js より後に hero.js を読み、sw.js が ugoki.js �
 
 const P = require('../assets/shooter.js')
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
-for (const hero of ['momiji', 'rin', 'kohaku']) {
+for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
   const path = 'assets/rig/' + hero + '/'
   const read = (file) => readFileSync(new URL('../' + path + file, import.meta.url))
   const data = JSON.parse(read('rig.json'))
@@ -109,7 +109,7 @@ for (const hero of ['momiji', 'rin', 'kohaku']) {
     assert.ok(atlas[20] & 0x10, '透過あり')
     const width = atlas.readUIntLE(24, 3) + 1, height = atlas.readUIntLE(27, 3) + 1
     const boxes = []
-    assert.equal(data.parts.length, { momiji: 13, rin: 17, kohaku: 14 }[hero])
+    assert.equal(data.parts.length, { momiji: 13, rin: 17, kohaku: 14, ginba_rino: 13 }[hero])
     assert.ok(!rig.part('bodice'))
     for (const part of data.parts) {
       assert.match(part.id, ALLOWED)
@@ -416,7 +416,10 @@ for (const hero of ['momiji', 'rin', 'kohaku']) {
       })
     }
     for (const { middle, tip } of peaks) {
-      assert.ok(Math.max(...tip) > 100)
+      // リノのボブは根元から毛先まで約 100 px。短い毛束の跳ね過ぎも検出する。
+      const distance = Math.max(...tip)
+      if (hero === 'ginba_rino') assert.ok(distance > 18 && distance < 48)
+      else assert.ok(distance > 100)
       assert.ok(peak(middle) < peak(tip))
     }
     if (hero === 'rin') assert.ok(peak(peaks[0].tip) < peak(peaks[1].tip))

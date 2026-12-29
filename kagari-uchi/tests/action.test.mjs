@@ -7,6 +7,20 @@ const D = require('../assets/action.js')
 const A = require('../assets/art.js')
 const R = require('../assets/rules.js')
 
+test('銀羽リノを再選択でき、24 発を素早く装填し、中速で連射する', () => {
+  const id = 'ginba_rino'
+  const h = R.HEROES[id]
+  assert.equal(R.normalizeSave(JSON.stringify({ hero: id })).hero, id)
+  assert.equal(h.mag, 24)
+  assert.equal(h.reload, 0.55)
+  assert.ok(h.reload < R.HEROES.momiji.reload && h.reload < R.HEROES.rin.reload)
+  assert.equal(D.fire(id, true).damage, 2)
+  assert.ok(D.fire('momiji').interval < D.fire(id).interval && D.fire(id).interval < D.fire('rin').interval)
+  assert.equal(h.burst, 'rapid')
+  assert.equal(h.burstTime, 4)
+  assert.ok(D.fire(id, false, true).interval < D.fire(id).interval)
+})
+
 test('表示幅と余白にかかわらず同じ場所を狙う', () => {
   for (const width of [375, 1280]) {
     const height = width * 9 / 16

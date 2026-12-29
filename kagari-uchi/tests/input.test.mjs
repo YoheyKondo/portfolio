@@ -50,7 +50,7 @@ test('追加した処理は通信が切れても起動し、タイピングの�
   assert.ok(!source('assets/game.js').includes("getItem(R.STORE + '.mode')"))
 })
 
-for (const hero of ['momiji', 'rin', 'kohaku']) {
+for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
   const data = JSON.parse(source('assets/rig/' + hero + '/rig.json'))
   function make(compression) {
     const motion = { ...data.motion, compression }
