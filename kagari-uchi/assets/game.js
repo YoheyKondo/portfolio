@@ -528,8 +528,8 @@
     }
 
     updateEnemies(dt);
-    updateFx(dt);
     updateHero(dt);
+    updateFx(dt);
     G.shake = Math.max(0, G.shake - dt * 18);
     G.hurt = Math.max(0, G.hurt - dt * 2.2);
     G.flashT = Math.max(0, G.flashT - dt * 2.5);
@@ -538,6 +538,8 @@
 
   function updateFx(dt) {
     G.fx.forEach((f) => {
+      // 判定は即時。最初の弾道だけ、銃口が前へ向くまで表示の時計を待たせる。
+      if (f.type === 'shot' && !f.t && !G.over && !P.barrelOut(G.pose) && (G.exposed || G.time < G.pose.finishAt)) return;
       f.t += dt;
       if (f.type === 'puff') {
         f.x += f.vx * dt;
@@ -555,7 +557,8 @@
     // 1 フレーム内で指が離れても銃口が隠れたままにならないよう、反動の間は構えを残す。
     const intro = !reduce && G.time < 0.88 && G.keys + G.misses === 0;
     const raised = intro || G.exposed || (!G.over && G.time - G.pose.firedAt < 0.14);
-    P.move(G.model, G.pose, dt, { exposed: raised, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
+    const finish = !G.over && G.time < G.pose.finishAt;
+    P.move(G.model, G.pose, dt, { exposed: raised, finish, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
   }
 
   // ---- 描画 -----------------------------------------------------------------------
@@ -587,7 +590,7 @@
     const { model, pose } = G;
     const rig = model.rig;
     const { muzzle, chamber, cartridge } = P.draw(g, model, pose, k, ox, oy);
-    const firing = pose.stance === 'aim' || pose.stance === 'ready';
+    const firing = P.barrelOut(pose);
     A.lantern(g, chamber, muzzle, G.hero, reduce || !firing ? 0 : pose.recoil);
     if (cartridge && !reduce) {
       const q = U.clamp((pose.cycle - 0.38) / 0.31, 0, 1);
@@ -667,7 +670,7 @@
     }
 
     // 膝や手元に重ならないように、石垣の右端に弾込めの進み具合を置く。
-    if (pose.expo < 0.25 && !G.over) {
+    if (!G.over && (model.poses ? pose.stance === 'cover' || pose.stance === 'reload' : pose.expo < 0.25)) {
       const filling = G.ammo < G.heroDef.mag;
       const x = 167, y = 244, w = 53 * kk;
       g.save();
@@ -865,7 +868,7 @@
     setHeroHud();
     G = newRun(stage);
     const rig = G.model.rig;
-    G.pose.expo = reduce ? 0 : 1;
+    G.pose.lift = G.pose.expo = reduce ? 0 : 1;
     updateHero(0);
     rig.resetPhysics();
     mode = 'play';

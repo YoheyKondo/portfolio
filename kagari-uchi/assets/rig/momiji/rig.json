@@ -5,138 +5,78 @@
   ],
   "breathPerMinute": 17,
   "recoilDecay": 17,
-  "scale": 0.28551532033426186,
+  "scale": 0.2506203473945409,
   "palm": [
-    718,
-    739
+    529,
+    733
   ],
   "muzzle": [
-    906,
-    370
+    927,
+    394
   ],
   "chamber": [
-    844,
-    375
+    871,
+    398
   ],
   "barrel": [
-    825,
-    375
+    854,
+    398
+  ],
+  "contacts": {
+    "waist": [
+      71,
+      143
+    ],
+    "palm": [
+      138,
+      176
+    ],
+    "leg_l": [
+      77,
+      1301
+    ],
+    "leg_r": [
+      579,
+      1181
+    ]
+  },
+  "rise": [
+    {"pose":"cover","x":95,"y":99,"ground":267},
+    {"pose":"lift","x":99,"y":96,"ground":267},
+    {"pose":"ready","x":104,"y":89,"ground":267},
+    {"pose":"turn","x":109,"y":76,"ground":268},
+    {"pose":"push","x":106,"y":60,"ground":272},
+    {"pose":"stride","x":96,"y":45,"ground":278},
+    {"pose":"brace","x":94,"y":35,"ground":285},
+    {"pose":"aim","x":94,"y":31,"ground":289}
   ],
   "poses": {
-    "cover": {
-      "file": "cover.webp",
-      "left": 10,
-      "base": 970,
-      "scale": 0.219035,
-      "chamber": [
-        450,
-        381
-      ],
-      "muzzle": [
-        479,
-        344
-      ],
-      "hair": [
-        [
-          181,
-          383
-        ],
-        [
-          249,
-          274
-        ],
-        [
-          231,
-          363
-        ],
-        [
-          163,
-          415
-        ],
-        [
-          137,
-          506
-        ],
-        [
-          127,
-          592
-        ]
-      ]
-    },
-    "ready": {
-      "file": "ready.webp",
-      "left": 1,
-      "base": 996,
-      "scale": 0.205521,
-      "chamber": [
-        711,
-        232
-      ],
-      "muzzle": [
-        778,
-        224
-      ]
-    },
-    "reload": {
-      "file": "reload.webp",
-      "left": 3,
-      "base": 996,
-      "scale": 0.177,
-      "chamber": [
-        583,
-        377
-      ],
-      "muzzle": [
-        646,
-        304
-      ],
-      "hair": [
-        [
-          192,
-          234
-        ],
-        [
-          282,
-          115
-        ],
-        [
-          251,
-          230
-        ],
-        [
-          165,
-          303
-        ],
-        [
-          130,
-          409
-        ],
-        [
-          125,
-          534
-        ]
-      ],
-      "cartridge": [
-        578,
-        334
-      ]
-    }
+    "cover": {"file":"cover.webp","base":970,"chamber":[450,381],"muzzle":[479,344],"hair":[[181,383],[249,274],[231,363],[163,415],[137,506],[127,592]],"crown":[388,203]},
+    "lift": {"file":"lift.webp","tilt":0.027,"base":480,"crown":[262,42],"muzzle":[360,119],"chamber":[336,146]},
+    "ready": {"file":"ready.webp","tilt":0.01,"base":479,"crown":[279,33],"muzzle":[431,128],"chamber":[397,137]},
+    "turn": {"file":"turn.webp","tilt":-0.044,"base":477,"crown":[261,15],"muzzle":[478,115],"chamber":[447,120]},
+    "push": {"file":"push.webp","tilt":-0.009,"base":522,"crown":[254,18],"muzzle":[480,106],"chamber":[450,111]},
+    "stride": {"file":"stride.webp","tilt":0.032,"base":522,"crown":[251,5],"muzzle":[490,90],"chamber":[461,95]},
+    "brace": {"file":"brace.webp","tilt":-0.031,"base":522,"crown":[287,5],"muzzle":[535,100],"chamber":[504,103]},
+    "reload": {"file":"reload.webp","left":3,"base":996,"scale":0.177,"chamber":[583,377],"muzzle":[646,304],"hair":[[192,234],[282,115],[251,230],[165,303],[130,409],[125,534]],"cartridge":[578,334]}
   },
   "parts": [
-    {"id":"body","file":"body.png","pivot":[449,614],"z":20,"breath":{"sy":0.012},"idle":{"rot":0.008,"speed":0.19}},
-    {"id":"arm_l","file":"arm_l.png","parent":"body","pivot":[530,414],"z":17},
-    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[383,401],"z":48,"breath":{"y":-2,"rot":-0.005}},
-    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[698,431],"z":49},
-    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[698,431],"z":50},
-    {"id":"head","file":"head.png","parent":"body","pivot":[467,325],"z":33,"idle":{"rot":0.012,"speed":0.24}},
-    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[482,143],"z":35},
-    {"id":"hair_back_base","file":"hair_back_base.png","parent":"head","pivot":[419,249],"z":12,"strand":{"points":[[419,249],[367,354],[273,424],[191,541]],"stiffness":[0.52,0.16],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[414,221],"z":6,"strand":{"points":[[414,221],[317,272],[221,323],[145,421]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[429,244],"z":7,"strand":{"points":[[429,244],[364,362],[266,485],[165,565]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[444,267],"z":8,"strand":{"points":[[444,267],[412,392],[378,538],[287,633]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_side_l","file":"hair_side_l.png","parent":"head","pivot":[413,241],"z":15,"strand":{"points":[[413,241],[305,273],[182,323],[111,377]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_side_r","file":"hair_side_r.png","parent":"head","pivot":[422,254],"z":16,"strand":{"points":[[422,254],[397,375],[358,492],[307,596]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"peony","file":"peony.png","parent":"hair_top","pivot":[451,199],"z":39},
-    {"id":"earring_r","file":"sway_earring_r.png","parent":"head","pivot":[476,266],"z":36,"strand":{"points":[[476,266],[468,283],[468,295]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}}
+    {"id":"leg_l","file":"leg_l.png","parent":"body","pivot":[244,666],"z":6},
+    {"id":"leg_r","file":"leg_r.png","parent":"body","pivot":[375,662],"z":5},
+    {"id":"body","file":"body.png","pivot":[341,596],"z":20,"breath":{"sy":0.012},"idle":{"rot":0.004,"speed":0.19}},
+    {"id":"arm_l","file":"arm_l.png","parent":"body","pivot":[268,438],"z":16},
+    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[455,422],"z":48,"breath":{"y":-2,"rot":-0.003}},
+    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[739,449],"z":49},
+    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[739,449],"z":50},
+    {"id":"head","file":"head.png","parent":"body","pivot":[405,334],"z":33,"idle":{"rot":0.009,"speed":0.24}},
+    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[419,160],"z":35},
+    {"id":"hair_back_base","file":"hair_back_base.png","parent":"head","pivot":[351,259],"z":29,"strand":{"points":[[351,259],[316,362],[238,437],[177,555]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[348,227],"z":25,"strand":{"points":[[348,227],[257,261],[167,294],[89,372]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[364,236],"z":26,"strand":{"points":[[364,236],[293,332],[193,429],[95,488]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[380,245],"z":27,"strand":{"points":[[380,245],[338,351],[291,476],[200,549]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_side_l","file":"hair_side_l.png","parent":"head","pivot":[352,218],"z":28,"strand":{"points":[[352,218],[246,224],[122,244],[45,278]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"hair_side_r","file":"hair_side_r.png","parent":"head","pivot":[373,247],"z":30,"strand":{"points":[[373,247],[377,360],[368,473],[345,577]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
+    {"id":"peony","file":"peony.png","parent":"hair_top","pivot":[417,211],"z":39},
+    {"id":"earring_r","file":"sway_earring_r.png","parent":"head","pivot":[447,276],"z":36,"strand":{"points":[[447,276],[441,289],[440,302]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}}
   ]
 }

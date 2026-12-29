@@ -173,7 +173,8 @@
       // 二段の石垣。左はしゃがんだ頭を守り、右は射撃中に手を置く一段低い石。
       const high = broken ? 221 : 88;
       const row = broken ? 558 : 163;
-      g.drawImage(field.wall, 585, 163, 1178, 232, -8, 210, 225, 82);
+      g.drawImage(field.wall, 115, 255, 1178, 115, -8, 218, 225, 61);
+      g.drawImage(field.wall, 585, 163, 1178, 232, -8, 160, 225, 82);
       if (!broken) {
         g.drawImage(field.wall, 115, 255, 760, 115, -10, high + 66, 136, 61);
         g.drawImage(field.wall, 211, 255, 766, 115, -10, high + 119, 136, 66);
@@ -184,9 +185,9 @@
       shade.addColorStop(1, 'rgba(5,3,19,0.63)');
       g.fillStyle = shade;
       g.fillRect(-2, high + 6, 125, 270 - high);
-      g.fillRect(123, 229, 89, 42);
+      g.fillRect(123, 179, 89, 92);
       g.fillStyle = 'rgba(9,5,18,0.48)';
-      g.beginPath(); g.ellipse(156, 228, 17, 2.5, 0, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(141, 178, 17, 2.5, 0, 0, TAU); g.fill();
       g.fillStyle = 'rgba(8,5,16,0.45)';
       g.beginPath(); g.ellipse(65, 265, 63, 5, 0, 0, TAU); g.fill();
       g.restore();

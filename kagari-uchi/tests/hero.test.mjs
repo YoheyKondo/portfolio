@@ -9,7 +9,7 @@ const H = require('../assets/hero.js')
 const U = require('../../ugoki/ugoki.js')
 
 // 揺らしてよいのは髪・服の裾・小物と、呼吸と反動による胴・腕・頭の動きだけ（依頼の方針。体の部位だけを揺らす部位は作らない）
-const ALLOWED = /^(body|arm_[lr]|hand_r|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
+const ALLOWED = /^(body|leg_[lr]|arm_[lr]|hand_r|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
 for (const hero of ['momiji', 'rin']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
@@ -53,7 +53,7 @@ for (const hero of ['momiji', 'rin']) {
     assert.deepEqual(data.canvas, [1024, 1434])
     assert.ok(sw.includes(path + 'rig.json'))
     const { rig } = make()
-    for (const id of ['body', 'arm_l', 'arm_r', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
+    for (const id of ['body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
       assert.ok(rig.part(id), id)
     }
     assert.equal(rig.part('gun').parent, 'arm_r')
@@ -110,13 +110,57 @@ for (const hero of ['momiji', 'rin']) {
     }
     P.kick(p, hero, 0.2, [280, 150])
     P.move(m, p, 1 / 60, { exposed: true })
-    assert.equal(p.stance, 'ready')
+    assert.equal(p.stance, 'lift')
     assert.ok(P.frame(m, p).muzzle[0] < 220)
-    for (let i = 0; i < 10; i++) P.move(m, p, 1 / 60, { exposed: true })
+    for (let i = 0; i < 14; i++) P.move(m, p, 1 / 60, { exposed: true })
     assert.equal(p.stance, 'aim')
     assert.equal(P.frame(m, p), null)
     for (let i = 0; i < 15; i++) P.move(m, p, 1 / 60, { exposed: false })
     assert.equal(p.stance, 'cover')
+  })
+  test(hero + ' は立ち上がりの 6 枚を通り、頭頂を連続して動かして同じ道を戻る', () => {
+    const m = make(), p = P.pose(), seq = []
+    let last = Infinity
+    for (let i = 0; i < 65; i++) {
+      P.move(m, p, 1 / 240, { exposed: true })
+      if (p.stance !== seq.at(-1)) seq.push(p.stance)
+      const f = P.frame(m, p)
+      if (!f) continue
+      const [cx, cy] = data.poses[p.stance].crown
+      const y = f.y + cx * f.sx * Math.sin(f.tilt) + cy * f.sy * Math.cos(f.tilt)
+      if (i) assert.ok(Math.abs(last - y) < 2.1, '頭頂が急に飛ばない')
+      last = y
+    }
+    assert.deepEqual(seq, ['cover', 'lift', 'ready', 'turn', 'push', 'stride', 'brace', 'aim'])
+    const back = []
+    for (let i = 0; i < 65; i++) {
+      P.move(m, p, 1 / 240, { exposed: false })
+      if (p.stance !== back.at(-1)) back.push(p.stance)
+    }
+    assert.deepEqual(back, seq.reverse())
+  })
+  test(hero + ' は途中で押し直しても腰の上げ下げを続け、動きを減らす場合はすぐ構える', () => {
+    const m = make(), p = P.pose()
+    P.move(m, p, 0.12, { exposed: true })
+    const mid = p.lift
+    P.move(m, p, 1 / 60, { exposed: false })
+    assert.ok(p.lift < mid && p.lift > mid - 0.08)
+    P.move(m, p, 1 / 60, { exposed: true })
+    assert.ok(Math.abs(mid - p.lift) < 0.01)
+    P.move(m, p, 0, { exposed: true, reduce: true })
+    assert.equal(p.stance, 'aim')
+    P.move(m, p, 0, { exposed: false, reduce: true })
+    assert.equal(p.stance, 'cover')
+  })
+  test(hero + ' は短いタップでも射撃姿勢まで進み、銃を上に向けている間は弾道を出さない', () => {
+    const m = make(), p = P.pose()
+    P.kick(p, hero, 0, [350, 110])
+    for (let i = 1; i <= 15; i++) {
+      P.move(m, p, 1 / 60, { exposed: i < 8, finish: i / 60 < p.finishAt })
+      assert.equal(P.barrelOut(p), i >= 3)
+    }
+    assert.equal(p.stance, 'aim')
+    assert.ok(p.expo < 0.25, '見た目が戻る前に遮蔽へ入れる')
   })
   test(hero + ' は反動中も左手を石垣に置き、右手と銃が同じ角度を保つ', () => {
     const m = make(), p = P.pose()
@@ -125,13 +169,18 @@ for (const hero of ['momiji', 'rin']) {
       for (let i = 0; i < 25; i++) {
         P.move(m, p, 1 / 60, { exposed: true, target, wind: 0.8 })
         const [x, y] = P.point(m, p, 'arm_l', data.palm)
-        assert.ok(Math.hypot(x - 151, y - 226) < 0.001)
+        assert.ok(Math.hypot(x - 138, y - 176) < 0.001)
+        for (const id of ['leg_l', 'leg_r']) {
+          const [u, v] = data.contacts[id], st = m.rig.state
+          const [px, py] = m.rig.sheetPoint(id, u, v)
+          assert.ok(Math.hypot(px - st.x - u * st.scale, py - st.y - v * st.scale) < 0.001)
+        }
         assert.deepEqual(m.rig.part('gun').world, m.rig.part('hand_r').world)
       }
     }
   })
   test(hero + ' のしゃがみ・構え・装填の各原画はオフラインで読める', () => {
-    for (const name of ['cover', 'ready', 'reload']) {
+    for (const name of ['cover', 'lift', 'ready', 'turn', 'push', 'stride', 'brace', 'reload']) {
       const def = data.poses[name]
       assert.equal(def.file, name + '.webp')
       assert.ok(sw.includes(path + def.file))
@@ -141,7 +190,7 @@ for (const hero of ['momiji', 'rin']) {
       assert.ok(bytes[20] & 0x10, '透過あり')
       const width = bytes.readUIntLE(24, 3) + 1, height = bytes.readUIntLE(27, 3) + 1
       assert.ok(def.base <= height && def.base > 0)
-      for (const [x, y] of [def.muzzle, def.chamber, ...(def.hair || [])]) {
+      for (const [x, y] of [def.muzzle, def.chamber, def.crown || def.cartridge, ...(def.hair || [])]) {
         assert.ok(x >= 0 && x < width && y >= 0 && y < height)
       }
     }
