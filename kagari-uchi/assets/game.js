@@ -657,7 +657,7 @@
       g.stroke();
       g.clip();
       const height = 322, width = height * img.width / img.height;
-      g.drawImage(img, G.hero === 'rin' ? -4 : -32, 188, width, height);
+      g.drawImage(img, G.hero === 'momiji' ? -32 : -4, 188, width, height);
     }
     g.restore();
   }
@@ -801,7 +801,7 @@
       g.restore();
     }
 
-    // バースト（モミジ）の光と、痛いときの赤いふち
+    // バーストの光と、痛いときの赤いふち
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (G.burstT > 0 || G.flashT > 0) {
       const a = G.burstT > 0 ? 0.25 + 0.1 * Math.sin(t * 10) : G.flashT * 0.5;
@@ -888,7 +888,7 @@
 
   function setHeroHud() {
     const hero = R.HEROES[save.hero];
-    hud.face.src = hero.id === 'rin' ? 'assets/chars/rin-face.webp' : 'assets/chars/face.webp';
+    hud.face.src = hero.id === 'momiji' ? 'assets/chars/face.webp' : reactionURL(hero.id, 'face');
     hud.face.alt = hero.name;
     hud.name.textContent = hero.name;
     hud.burstName.textContent = hero.burstName;
@@ -941,6 +941,7 @@
     document.querySelectorAll('.chip[data-diff]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.diff === save.diff)));
     $('leadMomiji').textContent = action ? '長押しで速射。灯火連射の間は弾が減らず、敵の溜めも止まる。' : R.HEROES.momiji.lead;
     $('leadRin').textContent = action ? '中心を射抜くと威力が倍に。霧裂きで最大3体を同時に撃つ。' : R.HEROES.rin.lead;
+    $('leadKohaku').textContent = action ? '24発の灯火銃。1発の威力はモミジの2倍。琥珀連射で5秒間、弾を使わず撃てる。' : R.HEROES.kohaku.lead;
     const focusNote = $('focusNote');
     focusNote.hidden = !save.focus.length;
     focusNote.textContent = save.focus.length ? `前回打ち間違えの多かった ${save.focus.map((k) => k.toUpperCase()).join('・')} を含む言葉が、少し多めに出ます` : '';

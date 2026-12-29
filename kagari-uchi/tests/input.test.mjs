@@ -50,7 +50,7 @@ test('追加した処理は通信が切れても起動し、タイピングの�
   assert.ok(!source('assets/game.js').includes("getItem(R.STORE + '.mode')"))
 })
 
-for (const hero of ['momiji', 'rin']) {
+for (const hero of ['momiji', 'rin', 'kohaku']) {
   const data = JSON.parse(source('assets/rig/' + hero + '/rig.json'))
   function make(compression) {
     const motion = { ...data.motion, compression }
@@ -114,9 +114,15 @@ for (const hero of ['momiji', 'rin']) {
 
   test(hero + ' の関節・毛束・身頃が一つの頂点列に収まり、描画装置がない場合も継続できる', () => {
     const m = make(0.16), p = P.pose()
-    m.atlas = { width: 1420, height: 1480 }
+    // 原画の縦横比と余白も配信データのまま検査する。
+    const size = (file) => {
+      const bytes = readFileSync(new URL('../assets/rig/' + hero + '/' + file, import.meta.url))
+      assert.equal(bytes.toString('ascii', 12, 16), 'VP8X')
+      return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 }
+    }
+    m.atlas = size('atlas.webp')
     m.sources = new Map(data.parts.map((part) => [part.id, part]))
-    for (const key of Object.keys(data.poses)) m.frames[key] = { body: { width: 540, height: 690 } }
+    for (const key of Object.keys(data.poses)) m.frames[key] = { body: size(data.poses[key].file) }
     const page = Batch.layout(m)
     assert.ok(page.height <= 2048)
     const emit = Batch.geometry(U, m, page)
@@ -124,7 +130,7 @@ for (const hero of ['momiji', 'rin']) {
       if (i >= 28 && i < 120 && !(i % 5)) P.kick(p, hero, i / 60, [248, -87])
       P.move(m, p, 1 / 60, { portrait: true, exposed: i < 120 })
       const frame = P.frame(m, p), batch = emit(frame)
-      assert.ok(batch.length > 0 && batch.length % 24 === 0 && batch.every(Number.isFinite))
+      assert.ok(batch.length > 0 && batch.length <= 4096 * 8 && batch.length % 24 === 0 && batch.every(Number.isFinite))
       assert.equal(Batch.draw(null, m, frame, 1, 0, 0), false)
       const mesh = m.rig.part('chest').mesh
       if (!mesh) continue

@@ -7,9 +7,10 @@
   const Words = typeof module !== 'undefined' && module.exports ? require('./words.js') : window.KUWords;
 
   // ---- 主人公 ---------------------------------------------------------------
-  // 二人で打ち方の得意が違う（改善点「キャラの個性」）。
+  // 撃ち手ごとに打ち方の得意が違う（改善点「キャラの個性」）。
   //   モミジ: 速射。弾が多く、続けて打つほど得点の倍率が伸びる。バーストは弾を使わず敵の溜めを止める連射
   //   リン: 狙撃。弾は少ないが、1 つの言葉をミスなしで打ち切ると会心。バーストは狙った敵とその近くを一度に払う
+  //   コハク: 均衡。装弾数と装填時間は速射と狙撃の中間。バーストは 5 秒間の連射
   const HEROES = {
     momiji: {
       id: 'momiji', name: 'モミジ', style: '速射', mag: 36, reload: 1.1, comboCap: 120, comboStep: 40,
@@ -20,6 +21,11 @@
       id: 'rin', name: 'リン', style: '狙撃', mag: 14, reload: 0.7, comboCap: 100, comboStep: 50,
       critMul: 1.6, burst: 'pierce', burstName: '霧裂き', burstTime: 0,
       lead: '弾は少ないが装填が速い。言葉をミスなしで打ち切ると会心。バーストは狙った敵と近くの 2 体を一度に払う。',
+    },
+    kohaku: {
+      id: 'kohaku', name: 'コハク', style: '均衡', mag: 24, reload: 0.9, comboCap: 110, comboStep: 45,
+      critMul: 1, burst: 'rapid', burstName: '琥珀連射', burstTime: 5,
+      lead: '24 発を 0.9 秒で装填。琥珀連射の間は弾を使わず、敵の溜めが 5 秒止まる。',
     },
   };
 
@@ -139,7 +145,7 @@
     return 1 + Math.min(combo, h.comboCap) / h.comboStep;
   }
   function keyScore(hero, combo, burst) {
-    return Math.round(10 * comboMul(hero, combo) * (burst && hero === 'momiji' ? 2 : 1));
+    return Math.round(10 * comboMul(hero, combo) * (burst && HEROES[hero]?.burst === 'rapid' ? 2 : 1));
   }
   // 言葉を打ち切ったとき。clean はその言葉をミスなしで打ったか（リンの会心）
   function wordScore(hero, keys, combo, clean) {

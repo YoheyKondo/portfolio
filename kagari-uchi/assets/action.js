@@ -5,6 +5,7 @@
   const weapons = {
     momiji: { interval: 0.115, damage: 1 },
     rin: { interval: 0.49, damage: 4 },
+    kohaku: { interval: 0.24, damage: 2 },
   };
   const life = { kiri: 5, koumori: 4, banjin: 7, kagerou: 8, boss: 15 };
 
