@@ -5,78 +5,71 @@
   ],
   "breathPerMinute": 14,
   "recoilDecay": 11,
-  "scale": 0.24193548387096775,
-  "palm": [
-    564,
-    672
-  ],
+  "scale": 0.205451,
   "muzzle": [
-    952,
-    364
-  ],
-  "chamber": [
-    790,
-    374
+    907,
+    194
   ],
   "barrel": [
-    870,
-    364
+    804,
+    197
+  ],
+  "chamber": [
+    749,
+    211
   ],
   "contacts": {
     "waist": [
-      71,
-      143
-    ],
-    "palm": [
-      138,
-      176
+      70,
+      124
     ],
     "leg_l": [
-      89,
-      1282
+      686,
+      1402
     ],
     "leg_r": [
-      630,
-      1176
+      242,
+      1374
     ]
   },
   "rise": [
     {"pose":"cover","x":88,"y":97,"ground":267},
-    {"pose":"lift","x":94,"y":94,"ground":267},
-    {"pose":"ready","x":99,"y":87,"ground":267},
-    {"pose":"turn","x":104,"y":75,"ground":268},
-    {"pose":"push","x":102,"y":60,"ground":273},
-    {"pose":"stride","x":92,"y":47,"ground":283},
-    {"pose":"brace","x":90,"y":39,"ground":292},
-    {"pose":"aim","x":91,"y":36,"ground":296}
+    {"pose":"lift","x":90,"y":94,"ground":267},
+    {"pose":"ready","x":98,"y":86,"ground":267},
+    {"pose":"turn","x":101,"y":74,"ground":268},
+    {"pose":"push","x":101,"y":60,"ground":275},
+    {"pose":"stride","x":96,"y":47,"ground":288},
+    {"pose":"brace","x":87,"y":37,"ground":307},
+    {"pose":"aim","x":84,"y":32,"ground":318}
   ],
   "poses": {
     "cover": {"file":"cover.webp","base":1000,"chamber":[415,403],"muzzle":[486,262],"hair":[[190,338],[237,252],[219,331],[128,436],[91,525]],"crown":[364,152]},
-    "lift": {"file":"lift.webp","tilt":0.048,"base":482,"crown":[239,40],"muzzle":[361,105],"chamber":[311,166]},
-    "ready": {"file":"ready.webp","tilt":-0.007,"base":481,"crown":[273,41],"muzzle":[458,150],"chamber":[371,166]},
-    "turn": {"file":"turn.webp","tilt":-0.04,"base":481,"crown":[266,15],"muzzle":[503,121],"chamber":[417,136]},
-    "push": {"file":"push.webp","tilt":-0.035,"base":512,"crown":[252,18],"muzzle":[478,117],"chamber":[392,132]},
-    "stride": {"file":"stride.webp","tilt":0,"base":526,"crown":[232,12],"muzzle":[492,106],"chamber":[414,116]},
-    "brace": {"file":"brace.webp","tilt":0.046,"base":526,"crown":[238,4],"muzzle":[519,104],"chamber":[440,113]},
+    "lift": {"file":"lift.webp","base":544,"crown":[225,84],"muzzle":[311,137],"chamber":[272,217]},
+    "ready": {"file":"ready.webp","base":543,"crown":[231,51],"muzzle":[355,123],"chamber":[299,189]},
+    "turn": {"file":"turn.webp","base":551,"crown":[225,40],"muzzle":[421,141],"chamber":[347,158]},
+    "push": {"file":"push.webp","base":631,"crown":[222,58],"muzzle":[428,163],"chamber":[354,171]},
+    "stride": {"file":"stride.webp","base":635,"crown":[195,19],"muzzle":[404,112],"chamber":[336,126]},
+    "brace": {"file":"brace.webp","base":648,"crown":[171,11],"muzzle":[399,96],"chamber":[318,111]},
     "reload": {"file":"reload.webp","left":6,"base":1008,"scale":0.173,"chamber":[524,356],"muzzle":[625,169],"hair":[[201,216],[268,96],[236,195],[157,285],[100,413]],"cartridge":[488,305]}
   },
   "parts": [
-    {"id":"leg_l","file":"leg_l.png","parent":"body","pivot":[248,679],"z":6},
-    {"id":"leg_r","file":"leg_r.png","parent":"body","pivot":[378,669],"z":5},
-    {"id":"body","file":"body.png","pivot":[359,542],"z":20,"breath":{"sy":0.012},"idle":{"rot":0.004,"speed":0.19}},
-    {"id":"arm_l","file":"arm_l.png","parent":"body","pivot":[302,380],"z":16},
-    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[468,372],"z":48,"breath":{"y":-2,"rot":-0.003}},
-    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[691,415],"z":49},
-    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[691,415],"z":50},
-    {"id":"head","file":"head.png","parent":"body","pivot":[419,288],"z":33,"idle":{"rot":0.009,"speed":0.24}},
-    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[449,115],"z":35},
-    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[364,223],"z":22,"strand":{"points":[[364,223],[333,237],[312,267]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[376,227],"z":23,"strand":{"points":[[376,227],[346,241],[318,263]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[387,231],"z":24,"strand":{"points":[[387,231],[353,251],[325,249]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"braid_l","file":"hair_side_l.png","parent":"head","pivot":[361,233],"z":29,"strand":{"points":[[361,233],[282,266],[200,293],[121,322]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"braid_r","file":"hair_side_r.png","parent":"head","pivot":[398,239],"z":36,"strand":{"points":[[398,239],[347,293],[286,350],[215,399]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"bow","file":"sway_bow.png","parent":"body","pivot":[292,547],"z":23},
-    {"id":"ribbon_l","file":"sway_ribbon_l.png","parent":"bow","pivot":[251,551],"z":9,"strand":{"points":[[251,551],[163,585],[48,621]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}},
-    {"id":"ribbon_r","file":"sway_ribbon_r.png","parent":"bow","pivot":[275,551],"z":9,"strand":{"points":[[275,551],[181,556],[62,570]],"stiffness":[0.52,0.132],"damping":0.24,"cols":4,"rows":5}}
+    {"id":"leg_r","file":"leg_r.png","parent":"body","pivot":[296,704],"z":5},
+    {"id":"leg_l","file":"leg_l.png","parent":"body","pivot":[450,689],"z":6},
+    {"id":"body","file":"body.png","pivot":[369,465],"z":20,"breath":{"sy":0.007},"idle":{"rot":0.0025,"speed":0.17}},
+    {"id":"arm_l","file":"arm_l.png","parent":"arm_r","pivot":[423,303],"z":36},
+    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[423,303],"z":39},
+    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[656,268],"z":42},
+    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[656,268],"z":44},
+    {"id":"hand_l","file":"hand_l.png","parent":"arm_r","pivot":[656,268],"z":45},
+    {"id":"head","file":"head.png","parent":"body","pivot":[397,221],"z":30,"idle":{"rot":0.003,"speed":0.21}},
+    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[441,88],"z":32},
+    {"id":"braid_l","file":"hair_side_l.png","parent":"head","pivot":[343,161],"z":23,"strand":{"points":[[343,161],[283,204],[171,239],[127,300]],"stiffness":[0.65,0.24],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"braid_r","file":"hair_side_r.png","parent":"head","pivot":[371,175],"z":31,"strand":{"points":[[371,175],[298,227],[202,288],[166,361]],"stiffness":[0.65,0.24],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[355,106],"z":26,"strand":{"points":[[355,106],[335,158],[290,195]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[383,123],"z":27,"strand":{"points":[[383,123],[346,177],[322,209]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[394,171],"z":28,"strand":{"points":[[394,171],[353,192],[327,213]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"bow","file":"sway_bow.png","parent":"body","pivot":[306,526],"z":24},
+    {"id":"ribbon_l","file":"sway_ribbon_l.png","parent":"bow","pivot":[286,525],"z":22,"strand":{"points":[[286,525],[248,580],[207,656],[160,742]],"stiffness":[0.65,0.37],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"ribbon_r","file":"sway_ribbon_r.png","parent":"bow","pivot":[317,529],"z":23,"strand":{"points":[[317,529],[308,583],[278,653]],"stiffness":[0.65,0.37],"damping":0.36,"cols":4,"rows":5}}
   ]
 }

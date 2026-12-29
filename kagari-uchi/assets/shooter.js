@@ -12,7 +12,7 @@
     const [x, y] = rig.part('gun').pivot;
     const angle = Math.atan2(muzzle[1] - barrel[1], muzzle[0] - barrel[0]);
     const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
-    return { rig, frames, poses: data.poses, rise: data.rise, contacts: data.contacts, palm: data.palm, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
+    return { rig, frames, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
   }
 
   function fallback(U, H, hero) {
@@ -30,17 +30,23 @@
     const response = await fetch(base + 'rig.json');
     if (!response.ok) throw new Error('部位の表を取得できません');
     const data = await response.json();
-    const points = [data.muzzle, data.barrel, data.chamber, data.palm];
+    const points = [data.muzzle, data.barrel, data.chamber];
     const names = [...STANCES.slice(0, -1), 'reload'];
     if (!Array.isArray(data.rise) || data.rise.length !== STANCES.length ||
         !data.rise.every((v, i) => v.pose === STANCES[i] && [v.x, v.y, v.ground].every(Number.isFinite) && v.ground > v.y) ||
-        !['waist', 'palm', 'leg_l', 'leg_r'].every((id) => Array.isArray(data.contacts?.[id]) && data.contacts[id].length === 2 && data.contacts[id].every(Number.isFinite))) {
+        !['waist', 'leg_l', 'leg_r'].every((id) => Array.isArray(data.contacts?.[id]) && data.contacts[id].length === 2 && data.contacts[id].every(Number.isFinite))) {
       throw new Error('立ち上がりの表が不正です');
     }
     if (U.validateManifest(data).length || data.canvas[0] !== 1024 || data.canvas[1] !== 1434 ||
         !(data.scale > 0 && data.scale <= 1) || !points.every((p) => Array.isArray(p) && p.length === 2 && p.every((n, i) => Number.isFinite(n) && n >= 0 && n < data.canvas[i])) ||
-        !['body', 'leg_l', 'leg_r', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
+        !['body', 'leg_l', 'leg_r', 'head', 'hair_top', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun'].every((id) => data.parts.some((p) => p.id === id))) {
       throw new Error('部位の表が不正です');
+    }
+    // 両手と握りを同じ座標系で回す。支え手だけが伸びる部位表は読み込まない。
+    const grip = data.parts.find((p) => p.id === 'gun').pivot;
+    if (!data.parts.filter((p) => ['gun', 'hand_l', 'hand_r'].includes(p.id))
+      .every((p) => p.parent === 'arm_r' && p.pivot[0] === grip[0] && p.pivot[1] === grip[1])) {
+      throw new Error('両手と銃の支点が一致しません');
     }
     const [w, h] = data.canvas;
     const cv = document.createElement('canvas');
@@ -120,7 +126,7 @@
   }
 
   function barrelOut(p) {
-    return p.stance !== 'cover' && p.stance !== 'reload' && p.stance !== 'lift';
+    return p.stance !== 'cover' && p.stance !== 'reload' && p.stance !== 'lift' && p.stance !== 'ready';
   }
 
   function move(m, p, dt, action) {
@@ -149,10 +155,14 @@
     const r = p.recoil * (reduce ? 0.22 : 1), back = reduce ? 0 : p.shoulder;
     const [wx, wy] = rig.part('body').pivot;
     const lean = clamp((p.at[1] - 122) / 120, -1, 1);
-    const angle = side ? (clear ? -0.23 : -0.12 + lean * 0.20 - 0.10 * (1 - p.lift)) : (clear ? 0.24 : 0.53 + lean * 0.24);
+    // 肩から狙い、残った角度を握りで補正する。手の大きさと両腕の長さを保つ。
+    const [sx, sy] = rig.part('arm_r').pivot;
+    const waist = side ? m.contacts.waist : [X + p.expo * 5, Y];
+    const line = Math.atan2(p.at[1] - (waist[1] + (sy - wy) * scale + p.drop),
+      Math.max(1, p.at[0] - waist[0] - (sx - wx) * scale));
+    const angle = side ? (clear ? 0.14 : clamp(line * 0.83 + 0.067, -0.04, 0.43)) : (clear ? 0.24 : 0.53 + lean * 0.24);
     p.aim = reduce || p.aim === null ? angle : ease(p.aim, angle, 22);
     st.scale = scale;
-    const waist = side ? m.contacts.waist : [X + p.expo * 5, Y];
     st.x = waist[0] - wx * scale - (side ? 0 : 3 * p.flinch);
     st.y = waist[1] - wy * scale + (side ? 0 : 2 * p.flinch);
     st.breathPerMinute = m.rate + 14 * p.stress;
@@ -161,10 +171,10 @@
     st.offsets = {
       body: side ? { x: -1.4 * p.flinch / scale, y: back / scale, rot: 0.008 - 0.021 * back + 0.035 * p.flinch }
         : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * p.flinch },
-      arm_l: { rot: -0.09 * p.reload + 0.035 * p.flinch + 0.04 * back },
-      arm_r: { rot: p.aim - (side ? 0.068 : 0.13) * r + (side ? 0 : 0.33 * p.reload), x: -2.1 * r / scale, y: -1.4 * back / scale },
-      head: { rot: clear ? -0.15 : (side ? -0.025 : 0) - 0.054 * back + 0.07 * p.flinch + 0.07 * lean * p.expo,
-        y: (2 * p.flinch - back) / scale },
+      arm_l: side ? {} : { rot: -0.09 * p.reload + 0.035 * p.flinch + 0.04 * back },
+      arm_r: { rot: p.aim - (side ? 0.038 : 0.13) * r + (side ? 0 : 0.33 * p.reload), x: -(side ? 0.68 : 2.1) * r / scale, y: -(side ? 0.65 : 1.4) * back / scale },
+      head: side ? { rot: 0.048 * p.aim - 0.018 * back + 0.027 * p.flinch }
+        : { rot: clear ? -0.15 : -0.054 * back + 0.07 * p.flinch + 0.07 * lean * p.expo, y: (2 * p.flinch - back) / scale },
     };
     rig.update(dt);
     if (reduce) rig.resetPhysics();
@@ -178,18 +188,17 @@
       : clamp(aim, -0.6, 0.78) * p.expo + 0.48 * (1 - p.expo) - 0.11 * r;
     st.offsets.gun = { rot: turn };
     if (side) {
-      st.offsets.hand_r = { rot: turn };
-      // 左手は石垣、左右の靴は地面に固定する。腰と肩の反動だけを関節で受ける。
-      pin(rig, 'arm_l', m.palm, m.contacts.palm[0], m.contacts.palm[1] - p.drop);
+      st.offsets.hand_r = st.offsets.hand_l = st.offsets.gun;
+      // 両足を地面に残し、腰と肩の反動を膝で受ける。
       for (const id of ['leg_l', 'leg_r']) {
         const foot = m.contacts[id];
-        pin(rig, id, foot, st.x + foot[0] * scale, st.y + foot[1] * scale);
+        pinFoot(rig, id, foot, st.x + foot[0] * scale, st.y + foot[1] * scale);
       }
     }
     rig.solve();
   }
 
-  function pin(rig, id, anchor, x, y) {
+  function pinFoot(rig, id, anchor, x, y) {
     const joint = rig.part(id);
     const [u, v] = rig.sheetPoint(id, ...anchor);
     const [, , , , cx, cy] = joint.world;

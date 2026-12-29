@@ -9,7 +9,7 @@ const H = require('../assets/hero.js')
 const U = require('../../ugoki/ugoki.js')
 
 // 揺らしてよいのは髪・服の裾・小物と、呼吸と反動による胴・腕・頭の動きだけ（依頼の方針。体の部位だけを揺らす部位は作らない）
-const ALLOWED = /^(body|leg_[lr]|arm_[lr]|hand_r|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
+const ALLOWED = /^(body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
 for (const hero of ['momiji', 'rin']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
@@ -53,7 +53,7 @@ for (const hero of ['momiji', 'rin']) {
     assert.deepEqual(data.canvas, [1024, 1434])
     assert.ok(sw.includes(path + 'rig.json'))
     const { rig } = make()
-    for (const id of ['body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
+    for (const id of ['body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
       assert.ok(rig.part(id), id)
     }
     assert.equal(rig.part('gun').parent, 'arm_r')
@@ -157,25 +157,30 @@ for (const hero of ['momiji', 'rin']) {
     P.kick(p, hero, 0, [350, 110])
     for (let i = 1; i <= 15; i++) {
       P.move(m, p, 1 / 60, { exposed: i < 8, finish: i / 60 < p.finishAt })
-      assert.equal(P.barrelOut(p), i >= 3)
+      assert.equal(P.barrelOut(p), i >= 5)
     }
     assert.equal(p.stance, 'aim')
     assert.ok(p.expo < 0.25, '見た目が戻る前に遮蔽へ入れる')
   })
-  test(hero + ' は反動中も左手を石垣に置き、右手と銃が同じ角度を保つ', () => {
+  test(hero + ' は照準と反動で両手の大きさが変わらず、両足も滑らない', () => {
     const m = make(), p = P.pose()
     for (const target of [[265, 65], [360, 200], [298, 142]]) {
       P.kick(p, hero, 0, target)
       for (let i = 0; i < 25; i++) {
         P.move(m, p, 1 / 60, { exposed: true, target, wind: 0.8 })
-        const [x, y] = P.point(m, p, 'arm_l', data.palm)
-        assert.ok(Math.hypot(x - 138, y - 176) < 0.001)
+        for (const id of ['hand_l', 'hand_r']) {
+          const hand = m.rig.part(id), gun = m.rig.part('gun')
+          assert.deepEqual(hand.pivot, gun.pivot)
+          assert.deepEqual(hand.sheet, gun.sheet)
+          const [a, b, c, d] = hand.sheet
+          assert.ok(Math.abs(Math.hypot(a, b) - data.scale) < 1e-6)
+          assert.ok(Math.abs(Math.hypot(c, d) - data.scale) < 1e-6)
+        }
         for (const id of ['leg_l', 'leg_r']) {
           const [u, v] = data.contacts[id], st = m.rig.state
           const [px, py] = m.rig.sheetPoint(id, u, v)
           assert.ok(Math.hypot(px - st.x - u * st.scale, py - st.y - v * st.scale) < 0.001)
         }
-        assert.deepEqual(m.rig.part('gun').world, m.rig.part('hand_r').world)
       }
     }
   })

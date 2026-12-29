@@ -170,7 +170,7 @@
     g.save();
     g.translate(dx, 0);
     if (field.wall && stepped) {
-      // 二段の石垣。左はしゃがんだ頭を守り、右は射撃中に手を置く一段低い石。
+      // 二段の石垣。左はしゃがんだ頭を守り、右は両腕の下に一段低い石を置く。
       const high = broken ? 221 : 88;
       const row = broken ? 558 : 163;
       g.drawImage(field.wall, 115, 255, 1178, 115, -8, 218, 225, 61);
@@ -186,8 +186,6 @@
       g.fillStyle = shade;
       g.fillRect(-2, high + 6, 125, 270 - high);
       g.fillRect(123, 179, 89, 92);
-      g.fillStyle = 'rgba(9,5,18,0.48)';
-      g.beginPath(); g.ellipse(141, 178, 17, 2.5, 0, 0, TAU); g.fill();
       g.fillStyle = 'rgba(8,5,16,0.45)';
       g.beginPath(); g.ellipse(65, 265, 63, 5, 0, 0, TAU); g.fill();
       g.restore();
