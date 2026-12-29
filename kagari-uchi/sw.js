@@ -9,7 +9,7 @@
 'use strict';
 
 // 保存の作りを変えて、古い保存をまとめて捨てたいときに上げる（ファイルの更新だけなら上げなくてよい）
-const VERSION = 3;
+const VERSION = 4;
 const SCOPE = new URL(self.registration.scope).pathname; // 例: /portfolio/kagebashiri/
 const PREFIX = 'pwa:' + SCOPE + 'v'; // キャッシュは同じドメインのほかのアプリと共有なので、フォルダ名で分ける
 const CACHE = PREFIX + VERSION;
@@ -29,14 +29,12 @@ const PRECACHE = [
   'assets/words.js',
   'assets/rules.js',
   'assets/hero.js',
+  'assets/stance.js',
   'assets/shooter.js',
   'assets/action.js',
   'assets/rig/momiji/atlas.webp',
-  'assets/rig/momiji/press.webp',
-  'assets/rig/momiji/square.webp',
   'assets/rig/momiji/drive.webp',
   'assets/rig/momiji/extend.webp',
-  'assets/rig/momiji/height.webp',
   'assets/rig/momiji/align.webp',
   'assets/rig/momiji/brace.webp',
   'assets/rig/momiji/cover.webp',
@@ -44,7 +42,6 @@ const PRECACHE = [
   'assets/rig/momiji/lean.webp',
   'assets/rig/momiji/lift.webp',
   'assets/rig/momiji/plant.webp',
-  'assets/rig/momiji/push.webp',
   'assets/rig/momiji/ready.webp',
   'assets/rig/momiji/reload.webp',
   'assets/rig/momiji/rig.json',
@@ -52,11 +49,8 @@ const PRECACHE = [
   'assets/rig/momiji/sweep.webp',
   'assets/rig/momiji/turn.webp',
   'assets/rig/rin/atlas.webp',
-  'assets/rig/rin/press.webp',
-  'assets/rig/rin/square.webp',
   'assets/rig/rin/drive.webp',
   'assets/rig/rin/extend.webp',
-  'assets/rig/rin/height.webp',
   'assets/rig/rin/align.webp',
   'assets/rig/rin/brace.webp',
   'assets/rig/rin/cover.webp',
@@ -64,7 +58,6 @@ const PRECACHE = [
   'assets/rig/rin/lean.webp',
   'assets/rig/rin/lift.webp',
   'assets/rig/rin/plant.webp',
-  'assets/rig/rin/push.webp',
   'assets/rig/rin/ready.webp',
   'assets/rig/rin/reload.webp',
   'assets/rig/rin/rig.json',
