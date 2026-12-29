@@ -464,7 +464,7 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
   test(hero + ' は連射でも生地と毛束が裏返らず、動きを減らすと余韻も消える', () => {
     const m = make(), p = P.pose()
     const area = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (a - x) * (v - y)
-    const parts = ['chest', ...m.locks.map(({ id }) => id)].map((id) => m.rig.part(id))
+    const parts = ['chest', 'body', ...m.locks.map(({ id }) => id)].map((id) => m.rig.part(id))
     for (let i = 0; i < 125; i++) {
       if (i % 4 === 0) P.kick(p, hero, i / 60, [360, 110])
       P.move(m, p, 1 / 60, { exposed: true })
@@ -484,6 +484,27 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
     assert.deepEqual([p.fabric, p.trailing, p.speed, p.impulse, p.locks, ...p.wave], Array(5 + p.wave.length).fill(0))
     P.move(m, p, 1 / 60, { exposed: true })
     assert.ok(parts.every((part) => part.mesh === null))
+  })
+  test(hero + ' の腰部は衣装ごとの格子で反動を受け、支点を変形させず静止に戻る', () => {
+    const m = make(), p = P.pose(), part = m.rig.part('body')
+    assert.equal(m.lower.style, hero === 'ginba_rino' ? 'fitted' : 'skirt')
+    for (let i = 0; i < 120; i++) P.move(m, p, 1 / 120, { exposed: true })
+    P.kick(p, hero, 1, [350, 100])
+    let peak = 0
+    for (let i = 0; i < 240; i++) {
+      P.move(m, p, 1 / 120, { exposed: true })
+      if (!part.mesh) continue
+      const { src, dst } = part.mesh
+      m.lower.weights.forEach((w, j) => {
+        if (!w) assert.deepEqual(dst[j], src[j])
+        peak = Math.max(peak, Math.hypot(dst[j][0] - src[j][0], dst[j][1] - src[j][1]))
+      })
+    }
+    assert.ok(peak > 2 && peak < 25)
+    assert.equal(part.mesh, null)
+    P.kick(p, hero, 4, [350, 100])
+    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
+    assert.equal(part.mesh, null)
   })
   test(hero + ' は部位表だけで毛先と生地の遅れを調整でき、照準は変わらない', () => {
     const run = (hairStepMs, clothLagMs) => {

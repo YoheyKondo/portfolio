@@ -74,6 +74,38 @@
     }
   }
 
+  // 腰の支点と脚の接合線は固定する。スカートの裾と体に沿う衣装では変形する領域が異なる。
+  function lowerMaterial(part, style) {
+    if (!['skirt', 'fitted'].includes(style)) throw new Error('腰部の衣装種別が不正です');
+    const [, , w, h, x, y] = part.rect;
+    const mesh = grid(Array.from({ length: 5 }, (_, i) => x + w * i / 4),
+      Array.from({ length: 8 }, (_, i) => y + h * i / 7));
+    mesh.startRow = 1;
+    const weights = mesh.src.map(([u, v]) => {
+      const hPos = (v - y) / h, xPos = (u - x) / w;
+      const rise = smooth((hPos - 0.16) / 0.65);
+      return style === 'skirt' ? rise : xPos === 0 || xPos === 1 ? 0 : rise * smooth((1 - hPos) / 0.32) * Math.sin(Math.PI * xPos);
+    });
+    return { mesh, weights, style };
+  }
+
+  function settleLower(m, p, reduce) {
+    if (!m.lower) return;
+    const part = m.rig.part('body'), { mesh, weights, style } = m.lower;
+    const swing = reduce ? 0 : clamp(p.trailing * m.motion.bounce, -1, 1);
+    const weight = reduce ? 0 : clamp(p.weight * m.motion.sway, -0.4, 1);
+    const strength = style === 'skirt' ? 1 : 0.65;
+    const d = style === 'skirt' ? 13 * swing + 5 * weight : 9 * weight + 4 * swing;
+    part.mesh = Math.abs(d) + Math.abs(weight) > 0.04 ? mesh : null;
+    if (!part.mesh) return;
+    for (let i = 0; i < mesh.src.length; i++) {
+      const [x, y] = mesh.src[i], w = weights[i];
+      const across = (i % (mesh.cols + 1)) / mesh.cols - 0.5;
+      mesh.dst[i][0] = x + w * strength * (5 * weight + 7 * swing * across);
+      mesh.dst[i][1] = y + w * d;
+    }
+  }
+
   // 襟足の二列は頭部と一緒に動く。以下は中心線の長さを保ち、順番に接線を曲げる。
   // 幅の広い髪は外側が折り重ならないよう、断面の傾きを三つ編みより小さくする。
   function bendHair(m, wave) {
@@ -109,7 +141,8 @@
     const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
     const locks = data.parts?.filter((part) => part.flow).sort((a, b) => a.z - b.z).map(lock) || [];
     const cloth = data.parts ? material(data.parts.find((part) => part.id === 'chest')) : null;
-    const motion = data.motion && { bounce: 1, sway: 1, coverLift: 0, coverLean: 0, hipShift: 0, ...data.motion };
+    const motion = data.motion && { bounce: 1, sway: 1, coverLift: 0, coverLean: 0, hipShift: 0, lowerStyle: 'skirt', ...data.motion };
+    const lower = data.parts ? lowerMaterial(data.parts.find((part) => part.id === 'body'), motion.lowerStyle) : null;
     if (cloth && !(motion?.hairStepMs >= 7 && motion.hairStepMs <= 16 &&
         motion.clothLagMs >= 8 && motion.clothLagMs <= 32 && motion.clothDecay >= 9 && motion.clothDecay <= 16)) {
       throw new Error('髪と生地の応答時間が不正です');
@@ -127,7 +160,7 @@
       throw new Error('遮蔽の呼吸または腰の移動量が不正です');
     }
     const path = data.rise ? B.plan(data) : null;
-    return { rig, frames, locks, cloth, motion, path, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
+    return { rig, frames, locks, cloth, lower, motion, path, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
   }
 
   function fallback(U, H, hero) {
@@ -386,6 +419,7 @@
     if (side) {
       stretch(m, clamp(p.fabric, -1.1, 1.1) * m.motion.bounce, clamp(p.trailing, -1.1, 1.1) * m.motion.bounce, clamp(p.squeeze, -0.25, 1) * m.motion.compression);
       bendHair(m, p.wave);
+      settleLower(m, p, reduce);
     }
     // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
     const bend = side ? smooth((1 - p.lift) / 0.16) : 0;

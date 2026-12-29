@@ -17,7 +17,7 @@ test('縦の上下に 48 と 76 を残して収まり、高密度の画面でも
     assert.equal(view.ratio, 2)
     assert.ok(view.width * view.scale <= w + 0.001)
     assert.ok(view.height * view.scale <= room + 0.001)
-    assert.ok(view.scale * 0.72 * view.ratio < 2)
+    assert.ok(view.scale * Input.layer(true, 318).scale * view.ratio < 2)
     for (const z of [0.02, 0.45, 0.95]) {
       const e = Input.enemy({ x: 237, z }, 'kiri', view)
       assert.ok(e.y >= 170 && e.y < 400)
@@ -25,6 +25,18 @@ test('縦の上下に 48 と 76 を残して収まり、高密度の画面でも
     }
   }
   assert.equal(Input.viewport(1280, 720, 1, false).width, 480)
+})
+
+test('撃ち手の表示は縦横とも拡大し、接地と照準の座標を維持する', () => {
+  const vertical = Input.layer(true, 318), horizontal = Input.layer(false, 267)
+  assert.equal(vertical.scale, 0.8)
+  assert.equal(horizontal.scale, 1.05)
+  assert.equal(Input.world(vertical, [100, 318])[1], 554)
+  assert.deepEqual(Input.world(horizontal, [67, 267]), [67, 267])
+  for (const layer of [vertical, horizontal]) {
+    const target = [240, 177], result = Input.world(layer, Input.local(layer, target))
+    assert.ok(result.every((v, i) => Math.abs(v - target[i]) < 1e-8))
+  }
 })
 
 test('縦の初弾は指の位置、その後は 40 点上を狙う。石垣・画面左端・マウスを分ける', () => {
@@ -72,7 +84,7 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
           if (!weight) assert.deepEqual(mesh.src[i], mesh.dst[i])
         })
         const index = 4 * (mesh.cols + 1) - 1
-        const dx = mesh.src[index][0] - mesh.dst[index][0] - 3.2 * (p.fabric + (p.trailing - p.fabric) * m.cloth.delay[index])
+        const dx = mesh.src[index][0] - mesh.dst[index][0] - 3.2 * m.motion.bounce * (p.fabric + (p.trailing - p.fabric) * m.cloth.delay[index])
         if (dx > peak) { peak = dx; compressionAt = j }
         if (p.fabric > low) { low = p.fabric; lowAt = j }
       }
@@ -80,7 +92,7 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
       assert.equal(m.rig.part('chest').mesh, null)
       return { peak, lowAt, compressionAt, muzzle }
     }
-    const normal = response(data.motion.compression), large = response(0.12)
+    const normal = response(data.motion.compression), large = response(0.15)
     assert.ok(normal.compressionAt > 0 && normal.compressionAt < normal.lowAt)
     assert.ok(normal.peak > 3 && large.peak > 2 * normal.peak)
     assert.deepEqual(large.muzzle, normal.muzzle)

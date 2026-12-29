@@ -34,10 +34,9 @@
   // ---- 画面の大きさ ---------------------------------------------------------------
   const canvas = $('screen'), g = canvas.getContext('2d'), frame = $('frame');
   let view = Input.viewport(480, 270, 1, false), cssScale = 1;
-  const aimLayer = Input.layer(true, 318);
-  const aimPoint = (point) => view.portrait && point ? Input.local(aimLayer, point) : point;
+  const aimPoint = (point) => point ? Input.local(Input.layer(view.portrait, view.portrait ? G.model.rise?.at(-1)?.ground ?? 318 : 267), point) : point;
   const heroLayer = () => Input.layer(view.portrait, G.model.poses && view.portrait ? P.ground(G.model, G.pose) : 267);
-  const atHero = (point) => view.portrait ? Input.world(heroLayer(), point) : point;
+  const atHero = (point) => Input.world(heroLayer(), point);
   // スマホで画面のキーボードが出ると見える高さが減るので、アプリ全体をその高さに合わせる
   function fitApp() {
     const vv = window.visualViewport;
