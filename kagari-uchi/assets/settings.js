@@ -22,7 +22,7 @@
   function connect({ store, heroes, selected, defaults, models, reduce, toggle }) {
     const $ = (id) => document.getElementById(id);
     const dialog = $('settings'), enable = $('meterEnabled'), tuning = $('tuning');
-    const buttons = { momiji: $('adjustMomiji'), rin: $('adjustRin'), kohaku: $('adjustKohaku') };
+    const buttons = { momiji: $('adjustMomiji'), rin: $('adjustRin'), kohaku: $('adjustKohaku'), ginba_rino: $('adjustGinba_rino') };
     let raw;
     try { raw = localStorage.getItem(store); } catch {}
     const prefs = normalize(raw, heroes);

@@ -264,9 +264,10 @@
     p.expo = Math.max(p.expo, 0.32);
     p.at = point;
     // 初弾の入力は片膝の姿勢でも受ける。構え切るまでの複数発は一度分に抑える。
-    p.impulse = hero === 'rin' ? 51 : 42;
-    p.lockKick = hero === 'rin' ? 28 : 24;
-    p.recoil = Math.min(1.45, p.recoil + (hero === 'rin' ? 1.32 : 0.82));
+    const rino = hero === 'ginba_rino';
+    p.impulse = rino ? 46 : hero === 'rin' ? 51 : 42;
+    p.lockKick = rino ? 25 : hero === 'rin' ? 28 : 24;
+    p.recoil = Math.min(1.45, p.recoil + (rino ? 0.98 : hero === 'rin' ? 1.32 : 0.82));
   }
 
   // 減衰振動の解析解。連射中もフレームの刻み方で振幅が変わらないようにする。

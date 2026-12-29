@@ -15,6 +15,11 @@
       cloth: '#1d1a24', clothHi: '#34303f', accent: '#e9799b', accent2: '#f7b6c8', inner: '#2f6fd0', band: '#2a3f8f', band2: '#c23b4a',
       metal: '#d8b25a', gun: '#2d2a33', gunHi: '#5e5868', glow: '#ffb35c',
     },
+    ginba_rino: {
+      line: '#261c29', skin: '#f6cfb9', skinShade: '#db9d84', hair: '#733c34', hairHi: '#b96e51', hairDark: '#41242c',
+      cloth: '#c3bfd7', clothHi: '#fffefa', accent: '#817995', accent2: '#eeeafa', inner: '#edeaf1', band: '#9895ab', band2: '#eefbff',
+      metal: '#c5c4d7', gun: '#433f51', gunHi: '#9997ae', glow: '#64f5ff',
+    },
     kohaku: {
       line: '#24151d', skin: '#efc3ac', skinShade: '#cf917c', hair: '#be572b', hairHi: '#f2a051', hairDark: '#8d351d',
       cloth: '#231e2a', clothHi: '#413648', accent: '#ec6d28', accent2: '#ffa452', inner: '#e98e74', band: '#243b54', band2: '#5e94c9',
@@ -80,7 +85,15 @@
       // 首とうなじ
       shape(g, c, c.skin, (p) => p.rect(184, 250, 32, 62));
       shape(g, c, c.skinShade, (p) => p.rect(186, 252, 28, 14), false);
-      if (hero === 'momiji') {
+      if (hero === 'ginba_rino') {
+        // 右肩から斜めに走る銀の身頃と腰の飾り。
+        shape(g, c, c.skin, (p) => p.ellipse(200, 337, 86, 51, 0, 0, Math.PI * 2));
+        shape(g, c, c.cloth, (p) => {
+          p.moveTo(116, 362); p.lineTo(240, 296); p.lineTo(282, 310); p.lineTo(267, 469);
+          p.lineTo(299, 549); p.lineTo(101, 549); p.lineTo(133, 469); p.closePath();
+        });
+        shape(g, c, c.clothHi, (p) => p.rect(132, 458, 136, 11), false);
+      } else if (hero === 'momiji') {
         // 花柄の上着（背中）
         shape(g, c, c.cloth, (p) => {
           p.moveTo(156, 296); p.quadraticCurveTo(200, 286, 244, 296);
@@ -198,7 +211,9 @@
         shape(g, c, c.gunHi, (p) => p.ellipse(196, 160, 82, 52, -0.23, 0, Math.PI * 2));
         shape(g, c, c.band, (p) => p.ellipse(196, 182, 74, 14, -0.23, 0, Math.PI * 2));
       }
-      if (hero === 'rin') {
+      if (hero === 'ginba_rino') {
+        shape(g, c, c.clothHi, (p) => p.ellipse(165, 135, 36, 10, 0.55, 0, Math.PI * 2));
+      } else if (hero === 'rin') {
         // 三つ編みの付け根の分け目
         g.beginPath(); g.moveTo(200, 180); g.lineTo(200, 270); g.stroke();
       }
@@ -273,6 +288,8 @@
           strand: { points: [[x, y], [x + b * 0.4, y + len * 0.5], [x + b, y + len]], stiffness: [0.4, 0.16] },
         });
       });
+    }
+    if (hero === 'rin') {
       // 三つ編み（耳の後ろから肩の外へ垂れる）
       [-1, 1].forEach((side, i) => {
         const x = side < 0 ? 146 : 254, y = 236, len = 214, b = side * 18;

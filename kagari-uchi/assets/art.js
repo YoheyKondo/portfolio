@@ -109,7 +109,7 @@
     g.strokeStyle = '#171121';
     g.stroke();
     g.lineWidth = 2;
-    g.strokeStyle = rin ? '#e1c0ff' : '#ffba69';
+    g.strokeStyle = hero === 'ginba_rino' ? '#97faff' : rin ? '#e1c0ff' : '#ffba69';
     g.stroke();
     g.restore();
   }
@@ -559,7 +559,7 @@
 
   // 銃身の向きから光の軸を決める。残光は反動よりも早く小さくする。
   function lantern(g, chamber, muzzle, hero, recoil) {
-    const color = hero === 'rin' ? '#c488ff' : '#ff942e';
+    const color = hero === 'ginba_rino' ? '#48eeff' : hero === 'rin' ? '#c488ff' : '#ff942e';
     const power = Math.min(1, recoil * recoil);
     g.save();
     g.globalCompositeOperation = 'lighter';

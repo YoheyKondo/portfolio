@@ -11,6 +11,7 @@
   //   モミジ: 速射。弾が多く、続けて打つほど得点の倍率が伸びる。バーストは弾を使わず敵の溜めを止める連射
   //   リン: 狙撃。弾は少ないが、1 つの言葉をミスなしで打ち切ると会心。バーストは狙った敵とその近くを一度に払う
   //   コハク: 均衡。装弾数と装填時間は速射と狙撃の中間。バーストは 5 秒間の連射
+  //   銀羽リノ: 速装。装填が最短で、短い連射で敵の溜めを止める。
   const HEROES = {
     momiji: {
       id: 'momiji', name: 'モミジ', style: '速射', mag: 36, reload: 1.1, comboCap: 120, comboStep: 40,
@@ -21,6 +22,11 @@
       id: 'rin', name: 'リン', style: '狙撃', mag: 14, reload: 0.7, comboCap: 100, comboStep: 50,
       critMul: 1.6, burst: 'pierce', burstName: '霧裂き', burstTime: 0,
       lead: '弾は少ないが装填が速い。言葉をミスなしで打ち切ると会心。バーストは狙った敵と近くの 2 体を一度に払う。',
+    },
+    ginba_rino: {
+      id: 'ginba_rino', name: '銀羽リノ', style: '速装', mag: 24, reload: 0.55, comboCap: 110, comboStep: 45,
+      critMul: 1, burst: 'rapid', burstName: '銀羽の舞', burstTime: 4,
+      lead: '隠れると素早く装填。銀羽の舞の間は4秒間、弾が減らず敵の溜めも止まる。',
     },
     kohaku: {
       id: 'kohaku', name: 'コハク', style: '均衡', mag: 24, reload: 0.9, comboCap: 110, comboStep: 45,

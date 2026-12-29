@@ -12,13 +12,13 @@ const { HEROES } = require('../assets/rules.js')
 
 test('FPS は初期状態でオフ。破損値・文字列・上限超えを項目ごとに無視し、ゼロは残す', () => {
   for (const raw of [null, '{', '[]', '1', '{"showFps":"true"}']) {
-    assert.deepEqual(Settings.normalize(raw, HEROES), { showFps: false, tuning: { momiji: {}, rin: {}, kohaku: {} } })
+    assert.deepEqual(Settings.normalize(raw, HEROES), { showFps: false, tuning: { momiji: {}, rin: {}, kohaku: {}, ginba_rino: {} } })
   }
   const prefs = Settings.normalize(JSON.stringify({ showFps: true, tuning: {
     momiji: { compression: 0, bounce: 1.61, sway: '0.2', hero: 'rin' },
     rin: { compression: 0.161, bounce: -1, sway: 1.6 }, kohaku: { bounce: 0.81 }, fake: { bounce: 1 },
   } }), HEROES)
-  assert.deepEqual(prefs, { showFps: true, tuning: { momiji: { compression: 0 }, rin: { sway: 1.6 }, kohaku: { bounce: 0.81 } } })
+  assert.deepEqual(prefs, { showFps: true, tuning: { momiji: { compression: 0 }, rin: { sway: 1.6 }, kohaku: { bounce: 0.81 }, ginba_rino: {} } })
 })
 
 test('計測のスクリプトは本体より先に読み込み、オフラインでも起動できる', () => {
@@ -81,7 +81,7 @@ test('立ち上がり中の先行入力を分け、短いタップ・連射・�
   assert.equal(M.phase(g, false, 0.2), 'rest')
 })
 
-for (const hero of ['momiji', 'rin', 'kohaku']) {
+for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
   const data = require('../assets/rig/' + hero + '/rig.json')
   function make(values) {
     const m = P.model(U.createRig(data.parts), { ...data, motion: { ...data.motion, ...values } })
