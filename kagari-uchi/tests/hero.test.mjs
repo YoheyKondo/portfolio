@@ -48,6 +48,41 @@ for (const hero of ['momiji', 'rin']) {
   const read = (file) => readFileSync(new URL('../' + path + file, import.meta.url))
   const data = JSON.parse(read('rig.json'))
   const make = () => P.model(U.createRig(data.parts), data)
+  test(hero + ' は片膝と靴を固定し、顔と銃を一緒に動かしながら踏み出す', () => {
+    const m = make(), p = P.pose()
+    for (let i = 0; i < 84; i++) P.move(m, p, 1 / 60, {})
+    const f = P.frame(m, p)
+    assert.equal(f.key.faces.length, 6)
+    const delta = (i) => f.dst[i].map((v, k) => v - f.key.src[i][k])
+    const [x, y] = delta(2)
+    assert.ok(y < -1 && x * data.motion.coverLean > 0)
+    for (const i of [0, 1, 4, 14, 15]) {
+      const [a, b] = delta(i)
+      assert.ok(Math.hypot(a - x, b - y) < 1e-6)
+    }
+    for (const i of [9, 10, 11, 12, 13]) assert.deepEqual(f.dst[i], f.key.src[i])
+    P.move(m, p, 0.00001, { exposed: true })
+    const next = P.frame(m, p)
+    assert.ok(p.lift > 0)
+    for (const key of ['muzzle', 'chamber', 'nape', 'heel']) {
+      assert.ok(Math.hypot(...next[key].map((v, k) => v - f[key][k])) < 0.01)
+    }
+    P.move(m, p, 1 / 60, { reduce: true })
+    const still = P.frame(m, p)
+    assert.equal(still.key.src, still.dst)
+  })
+
+  test(hero + ' は長い戦闘中に被弾しても呼吸の途中から速くなる', () => {
+    const m = make(), p = P.pose()
+    m.rig.state.time = 91
+    m.rig.state.breathPerMinute = data.breathPerMinute
+    P.move(m, p, 0, {})
+    const start = m.rig.state.breath
+    p.stress = 1
+    P.move(m, p, 1 / 60, {})
+    assert.ok(Math.abs(m.rig.state.breath - start) < 0.04)
+  })
+
   test(hero + ' の全身の部位を透過 WebP 一枚から原寸で取り出せる', () => {
     assert.deepEqual(U.validateManifest(data), [])
     assert.deepEqual(data.canvas, [1024, 1434])

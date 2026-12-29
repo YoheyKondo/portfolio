@@ -12,6 +12,9 @@
     "riseMs": 340,
     "returnMs": 350,
     "gatherMs": 54,
+    "coverLift": 2.4,
+    "coverLean": 1.5,
+    "hipShift": 2.1,
     "compression": 0.052,
     "bounce": 1.0,
     "sway": 0.9
@@ -49,7 +52,7 @@
     167
   ],
   "rise": [
-    {"pose":"cover","x":81,"y":93,"ground":267,"at":0,"footX":104,"joints":{"shoulder":[50,146],"elbow":[37,174],"grip":[43,144],"waist":[62,185],"hemL":[14,225],"hemR":[78,212],"pelvis":[62,212],"kneeL":[72,250],"kneeR":[105,182],"ankleL":[30,249],"ankleR":[104,244],"boot":0,"nape":[60.03,118.996],"muzzle":[51.884,111.544],"chamber":[47.205,124.195]}},
+    {"pose":"cover","x":81,"y":93,"ground":267,"at":0,"footX":104,"joints":{"shoulder":[50,146],"elbow":[37,174],"grip":[43,144],"waist":[62,185],"hemL":[14,225],"hemR":[78,212],"pelvis":[62,212],"kneeL":[72,250],"kneeR":[105,182],"ankleL":[30,249],"ankleR":[104,244],"boot":0,"nape":[60.03,118.996],"muzzle":[51.884,111.544],"chamber":[47.378,124.542]}},
     {"pose":"sweep","x":79,"y":93,"ground":267,"at":0.071,"footX":105,"joints":{"shoulder":[61,146],"elbow":[45,174],"grip":[70,151],"waist":[63,185],"hemL":[16,225],"hemR":[78,212],"pelvis":[63,212],"kneeL":[72,250],"kneeR":[106,182],"ankleL":[30,249],"ankleR":[105,244],"boot":0,"nape":[57.952,119.06],"muzzle":[70.781,125.274],"chamber":[69.979,137.703]}},
     {"pose":"draw","x":78,"y":90,"ground":267,"at":0.14,"footX":105,"joints":{"shoulder":[60,146],"elbow":[43,177],"grip":[78,158],"waist":[63,185],"hemL":[15,225],"hemR":[78,212],"pelvis":[63,212],"kneeL":[72,250],"kneeR":[106,182],"ankleL":[30,249],"ankleR":[105,244],"boot":0,"nape":[57.942,116.919],"muzzle":[94.011,137.329],"chamber":[85.917,147.534]}},
     {"pose":"lift","x":80,"y":86,"ground":268,"at":0.2,"footX":107,"joints":{"shoulder":[65,142],"elbow":[56,174],"grip":[95,144],"waist":[65,181],"hemL":[17,225],"hemR":[87,211],"pelvis":[65,208],"kneeL":[81,249],"kneeR":[115,181],"ankleL":[34,249],"ankleR":[114,243],"boot":0,"nape":[60.065,112.925],"muzzle":[114.95,123.021],"chamber":[106.407,135.966]}},
@@ -69,7 +72,7 @@
     {"pose":"aim","x":88,"y":31,"ground":318,"at":1,"footX":123.930904,"joints":{"shoulder":[108,84],"elbow":[127,85],"grip":[143,76],"waist":[86,130],"hemL":[42,174],"hemR":[126,164],"pelvis":[86,157],"kneeL":[53,219],"kneeR":[113,220],"ankleL":[36,295],"ankleR":[123.930904,295],"boot":0,"nape":[70.667,61.333],"muzzle":[188.807,65.331],"chamber":[172.225,64.916]}}
   ],
   "poses": {
-    "cover": {"file":"cover.webp","base":1012,"crown":[459,8],"muzzle":[291,115],"chamber":[264,188],"sole":591.712644,"scale":0.17330677290836655,"head":252,"nape":[338,158],"behind":true},
+    "cover": {"file":"cover.webp","base":1012,"crown":[459,8],"muzzle":[291,115],"chamber":[265,190],"sole":591.712644,"scale":0.17330677290836655,"head":254,"nape":[338,158],"behind":true},
     "sweep": {"file":"sweep.webp","base":874,"crown":[510,6],"muzzle":[469,167],"chamber":[465,229],"sole":639.701149,"scale":0.20046082949308755,"head":216,"nape":[405,136],"behind":true},
     "draw": {"file":"draw.webp","base":1013,"crown":[440,7],"muzzle":[531,276],"chamber":[485,334],"sole":593.457627,"scale":0.17594433399602386,"head":252,"nape":[326,160],"behind":true},
     "lift": {"file":"lift.webp","base":712,"crown":[339,9],"muzzle":[474,152],"chamber":[441,202],"sole":443.291209,"scale":0.25889046941678523,"head":163,"nape":[262,113],"behind":true},
@@ -93,9 +96,9 @@
     {"id":"gun","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":42,"rect":[448,716,231,169,737,105]},
     {"id":"hand_r","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":44,"rect":[688,844,127,81,711,202]},
     {"id":"hand_l","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":45,"rect":[288,844,117,93,721,220]},
-    {"id":"head","file":"atlas.webp","parent":"chest","pivot":[444,218],"z":30,"idle":{"rot":0.003,"speed":0.21},"rect":[4,728,273,145,316,106]},
+    {"id":"head","file":"atlas.webp","parent":"chest","pivot":[444,218],"z":30,"breath":{"rot":-0.014},"idle":{"rot":0.003,"speed":0.21},"rect":[4,728,273,145,316,106]},
     {"id":"hair_top","file":"atlas.webp","parent":"head","pivot":[475,79],"z":32,"rect":[1112,768,286,113,332,12]},
-    {"id":"chest","parent":"body","pivot":[454,493],"file":"atlas.webp","z":19,"breath":{"sy":0.009},"cloth":{"seam":465,"side":594,"top":331,"peak":400,"hem":480,"fall":12},"rect":[1112,460,277,298,325,208]},
+    {"id":"chest","parent":"body","pivot":[454,493],"file":"atlas.webp","z":19,"breath":{"sy":0.016,"rot":0.009},"cloth":{"seam":465,"side":594,"top":331,"peak":400,"hem":480,"fall":12},"rect":[1112,460,277,298,325,208]},
     {"id":"shoulder","parent":"chest","pivot":[561,283],"file":"atlas.webp","z":38,"rect":[688,716,150,118,524,235]},
     {"id":"hair_back","file":"atlas.webp","parent":"head","pivot":[380,167],"z":25,"flow":{"top":240,"tip":546,"gain":1.24,"axis":345,"slope":0.2,"twist":0.45,"lag":0},"rect":[868,460,236,432,213,116]}
   ]

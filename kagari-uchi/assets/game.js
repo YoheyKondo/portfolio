@@ -1064,7 +1064,7 @@
     const art = $('resultArt');
     art.hidden = false;
     art.onerror = () => { art.hidden = true; };
-    art.alt = G.heroDef.name + (G.cleared ? 'が勝利を喜ぶ' : 'が悔しそうにうつむく');
+    art.alt = G.heroDef.name + (G.cleared ? 'が灯火銃を手に微笑む' : 'が悔しそうにうつむく');
     art.src = reactionURL(G.hero, G.cleared ? 'win' : 'lose');
     ov.result.classList.toggle('victory', G.cleared);
     ov.result.scrollTop = 0;
