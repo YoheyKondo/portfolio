@@ -30,29 +30,36 @@
     "leg_r": [
       637,
       1407
-    ]
+    ],
+    "support": 112
   },
   "rise": [
-    {"pose":"cover","x":79,"y":98,"ground":267},
-    {"pose":"draw","x":77,"y":97,"ground":267},
-    {"pose":"lift","x":80,"y":94,"ground":267},
-    {"pose":"ready","x":89,"y":87,"ground":267},
-    {"pose":"turn","x":110,"y":75,"ground":268},
-    {"pose":"push","x":112,"y":61,"ground":274},
-    {"pose":"stride","x":102,"y":48,"ground":289},
-    {"pose":"brace","x":98,"y":37,"ground":307},
-    {"pose":"aim","x":88,"y":31,"ground":318}
+    {"pose":"cover","x":81,"y":93,"ground":267,"at":0},
+    {"pose":"sweep","x":79,"y":93,"ground":267,"at":0.06},
+    {"pose":"draw","x":78,"y":90,"ground":267,"at":0.12},
+    {"pose":"lift","x":80,"y":86,"ground":268,"at":0.18},
+    {"pose":"ready","x":87,"y":84,"ground":268,"at":0.24},
+    {"pose":"lean","x":99,"y":83,"ground":269,"at":0.32},
+    {"pose":"turn","x":113,"y":80,"ground":271,"at":0.4},
+    {"pose":"plant","x":116,"y":75,"ground":272,"at":0.48},
+    {"pose":"push","x":110,"y":61,"ground":284,"at":0.604},
+    {"pose":"stride","x":103,"y":48,"ground":293,"at":0.72},
+    {"pose":"brace","x":98,"y":38,"ground":306,"at":0.84},
+    {"pose":"aim","x":88,"y":31,"ground":318,"at":1}
   ],
   "poses": {
-    "cover": {"file":"cover.webp","base":1012,"crown":[459,8],"muzzle":[291,115],"chamber":[264,188],"hair":[[167,259],[191,155],[194,246],[178,320],[142,384],[106,486]]},
-    "draw": {"file":"draw.webp","base":1013,"crown":[440,7],"muzzle":[531,276],"chamber":[485,334]},
-    "lift": {"file":"lift.webp","base":712,"crown":[339,9],"muzzle":[474,152],"chamber":[441,202]},
-    "ready": {"file":"ready.webp","base":712,"crown":[323,9],"muzzle":[514,126],"chamber":[476,156]},
-    "turn": {"file":"turn.webp","base":712,"crown":[385,10],"muzzle":[671,165],"chamber":[610,165]},
-    "push": {"file":"push.webp","base":643,"crown":[235,58],"muzzle":[420,154],"chamber":[382,157]},
-    "stride": {"file":"stride.webp","base":647,"crown":[213,29],"muzzle":[397,124],"chamber":[358,124]},
-    "brace": {"file":"brace.webp","base":1012,"crown":[395,10],"muzzle":[753,136],"chamber":[693,136]},
-    "reload": {"file":"reload.webp","base":1012,"muzzle":[564,272],"chamber":[520,332],"scale":0.1683267,"left":5,"cartridge":[566,239],"hair":[[171,254],[228,148],[221,249],[180,316],[148,422],[123,510]]}
+    "cover": {"file":"cover.webp","base":1012,"crown":[459,8],"muzzle":[291,115],"chamber":[264,188],"hair":[[167,259],[191,155],[194,246],[178,320],[142,384],[106,486]],"sole":638,"scale":0.173303,"head":252},
+    "sweep": {"file":"sweep.webp","base":874,"crown":[510,6],"muzzle":[469,167],"chamber":[465,229],"sole":676,"scale":0.2004023,"head":216},
+    "draw": {"file":"draw.webp","base":1013,"crown":[440,7],"muzzle":[531,276],"chamber":[485,334],"sole":634,"scale":0.1759198,"head":252},
+    "lift": {"file":"lift.webp","base":712,"crown":[339,9],"muzzle":[474,152],"chamber":[441,202],"sole":475,"scale":0.2580767,"head":163},
+    "ready": {"file":"ready.webp","base":712,"crown":[323,9],"muzzle":[514,126],"chamber":[476,156],"sole":435,"scale":0.2608506,"head":163},
+    "lean": {"file":"lean.webp","base":877,"crown":[486,11],"muzzle":[791,147],"chamber":[724,177],"sole":570,"scale":0.2142988,"head":206},
+    "turn": {"file":"turn.webp","base":712,"crown":[385,10],"muzzle":[671,165],"chamber":[610,165],"sole":357,"scale":0.2718673,"head":171},
+    "plant": {"file":"plant.webp","base":756,"crown":[400,130],"muzzle":[620,254],"chamber":[572,254],"sole":408,"scale":0.3147356,"head":149},
+    "push": {"file":"push.webp","base":756,"crown":[387,58],"muzzle":[645,174],"chamber":[596,173],"scale":0.3194842,"head":137},
+    "stride": {"file":"stride.webp","base":756,"crown":[366,10],"muzzle":[657,124],"chamber":[608,125],"scale":0.3284182,"head":135},
+    "brace": {"file":"brace.webp","base":1012,"crown":[395,10],"muzzle":[753,136],"chamber":[693,136],"scale":0.2674651,"head":167},
+    "reload": {"file":"reload.webp","base":1012,"muzzle":[564,272],"chamber":[520,332],"scale":0.173303,"left":4,"cartridge":[566,239],"hair":[[171,254],[228,148],[221,249],[180,316],[148,422],[123,510]]}
   },
   "parts": [
     {"id":"leg_l","file":"leg_l.png","parent":"body","pivot":[351,708],"z":5},

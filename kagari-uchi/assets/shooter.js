@@ -3,8 +3,8 @@
   'use strict';
 
   const X = 67, Y = 242, DROP = 152;
-  const RISE = 0.248, RETURN = 0.26;
-  const STANCES = ['cover', 'draw', 'lift', 'ready', 'turn', 'push', 'stride', 'brace', 'aim'];
+  const RISE = 0.3, RETURN = 0.31;
+  const STANCES = ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'push', 'stride', 'brace', 'aim'];
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
   function model(rig, data, frames = {}) {
@@ -33,7 +33,9 @@
     const points = [data.muzzle, data.barrel, data.chamber];
     const names = [...STANCES.slice(0, -1), 'reload'];
     if (!Array.isArray(data.rise) || data.rise.length !== STANCES.length ||
-        !data.rise.every((v, i) => v.pose === STANCES[i] && [v.x, v.y, v.ground].every(Number.isFinite) && v.ground > v.y) ||
+        data.rise[0].at !== 0 || data.rise.at(-1).at !== 1 || !Number.isFinite(data.contacts?.support) ||
+        !data.rise.every((v, i) => v.pose === STANCES[i] && [v.at, v.x, v.y, v.ground].every(Number.isFinite) &&
+          v.ground > v.y && (!i || v.at > data.rise[i - 1].at)) ||
         !['waist', 'leg_l', 'leg_r'].every((id) => Array.isArray(data.contacts?.[id]) && data.contacts[id].length === 2 && data.contacts[id].every(Number.isFinite))) {
       throw new Error('立ち上がりの表が不正です');
     }
@@ -76,9 +78,9 @@
     const frames = {};
     for (const name of names) {
       const def = data.poses && data.poses[name];
-      if (!def || def.file !== name + '.webp' || !Number.isFinite(def.base) || !Number.isFinite(def.tilt ?? 0) ||
-          (name === 'reload' ? !Number.isFinite(def.left) || !(def.scale > 0 && def.scale <= 1)
-            : !Array.isArray(def.crown) || !(def.crown[1] < def.base))) throw new Error('姿勢の表が不正です');
+      if (!def || def.file !== name + '.webp' || !Number.isFinite(def.base) || !(def.scale > 0 && def.scale <= 1) ||
+          (name === 'reload' ? !Number.isFinite(def.left)
+            : !Array.isArray(def.crown) || !(def.crown[1] < def.base) || !Number.isFinite(def.sole ?? 0))) throw new Error('姿勢の表が不正です');
       const image = await U.loadImage(base + def.file);
       if (def.base <= 0 || def.base > image.height || ![def.muzzle, def.chamber, def.crown || def.cartridge].every((v) =>
         Array.isArray(v) && v.length === 2 && v[0] >= 0 && v[0] < image.width && v[1] >= 0 && v[1] < image.height)) {
@@ -126,7 +128,30 @@
   }
 
   function barrelOut(p) {
-    return ['turn', 'push', 'stride', 'brace', 'aim'].includes(p.stance);
+    return ['turn', 'plant', 'push', 'stride', 'brace', 'aim'].includes(p.stance);
+  }
+
+  // 原画の時刻は等間隔でない。時間を巻き戻す場合も同じ二枚の間を通る。
+  function interval(keys, t) {
+    let i = 0;
+    while (i < keys.length - 2 && t > keys[i + 1].at) i++;
+    return i;
+  }
+
+  // 方向が変わる点で速度をゼロにし、頭頂の軌道が原画の位置を行き過ぎないようにする。
+  function tangent(keys, i, prop) {
+    if (!i || i === keys.length - 1) return 0;
+    const prev = keys[i - 1], key = keys[i], next = keys[i + 1];
+    const a = (key[prop] - prev[prop]) / (key.at - prev.at);
+    const b = (next[prop] - key[prop]) / (next.at - key.at);
+    return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+  }
+
+  function track(keys, i, t, prop) {
+    const a = keys[i], b = keys[i + 1], span = b.at - a.at;
+    const u = (t - a.at) / span;
+    return a[prop] + (b[prop] - a[prop]) * u * u * (3 - 2 * u) +
+      span * u * (1 - u) * ((1 - u) * tangent(keys, i, prop) - u * tangent(keys, i + 1, prop));
   }
 
   function move(m, p, dt, action) {
@@ -145,13 +170,19 @@
     const up = rising || action.finish;
     p.lift = reduce ? Number(!!rising) : clamp(p.lift + (up ? dt / RISE : -dt / RETURN), 0, 1);
     p.cycle = reload && !up ? clamp(action.progress ?? 0.5, 0, 1) : 0;
-    p.stance = side ? STANCES[Math.round(p.lift * (STANCES.length - 1))] : 'aim';
+    if (side) {
+      const i = interval(m.rise, p.lift), a = m.rise[i], b = m.rise[i + 1];
+      p.stance = p.lift < (a.at + b.at) / 2 ? a.pose : b.pose;
+    } else p.stance = 'aim';
     // 斜め前で肩の横から銃を胸に引き寄せる。装填の行き帰りにも同じ原画を使う。
     if (p.stance === 'cover') {
       if (p.cycle >= 0.14 && p.cycle < 0.88) p.stance = 'reload';
       else if (!reduce && p.cycle >= 0.06 && p.cycle < 0.94) p.stance = 'draw';
     }
-    p.drop = side ? 32 * (1 - p.lift) : DROP * (1 - p.expo);
+    // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
+    const settle = side ? clamp((1 - p.lift) / (1 - m.rise.at(-2).at), 0, 1) : 0;
+    const bend = settle * settle * (3 - 2 * settle);
+    p.drop = side ? 0 : DROP * (1 - p.expo);
     if (!up || barrelOut(p)) {
       p.shoulder = ease(p.shoulder, p.recoil, 18);
       p.recoil *= Math.exp(-dt * m.decay);
@@ -173,10 +204,10 @@
     st.breathAmount = st.idleAmount = reduce ? 0 : 1;
     st.wind = reduce ? [0, 0] : [wind - 0.65 * back, 0];
     st.offsets = {
-      body: side ? { x: -1.4 * p.flinch / scale, y: back / scale, rot: 0.008 - 0.021 * back + 0.035 * p.flinch }
+      body: side ? { x: -1.4 * p.flinch / scale, y: (back + 5 * bend) / scale, rot: 0.008 + 0.095 * bend - 0.021 * back + 0.035 * p.flinch }
         : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * p.flinch },
       arm_l: side ? {} : { rot: -0.09 * p.reload + 0.035 * p.flinch + 0.04 * back },
-      arm_r: { rot: p.aim - (side ? 0.038 : 0.13) * r + (side ? 0 : 0.33 * p.reload), x: -(side ? 0.68 : 2.1) * r / scale, y: -(side ? 0.65 : 1.4) * back / scale },
+      arm_r: { rot: p.aim - 0.095 * bend - (side ? 0.038 : 0.13) * r + (side ? 0 : 0.33 * p.reload), x: -(side ? 0.68 : 2.1) * r / scale, y: -(side ? 0.65 : 1.4) * back / scale },
       head: side ? { rot: 0.048 * p.aim - 0.018 * back + 0.027 * p.flinch }
         : { rot: clear ? -0.15 : -0.054 * back + 0.07 * p.flinch + 0.07 * lean * p.expo, y: (2 * p.flinch - back) / scale },
     };
@@ -220,18 +251,26 @@
   function frame(m, p) {
     if (!m.poses || p.stance === 'aim') return null;
     const def = m.poses[p.stance], st = m.rig.state;
-    const breath = st.breath * st.breathAmount;
-    // 頭頂と足裏の軌道を描画ごとに補間する。作画の切り替えでは同じ点に合わせる。
-    const index = p.lift * (m.rise.length - 1);
-    const i = Math.floor(index), a = m.rise[i], b = m.rise[i + 1];
-    const at = (key) => a[key] + (b[key] - a[key]) * (index - i);
-    const press = p.stance === 'reload' ? Math.sin(p.cycle * Math.PI) * st.idleAmount : 0;
-    const tilt = def.tilt || 0, cos = Math.cos(tilt), sin = Math.sin(tilt);
-    const sx = def.crown ? (at('ground') - at('y')) / ((def.base - def.crown[1]) * cos) : def.scale;
-    const sy = sx * (1 + 0.009 * breath - 0.016 * press);
-    // 原画ごとの前傾を残し、踏み込む側の靴が前後に滑るのを抑える。
-    const x = (def.crown ? at('x') - def.crown[0] * sx * cos + def.crown[1] * sy * sin : def.left) - 2 * p.flinch;
-    const y = def.crown ? at('ground') - def.base * sy * cos - def.crown[0] * sx * sin : 267 - def.base * sy;
+    // 屈んだ絵を立ち姿の縦幅まで拡大すると、膝を伸ばす前に顔と銃が膨らむ。
+    // 倍率は一枚ごとに固定し、頭頂を移動させる。接地中は手前の靴が横滑りしないよう最小限傾ける。
+    const sx = def.scale, sy = sx;
+    let x = def.left, y = 267 - def.base * sy, tilt = 0;
+    if (def.crown) {
+      const keys = m.rise;
+      const t = p.stance === 'draw' && p.lift < keys[1].at ? keys.find((key) => key.pose === 'draw').at : p.lift;
+      const i = interval(keys, t);
+      const cx = track(keys, i, t, 'x'), cy = track(keys, i, t, 'y');
+      const [u, v] = def.crown;
+      if (def.sole !== undefined) {
+        const dx = (def.sole - u) * sx, dy = (def.base - v) * sy;
+        const ratio = (m.contacts.support - cx) / Math.hypot(dx, dy);
+        tilt = Math.atan2(dx, dy) - Math.asin(clamp(ratio, -1, 1));
+      }
+      x = cx - (u * Math.cos(tilt) - v * Math.sin(tilt)) * sx;
+      y = cy - (u * Math.sin(tilt) + v * Math.cos(tilt)) * sy;
+    }
+    x -= 2 * p.flinch;
+    const cos = Math.cos(tilt), sin = Math.sin(tilt);
     const project = ([u, v]) => [x + u * sx * cos - v * sy * sin, y + u * sx * sin + v * sy * cos];
     const sway = st.idleAmount ? 0.017 * Math.sin(3.6 * st.time) + 0.024 * st.wind[0] : 0;
     const cartridge = def.cartridge ? project(def.cartridge) : null;
