@@ -48,7 +48,6 @@ for (const hero of ['momiji', 'rin']) {
   const read = (file) => readFileSync(new URL('../' + path + file, import.meta.url))
   const data = JSON.parse(read('rig.json'))
   const make = () => P.model(U.createRig(data.parts), data)
-  const soleY = (f, d) => f.y + (d.sole ?? 0) * f.sx * Math.sin(f.tilt) + d.base * f.sy * Math.cos(f.tilt)
   test(hero + ' の全身の部位を透過 WebP 一枚から原寸で取り出せる', () => {
     assert.deepEqual(U.validateManifest(data), [])
     assert.deepEqual(data.canvas, [1024, 1434])
@@ -128,112 +127,121 @@ for (const hero of ['momiji', 'rin']) {
     assert.equal(P.frame(m, p).sway, 0)
     assert.ok(P.frame(m, p).muzzle[1] < 226)
   })
-  test(hero + ' は片膝をついて装填し、足を地面に残して構える', () => {
+  test(hero + ' は装填前に銃を胸元に引き、手元から同じ経路で立ち上がれる', () => {
     const m = make(), p = P.pose()
-    for (const [progress, expected] of [[0, 'cover'], [0.10, 'draw'], [0.2, 'reload'], [0.75, 'reload'], [0.90, 'draw'], [0.94, 'cover']]) {
-      P.move(m, p, 1 / 60, { exposed: false, reload: progress > 0, progress, wind: 1 })
-      assert.equal(p.stance, expected)
+    const x = P.frame(m, p).chamber[0]
+    const path = []
+    for (let i = 1; i <= 60; i++) {
+      P.move(m, p, 1 / 120, { exposed: false, reload: true, progress: i / 120 })
       const f = P.frame(m, p)
-      assert.ok(Math.abs(soleY(f, data.poses[expected]) - 267) < 0.01)
-      assert.equal(!!f.cartridge, expected === 'reload')
+      if (path.at(-1) !== p.stance) path.push(p.stance)
+      assert.equal(P.barrelOut(p), false)
+      assert.ok(Math.abs(f.heel[1] - 267) < 0.01)
+      assert.equal(!!f.cartridge, p.stance === 'reload')
     }
-    P.kick(p, hero, 0.2, [280, 150])
-    P.move(m, p, 1 / 60, { exposed: true })
-    assert.equal(p.stance, 'sweep')
-    assert.ok(P.frame(m, p).muzzle[0] < 220)
-    for (let i = 0; i < 17; i++) P.move(m, p, 1 / 60, { exposed: true })
+    assert.deepEqual(path, ['cover', 'sweep', 'draw', 'reload'])
+    assert.ok(P.frame(m, p).chamber[0] > x)
+    assert.equal(p.tuck, 1)
+    P.kick(p, hero, 1, [350, 120])
+    for (let i = 0; i < 48; i++) {
+      P.move(m, p, 1 / 120, { exposed: true })
+      assert.ok(p.lift >= m.path.draw.at)
+    }
     assert.equal(p.stance, 'aim')
     assert.equal(P.frame(m, p), null)
-    for (let i = 0; i < 19; i++) P.move(m, p, 1 / 60, { exposed: false })
-    assert.equal(p.stance, 'cover')
-  })
-  test(hero + ' は斜め前で銃を胸に引き寄せ、膝の位置を保って装填する', () => {
-    const m = make(), p = P.pose()
-    const chamberX = []
-    for (const progress of [0, 0.1, 0.4]) {
-      P.move(m, p, 0, { exposed: false, reload: true, progress })
-      const f = P.frame(m, p)
-      chamberX.push(f.chamber[0])
-      assert.equal(P.barrelOut(p), false)
-      assert.ok(Math.abs(soleY(f, data.poses[p.stance]) - 267) < 0.01)
-    }
-    assert.ok(chamberX[0] < chamberX[1] && chamberX[1] < chamberX[2])
     P.move(m, p, 0, { exposed: false, reload: true, progress: 0.9, reduce: true })
     assert.equal(p.stance, 'cover')
   })
-  test(hero + ' は立ち上がりの中間原画 16 枚を通り、頭頂を連続して動かして同じ道を戻る', () => {
-    const m = make(), p = P.pose(), seq = []
-    let last = Infinity
-    for (let i = 0; i < 80; i++) {
-      P.move(m, p, 1 / 240, { exposed: true })
-      if (p.stance !== seq.at(-1)) seq.push(p.stance)
-      const f = P.frame(m, p)
-      if (!f) continue
-      const [cx, cy] = data.poses[p.stance].crown
-      const y = f.y + cx * f.sx * Math.sin(f.tilt) + cy * f.sy * Math.cos(f.tilt)
-      if (i) assert.ok(Math.abs(last - y) < 2.1, '頭頂が急に飛ばない')
-      last = y
+  test(hero + ' は中間原画 12 枚を往復し、絵のない時刻も肘と膝を補間する', () => {
+    const m = make(), p = P.pose(), seq = [], back = []
+    const expected = ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'extend', 'stride', 'brace', 'align', 'aim']
+    const hands = new Set(), knees = new Set()
+    const area = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (v - y) * (a - x)
+    for (const exposed of [true, false]) {
+      const path = exposed ? seq : back
+      let last = null
+      for (let i = 0; i < 240; i++) {
+        P.move(m, p, 1 / 480, { exposed, target: [280, 210] })
+        if (p.stance !== path.at(-1)) path.push(p.stance)
+        const f = P.frame(m, p)
+        if (!f) continue
+        if (last) assert.ok(Math.abs(last[1] - f.joints.crown[1]) < 1.1)
+        last = f.joints.crown
+        hands.add(f.joints.elbow[0].toFixed(3))
+        knees.add(f.joints.kneeL[1].toFixed(3))
+        for (const [a, b, c] of f.key.faces) {
+          assert.ok(area(f.dst[a], f.dst[b], f.dst[c]) > 0, '関節の周囲が裏返らない')
+        }
+        assert.deepEqual(f.dst[14], f.muzzle)
+        assert.deepEqual(f.dst[15], f.chamber)
+      }
     }
-    assert.deepEqual(seq, ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'aim'])
-    const back = []
-    for (let i = 0; i < 80; i++) {
-      P.move(m, p, 1 / 240, { exposed: false })
-      if (p.stance !== back.at(-1)) back.push(p.stance)
-    }
-    assert.deepEqual(back, seq.reverse())
+    assert.deepEqual(seq, expected)
+    assert.deepEqual(back, expected.reverse())
+    assert.ok(hands.size > 130 && knees.size > 95)
   })
-  test(hero + ' は右足だけ先に踏み出し、着地した靴の横位置と原画の縦横比を保つ', () => {
+  test(hero + ' は右足を先に送り、左足を引いて膝を伸ばす間も支え足を保つ', () => {
     const m = make(), p = P.pose()
     const planted = data.rise.find((v) => v.pose === 'turn')
     const [wx] = m.rig.part('body').pivot
     const heel = data.contacts.waist[0] + (data.contacts.leg_r[0] - wx) * data.scale
     assert.ok(Math.abs(planted.footX - heel) < 0.001)
     assert.ok(heel - data.rise[0].footX >= 18)
-    let lastFoot = 0
+    let lastFoot = 0, left = Infinity
     for (let i = 0; i <= 300; i++) {
       p.lift = i / 300
       P.move(m, p, 0, { exposed: true })
       const f = P.frame(m, p)
       if (!f) continue
       const d = data.poses[p.stance]
-      assert.equal(f.sx, d.scale)
-      assert.equal(f.sy, d.scale)
-      const height = d.head * f.sy
-      assert.ok(height >= 42 && height <= 47, p.stance + ' の頭の大きさ')
-      assert.ok(Number.isFinite(d.sole))
-      const x = f.x + d.sole * f.sx * Math.cos(f.tilt) - d.base * f.sy * Math.sin(f.tilt)
-      assert.ok(x >= lastFoot - 0.001 && x <= heel + 0.001, '右足が着地前に後ろへ戻らない')
+      assert.ok(d.head * d.scale >= 42 && d.head * d.scale <= 47)
+      const [x, y] = f.heel
+      assert.ok(x >= lastFoot - 0.001 && x <= heel + 0.001)
       if (p.lift >= planted.at) {
-        assert.ok(Math.abs(x - heel) < 0.001)
-        assert.ok(soleY(f, d) > 265, p.stance + ' の靴が浮かない')
+        assert.ok(Math.abs(f.dst[13][0] - heel) < 0.001)
+        assert.ok(y >= 267)
+        left = Math.min(left, f.joints.ankleL[0])
       }
       lastFoot = x
     }
-    for (const key of data.rise.slice(0, -1)) {
+    assert.ok(planted.joints.ankleL[0] - left > 15)
+    for (const key of data.rise.slice(0, -2)) {
       p.lift = key.at
       P.move(m, p, 0, { exposed: true })
-      assert.equal(p.stance, key.pose)
-      const f = P.frame(m, p), d = data.poses[key.pose]
-      assert.ok(Math.abs(soleY(f, d) - key.ground) < 0.001, key.pose)
-      assert.ok(Math.abs(f.x + d.sole * f.sx * Math.cos(f.tilt) - d.base * f.sy * Math.sin(f.tilt) - key.footX) < 0.001)
+      assert.deepEqual(P.frame(m, p).heel, [key.footX, key.ground])
     }
   })
-  test(hero + ' は 30・60・120 fps で同じ時間に同じ位置を通って構える', () => {
-    for (const fps of [30, 60, 120]) {
-      const m = make(), p = P.pose()
-      for (let i = 1; i <= fps * 0.3; i++) {
-        P.move(m, p, 1 / fps, { exposed: true })
-        if (i === fps * 0.2) {
-          assert.equal(p.stance, 'extend')
-          assert.ok(Math.abs(p.lift - 2 / 3) < 1e-6)
+  test(hero + ' は下を狙った場合も腕を引いてから隠れ、途中で撃ち直せる', () => {
+    const m = make(), p = P.pose(), target = [275, 221]
+    const step = (exposed, dt) => P.move(m, p, dt, { exposed, target })
+    for (let i = 0; i < 60; i++) step(true, 1 / 60)
+    const down = P.point(m, p, 'gun', m.muzzle)
+    step(false, 1 / 60)
+    const mid = P.point(m, p, 'gun', m.muzzle)
+    assert.ok(p.sight > 0 && p.sight < 1 && p.lift === 1)
+    assert.ok(mid[1] < down[1] && mid[1] > down[1] - 25)
+    const before = p.sight
+    step(true, 1 / 120)
+    assert.ok(p.sight > before && p.sight < 1)
+    step(false, 0.08)
+    assert.ok(p.sight === 0 && p.lift < 1)
+    step(false, 0.4)
+    assert.equal(p.stance, 'cover')
+  })
+  test(hero + ' は 30・60・120・240 fps の往復で同じ時刻に同じ位置を通る', () => {
+    const runs = []
+    for (const fps of [30, 60, 120, 240]) {
+      const m = make(), p = P.pose(), path = []
+      for (const exposed of [true, false]) {
+        for (let i = 1; i <= fps / 2; i++) {
+          P.move(m, p, 1 / fps, { exposed })
+          if (i % (fps / 30) === 0) path.push([Math.round(p.lift * 10000), Math.round(p.sight * 10000)])
         }
+        assert.equal(p.stance, exposed ? 'aim' : 'cover')
       }
-      assert.ok(Math.abs(1 - p.lift) < 1e-6)
-      assert.equal(p.stance, 'aim')
-      for (let i = 0; i < Math.ceil(fps * 0.31); i++) P.move(m, p, 1 / fps, { exposed: false })
-      assert.equal(p.lift, 0)
-      assert.equal(p.stance, 'cover')
+      runs.push(path)
     }
+    for (const run of runs.slice(1)) assert.deepEqual(run, runs[0])
   })
   test(hero + ' は途中で押し直しても腰の上げ下げを続け、動きを減らす場合はすぐ構える', () => {
     const m = make(), p = P.pose()
@@ -251,9 +259,9 @@ for (const hero of ['momiji', 'rin']) {
   test(hero + ' は短いタップでも射撃姿勢まで進み、銃を上に向けている間は弾道を出さない', () => {
     const m = make(), p = P.pose()
     P.kick(p, hero, 0, [350, 110])
-    for (let i = 1; i <= 18; i++) {
+    for (let i = 1; i <= 21; i++) {
       P.move(m, p, 1 / 60, { exposed: i < 8, finish: i / 60 < p.finishAt })
-      assert.equal(P.barrelOut(p), i >= 7)
+      assert.equal(P.barrelOut(p), i >= 8)
     }
     assert.equal(p.stance, 'aim')
     assert.ok(p.expo < 0.25, '見た目が戻る前に遮蔽へ入れる')
@@ -426,7 +434,12 @@ for (const hero of ['momiji', 'rin']) {
     }
   })
   test(hero + ' のしゃがみ・構え・装填の各原画はオフラインで読める', () => {
-    for (const name of ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'press', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'square', 'reload']) {
+    assert.equal(Object.keys(data.poses).length, 14)
+    for (const removed of ['press', 'push', 'height', 'square']) {
+      assert.ok(!sw.includes(path + removed + '.webp'))
+      assert.ok(data.rise.some((key) => key.pose === removed))
+    }
+    for (const name of ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'extend', 'stride', 'brace', 'align', 'reload']) {
       const def = data.poses[name]
       assert.equal(def.file, name + '.webp')
       assert.ok(sw.includes(path + def.file))
@@ -444,7 +457,7 @@ for (const hero of ['momiji', 'rin']) {
 }
 
 test('戦場と射撃のファイルをオフラインで使えるよう保存する', () => {
-  for (const file of ['action.js', 'shooter.js', 'field/mist.webp', 'field/foes.webp', 'field/wall.webp']) {
+  for (const file of ['action.js', 'stance.js', 'shooter.js', 'field/mist.webp', 'field/foes.webp', 'field/wall.webp']) {
     assert.ok(sw.includes('assets/' + file))
     assert.ok(readFileSync(new URL('../assets/' + file, import.meta.url)).length)
   }
