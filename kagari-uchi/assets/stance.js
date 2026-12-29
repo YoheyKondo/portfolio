@@ -144,7 +144,18 @@
     route.forEach((key, i) => {
       key.slopes = Object.fromEntries(tracks.map((name) => [name, tangent(route, i, name)]));
     });
-    return { keys: route, art, draw, reload };
+    // 待機中は顔と銃を同じ量だけ動かし、身頃で変位を吸収する。
+    // 姿勢間の補間用の全三角形を毎フレーム描かず、上下と身頃の三帯だけにする。
+    const cover = art[0], top = Math.max(cover.gripY, cover.shoulderY);
+    const bottom = Math.max(top + 12, Math.min(cover.waistY, cover.kneeRY - 12));
+    const src = cover.src.slice(0, 16), faces = [];
+    for (const y of [-30, top, bottom, 370]) {
+      const n = src.length;
+      src.push([-60, y], [270, y]);
+      if (n > 16) faces.push([n - 2, n - 1, n], [n - 1, n + 1, n]);
+    }
+    const idle = { pose: cover.pose, x: cover.x, y: cover.y, top, bottom, src, faces };
+    return { keys: route, art, draw, reload, idle };
   }
 
   // 腕と顔が交差するときも、同じ絵に描かれた指先が頬まで引っ張らないようにする。
@@ -265,13 +276,26 @@
     if (tuck) {
       for (const name of names) s[name] = along(s[name], rack.joints[name], tuck);
     }
-    const key = p.stance === 'reload' ? path.reload : path.art.find((k) => k.pose === p.stance);
+    const { coverLift, coverLean } = m.motion;
+    const breath = (coverLift || coverLean) && !tuck && p.lift < path.draw.at
+      ? m.rig.state.breath * m.rig.state.breathAmount * (1 - smooth(p.lift / path.draw.at)) : 0;
+    const key = !p.lift && breath ? path.idle : p.stance === 'reload' ? path.reload : path.art.find((k) => k.pose === p.stance);
     const foot = s.heel;
     const tilt = -0.035 * p.flinch, cos = Math.cos(tilt), sin = Math.sin(tilt);
     const hit = ([x, y]) => !tilt ? [x, y] : [foot[0] + (x - foot[0]) * cos - (y - foot[1]) * sin,
       foot[1] + (x - foot[0]) * sin + (y - foot[1]) * cos];
     const rest = (p.lift === 0 && !tuck) || tuck === 1;
-    const dst = rest ? key.src : bind(key, surface(s));
+    let dst = rest ? key.src : bind(key, surface(s));
+    if (breath) {
+      const { top, bottom } = path.idle;
+      const breathe = ([x, y]) => {
+        const amount = breath * limit((bottom - y) / (bottom - top));
+        return [x + amount * coverLean, y - amount * coverLift];
+      };
+      // 最初の踏み出しも同じ変位から始める。毛根・銃口を含む上体だけを追従させる。
+      dst = dst.map(breathe);
+      for (const name of ['crown', 'nape', 'shoulder', 'elbow', 'grip', 'muzzle', 'chamber']) s[name] = breathe(s[name]);
+    }
     // 変形を抑えたときも、銃口・発光窓・毛根は実際に描く頂点を使う。
     const cartridge = p.stance === 'reload' ? hit(add(dst[15], (rack.cartridge[0] - rack.chamber[0]) * rack.scale,
       (rack.cartridge[1] - rack.chamber[1]) * rack.scale)) : null;

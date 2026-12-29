@@ -109,7 +109,7 @@
     const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
     const locks = data.parts?.filter((part) => part.flow).sort((a, b) => a.z - b.z).map(lock) || [];
     const cloth = data.parts ? material(data.parts.find((part) => part.id === 'chest')) : null;
-    const motion = data.motion && { bounce: 1, sway: 1, ...data.motion };
+    const motion = data.motion && { bounce: 1, sway: 1, coverLift: 0, coverLean: 0, hipShift: 0, ...data.motion };
     if (cloth && !(motion?.hairStepMs >= 7 && motion.hairStepMs <= 16 &&
         motion.clothLagMs >= 8 && motion.clothLagMs <= 32 && motion.clothDecay >= 9 && motion.clothDecay <= 16)) {
       throw new Error('髪と生地の応答時間が不正です');
@@ -121,6 +121,10 @@
     }
     if (cloth && ![motion.bounce, motion.sway].every((v) => Number.isFinite(v) && v >= 0 && v <= 1.6)) {
       throw new Error('上下揺れまたは上半身のブレが不正です');
+    }
+    if (cloth && (![motion.coverLift, motion.hipShift].every((v) => Number.isFinite(v) && v >= 0 && v <= 3) ||
+        !Number.isFinite(motion.coverLean) || Math.abs(motion.coverLean) > 2)) {
+      throw new Error('遮蔽の呼吸または腰の移動量が不正です');
     }
     const path = data.rise ? B.plan(data) : null;
     return { rig, frames, locks, cloth, motion, path, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
@@ -245,7 +249,12 @@
   }
 
   function pose() {
-    return { stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
+    return {
+      stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null,
+      recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, weight: 0, weightSpeed: 0, weightDelay: 0, weightKick: 0,
+      fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0,
+      wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138],
+    };
   }
 
   function kick(p, hero, time, point) {
@@ -270,7 +279,7 @@
   function settle(p, dt, reduce, motion) {
     if (reduce) {
       p.wave.fill(0);
-      p.roll = p.rollSpeed = 0;
+      p.roll = p.rollSpeed = p.weight = p.weightSpeed = p.weightDelay = p.weightKick = 0;
       p.squeeze = p.pressure = p.fabric = p.trailing = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
       return;
     }
@@ -286,11 +295,27 @@
       p.speed = clamp(p.speed + p.impulse, -56, 56);
       // 腰から上だけが一拍遅れて引かれ、わずかに前へ戻る。速射時の傾きの蓄積を防ぐ。
       p.rollSpeed = clamp(p.rollSpeed + 0.68 * p.impulse, -36, 36);
+      if (!p.weightKick) p.weightDelay = 0.04;
+      p.weightKick = 0.38 * p.impulse;
       p.impulse = 0;
     }
     if (p.rollSpeed || p.roll) {
       [p.roll, p.rollSpeed] = spring(p.roll, p.rollSpeed, dt, 10.5, 19.5);
       if (Math.abs(p.roll) + Math.abs(p.rollSpeed) < 0.0001) p.roll = p.rollSpeed = 0;
+    }
+    if (p.weightKick || p.weightSpeed || p.weight) {
+      // 肩で受けた 40 ms 後から腰に移る。フレーム途中で届いた分だけ新しい速度で解く。
+      const before = Math.min(p.weightDelay, dt);
+      if (before) {
+        [p.weight, p.weightSpeed] = spring(p.weight, p.weightSpeed, before, 8, 11);
+        p.weightDelay -= before;
+      }
+      if (!p.weightDelay && p.weightKick) {
+        p.weightSpeed = Math.min(19, p.weightSpeed + p.weightKick);
+        p.weightKick = 0;
+      }
+      [p.weight, p.weightSpeed] = spring(p.weight, p.weightSpeed, dt - before, 8, 11);
+      if (Math.abs(p.weight) + Math.abs(p.weightSpeed) < 0.0001) p.weight = p.weightSpeed = 0;
     }
     // 静止中は減衰の計算を繰り返さない。
     if (!p.pressure && !p.squeeze && !p.speed && !p.fabric && !p.trailing && !p.lockSpeed && !p.locks && !p.wave.some(Boolean)) return;
@@ -375,6 +400,7 @@
     const chest = reduce ? 0 : p.chest * (side ? m.motion.sway : 1), impact = p.flinch;
     // 胸の支点は帯のすぐ上。頭は視線を残し、腕は肩の回転の一部を肘で吸収する。
     const roll = side && !reduce ? clamp(p.roll, -0.45, 1) * m.motion.sway : 0;
+    const shift = side && !reduce ? clamp(p.weight, -0.35, 1) * m.motion.hipShift * m.motion.sway * (1 - bend) : 0;
     const [wx, wy] = rig.part('body').pivot;
     const lean = clamp((p.at[1] - 122) / 120, -1, 1);
     // 肩から狙い、残った角度を握りで補正する。手の大きさと両腕の長さを保つ。
@@ -387,14 +413,18 @@
     st.scale = scale;
     st.x = waist[0] - wx * scale - (side ? 0 : 3 * p.flinch);
     st.y = waist[1] - wy * scale + (side ? 0 : 2 * p.flinch);
-    st.breathPerMinute = m.rate + 14 * p.stress;
+    // ウゴキは経過時間と毎分回数の積で呼吸を求める。被弾で速くなるのは今回の時間分だけ。
+    const step = clamp(dt, 0, 0.1);
+    const rate = m.rate + 14 * p.stress;
+    st.breathPerMinute = st.time ? (st.breathPerMinute * st.time + rate * step) / (st.time + step) : rate;
     st.breathAmount = st.idleAmount = reduce ? 0 : 1;
     st.wind = [0, 0];
     // 胸郭の動きは腰を支点にする。肩、肘、握りは別の軸で受け、銃と両手は同時に動かす。
     st.offsets = {
-      body: side ? { x: -2.5 * impact / scale, y: (0.9 * chest + 4 * bend + 5 * impact) / scale, rot: 0.008 + 0.03 * bend - 0.012 * chest }
+      body: side ? { x: (-2.5 * impact - shift) / scale, y: (0.9 * chest + 4 * bend + 5 * impact + 0.48 * shift) / scale,
+        rot: 0.008 + 0.03 * bend - 0.012 * chest - 0.009 * shift }
         : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * impact },
-      chest: { rot: 0.068 * bend - 0.061 * chest - 0.044 * roll - 0.113 * impact, sy: 1 - 0.012 * chest - 0.024 * impact },
+      chest: { rot: 0.068 * bend - 0.061 * chest - 0.044 * roll - 0.113 * impact + 0.016 * shift, sy: 1 - 0.012 * chest - 0.024 * impact },
       shoulder: { rot: p.aim * sight - 0.098 * bend - 0.077 * back - 0.006 * roll + 0.205 * impact, x: (-2.2 * back - impact) / scale, y: (1.8 * impact - 1.5 * back) / scale },
       arm_l: side ? { rot: 0.016 * (back - r) } : { rot: -0.09 * p.reload + 0.035 * impact + 0.04 * back },
       arm_r: side ? { rot: (action.portrait ? Math.min(0, p.aim) * 0.48 * sight : 0) - 0.112 * r + 0.04 * back + 0.024 * roll + 0.17 * impact, x: -1.35 * r / scale }

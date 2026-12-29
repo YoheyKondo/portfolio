@@ -137,8 +137,40 @@ for (const hero of ['momiji', 'rin']) {
     assert.deepEqual(paths[0], paths[2])
   })
 
+  test(hero + ' は肩で受けた後に腰が沈み、フレーム数にかかわらず同じ軌跡を通る', () => {
+    const paths = [30, 60, 120].map((fps) => {
+      const { m, p, kick, step } = make({})
+      kick()
+      const path = []
+      for (let i = 1; i <= fps * 2; i++) {
+        step(1 / fps)
+        if (i % (fps / 30) === 0) path.push(Math.round(p.weight * 10000) + 0)
+        if (i === fps / 10) assert.ok(m.rig.state.offsets.body.x < 0 && m.rig.state.offsets.body.y > 0)
+      }
+      assert.equal(path[0], 0)
+      assert.ok(path[2] > 0)
+      assert.equal(p.weight, 0)
+      return path
+    })
+    assert.deepEqual(paths[0], paths[1])
+    assert.deepEqual(paths[0], paths[2])
+    for (const values of [{ sway: 0 }, { hipShift: 0 }]) {
+      const { m, p, kick, step } = make(values)
+      kick()
+      step(0.1)
+      assert.equal(Math.abs(m.rig.state.offsets.body.x), 0)
+      kick()
+      step(0.01)
+      step(0.01, true)
+      assert.deepEqual([p.weight, p.weightSpeed, p.weightDelay, p.weightKick], [0, 0, 0, 0])
+    }
+    for (const values of [{ coverLean: -2.1 }, { coverLift: 3.1 }, { hipShift: -1 }, { hipShift: NaN }]) {
+      assert.throws(() => make(values), /遮蔽/)
+    }
+  })
+
   test(hero + ' は全設定を最大にして連射しても服が反転せず、手と銃や足元がずれない', () => {
-    const { m, p, step, kick } = make({ compression: 0.16, bounce: 1.6, sway: 1.6 })
+    const { m, p, step, kick } = make({ compression: 0.16, bounce: 1.6, sway: 1.6, hipShift: 3 })
     const area = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (a - x) * (v - y)
     for (let i = 0; i < 180; i++) {
       if (i % 4 === 0) kick()
