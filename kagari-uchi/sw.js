@@ -71,6 +71,8 @@ const PRECACHE = [
   'assets/field/foes.webp',
   'assets/field/wall.webp',
   'assets/audio.js',
+  'assets/meter.js',
+  'assets/settings.js',
   'assets/game.js',
   'assets/update.js',
   'assets/chars/face.webp',

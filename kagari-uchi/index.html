@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-uchi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="8">
+<meta name="app-version" content="9">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -45,6 +45,10 @@
   <section class="frame" id="frame" aria-label="ゲーム">
     <canvas id="screen" width="480" height="270" aria-label="ゲーム画面"></canvas>
     <p class="banner" id="banner" hidden><small id="bannerSmall"></small><b id="bannerBig"></b></p>
+    <div class="meter" id="meter" hidden>
+      <div><b id="meterFps">— FPS</b><span id="meterPhase"></span></div>
+      <div><span id="meterTimes"></span><strong id="meterSlow"></strong></div>
+    </div>
     <p class="hint" id="hint" role="status"></p>
   </section>
 
@@ -110,9 +114,10 @@
       <legend>ステージ</legend>
     </fieldset>
     <p class="ov-note focus-note" id="focusNote" hidden></p>
-    <div class="ov-btns">
+    <div class="ov-btns title-actions">
       <button type="button" class="b b-hot" id="btnStart">はじめる</button>
       <button type="button" class="b" id="btnHowto">遊び方</button>
+      <button type="button" class="b" id="btnSettings" aria-haspopup="dialog">設定</button>
     </div>
     <div class="ov-btns">
       <a class="b b-sm" href="../">ほかのアプリ</a>
@@ -145,13 +150,48 @@
 
   <div class="ov" id="pause" hidden>
     <p class="ov-head">一時停止</p>
-    <button type="button" class="t action-only" id="leftHand" aria-pressed="false">バーストを左に配置</button>
+    <div class="ov-btns">
+      <button type="button" class="t action-only" id="leftHand" aria-pressed="false">バーストを左に配置</button>
+      <button type="button" class="t" id="btnPauseSettings" aria-haspopup="dialog">設定</button>
+    </div>
+    <div class="measure" id="pauseMeasure" hidden></div>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnResume">つづける</button>
       <button type="button" class="b" id="btnRetryPause">はじめから</button>
       <button type="button" class="b" id="btnQuit">タイトルへ</button>
     </div>
   </div>
+
+  <dialog class="settings" id="settings" aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <h2 class="ov-head" id="settingsTitle">設定</h2>
+      <button type="button" class="t" id="settingsClose">閉じる</button>
+    </div>
+    <label class="meter-toggle">
+      <input type="checkbox" id="meterEnabled" aria-describedby="meterNote">
+      FPS・処理落ちを表示
+    </label>
+    <p class="ov-note" id="meterNote">直近約1秒のFPS、平均処理時間、最長のフレーム間隔を表示。25ミリ秒以上の間隔を遅延1回と数えます。一時停止で動作別の記録を確認できます。</p>
+    <div class="tune-head">
+      <h3>射撃の反動</h3>
+      <div role="group" aria-label="調整する撃ち手">
+        <button type="button" class="chip" id="adjustMomiji" aria-pressed="true">モミジ</button>
+        <button type="button" class="chip" id="adjustRin" aria-pressed="false">リン</button>
+      </div>
+    </div>
+    <p class="ov-note" id="motionNote" role="status"></p>
+    <fieldset class="tuning" id="tuning" disabled>
+      <legend class="vh">反動の強さ</legend>
+      <label for="compression">胸元の圧縮率 <span aria-hidden="true" id="compressionValue"></span></label>
+      <input type="range" id="compression" min="0" max="16" step="0.1">
+      <label for="bounce">胸元の上下揺れ <span aria-hidden="true" id="bounceValue"></span></label>
+      <input type="range" id="bounce" min="0" max="160" step="5">
+      <label for="sway">上半身のブレ <span aria-hidden="true" id="swayValue"></span></label>
+      <input type="range" id="sway" min="0" max="160" step="5">
+      <button type="button" class="b" id="resetMotion">初期値に戻す</button>
+    </fieldset>
+    <p class="ov-note" id="saveNote">変更はこの端末に自動で保存されます。</p>
+  </dialog>
 
   <div class="ov ov-result" id="result" hidden>
     <div class="outcome">
@@ -174,6 +214,7 @@
         <p class="res-best" id="resBest" hidden>最高点を更新</p>
       </div>
     </div>
+    <div class="measure" id="resultMeasure" hidden></div>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnNext">つぎのステージへ</button>
       <button type="button" class="b" id="btnRetry">もう一度</button>
@@ -202,6 +243,8 @@
 <script src="assets/action.js"></script>
 <script src="assets/art.js"></script>
 <script src="assets/audio.js"></script>
+<script src="assets/meter.js"></script>
+<script src="assets/settings.js"></script>
 <script src="assets/game.js"></script>
 <script src="assets/update.js"></script>
 <script>
