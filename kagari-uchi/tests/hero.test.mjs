@@ -9,7 +9,7 @@ const H = require('../assets/hero.js')
 const U = require('../../ugoki/ugoki.js')
 
 // 揺らしてよいのは髪・服の裾・小物と、呼吸と反動による胴・腕・頭の動きだけ（依頼の方針。体の部位だけを揺らす部位は作らない）
-const ALLOWED = /^(body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
+const ALLOWED = /^(chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
 for (const hero of ['momiji', 'rin']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
@@ -54,7 +54,7 @@ for (const hero of ['momiji', 'rin']) {
     assert.deepEqual(data.canvas, [1024, 1434])
     assert.ok(sw.includes(path + 'rig.json'))
     const { rig } = make()
-    for (const id of ['body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
+    for (const id of ['chest', 'shoulder', 'body', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'hand_l', 'hand_r', 'gun', 'head', 'hair_top', 'hair_back_1', 'hair_back_2', 'hair_back_3']) {
       assert.ok(rig.part(id), id)
     }
     assert.equal(rig.part('gun').parent, 'arm_r')
@@ -75,7 +75,7 @@ for (const hero of ['momiji', 'rin']) {
   test(hero + ' の背面姿勢は左右の足の間に腰を置き、右肩から銃を構える', () => {
     const { rig } = make()
     const [hipX, hipY] = rig.part('body').pivot
-    const [shoulderX, shoulderY] = rig.part('arm_r').pivot
+    const [shoulderX, shoulderY] = rig.part('shoulder').pivot
     const [handX] = rig.part('gun').pivot
     assert.ok(data.contacts.leg_l[0] < hipX && hipX < data.contacts.leg_r[0])
     assert.ok(rig.part('leg_l').pivot[0] < hipX && hipX < rig.part('leg_r').pivot[0])
@@ -149,7 +149,7 @@ for (const hero of ['momiji', 'rin']) {
     P.move(m, p, 0, { exposed: false, reload: true, progress: 0.9, reduce: true })
     assert.equal(p.stance, 'cover')
   })
-  test(hero + ' は立ち上がりの中間原画 10 枚を通り、頭頂を連続して動かして同じ道を戻る', () => {
+  test(hero + ' は立ち上がりの中間原画 14 枚を通り、頭頂を連続して動かして同じ道を戻る', () => {
     const m = make(), p = P.pose(), seq = []
     let last = Infinity
     for (let i = 0; i < 80; i++) {
@@ -162,7 +162,7 @@ for (const hero of ['momiji', 'rin']) {
       if (i) assert.ok(Math.abs(last - y) < 2.1, '頭頂が急に飛ばない')
       last = y
     }
-    assert.deepEqual(seq, ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'push', 'stride', 'brace', 'aim'])
+    assert.deepEqual(seq, ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'aim'])
     const back = []
     for (let i = 0; i < 80; i++) {
       P.move(m, p, 1 / 240, { exposed: false })
@@ -200,7 +200,7 @@ for (const hero of ['momiji', 'rin']) {
       for (let i = 1; i <= fps * 0.3; i++) {
         P.move(m, p, 1 / fps, { exposed: true })
         if (i === fps * 0.2) {
-          assert.equal(p.stance, 'stride')
+          assert.equal(p.stance, 'extend')
           assert.ok(Math.abs(p.lift - 2 / 3) < 1e-6)
         }
       }
@@ -256,8 +256,54 @@ for (const hero of ['momiji', 'rin']) {
       }
     }
   })
+  test(hero + ' は銃を引くと肘、肩、胸郭、毛先が別々に動く', () => {
+    const m = make(), p = P.pose(), target = [360, 114]
+    const step = () => P.move(m, p, 1 / 60, { target, exposed: true })
+    const strand = hero === 'rin' ? 'braid_r' : 'hair_back_2'
+    for (const [part, parent] of [['chest', 'body'], ['shoulder', 'chest'], ['arm_r', 'shoulder']]) {
+      assert.equal(m.rig.part(part).parent, parent)
+    }
+    for (let i = 0; i < 50; i++) step()
+    const sample = () => ['arm_r', 'shoulder', 'chest', strand].map((id) => m.rig.state.offsets[id].rot)
+    const before = sample()
+    P.kick(p, hero, 1, target)
+    step()
+    const change = sample().map((n, i) => n - before[i])
+    assert.ok(change.every((v) => Math.abs(v) > 0.002))
+    assert.ok(Math.abs(change[0]) > Math.abs(change[1]))
+    assert.ok(Math.abs(change[1]) > Math.abs(change[2]))
+    const first = p.chest
+    step()
+    assert.ok(p.chest > first)
+    for (let i = 0; i < 42; i++) step()
+    assert.ok(sample().every((n, i) => Math.abs(n - before[i]) < 0.002))
+  })
+  test(hero + ' は被弾後に肩を引いて構え直し、動きを減らす設定では揺れない', () => {
+    const m = make(), p = P.pose()
+    const step = (reduce = false) => P.move(m, p, 1 / 60, { exposed: true, reduce })
+    for (let i = 0; i < 23; i++) step()
+    P.hit(p)
+    for (let i = 0; i < 4; i++) step()
+    assert.ok(p.flinch > 0.9)
+    assert.ok(m.rig.state.offsets.head.rot < -0.1)
+    assert.ok(m.rig.state.offsets.arm_r.rot > 0.1)
+    for (let i = 0; i < 16; i++) step()
+    assert.equal(p.flinch, 0)
+    P.hit(p)
+    step(true)
+    assert.equal(p.flinch, 0)
+  })
+  test(hero + ' の被弾と勝敗の立ち絵は透過し、オフラインでも読める', () => {
+    for (const event of ['hit', 'win', 'lose']) {
+      const file = 'assets/chars/' + hero + '-' + event + '.webp'
+      assert.ok(sw.includes(file))
+      const bytes = readFileSync(new URL('../' + file, import.meta.url))
+      assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8X')
+      assert.ok(bytes[20] & 0x10)
+    }
+  })
   test(hero + ' のしゃがみ・構え・装填の各原画はオフラインで読める', () => {
-    for (const name of ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'push', 'stride', 'brace', 'reload']) {
+    for (const name of ['cover', 'sweep', 'draw', 'lift', 'ready', 'lean', 'turn', 'plant', 'drive', 'push', 'extend', 'stride', 'height', 'brace', 'align', 'reload']) {
       const def = data.poses[name]
       assert.equal(def.file, name + '.webp')
       assert.ok(sw.includes(path + def.file))
