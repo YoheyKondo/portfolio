@@ -7,6 +7,7 @@
   "recoilDecay": 15,
   "motion": {
     "rigidHead": true,
+    "lowerStyle": "fitted",
     "hairStepMs": 10,
     "clothLagMs": 18,
     "clothDecay": 10.8,
@@ -16,8 +17,8 @@
     "coverLift": 2.1,
     "coverLean": 0.7,
     "hipShift": 1.85,
-    "compression": 0.045,
-    "bounce": 0.96,
+    "compression": 0.06,
+    "bounce": 1.12,
     "sway": 0.95
   },
   "scale": 0.207,
@@ -1666,7 +1667,7 @@
         "top": 373,
         "peak": 448,
         "hem": 533,
-        "fall": 10.7
+        "fall": 12.5
       },
       "rect": [
         4,

@@ -6,6 +6,7 @@
   "breathPerMinute": 14,
   "recoilDecay": 11,
   "motion": {
+    "lowerStyle": "skirt",
     "hairStepMs": 10,
     "clothLagMs": 18,
     "clothDecay": 10.8,
