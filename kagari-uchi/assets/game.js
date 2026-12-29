@@ -62,9 +62,19 @@
   // ---- 主人公の絵（ウゴキのリグ） ------------------------------------------------------
   const HERO_X = P.X;
   const models = new Map(), pending = new Set();
+  const reactions = new Map();
+  function reactionURL(hero, state) {
+    return 'assets/chars/' + hero + '-' + state + '.webp';
+  }
+
   function preload(hero) {
     if (models.has(hero) || pending.has(hero)) return;
     pending.add(hero);
+    // 表情の読み込み失敗で戦闘の部位まで使えなくならないように分けておく。
+    for (const state of ['hit', 'win', 'lose']) {
+      const path = reactionURL(hero, state);
+      U.loadImage(path).then((img) => reactions.set(path, img)).catch(() => {});
+    }
     P.load(U, hero).then((model) => {
       models.set(hero, model);
       if (G && G.hero === hero) {
@@ -251,9 +261,8 @@
       G.hp = Math.max(0, G.hp - dmg);
       G.hpLost += dmg;
       G.hurt = 1;
-      G.shake = Math.max(G.shake, 5);
-      G.pose.flinch = 1;
-      G.pose.stress = 1;
+      G.shake = Math.max(G.shake, 1.6);
+      P.hit(G.pose);
       S.play('hurt');
       if (G.hp <= 0) endStage(false);
     }
@@ -561,6 +570,52 @@
     P.move(G.model, G.pose, dt, { exposed: raised, finish, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
   }
 
+  // 右側は敵と照準に残し、被弾の表情は左下に短く出す。
+  function drawReaction() {
+    const result = G.over && G.endT >= 0.36;
+    if (!result && G.hurt <= 0) return;
+    const state = result ? (G.cleared ? 'win' : 'lose') : 'hit';
+    const img = reactions.get(reactionURL(G.hero, state));
+    if (!img) return;
+    const k = canvas.width / A.W;
+    g.save();
+    g.setTransform(k, 0, 0, k, 0, 0);
+    const enter = reduce ? 1 : U.clamp((result ? G.endT - 0.36 : 1 - G.hurt) / 0.2, 0, 1);
+    const ease = 1 - (1 - enter) ** 3;
+    if (result) {
+      g.globalAlpha = ease;
+      const light = g.createLinearGradient(0, 0, 330, 0);
+      light.addColorStop(0, '#130e20');
+      light.addColorStop(0.58, '#171229');
+      light.addColorStop(1, 'rgba(20,15,33,0)');
+      g.fillStyle = light;
+      g.fillRect(0, 0, 330, A.H);
+      const height = 252, width = height * img.width / img.height;
+      g.drawImage(img, 104 - width / 2 - (1 - ease) * 21, 9, width, height);
+    } else {
+      g.globalAlpha = reduce ? 1 : Math.min(ease, G.hurt * 4);
+      g.translate(-22 * (1 - ease), 0);
+      g.beginPath();
+      g.moveTo(0, 197);
+      g.lineTo(119, 181);
+      g.lineTo(89, A.H);
+      g.lineTo(0, A.H);
+      g.closePath();
+      const shade = g.createLinearGradient(0, 270, 118, 190);
+      shade.addColorStop(0, '#211627');
+      shade.addColorStop(1, '#a82b42');
+      g.fillStyle = shade;
+      g.fill();
+      g.strokeStyle = '#ffbd91';
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.clip();
+      const height = 322, width = height * img.width / img.height;
+      g.drawImage(img, G.hero === 'rin' ? -4 : -32, 188, width, height);
+    }
+    g.restore();
+  }
+
   // ---- 描画 -----------------------------------------------------------------------
   function draw() {
     const W = A.W;
@@ -693,7 +748,8 @@
       const a = G.burstT > 0 ? 0.25 + 0.1 * Math.sin(t * 10) : G.flashT * 0.5;
       edge(G.hero === 'rin' ? `rgba(185,139,255,${a})` : `rgba(255,154,60,${a})`);
     }
-    if (G.hurt > 0) edge(`rgba(255,40,60,${G.hurt * 0.55})`);
+    drawReaction();
+    if (G.hurt > 0 && !reduce) edge(`rgba(255,40,60,${G.hurt * 0.55})`);
     if (G.hp > 0 && G.hp <= G.hpMax * 0.3) edge(`rgba(255,40,60,${0.12 + 0.08 * Math.sin(t * 6)})`);
   }
 
@@ -934,6 +990,13 @@
     writeStore();
     $('resStage').textContent = `${G.stage}. ${G.stageDef.name}・${G.diffDef.label}・${G.heroDef.name}`;
     $('resHead').textContent = G.cleared ? '灯りが戻った' : '倒れてしまった';
+    const art = $('resultArt');
+    art.hidden = false;
+    art.onerror = () => { art.hidden = true; };
+    art.alt = G.heroDef.name + (G.cleared ? 'が勝利を喜ぶ' : 'が悔しそうにうつむく');
+    art.src = reactionURL(G.hero, G.cleared ? 'win' : 'lose');
+    ov.result.classList.toggle('victory', G.cleared);
+    ov.result.scrollTop = 0;
     $('resRank').textContent = rank;
     $('resScore').textContent = G.score.toLocaleString('ja-JP');
     const acc = G.keys + G.misses ? Math.round((G.keys / (G.keys + G.misses)) * 1000) / 10 : 0;

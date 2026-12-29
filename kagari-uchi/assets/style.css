@@ -27,6 +27,9 @@
   --shadow:#00000099;
   --focus:#ffdf9a;
   --firelight:#ff9a3c30;
+  --dusk:#161024eb;
+  --mist:#ada1ff33;
+  --haze:#211a37bb;
   --app-h:100vh;
 }
 @supports (height:100dvh){:root{--app-h:100dvh}}
@@ -151,7 +154,25 @@ body.touch-ui .touch{display:flex}
 .howto dt{font-weight:700;color:var(--flame)}
 .howto dd{margin:0;color:var(--ink)}
 
-.res-main{display:flex;align-items:center;gap:22px}
+/* 霧の中で消えた灯と戻った灯。立ち絵と戦績は左右に置き、その下を操作に残す。 */
+.ov-result{
+  --aura:var(--mist);
+  gap:16px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 29% 60%,var(--aura),transparent 50%),
+    linear-gradient(var(--haze),var(--dusk)),url("field/mist.webp") center top/auto 300% no-repeat var(--night)
+}
+.ov-result.victory{--aura:var(--firelight)}
+.outcome{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,62px);width:min(100%,800px)}
+.outcome-art{width:36%;height:clamp(260px,calc(var(--app-h) - 120px),620px);object-fit:contain;filter:drop-shadow(0 8px 10px var(--shadow))}
+.outcome-report{width:min(59%,390px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.outcome-report .ov-head{font-size:clamp(24px,4vw,42px)}
+.res-main{display:flex;align-items:center;justify-content:space-evenly;gap:20px;width:100%;border-block:1px solid var(--line);padding:18px 0}
+.ov-result .ov-btns{width:min(100%,660px)}
+.ov-result .b{min-height:46px}
+@media (prefers-reduced-motion:no-preference){
+  .ov-result:not([hidden]) .outcome-art{animation:arrive .18s ease-out}
+  @keyframes arrive{from{opacity:.35;transform:translateX(-12px)}}
+}
 .rank{margin:0;font:400 88px/1 var(--f-head);color:var(--flame);text-shadow:0 0 24px var(--ember)}
 .stats{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:0;text-align:left;font-size:14px}
 .stats dt{color:var(--sub)}
@@ -225,6 +246,19 @@ body.action .banner.go{animation-duration:1.15s}
 .ov>*{flex-shrink:0}
 @media (prefers-reduced-motion:reduce){body.action .banner.go{animation-duration:.01s}}
 @media (max-width:620px){
+  .outcome{gap:8px}
+  .outcome-art{width:36%;height:clamp(230px,50vh,386px);object-position:center}
+  .outcome-report{width:62%;gap:6px}
+  .outcome-report .ov-head{font-size:clamp(18px,5.6vw,27px)}
+  .outcome-report .ov-kicker{font-size:11px;letter-spacing:0}
+  .outcome-report .ov-note{font-size:12px}
+  .res-main{flex-direction:column;gap:5px;padding:6px 0}
+  .res-main .rank{font-size:50px}
+  .res-main .stats{width:100%;font-size:12px;line-height:1.6;grid-template-columns:minmax(0,1fr) auto;gap:3px 4px}
+  .res-main .stats dd{font-size:13px}
+  .ov-result .ov-btns{gap:7px}
+  .ov-result .ov-btns .b{flex:1;padding:7px 6px;font-size:14px}
+  .ov-result .ov-btns .b-hot{flex-basis:100%}
   .heroes{width:100%;flex-wrap:nowrap}
   .hero-card{width:calc(50% - 5px);padding:5px}
   .controls .chip,.diffs .chip{padding:0 10px}
@@ -233,4 +267,13 @@ body.action .banner.go{animation-duration:1.15s}
   .tb-side{gap:5px}
   .typebar{padding:6px 8px}
   .burst{min-width:82px;padding:0 6px}
+}
+
+@media (min-width:621px) and (max-height:510px){
+  .ov-result{gap:7px;padding-block:6px}
+  .outcome-report{gap:4px}
+  .outcome-report .ov-head{font-size:23px}
+  .outcome-art{height:clamp(212px,calc(var(--app-h) - 80px),370px)}
+  .res-main{padding:4px 0}
+  .stats{line-height:1.35;font-size:13px}
 }

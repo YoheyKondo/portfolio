@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-uchi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="3">
+<meta name="app-version" content="4">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -152,21 +152,26 @@
   </div>
 
   <div class="ov ov-result" id="result" hidden>
-    <p class="ov-kicker" id="resStage">灯の消えた野原</p>
-    <p class="ov-head" id="resHead">灯りが戻った</p>
-    <div class="res-main">
-      <p class="rank"><span class="vh">評価 </span><span id="resRank">A</span></p>
-      <dl class="stats">
-        <dt>得点</dt><dd id="resScore">0</dd>
-        <dt>正確さ</dt><dd id="resAcc">0%</dd>
-        <dt id="resMetric">打鍵の速さ</dt><dd id="resKpm">0 打/分</dd>
-        <dt>いちばん長いつながり</dt><dd id="resCombo">0</dd>
-        <dt>見切り</dt><dd id="resMikiri">0 回</dd>
-        <dt>受けた痛さ</dt><dd id="resHurt">0</dd>
-      </dl>
+    <div class="outcome">
+      <img class="outcome-art" id="resultArt" alt="" src="assets/chars/momiji-win.webp">
+      <div class="outcome-report">
+        <p class="ov-kicker" id="resStage">灯の消えた野原</p>
+        <p class="ov-head" id="resHead">灯りが戻った</p>
+        <div class="res-main">
+          <p class="rank"><span class="vh">評価 </span><span id="resRank">A</span></p>
+          <dl class="stats">
+            <dt>得点</dt><dd id="resScore">0</dd>
+            <dt>正確さ</dt><dd id="resAcc">0%</dd>
+            <dt id="resMetric">打鍵の速さ</dt><dd id="resKpm">0 打/分</dd>
+            <dt>いちばん長いつながり</dt><dd id="resCombo">0</dd>
+            <dt>見切り</dt><dd id="resMikiri">0 回</dd>
+            <dt>受けた痛さ</dt><dd id="resHurt">0</dd>
+          </dl>
+        </div>
+        <p class="ov-note" id="resWeak"></p>
+        <p class="res-best" id="resBest" hidden>最高点を更新</p>
+      </div>
     </div>
-    <p class="ov-note" id="resWeak"></p>
-    <p class="res-best" id="resBest" hidden>最高点を更新</p>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnNext">つぎのステージへ</button>
       <button type="button" class="b" id="btnRetry">もう一度</button>
