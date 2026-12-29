@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
 const H = require('../assets/hero.js')
@@ -485,55 +485,6 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
     P.move(m, p, 1 / 60, { exposed: true })
     assert.ok(parts.every((part) => part.mesh === null))
   })
-  test(hero + ' の連射で裾の波とパンツの弾性を区別し、格子を折り返さない', () => {
-    const m = make(), p = P.pose(), part = m.rig.part('body')
-    const step = () => P.move(m, p, 1 / 60, { exposed: true })
-    for (let i = 0; i < 60; i++) step()
-    let difference = 0, peak = 0
-    for (let i = 0; i < 90; i++) {
-      if (i % 7 === 0) P.kick(p, hero, 1 + i / 60, [350, 100])
-      step()
-      if (!part.mesh) continue
-      const { src, dst, cols, rows } = part.mesh, stride = cols + 1
-      const delta = (r, c, axis) => dst[r * stride + c][axis] - src[r * stride + c][axis]
-      if (m.lower.style === 'skirt') {
-        difference = Math.max(difference, Math.abs(delta(rows, 1, 0) - delta(rows, cols - 1, 0)))
-        peak = Math.max(peak, Math.abs(delta(rows, 1, 0)))
-      } else {
-        assert.equal(delta(5, 4, 1), 0)
-        difference = Math.max(difference, Math.abs(delta(5, 1, 0) - delta(5, 3, 0)))
-        peak = Math.max(peak, Math.abs(delta(5, 2, 1)))
-      }
-      for (let j = stride; j < dst.length; j++) {
-        if (j % stride) assert.ok(dst[j][0] > dst[j - 1][0])
-        assert.ok(dst[j][1] > dst[j - stride][1])
-      }
-    }
-    assert.ok(difference > 2 && peak > 8)
-    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
-    assert.equal(p.lowerWave.length, 0)
-  })
-  test(hero + ' の腰部は衣装ごとの格子で反動を受け、支点を変形させず静止に戻る', () => {
-    const m = make(), p = P.pose(), part = m.rig.part('body')
-    assert.equal(m.lower.style, hero === 'ginba_rino' ? 'fitted' : 'skirt')
-    for (let i = 0; i < 120; i++) P.move(m, p, 1 / 120, { exposed: true })
-    P.kick(p, hero, 1, [350, 100])
-    let peak = 0
-    for (let i = 0; i < 240; i++) {
-      P.move(m, p, 1 / 120, { exposed: true })
-      if (!part.mesh) continue
-      const { src, dst } = part.mesh
-      m.lower.weights.forEach((w, j) => {
-        if (!w) assert.deepEqual(dst[j], src[j])
-        peak = Math.max(peak, Math.hypot(dst[j][0] - src[j][0], dst[j][1] - src[j][1]))
-      })
-    }
-    assert.ok(peak > 2 && peak < 25)
-    assert.equal(part.mesh, null)
-    P.kick(p, hero, 4, [350, 100])
-    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
-    assert.equal(part.mesh, null)
-  })
   test(hero + ' は部位表だけで毛先と生地の遅れを調整でき、照準は変わらない', () => {
     const run = (hairStepMs, clothLagMs) => {
       const m = P.model(U.createRig(data.parts), { ...data, motion: { ...data.motion, hairStepMs, clothLagMs } })
@@ -630,10 +581,70 @@ test('ウゴキは格子の有無によらず親と画面の変換を各一回�
   assert.deepEqual(draw(null), [[2, 0, 0, 2, 10, 0]])
 })
 
-for (const hero of ['ginba_rino', 'momiji', 'rin', 'kohaku']) {
+// 追加キャラや別衣装も登録順や名前に依存せず検査する。
+for (const entry of readdirSync(new URL('../assets/rig/', import.meta.url), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue
+  const hero = entry.name
+  const data = JSON.parse(readFileSync(new URL('../assets/rig/' + hero + '/rig.json', import.meta.url)))
+  const make = () => P.model(U.createRig(data.parts), data)
+  test(hero + ' の衣装に反動の種類と必要な支点が指定されている', () => {
+    const { lowerStyle, waist, hem } = data.motion
+    assert.ok(['skirt', 'fitted'].includes(lowerStyle))
+    if (lowerStyle === 'skirt') {
+      assert.ok(Number.isFinite(waist) && Number.isFinite(hem) && 0 < waist && waist < hem && hem <= 1)
+    }
+  })
+  test(hero + ' の連射で裾の波とパンツの弾性を区別し、格子を折り返さない', () => {
+    const m = make(), p = P.pose(), part = m.rig.part('body')
+    const step = () => P.move(m, p, 1 / 60, { exposed: true })
+    for (let i = 0; i < 60; i++) step()
+    let difference = 0, peak = 0
+    for (let i = 0; i < 90; i++) {
+      if (i % 7 === 0) P.kick(p, hero, 1 + i / 60, [350, 100])
+      step()
+      if (!part.mesh) continue
+      const { src, dst, cols, rows } = part.mesh, stride = cols + 1
+      const delta = (r, c, axis) => dst[r * stride + c][axis] - src[r * stride + c][axis]
+      if (m.lower.style === 'skirt') {
+        difference = Math.max(difference, Math.abs(delta(rows, 1, 0) - delta(rows, cols - 1, 0)))
+        peak = Math.max(peak, Math.abs(delta(rows, 1, 0)))
+      } else {
+        assert.equal(delta(5, 4, 1), 0)
+        difference = Math.max(difference, Math.abs(delta(5, 1, 0) - delta(5, 3, 0)))
+        peak = Math.max(peak, Math.abs(delta(5, 2, 1)))
+      }
+      for (let j = stride; j < dst.length; j++) {
+        if (j % stride) assert.ok(dst[j][0] > dst[j - 1][0])
+        assert.ok(dst[j][1] > dst[j - stride][1])
+      }
+    }
+    assert.ok(difference > 2 && peak > 8)
+    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
+    assert.equal(p.lowerWave.length, 0)
+  })
+  test(hero + ' の腰部は衣装ごとの格子で反動を受け、支点を変形させず静止に戻る', () => {
+    const m = make(), p = P.pose(), part = m.rig.part('body')
+    assert.equal(m.lower.style, data.motion.lowerStyle)
+    for (let i = 0; i < 120; i++) P.move(m, p, 1 / 120, { exposed: true })
+    P.kick(p, hero, 1, [350, 100])
+    let peak = 0
+    for (let i = 0; i < 240; i++) {
+      P.move(m, p, 1 / 120, { exposed: true })
+      if (!part.mesh) continue
+      const { src, dst } = part.mesh
+      m.lower.weights.forEach((w, j) => {
+        if (!w) assert.deepEqual(dst[j], src[j])
+        peak = Math.max(peak, Math.hypot(dst[j][0] - src[j][0], dst[j][1] - src[j][1]))
+      })
+    }
+    assert.ok(peak > 2 && peak < 25)
+    assert.equal(part.mesh, null)
+    P.kick(p, hero, 4, [350, 100])
+    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
+    assert.equal(part.mesh, null)
+  })
   test(hero + 'の腰部は発砲から40ミリ秒後に動き、反転を経て減衰する', () => {
-    const data = JSON.parse(readFileSync(new URL('../assets/rig/' + hero + '/rig.json', import.meta.url)))
-    const m = P.model(U.createRig(data.parts), data), p = P.pose()
+    const m = make(), p = P.pose()
     const step = () => P.move(m, p, 1 / 120, { exposed: true })
     for (let i = 0; i < 120; i++) step()
     P.kick(p, hero, 1, [330, 120])
