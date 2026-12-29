@@ -97,7 +97,7 @@
     const strength = style === 'skirt' ? 1 : 0.65;
     // 腰に反動が届いた後、体に沿う生地は別の周期で揺れ戻る。
     const rebound = clamp(p.rebound * m.motion.bounce, -1, 1);
-    const d = style === 'skirt' ? 15 * swing + 5 * weight : 7 * weight + 14 * rebound;
+    const d = style === 'skirt' ? 13 * swing + 4 * weight + 7 * rebound : 7 * weight + 21 * rebound;
     part.mesh = Math.abs(d) + Math.abs(weight) > 0.04 ? mesh : null;
     if (!part.mesh) return;
     for (let i = 0; i < mesh.src.length; i++) {
@@ -345,15 +345,15 @@
       const before = Math.min(p.weightDelay, dt);
       if (before) {
         [p.weight, p.weightSpeed] = spring(p.weight, p.weightSpeed, before, 8, 11);
-        [p.rebound, p.reboundSpeed] = spring(p.rebound, p.reboundSpeed, before, 10, 25);
+        [p.rebound, p.reboundSpeed] = spring(p.rebound, p.reboundSpeed, before, 9, 25);
         p.weightDelay -= before;
       }
       if (!p.weightDelay && p.weightKick) {
         p.weightSpeed = Math.min(19, p.weightSpeed + p.weightKick);
-        if (motion.lowerStyle === 'fitted') p.reboundSpeed = clamp(p.reboundSpeed + 2.1 * p.weightKick, -42, 42);
+        p.reboundSpeed = clamp(p.reboundSpeed + 2.1 * p.weightKick, -42, 42);
         p.weightKick = 0;
       }
-      [p.rebound, p.reboundSpeed] = spring(p.rebound, p.reboundSpeed, dt - before, 10, 25);
+      [p.rebound, p.reboundSpeed] = spring(p.rebound, p.reboundSpeed, dt - before, 9, 25);
       if (Math.abs(p.rebound) + Math.abs(p.reboundSpeed) < 0.0001) p.rebound = p.reboundSpeed = 0;
       [p.weight, p.weightSpeed] = spring(p.weight, p.weightSpeed, dt - before, 8, 11);
       if (Math.abs(p.weight) + Math.abs(p.weightSpeed) < 0.0001) p.weight = p.weightSpeed = 0;

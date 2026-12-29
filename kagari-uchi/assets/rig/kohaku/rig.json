@@ -6,7 +6,7 @@
     "lowerStyle": "skirt",
     "hairStepMs": 9,
     "clothLagMs": 16,
-    "clothDecay": 10.8,
+    "clothDecay": 9.5,
     "riseMs": 340,
     "returnMs": 350,
     "gatherMs": 54,
@@ -14,7 +14,7 @@
     "coverLean": 0.75,
     "hipShift": 1.85,
     "compression": 0.048,
-    "bounce": 0.94,
+    "bounce": 1.2,
     "sway": 0.95
   },
   "scale": 0.201,
