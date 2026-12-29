@@ -170,10 +170,11 @@
   function draw(g, m, frame, k, ox, oy) {
     // 静止画だけなら一枚をそのまま転送する方が小さく済む。
     if (frame && frame.dst === frame.key.src && !frame.sway) return false;
-    if (active !== m || !gpu || k > 2 || gpu.gl.isContextLost()) return false;
+    if (active !== m || !gpu || k > 2.2 || gpu.gl.isContextLost()) return false;
     try {
       const { canvas, gl } = gpu;
-      const w = Math.ceil(W * k), h = Math.ceil(H * k);
+      const density = Math.min(k, 2);
+      const w = Math.ceil(W * density), h = Math.ceil(H * density);
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;

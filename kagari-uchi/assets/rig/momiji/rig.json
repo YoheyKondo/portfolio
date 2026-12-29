@@ -99,7 +99,7 @@
     {"id":"hand_l","file":"atlas.webp","parent":"arm_r","pivot":[729,240],"z":45,"rect":[288,844,117,93,721,220]},
     {"id":"head","file":"atlas.webp","parent":"chest","pivot":[444,218],"z":30,"breath":{"rot":-0.014},"idle":{"rot":0.003,"speed":0.21},"rect":[4,728,273,145,316,106]},
     {"id":"hair_top","file":"atlas.webp","parent":"head","pivot":[475,79],"z":32,"rect":[1112,768,286,113,332,12]},
-    {"id":"chest","parent":"body","pivot":[454,493],"file":"atlas.webp","z":19,"breath":{"sy":0.016,"rot":0.009},"cloth":{"seam":465,"side":594,"top":331,"peak":400,"hem":480,"fall":12},"rect":[1112,460,277,298,325,208]},
+    {"id":"chest","parent":"body","pivot":[454,493],"file":"atlas.webp","z":19,"breath":{"sy":0.016,"rot":0.009},"cloth":{"seam":465,"side":594,"top":331,"peak":400,"hem":480,"fall":13.4},"rect":[1112,460,277,298,325,208]},
     {"id":"shoulder","parent":"chest","pivot":[561,283],"file":"atlas.webp","z":38,"rect":[688,716,150,118,524,235]},
     {"id":"hair_back","file":"atlas.webp","parent":"head","pivot":[380,167],"z":25,"flow":{"top":240,"tip":546,"gain":1.24,"axis":345,"slope":0.2,"twist":0.45,"lag":0},"rect":[868,460,236,432,213,116]}
   ]

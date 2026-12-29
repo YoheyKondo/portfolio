@@ -95,7 +95,9 @@
     const swing = reduce ? 0 : clamp(p.trailing * m.motion.bounce, -1, 1);
     const weight = reduce ? 0 : clamp(p.weight * m.motion.sway, -0.4, 1);
     const strength = style === 'skirt' ? 1 : 0.65;
-    const d = style === 'skirt' ? 13 * swing + 5 * weight : 9 * weight + 4 * swing;
+    // 腰に反動が届いた後、体に沿う生地は別の周期で揺れ戻る。
+    const rebound = clamp(p.rebound * m.motion.bounce, -1, 1);
+    const d = style === 'skirt' ? 15 * swing + 5 * weight : 7 * weight + 14 * rebound;
     part.mesh = Math.abs(d) + Math.abs(weight) > 0.04 ? mesh : null;
     if (!part.mesh) return;
     for (let i = 0; i < mesh.src.length; i++) {
@@ -284,7 +286,7 @@
   function pose() {
     return {
       stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null,
-      recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, weight: 0, weightSpeed: 0, weightDelay: 0, weightKick: 0,
+      recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, weight: 0, weightSpeed: 0, weightDelay: 0, weightKick: 0, rebound: 0, reboundSpeed: 0,
       fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0,
       wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138],
     };
@@ -313,6 +315,7 @@
   function settle(p, dt, reduce, motion) {
     if (reduce) {
       p.wave.fill(0);
+      p.rebound = p.reboundSpeed = 0;
       p.roll = p.rollSpeed = p.weight = p.weightSpeed = p.weightDelay = p.weightKick = 0;
       p.squeeze = p.pressure = p.fabric = p.trailing = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
       return;
@@ -337,17 +340,21 @@
       [p.roll, p.rollSpeed] = spring(p.roll, p.rollSpeed, dt, 10.5, 19.5);
       if (Math.abs(p.roll) + Math.abs(p.rollSpeed) < 0.0001) p.roll = p.rollSpeed = 0;
     }
-    if (p.weightKick || p.weightSpeed || p.weight) {
+    if (p.weightKick || p.weightSpeed || p.weight || p.rebound || p.reboundSpeed) {
       // 肩で受けた 40 ms 後から腰に移る。フレーム途中で届いた分だけ新しい速度で解く。
       const before = Math.min(p.weightDelay, dt);
       if (before) {
         [p.weight, p.weightSpeed] = spring(p.weight, p.weightSpeed, before, 8, 11);
+        [p.rebound, p.reboundSpeed] = spring(p.rebound, p.reboundSpeed, before, 10, 25);
         p.weightDelay -= before;
       }
       if (!p.weightDelay && p.weightKick) {
         p.weightSpeed = Math.min(19, p.weightSpeed + p.weightKick);
+        if (motion.lowerStyle === 'fitted') p.reboundSpeed = clamp(p.reboundSpeed + 2.1 * p.weightKick, -42, 42);
         p.weightKick = 0;
       }
+      [p.rebound, p.reboundSpeed] = spring(p.rebound, p.reboundSpeed, dt - before, 10, 25);
+      if (Math.abs(p.rebound) + Math.abs(p.reboundSpeed) < 0.0001) p.rebound = p.reboundSpeed = 0;
       [p.weight, p.weightSpeed] = spring(p.weight, p.weightSpeed, dt - before, 8, 11);
       if (Math.abs(p.weight) + Math.abs(p.weightSpeed) < 0.0001) p.weight = p.weightSpeed = 0;
     }
