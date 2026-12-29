@@ -3,8 +3,8 @@
   'use strict';
 
   const X = 67, Y = 242, DROP = 152;
-  const RISE = 0.232, RETURN = 0.248;
-  const STANCES = ['cover', 'lift', 'ready', 'turn', 'push', 'stride', 'brace', 'aim'];
+  const RISE = 0.248, RETURN = 0.26;
+  const STANCES = ['cover', 'draw', 'lift', 'ready', 'turn', 'push', 'stride', 'brace', 'aim'];
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
   function model(rig, data, frames = {}) {
@@ -126,7 +126,7 @@
   }
 
   function barrelOut(p) {
-    return p.stance !== 'cover' && p.stance !== 'reload' && p.stance !== 'lift' && p.stance !== 'ready';
+    return ['turn', 'push', 'stride', 'brace', 'aim'].includes(p.stance);
   }
 
   function move(m, p, dt, action) {
@@ -146,7 +146,11 @@
     p.lift = reduce ? Number(!!rising) : clamp(p.lift + (up ? dt / RISE : -dt / RETURN), 0, 1);
     p.cycle = reload && !up ? clamp(action.progress ?? 0.5, 0, 1) : 0;
     p.stance = side ? STANCES[Math.round(p.lift * (STANCES.length - 1))] : 'aim';
-    if (p.stance === 'cover' && p.cycle >= 0.14 && p.cycle < 0.88) p.stance = 'reload';
+    // 斜め前で肩の横から銃を胸に引き寄せる。装填の行き帰りにも同じ原画を使う。
+    if (p.stance === 'cover') {
+      if (p.cycle >= 0.14 && p.cycle < 0.88) p.stance = 'reload';
+      else if (!reduce && p.cycle >= 0.06 && p.cycle < 0.94) p.stance = 'draw';
+    }
     p.drop = side ? 32 * (1 - p.lift) : DROP * (1 - p.expo);
     if (!up || barrelOut(p)) {
       p.shoulder = ease(p.shoulder, p.recoil, 18);

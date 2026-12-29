@@ -670,7 +670,7 @@
     }
 
     // 膝や手元に重ならないように、石垣の右端に弾込めの進み具合を置く。
-    if (!G.over && (model.poses ? pose.stance === 'cover' || pose.stance === 'reload' : pose.expo < 0.25)) {
+    if (!G.over && (model.poses ? pose.stance === 'cover' || pose.stance === 'reload' || (pose.stance === 'draw' && pose.cycle > 0) : pose.expo < 0.25)) {
       const filling = G.ammo < G.heroDef.mag;
       const x = 167, y = 244, w = 53 * kk;
       g.save();

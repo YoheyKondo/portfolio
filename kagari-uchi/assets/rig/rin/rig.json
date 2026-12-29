@@ -33,24 +33,26 @@
     ]
   },
   "rise": [
-    {"pose":"cover","x":88,"y":97,"ground":267},
-    {"pose":"lift","x":90,"y":94,"ground":267},
-    {"pose":"ready","x":98,"y":86,"ground":267},
-    {"pose":"turn","x":101,"y":74,"ground":268},
+    {"pose":"cover","x":76,"y":97,"ground":267},
+    {"pose":"draw","x":69,"y":96,"ground":267},
+    {"pose":"lift","x":79,"y":93,"ground":267},
+    {"pose":"ready","x":86,"y":86,"ground":267},
+    {"pose":"turn","x":101,"y":75,"ground":268},
     {"pose":"push","x":101,"y":60,"ground":275},
     {"pose":"stride","x":96,"y":47,"ground":288},
     {"pose":"brace","x":87,"y":37,"ground":307},
     {"pose":"aim","x":84,"y":32,"ground":318}
   ],
   "poses": {
-    "cover": {"file":"cover.webp","base":1000,"chamber":[415,403],"muzzle":[486,262],"hair":[[190,338],[237,252],[219,331],[128,436],[91,525]],"crown":[364,152]},
-    "lift": {"file":"lift.webp","base":544,"crown":[225,84],"muzzle":[311,137],"chamber":[272,217]},
-    "ready": {"file":"ready.webp","base":543,"crown":[231,51],"muzzle":[355,123],"chamber":[299,189]},
-    "turn": {"file":"turn.webp","base":551,"crown":[225,40],"muzzle":[421,141],"chamber":[347,158]},
+    "cover": {"file":"cover.webp","base":1018,"crown":[444,6],"muzzle":[299,91],"chamber":[236,261],"hair":[[177,342],[149,311],[165,321],[171,356],[167,399]]},
+    "draw": {"file":"draw.webp","base":1018,"crown":[380,6],"muzzle":[503,260],"chamber":[424,370]},
+    "lift": {"file":"lift.webp","base":711,"crown":[391,10],"muzzle":[510,171],"chamber":[453,247]},
+    "ready": {"file":"ready.webp","base":711,"crown":[349,11],"muzzle":[577,127],"chamber":[488,186]},
+    "turn": {"file":"turn.webp","base":711,"crown":[366,15],"muzzle":[695,166],"chamber":[573,192]},
     "push": {"file":"push.webp","base":631,"crown":[222,58],"muzzle":[428,163],"chamber":[354,171]},
     "stride": {"file":"stride.webp","base":635,"crown":[195,19],"muzzle":[404,112],"chamber":[336,126]},
     "brace": {"file":"brace.webp","base":648,"crown":[171,11],"muzzle":[399,96],"chamber":[318,111]},
-    "reload": {"file":"reload.webp","left":6,"base":1008,"scale":0.173,"chamber":[524,356],"muzzle":[625,169],"hair":[[201,216],[268,96],[236,195],[157,285],[100,413]],"cartridge":[488,305]}
+    "reload": {"file":"reload.webp","base":1018,"muzzle":[522,282],"chamber":[470,355],"scale":0.1678184,"left":7,"cartridge":[485,264],"hair":[[155,336],[134,301],[155,327],[143,358],[120,421],[108,429]]}
   },
   "parts": [
     {"id":"leg_r","file":"leg_r.png","parent":"body","pivot":[296,704],"z":5},
