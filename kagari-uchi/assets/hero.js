@@ -15,6 +15,11 @@
       cloth: '#1d1a24', clothHi: '#34303f', accent: '#e9799b', accent2: '#f7b6c8', inner: '#2f6fd0', band: '#2a3f8f', band2: '#c23b4a',
       metal: '#d8b25a', gun: '#2d2a33', gunHi: '#5e5868', glow: '#ffb35c',
     },
+    kohaku: {
+      line: '#24151d', skin: '#efc3ac', skinShade: '#cf917c', hair: '#be572b', hairHi: '#f2a051', hairDark: '#8d351d',
+      cloth: '#231e2a', clothHi: '#413648', accent: '#ec6d28', accent2: '#ffa452', inner: '#e98e74', band: '#243b54', band2: '#5e94c9',
+      metal: '#e7b752', gun: '#312a2a', gunHi: '#bb803f', glow: '#ffbf38',
+    },
     rin: {
       line: '#1b1520', skin: '#efcab8', skinShade: '#d5ab98', hair: '#4a2f27', hairHi: '#6e4a3d', hairDark: '#2f1d18',
       cloth: '#d9d2e2', clothHi: '#f2eef7', accent: '#3a2d47', accent2: '#5a4870', inner: '#c7bdd4', band: '#3a2d47', band2: '#2a2033',
@@ -95,6 +100,12 @@
         [138, 168, 198, 228, 258].forEach((x) => shape(g, c, c.band2, (p) => p.rect(x, 498, 5, 62), false));
         [512, 534].forEach((y) => shape(g, c, c.band2, (p) => p.rect(126, y, 148, 4), false));
         g.globalAlpha = 1;
+      } else if (hero === 'kohaku') {
+        shape(g, c, c.skin, (p) => p.rect(132, 340, 136, 202));
+        shape(g, c, c.cloth, (p) => p.rect(112, 296, 176, 62));
+        shape(g, c, c.accent, (p) => p.rect(126, 396, 148, 85));
+        shape(g, c, c.band, (p) => p.rect(124, 514, 152, 46));
+        for (let x = 140; x < 270; x += 24) shape(g, c, c.band2, (p) => p.rect(x, 515, 4, 44), false);
       } else {
         // 透ける白いブラウスと、腰の太い帯
         shape(g, c, c.cloth, (p) => {
@@ -183,6 +194,10 @@
       // つむじ
       g.strokeStyle = c.hairDark; g.lineWidth = 2; g.lineCap = 'round';
       g.beginPath(); g.arc(204, 168, 10, 0.4, 4.6); g.stroke();
+      if (hero === 'kohaku') {
+        shape(g, c, c.gunHi, (p) => p.ellipse(196, 160, 82, 52, -0.23, 0, Math.PI * 2));
+        shape(g, c, c.band, (p) => p.ellipse(196, 182, 74, 14, -0.23, 0, Math.PI * 2));
+      }
       if (hero === 'rin') {
         // 三つ編みの付け根の分け目
         g.beginPath(); g.moveTo(200, 180); g.lineTo(200, 270); g.stroke();
@@ -240,6 +255,14 @@
           strand: { points: [[x, y], [x, y + 26]], stiffness: [0.2, 0.2], damping: 0.08 },
         });
       });
+    } else if (hero === 'kohaku') {
+      for (const [i, x] of [154, 184, 214, 244].entries()) {
+        defs.push({
+          id: 'hair_back_' + (i + 1), parent: 'head', pivot: [x, 201], z: 33,
+          image: L((g, c) => lock(g, c, x, 201, 42, 150, -12, c.hair, 2)),
+          strand: { points: [[x, 201], [x - 4, 276], [x - 12, 351]], stiffness: [0.32, 0.06] },
+        });
+      }
     } else {
       // 短い後ろ髪（うなじまで）
       const xs = [160, 186, 214, 240];

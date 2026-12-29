@@ -11,7 +11,7 @@ const U = require('../../ugoki/ugoki.js')
 // 胸元は身頃に描き込み、布の伸縮を銃と手の支点には伝えない。
 const ALLOWED = /^(hair_back|chest|shoulder|body|leg_[lr]|arm_[lr]|hand_[lr]|peony|gun|head|hair_top|hair_back_base|hair_back_\d|hair_side_[lr]|earring_[lr]|braid_[lr]|bow|ribbon_[lr])$/
 
-for (const hero of ['momiji', 'rin']) {
+for (const hero of ['momiji', 'rin', 'kohaku']) {
   test(`${hero}: 部位の表はウゴキのリグに組め、親・房の根元がそろっている`, () => {
     const defs = H.rigDefs(hero, () => null)
     const ids = defs.map((d) => d.id)
@@ -43,7 +43,7 @@ test('game.js は ugoki.js より後に hero.js を読み、sw.js が ugoki.js �
 
 const P = require('../assets/shooter.js')
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
-for (const hero of ['momiji', 'rin']) {
+for (const hero of ['momiji', 'rin', 'kohaku']) {
   const path = 'assets/rig/' + hero + '/'
   const read = (file) => readFileSync(new URL('../' + path + file, import.meta.url))
   const data = JSON.parse(read('rig.json'))
@@ -83,6 +83,16 @@ for (const hero of ['momiji', 'rin']) {
     assert.ok(Math.abs(m.rig.state.breath - start) < 0.04)
   })
 
+  test(hero + ' の選択と調整を画面に登録し、顔と立ち絵をオフラインでも読める', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+    assert.ok(html.includes('data-hero="' + hero + '"'))
+    assert.ok(html.includes('id="adjust' + hero[0].toUpperCase() + hero.slice(1) + '"'))
+    for (const name of ['stand', 'face']) {
+      const file = 'assets/chars/' + (hero === 'momiji' ? '' : hero + '-') + name + '.webp'
+      assert.ok(sw.includes(file))
+      assert.equal(readFileSync(new URL('../' + file, import.meta.url)).toString('ascii', 8, 12), 'WEBP')
+    }
+  })
   test(hero + ' の全身の部位を透過 WebP 一枚から原寸で取り出せる', () => {
     assert.deepEqual(U.validateManifest(data), [])
     assert.deepEqual(data.canvas, [1024, 1434])
@@ -99,7 +109,7 @@ for (const hero of ['momiji', 'rin']) {
     assert.ok(atlas[20] & 0x10, '透過あり')
     const width = atlas.readUIntLE(24, 3) + 1, height = atlas.readUIntLE(27, 3) + 1
     const boxes = []
-    assert.equal(data.parts.length, hero === 'rin' ? 17 : 13)
+    assert.equal(data.parts.length, { momiji: 13, rin: 17, kohaku: 14 }[hero])
     assert.ok(!rig.part('bodice'))
     for (const part of data.parts) {
       assert.match(part.id, ALLOWED)

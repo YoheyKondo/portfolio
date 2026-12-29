@@ -37,6 +37,14 @@ test('モミジの連射とリンの会心、各難しさの耐久値', () => {
   }
 })
 
+test('コハクの灯火銃は24発。連射時も威力は2で、会心は出ない', () => {
+  const h = R.HEROES.kohaku
+  assert.deepEqual([h.mag, h.reload, h.burst, h.burstTime], [24, 0.9, 'rapid', 5])
+  assert.deepEqual(D.fire(h.id, true, false), { damage: 2, crit: false, interval: 0.24 })
+  assert.equal(D.fire(h.id, false, true).interval, 0.24 * 0.6)
+  assert.equal(R.keyScore(h.id, 0, true), R.keyScore(h.id, 0, false) * 2)
+})
+
 test('射撃は命中率と被弾で評価する', () => {
   assert.equal(D.rank({ cleared: false }), '－')
   assert.equal(D.rank({ cleared: true, keys: 10, misses: 0, hpLost: 0 }), 'S')

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>カガリウチ｜石垣に隠れて撃つ射撃アクション</title>
-<meta name="description" content="霧の魔物を灯火銃で撃つ。タッチやマウスで敵を狙い、指を離して石垣に隠れます。モミジかリンを選んで、灯の消えた野原から篝の塔を目指します。">
+<meta name="description" content="霧の魔物を灯火銃で撃つ。タッチやマウスで敵を狙い、指を離して石垣に隠れます。モミジ、リン、コハクから撃ち手を選んで、灯の消えた野原から篝の塔を目指します。">
 <meta property="og:title" content="カガリウチ｜石垣に隠れて撃つ射撃アクション">
 <meta property="og:description" content="石垣の陰から身を出し、照準を合わせて霧の魔物を撃つ。溜めが満ちる前に隠れて、弾を込め直す。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-uchi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="10">
+<meta name="app-version" content="11">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -103,6 +103,9 @@
       <button type="button" class="hero-card" data-hero="rin" aria-pressed="false">
         <img src="assets/chars/rin-stand.webp" alt="" width="112" height="280"><span><b>リン</b><small>狙撃</small><em id="leadRin"></em></span>
       </button>
+      <button type="button" class="hero-card" data-hero="kohaku" aria-pressed="false">
+        <img src="assets/chars/kohaku-stand.webp" alt="" width="124" height="280"><span><b>コハク</b><small>均衡</small><em id="leadKohaku"></em></span>
+      </button>
     </fieldset>
     <fieldset class="pick diffs">
       <legend>難しさ</legend>
@@ -132,8 +135,8 @@
       <dt>撃つ</dt><dd>敵の中心に照準を合わせ、マウスの左ボタンか指で長押し。縦画面では最初の一発は指の位置、連射は指の少し上を狙う。弾が切れたら自動で隠れる。</dd>
       <dt>のぞく</dt><dd>縦画面では石垣を押すと撃たずに身を出す。そのまま敵の方へなぞると射撃。マウスの右ボタンかスペースでものぞける。</dd>
       <dt>隠れる</dt><dd>離すと石垣の陰で弾を込める。敵の輪が赤くなり「!」が出てから攻撃直前に隠れると見切りを狙える。</dd>
-      <dt>撃ち手</dt><dd>モミジは速射、リンは中心に当てると威力が倍。水色の帯は盾。盾を割ってから本体を撃つ。</dd>
-      <dt>バースト</dt><dd>ゲージが満ちたら画面下のボタンか Enter。モミジは弾を使わず連射、リンは最大3体を同時に撃つ。</dd>
+      <dt>撃ち手</dt><dd>モミジは速射、リンは中心に当てると威力が倍。コハクは24発で、1発の威力はモミジの2倍。水色の帯は盾。盾を割ってから本体を撃つ。</dd>
+      <dt>バースト</dt><dd>ゲージが満ちたら画面下のボタンか Enter。モミジとコハクは弾を使わず連射、リンは最大3体を同時に撃つ。</dd>
       <dt>一時停止</dt><dd>右上の一時停止ボタンか Esc。記録は操作と難しさごとに分かれる。</dd>
     </dl>
     <dl class="howto typing-only">
@@ -141,7 +144,7 @@
       <dt>隠れる</dt><dd>打っているあいだは石垣から身を出す。少し手を止めるか、スペース（スマホは「隠れる」）で隠れる。隠れているあいだに弾を込め直す</dd>
       <dt>溜め</dt><dd>敵の頭の上の輪が満ちると撃ってくる。赤くなって「!」が出たら撃つ直前。身を出していると体力が、隠れていると石垣が削れる</dd>
       <dt>見切り</dt><dd>撃たれる直前に自分で隠れると「見切り」。痛くなく、石垣も削れず、弾がすぐ満ちてバーストがたまる</dd>
-      <dt>バースト</dt><dd>言葉を打ち切るとたまる。満ちたら Enter（スマホはバーストのボタン）。モミジは弾を使わず敵の溜めが止まる連射、リンは狙った敵と近くの 2 体を一度に払う</dd>
+      <dt>バースト</dt><dd>言葉を打ち切るとたまる。満ちたら Enter（スマホはバーストのボタン）。モミジとコハクは弾を使わず敵の溜めが止まる連射、リンは狙った敵と近くの 2 体を一度に払う</dd>
       <dt>そのほか</dt><dd>Tab か Backspace で狙いを外す。Esc で一時停止。同じ打ち始めの言葉はなるべく並ばないので、打ち始めで狙いが決まる</dd>
     </dl>
     <p class="ov-note">クリアしたステージ・最高点・選んだ撃ち手は、この端末のブラウザにだけ保存します。</p>
@@ -177,6 +180,7 @@
       <div role="group" aria-label="調整する撃ち手">
         <button type="button" class="chip" id="adjustMomiji" aria-pressed="true">モミジ</button>
         <button type="button" class="chip" id="adjustRin" aria-pressed="false">リン</button>
+        <button type="button" class="chip" id="adjustKohaku" aria-pressed="false">コハク</button>
       </div>
     </div>
     <p class="ov-note" id="motionNote" role="status"></p>
