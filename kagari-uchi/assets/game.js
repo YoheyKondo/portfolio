@@ -561,13 +561,12 @@
   // 主人公の姿勢: 隠れる・出る、狙う向き、撃った反動、痛がる、弾を込める、呼吸の速さ
   function updateHero(dt) {
     const e = G.target && G.target.alive ? G.target : null;
-    const wind = G.stage === 2 ? 0.85 + 0.55 * U.noise1(G.time * 0.6, 3) : 0.43 * U.noise1(G.time * 0.4, 9);
     const target = e ? [e.x, (A.enemyTop(e) + e.y) / 2] : action && G.pointer !== null ? G.sight : null;
     // 1 フレーム内で指が離れても銃口が隠れたままにならないよう、反動の間は構えを残す。
     const intro = !reduce && G.time < 0.88 && G.keys + G.misses === 0;
     const raised = intro || G.exposed || (!G.over && G.time - G.pose.firedAt < 0.14);
     const finish = !G.over && G.time < G.pose.finishAt;
-    P.move(G.model, G.pose, dt, { exposed: raised, finish, clear: G.cleared, reduce, wind, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
+    P.move(G.model, G.pose, dt, { exposed: raised, finish, clear: G.cleared, reduce, target, reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
   }
 
   // 右側は敵と照準に残し、被弾の表情は左下に短く出す。
