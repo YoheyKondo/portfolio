@@ -117,7 +117,8 @@
       }
       key.src = surface(joints);
       const [cx, cy] = key.src[0];
-      key.head = key.src.map(([x, y]) => x >= cx - 27 && x <= cx + 28 && y >= cy && y <= cy + 51);
+      key.head = key.src.map(([x, y], i) => (data.motion?.rigidHead && i === 1) ||
+        (x >= cx - 27 && x <= cx + 28 && y >= cy && y <= cy + 51));
       key.faces = triangles(key.src);
       key.edges = [];
       for (const face of key.faces) {

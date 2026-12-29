@@ -211,6 +211,14 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
         const f = P.frame(m, p)
         if (!f) continue
         if (last) assert.ok(Math.abs(last[1] - f.joints.crown[1]) < 1.1)
+        if (hero === 'ginba_rino') {
+          const relative = (pts, i, axis) => pts[i][axis] - pts[0][axis]
+          for (const i of [1, 16, 17, 18, 19]) {
+            for (const axis of [0, 1]) {
+              assert.ok(Math.abs(relative(f.dst, i, axis) - relative(f.key.src, i, axis)) < 1e-6, '頬と襟足は頭頂から離れない')
+            }
+          }
+        }
         last = f.joints.crown
         hands.add(f.joints.elbow[0].toFixed(3))
         knees.add(f.joints.kneeL[1].toFixed(3))
