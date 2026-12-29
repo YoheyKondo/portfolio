@@ -39,6 +39,81 @@
     fogLayer(g, stage, t);
   }
 
+  // 縦画面では動かない遠景と石垣を一度だけ合成する。霧・灯火・敵だけ毎コマ重ねる。
+  let backdrop;
+  function portrait(g, stage, t, lit, broken, k) {
+    const width = Math.round(360 * k), height = Math.round(560 * k);
+    if (!backdrop || backdrop.stage !== stage || backdrop.broken !== broken || backdrop.img.width !== width ||
+        backdrop.mist !== field.mist || backdrop.wall !== field.wall) {
+      const img = document.createElement('canvas');
+      img.width = width;
+      img.height = height;
+      const pen = img.getContext('2d');
+      pen.scale(width / 360, height / 560);
+      if (field.mist) {
+        // 月と塔、森の光の位置は各面で違う。下端を足場に残し、遠景をできるだけ広く取る。
+        pen.drawImage(field.mist, [0, 282, 301, 108][stage], (stage - 1) * 557 + 3, 352, 548, 0, 0, 360, 560);
+      } else {
+        pen.save();
+        pen.scale(2.08, 2.08);
+        pen.translate(-136, 0);
+        landscape(pen, stage, 0, false);
+        pen.restore();
+      }
+      if (field.wall) {
+        const step = (x, y, w, u) => {
+          pen.drawImage(field.wall, u, 256, 818, 111, x, y + 45, w, 562 - y - 45);
+          pen.drawImage(field.wall, u, broken ? 558 : 163, 818, 229, x, y, w, 77);
+        };
+        step(210, broken ? 499 : 454, 153, 945);
+        step(110, broken ? 492 : 431, 124, 14);
+        step(-6, broken ? 487 : 396, 134, 944);
+      } else {
+        pen.save();
+        pen.translate(0, 188);
+        pen.scale(1.6, 1.36);
+        cover(pen, broken ? 0 : 1, 0, true);
+        pen.restore();
+      }
+      const shade = pen.createLinearGradient(0, 387, 0, 560);
+      shade.addColorStop(0, 'rgba(10,8,30,0)');
+      shade.addColorStop(1, 'rgba(7,4,22,0.8)');
+      pen.fillStyle = shade;
+      pen.fillRect(0, 387, 360, 173);
+      pen.fillStyle = '#0a071599';
+      pen.beginPath(); pen.ellipse(69, 554, 65, 5, 0, 0, TAU); pen.fill();
+      backdrop = { img, stage, broken, mist: field.mist, wall: field.wall };
+    }
+    g.drawImage(backdrop.img, 0, 0, 360, 560);
+    g.save();
+    g.translate(-50, 92);
+    fogLayer(g, stage, t);
+    g.restore();
+    if (lit) flame(g, 286, 375, 1.25, t);
+  }
+
+  function crosshair(g, x, y, hero, scale, spread) {
+    g.save();
+    g.translate(x, y);
+    g.scale(1 / scale, 1 / scale);
+    const rin = hero === 'rin';
+    const r = rin ? 16 : 14 + spread * 8;
+    g.beginPath();
+    if (!rin) g.arc(0, 0, r, 0, TAU);
+    for (let i = 0; i < 4; i++) {
+      g.moveTo(rin ? 4 : r - 4, 0);
+      g.lineTo(rin ? 16 : r + 3, 0);
+      g.rotate(Math.PI / 2);
+    }
+    g.lineWidth = 4;
+    g.strokeStyle = '#171121';
+    g.stroke();
+    g.lineWidth = 2;
+    g.strokeStyle = rin ? '#e1c0ff' : '#ffba69';
+    g.stroke();
+    g.restore();
+  }
+
   function landscape(g, stage, t, lit) {
     const sky = SKIES[(stage - 1) % SKIES.length];
     const grd = g.createLinearGradient(0, 0, 0, HORIZON + 20);
@@ -517,7 +592,7 @@
   }
 
   const KUArt = {
-    preload, lantern, lifeBar,
+    preload, lantern, lifeBar, portrait, crosshair,
     W, H, HORIZON, NEAR_Y, COVER_TOP, depthY, depthScale,
     background, cover, enemy, enemyTop, chargeMark, plate, reticle, tracer, spark, flame, roundRect,
   };

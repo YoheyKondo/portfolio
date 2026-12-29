@@ -11,7 +11,8 @@
     "clothDecay": 10.8,
     "riseMs": 340,
     "returnMs": 350,
-    "gatherMs": 54
+    "gatherMs": 54,
+    "compression": 0.044
   },
   "scale": 0.2055753,
   "muzzle": [

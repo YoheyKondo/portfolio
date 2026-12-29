@@ -14,6 +14,7 @@
   // 折り返す点で止まる単調な三次補間。接地中、隣の点の速度で靴が滑らないようにする。
   function tangent(keys, i, name) {
     if (!i || i === keys.length - 1) return 0;
+    if (keys[i].slopes) return keys[i].slopes[name];
     const prev = keys[i - 1], key = keys[i], next = keys[i + 1];
     const a = (key[name] - prev[name]) / (key.at - prev.at);
     const b = (next[name] - key[name]) / (next.at - key.at);
@@ -27,10 +28,11 @@
     return { i, a, b, span, u: limit((t - a.at) / span) };
   }
 
-  function sample(keys, t) {
+  function sample(keys, t, groundOnly = false) {
     const { i, a, b, u, span } = segment(keys, t);
     const track = (name) => mix(a[name], b[name], smooth(u)) +
       span * u * (1 - u) * ((1 - u) * tangent(keys, i, name) - u * tangent(keys, i + 1, name));
+    if (groundOnly) return track('ground');
     const s = { crown: [track('x'), track('y')], heel: [track('footX'), track('ground')], boot: track('boot') };
     for (const name of names) s[name] = [track(name + 'X'), track(name + 'Y')];
     return s;
@@ -136,6 +138,11 @@
         }
       }
       return value;
+    });
+    // 往復で同じ曲線を通るので、関節ごとの接線を読み込み時に一度だけ求める。
+    const tracks = ['x', 'y', 'footX', 'ground', 'boot', ...names.flatMap((name) => [name + 'X', name + 'Y'])];
+    route.forEach((key, i) => {
+      key.slopes = Object.fromEntries(tracks.map((name) => [name, tangent(route, i, name)]));
     });
     return { keys: route, art, draw, reload };
   }
@@ -322,7 +329,7 @@
     if (!def.behind) lock();
   }
 
-  const api = { plan, move, frame, draw, sample };
+  const api = { plan, move, frame, draw, sample, ground: (m, p) => p.stance === 'aim' ? m.rise.at(-1).ground : sample(m.path.keys, p.lift, true) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.KUStance = api;
 })();

@@ -277,3 +277,33 @@ body.action .banner.go{animation-duration:1.15s}
   .res-main{padding:4px 0}
   .stats{line-height:1.35;font-size:13px}
 }
+
+/* 縦持ちでは上に体力と石垣、下に弾数とバースト。指の当たる部分を縮めない。 */
+.pick[hidden]{display:none}
+body.portrait .hud{height:48px;gap:7px;padding:2px 7px}
+body.portrait .hud-face{width:32px;height:32px}
+body.portrait .hud-main{gap:2px}
+body.portrait .hud-row{gap:5px}
+body.portrait .hud-name{font-size:16px}
+body.portrait .hud-wave,body.portrait .bar small,body.portrait .ammo small{font-size:13px}
+body.portrait .bar{gap:3px}
+body.portrait .hud-stage{display:none}
+body.portrait .hud-score b,body.portrait .ammo b{font-size:17px}
+body.portrait .tools{gap:4px;flex-direction:row-reverse}
+body.portrait .tools .t{height:44px;padding:0 5px}
+body.portrait .frame{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body.portrait .typebar{height:76px;padding:5px 12px;gap:12px}
+body.portrait .tb-side{display:contents}
+body.portrait .ammo{order:-1;display:flex;justify-content:center;min-width:76px;padding:6px}
+body.portrait .ammo i{height:4px}
+body.portrait .burst{flex:none;width:64px;min-width:64px;min-height:64px;height:64px;padding:0;font-size:13px}
+body.portrait .burst span{letter-spacing:-.04em}
+body.portrait .banner{inset:12% 0 auto}
+body.portrait .banner small,body.portrait .hint{font-size:15px}
+body.portrait .hint{width:max-content;border-radius:12px}
+body.portrait .ov-head{font-size:clamp(22px,6vw,28px)}
+body.portrait .ov{padding-top:max(16px, env(safe-area-inset-top));padding-bottom:max(16px, env(safe-area-inset-bottom))}
+body.portrait .b,body.portrait .chip{min-height:44px}
+body.left-hand .typebar{flex-direction:row-reverse}
+body.left-hand .tb-side{flex-direction:row-reverse}
+#leftHand[aria-pressed="true"]{border-color:var(--ember);color:var(--flame)}

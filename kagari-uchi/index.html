@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>カガリウチ｜石垣に隠れて撃つ射撃アクションとタイピング</title>
-<meta name="description" content="霧の魔物を灯火銃で撃つ。マウスやタッチで狙う射撃と、言葉を打つタイピングを選べます。モミジかリンを選んで、灯の消えた野原から篝の塔を目指します。ローマ字でもかなでも打てます。">
-<meta property="og:title" content="カガリウチ｜石垣に隠れて撃つ射撃アクションとタイピング">
-<meta property="og:description" content="石垣の陰から身を出し、照準や言葉で霧の魔物を撃つ。溜めが満ちる前に隠れて、弾を込め直す。登録不要・無料。">
+<title>カガリウチ｜石垣に隠れて撃つ射撃アクション</title>
+<meta name="description" content="霧の魔物を灯火銃で撃つ。タッチやマウスで敵を狙い、指を離して石垣に隠れます。モミジかリンを選んで、灯の消えた野原から篝の塔を目指します。">
+<meta property="og:title" content="カガリウチ｜石垣に隠れて撃つ射撃アクション">
+<meta property="og:description" content="石垣の陰から身を出し、照準を合わせて霧の魔物を撃つ。溜めが満ちる前に隠れて、弾を込め直す。登録不要・無料。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/kagari-uchi/">
 <meta name="theme-color" content="#120e1c">
 <!-- このページの版。ゲームを直して公開するときは version.json と一緒に 1 上げる（開いている人に「新しい版があります」が出る。assets/update.js） -->
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,7 +22,7 @@
 <link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
-<h1 class="vh">カガリウチ｜石垣に隠れて撃つ射撃アクションとタイピング</h1>
+<h1 class="vh">カガリウチ｜石垣に隠れて撃つ射撃アクション</h1>
 
 <main class="app" id="app">
   <!-- 上: 顔・名前・ステージと波・体力・遮蔽物・得点とつながり -->
@@ -86,7 +86,7 @@
       <p class="ov-logo">カガリウチ</p>
       <p class="title-lead" id="lead">敵を長押しで撃ち、離して隠れる。</p>
     </div>
-    <fieldset class="pick controls">
+    <fieldset class="pick controls" hidden>
       <legend class="vh">操作</legend>
       <button type="button" class="chip" data-control="action" aria-pressed="true">射撃アクション</button>
       <button type="button" class="chip" data-control="typing" aria-pressed="false">タイピング</button>
@@ -124,10 +124,11 @@
   <div class="ov" id="howto" hidden>
     <p class="ov-head">遊び方</p>
     <dl class="howto action-only">
-      <dt>撃つ</dt><dd>敵の中心に照準を合わせ、マウスの左ボタンか指で長押し。押したまま動かすと照準を移せる。弾が切れたら自動で隠れる。</dd>
+      <dt>撃つ</dt><dd>敵の中心に照準を合わせ、マウスの左ボタンか指で長押し。縦画面では最初の一発は指の位置、連射は指の少し上を狙う。弾が切れたら自動で隠れる。</dd>
+      <dt>のぞく</dt><dd>縦画面では石垣を押すと撃たずに身を出す。そのまま敵の方へなぞると射撃。マウスの右ボタンかスペースでものぞける。</dd>
       <dt>隠れる</dt><dd>離すと石垣の陰で弾を込める。敵の輪が赤くなり「!」が出てから攻撃直前に隠れると見切りを狙える。</dd>
       <dt>撃ち手</dt><dd>モミジは速射、リンは中心に当てると威力が倍。水色の帯は盾。盾を割ってから本体を撃つ。</dd>
-      <dt>バースト</dt><dd>ゲージが満ちたら右下のボタンか Enter。モミジは弾を使わず連射、リンは最大3体を同時に撃つ。</dd>
+      <dt>バースト</dt><dd>ゲージが満ちたら画面下のボタンか Enter。モミジは弾を使わず連射、リンは最大3体を同時に撃つ。</dd>
       <dt>一時停止</dt><dd>右上の一時停止ボタンか Esc。記録は操作と難しさごとに分かれる。</dd>
     </dl>
     <dl class="howto typing-only">
@@ -144,6 +145,7 @@
 
   <div class="ov" id="pause" hidden>
     <p class="ov-head">一時停止</p>
+    <button type="button" class="t action-only" id="leftHand" aria-pressed="false">バーストを左に配置</button>
     <div class="ov-btns">
       <button type="button" class="b b-hot" id="btnResume">つづける</button>
       <button type="button" class="b" id="btnRetryPause">はじめから</button>
@@ -193,8 +195,10 @@
 <script src="assets/words.js"></script>
 <script src="assets/rules.js"></script>
 <script src="assets/hero.js"></script>
+<script src="assets/batch.js"></script>
 <script src="assets/stance.js"></script>
 <script src="assets/shooter.js"></script>
+<script src="assets/input.js"></script>
 <script src="assets/action.js"></script>
 <script src="assets/art.js"></script>
 <script src="assets/audio.js"></script>
