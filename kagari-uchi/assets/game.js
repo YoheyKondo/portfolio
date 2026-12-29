@@ -5,6 +5,7 @@
 
   const U = window.Ugoki, K = window.KUKana, R = window.KURules, A = window.KUArt, H = window.KUHero, S = window.KUAudio;
   const P = window.KUShooter, D = window.KUAction, Input = window.KUInput;
+  const Meter = window.KUMeter, monitor = Meter.panel();
   const $ = (id) => document.getElementById(id);
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const touchUi = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -96,6 +97,7 @@
       U.loadImage(path).then((img) => reactions.set(path, img)).catch(() => {});
     }
     P.load(U, hero).then((model) => {
+      Object.assign(model.motion, prefs.tuning[hero]);
       models.set(hero, model);
       if (view.portrait && save.hero === hero) P.prepare(U, model);
       if (G && G.hero === hero) {
@@ -119,6 +121,14 @@
   // ---- 遊びの状態 -------------------------------------------------------------------
   let G = null; // 遊んでいるステージ
   let mode = 'title'; // title / play / pause / result
+  const prefs = window.KUSettings.connect({
+    store: R.STORE + '.settings', heroes: R.HEROES, selected: () => save.hero,
+    defaults: P.defaults, models, reduce,
+    toggle(enabled) {
+      monitor.start(enabled && mode === 'pause');
+      monitor.summary('pauseMeasure');
+    },
+  });
   let last = 0;
   let nextId = 1;
   const AUTO_HIDE = 0.9; // 手を止めてから隠れるまでの秒数
@@ -134,7 +144,7 @@
       burst: 0, burstT: 0, score: 0, combo: 0, maxCombo: 0, keys: 0, keysEq: 0, misses: 0, missMap: {}, hpLost: 0, mikiri: 0,
       fx: [], shake: 0, hurt: 0, flashT: 0, lit: false, over: false, endT: 0,
       pose: P.pose(), model: models.get(hero.id) || P.fallback(U, H, hero.id),
-      pointer: null, sight: null, peek: false, spread: 0, cooldown: 0, assist: 12, defeated: 0,
+      pointer: null, sight: null, peek: false, peeked: false, shotsHeld: 0, phase: 'rest', spread: 0, cooldown: 0, assist: 12, defeated: 0,
     };
   }
 
@@ -365,6 +375,7 @@
     const rapid = G.burstT > 0;
     const shot = D.fire(G.hero, !!hit && hit.precise, rapid);
     G.cooldown = shot.interval;
+    G.shotsHeld++;
     G.lastKeyAt = G.time;
     G.exposed = true;
     G.manualHideAt = null;
@@ -488,6 +499,7 @@
         G.exposed = true;
         G.lastKeyAt = G.time;
         G.manualHideAt = null;
+        G.shotsHeld = 1;
         P.kick(G.pose, G.hero, G.time, aimPoint([first.x, (A.enemyTop(first) + first.y) / 2]));
         const near = alive.filter((e) => e !== first).sort((a, b) => Math.hypot(a.x - first.x, a.y - first.y) - Math.hypot(b.x - first.x, b.y - first.y)).slice(0, 2);
         [first].concat(near).forEach((e) => {
@@ -598,7 +610,9 @@
     const intro = !reduce && G.time < 0.88 && G.keys + G.misses === 0;
     const raised = intro || G.exposed || (!G.over && G.time - G.pose.firedAt < 0.14);
     const finish = !G.over && G.time < G.pose.finishAt;
+    const beforeLift = G.pose.lift;
     P.move(G.model, G.pose, dt, { exposed: raised, finish, clear: G.cleared, reduce, portrait: view.portrait, target: aimPoint(target), reload: G.reloadT > 0, progress: G.reloadT / G.heroDef.reload });
+    if (prefs.showFps) G.phase = Meter.phase(G, raised || finish || G.cleared, beforeLift);
   }
 
   // 右側は敵と照準に残し、被弾の表情は左下に短く出す。
@@ -957,6 +971,7 @@
 
   function toTitle() {
     mode = 'title';
+    monitor.start(false);
     G = null;
     S.stopBgm();
     showOnly('title');
@@ -973,6 +988,7 @@
     pickedStage = stage;
     setHeroHud();
     G = newRun(stage);
+    monitor.start(prefs.showFps);
     const rig = G.model.rig;
     G.pose.lift = G.pose.expo = reduce ? 0 : 1;
     updateHero(0);
@@ -1000,6 +1016,7 @@
     }
     mode = 'pause';
     S.stopBgm();
+    monitor.summary('pauseMeasure');
     showOnly('pause');
     $('btnResume').focus({ preventScroll: true });
   }
@@ -1008,6 +1025,7 @@
     mode = 'play';
     showOnly(null);
     last = performance.now();
+    monitor.resume();
     S.bgm(G.stage);
     focusKb();
   }
@@ -1033,6 +1051,8 @@
 
   function showResult() {
     mode = 'result';
+    monitor.summary('resultMeasure');
+    monitor.start(false);
     const minutes = Math.max(G.time, 1) / 60;
     const kpm = Math.round(G.keysEq / minutes);
     const r = { cleared: G.cleared, diff: G.diff, keys: G.keys, misses: G.misses, kpm, hpLost: G.hpLost };
@@ -1118,6 +1138,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if ($('settings').open) return;
     if (mode === 'play') {
       if (action && !['Escape', 'Enter', ' '].includes(e.key)) return;
       // 日本語入力の変換中のキー（確定の Enter・変換のスペースを含む）は、入力欄の input で受ける
@@ -1157,7 +1178,8 @@
   // キャンバス外で指を離した場合や、端末側が操作を中断した場合も射撃を止める。
   function peek(id) {
     G.pointer = id;
-    G.peek = true;
+    G.shotsHeld = 0;
+    G.peek = G.peeked = true;
     G.exposed = true;
     G.manualHideAt = null;
     G.target = null;
@@ -1184,6 +1206,7 @@
     canvas.setPointerCapture(e.pointerId);
     if (right || input.peek) { peek(e.pointerId); return; }
     G.pointer = e.pointerId;
+    G.shotsHeld = 0;
     shoot();
     if (view.portrait && e.pointerType === 'touch') sight(e);
   });
@@ -1277,8 +1300,14 @@
   function loop(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    if (mode === 'play' && G) update(dt);
-    if (G && mode === 'play') draw();
+    if (mode === 'play' && G) {
+      const start = prefs.showFps ? performance.now() : 0;
+      update(dt);
+      if (mode === 'play') {
+        draw();
+        if (prefs.showFps) monitor.frame(now, G.phase, performance.now() - start, G.pose.renderer);
+      }
+    }
     updateReloadBar();
     requestAnimationFrame(loop);
   }

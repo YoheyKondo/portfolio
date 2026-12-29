@@ -12,7 +12,9 @@
     "riseMs": 340,
     "returnMs": 350,
     "gatherMs": 54,
-    "compression": 0.044
+    "compression": 0.044,
+    "bounce": 1.0,
+    "sway": 1.0
   },
   "scale": 0.2055753,
   "muzzle": [

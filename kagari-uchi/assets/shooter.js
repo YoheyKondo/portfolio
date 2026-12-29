@@ -109,7 +109,7 @@
     const cross = Math.cos(angle) * (muzzle[1] - y) - Math.sin(angle) * (muzzle[0] - x);
     const locks = data.parts?.filter((part) => part.flow).sort((a, b) => a.z - b.z).map(lock) || [];
     const cloth = data.parts ? material(data.parts.find((part) => part.id === 'chest')) : null;
-    const motion = data.motion;
+    const motion = data.motion && { bounce: 1, sway: 1, ...data.motion };
     if (cloth && !(motion?.hairStepMs >= 7 && motion.hairStepMs <= 16 &&
         motion.clothLagMs >= 8 && motion.clothLagMs <= 32 && motion.clothDecay >= 9 && motion.clothDecay <= 16)) {
       throw new Error('髪と生地の応答時間が不正です');
@@ -118,6 +118,9 @@
         motion.returnMs <= 500 && motion.gatherMs >= 20 && motion.gatherMs <= 90)) throw new Error('姿勢の時間が不正です');
     if (cloth && !(Number.isFinite(motion.compression) && motion.compression >= 0 && motion.compression <= 0.16)) {
       throw new Error('胸元の圧縮率が不正です');
+    }
+    if (cloth && ![motion.bounce, motion.sway].every((v) => Number.isFinite(v) && v >= 0 && v <= 1.6)) {
+      throw new Error('上下揺れまたは上半身のブレが不正です');
     }
     const path = data.rise ? B.plan(data) : null;
     return { rig, frames, locks, cloth, motion, path, nape: data.nape, poses: data.poses, rise: data.rise, contacts: data.contacts, muzzle, chamber, angle, cross, rate: data.breathPerMinute, decay: data.recoilDecay || 16, scale: data.scale };
@@ -149,11 +152,27 @@
     return { ...part, image: { img, x, y } };
   }
 
+  // 設定で別の撃ち手を選んでも、部位表だけを共有して絵は展開しない。
+  const tables = new Map();
+  function table(hero) {
+    if (!tables.has(hero)) {
+      const request = fetch('assets/rig/' + hero + '/rig.json').then((response) => {
+        if (!response.ok) throw new Error('部位の表を取得できません');
+        return response.json();
+      }).catch((err) => { tables.delete(hero); throw err; });
+      tables.set(hero, request);
+    }
+    return tables.get(hero);
+  }
+
+  async function defaults(hero) {
+    const { motion } = await table(hero);
+    return { compression: motion.compression, bounce: motion.bounce ?? 1, sway: motion.sway ?? 1 };
+  }
+
   async function load(U, hero) {
     const base = 'assets/rig/' + hero + '/';
-    const response = await fetch(base + 'rig.json');
-    if (!response.ok) throw new Error('部位の表を取得できません');
-    const data = await response.json();
+    const data = await table(hero);
     const points = [data.muzzle, data.barrel, data.chamber];
     const names = [...STANCES.filter((id) => !['aim', 'press', 'push', 'height', 'square'].includes(id)), 'reload'];
     if (!Array.isArray(data.rise) || data.rise.length !== STANCES.length ||
@@ -226,7 +245,7 @@
   }
 
   function pose() {
-    return { stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
+    return { stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null, recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0, wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138] };
   }
 
   function kick(p, hero, time, point) {
@@ -251,6 +270,7 @@
   function settle(p, dt, reduce, motion) {
     if (reduce) {
       p.wave.fill(0);
+      p.roll = p.rollSpeed = 0;
       p.squeeze = p.pressure = p.fabric = p.trailing = p.speed = p.impulse = p.locks = p.lockSpeed = p.lockKick = 0;
       return;
     }
@@ -264,7 +284,13 @@
       // 縦の揺れの頂点より先に押し込む。連射でも速度と変形率を別々に制限する。
       p.pressure = Math.min(91, p.pressure + p.impulse * 1.75);
       p.speed = clamp(p.speed + p.impulse, -56, 56);
+      // 腰から上だけが一拍遅れて引かれ、わずかに前へ戻る。速射時の傾きの蓄積を防ぐ。
+      p.rollSpeed = clamp(p.rollSpeed + 0.68 * p.impulse, -36, 36);
       p.impulse = 0;
+    }
+    if (p.rollSpeed || p.roll) {
+      [p.roll, p.rollSpeed] = spring(p.roll, p.rollSpeed, dt, 10.5, 19.5);
+      if (Math.abs(p.roll) + Math.abs(p.rollSpeed) < 0.0001) p.roll = p.rollSpeed = 0;
     }
     // 静止中は減衰の計算を繰り返さない。
     if (!p.pressure && !p.squeeze && !p.speed && !p.fabric && !p.trailing && !p.lockSpeed && !p.locks && !p.wave.some(Boolean)) return;
@@ -332,7 +358,7 @@
     if (!up && p.stance !== 'aim') p.impulse = p.lockKick = 0;
     settle(p, dt, reduce || !side, m.motion);
     if (side) {
-      stretch(m, clamp(p.fabric, -1.1, 1.1), clamp(p.trailing, -1.1, 1.1), clamp(p.squeeze, -0.25, 1) * m.motion.compression);
+      stretch(m, clamp(p.fabric, -1.1, 1.1) * m.motion.bounce, clamp(p.trailing, -1.1, 1.1) * m.motion.bounce, clamp(p.squeeze, -0.25, 1) * m.motion.compression);
       bendHair(m, p.wave);
     }
     // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
@@ -346,7 +372,9 @@
       p.recoil *= Math.exp(-dt * m.decay);
     }
     const r = reduce ? 0 : p.recoil, back = reduce ? 0 : p.shoulder;
-    const chest = reduce ? 0 : p.chest, impact = p.flinch;
+    const chest = reduce ? 0 : p.chest * (side ? m.motion.sway : 1), impact = p.flinch;
+    // 胸の支点は帯のすぐ上。頭は視線を残し、腕は肩の回転の一部を肘で吸収する。
+    const roll = side && !reduce ? clamp(p.roll, -0.45, 1) * m.motion.sway : 0;
     const [wx, wy] = rig.part('body').pivot;
     const lean = clamp((p.at[1] - 122) / 120, -1, 1);
     // 肩から狙い、残った角度を握りで補正する。手の大きさと両腕の長さを保つ。
@@ -366,12 +394,12 @@
     st.offsets = {
       body: side ? { x: -2.5 * impact / scale, y: (0.9 * chest + 4 * bend + 5 * impact) / scale, rot: 0.008 + 0.03 * bend - 0.012 * chest }
         : { y: 2 * back / scale, rot: 0.038 * p.expo - 0.037 * back + 0.08 * impact },
-      chest: { rot: 0.068 * bend - 0.061 * chest - 0.113 * impact, sy: 1 - 0.012 * chest - 0.024 * impact },
-      shoulder: { rot: p.aim * sight - 0.098 * bend - 0.077 * back + 0.205 * impact, x: (-2.2 * back - impact) / scale, y: (1.8 * impact - 1.5 * back) / scale },
+      chest: { rot: 0.068 * bend - 0.061 * chest - 0.044 * roll - 0.113 * impact, sy: 1 - 0.012 * chest - 0.024 * impact },
+      shoulder: { rot: p.aim * sight - 0.098 * bend - 0.077 * back - 0.006 * roll + 0.205 * impact, x: (-2.2 * back - impact) / scale, y: (1.8 * impact - 1.5 * back) / scale },
       arm_l: side ? { rot: 0.016 * (back - r) } : { rot: -0.09 * p.reload + 0.035 * impact + 0.04 * back },
-      arm_r: side ? { rot: (action.portrait ? Math.min(0, p.aim) * 0.48 * sight : 0) - 0.112 * r + 0.04 * back + 0.17 * impact, x: -1.35 * r / scale }
+      arm_r: side ? { rot: (action.portrait ? Math.min(0, p.aim) * 0.48 * sight : 0) - 0.112 * r + 0.04 * back + 0.024 * roll + 0.17 * impact, x: -1.35 * r / scale }
         : { rot: p.aim - 0.13 * r + 0.33 * p.reload, x: -2.1 * r / scale, y: -1.4 * back / scale },
-      head: side ? { rot: 0.048 * p.aim * sight + 0.042 * chest - 0.135 * impact, y: (0.85 * chest + impact) / scale }
+      head: side ? { rot: 0.048 * p.aim * sight + 0.042 * chest + 0.022 * roll - 0.135 * impact, y: (0.85 * chest + impact) / scale }
         : { rot: clear ? -0.15 : -0.054 * back + 0.07 * impact + 0.07 * lean * p.expo, y: (2 * impact - back) / scale },
     };
     if (side && !reduce) {
@@ -424,6 +452,7 @@
   function draw(g, m, p, k, ox, oy, batch = false) {
     const view = frame(m, p);
     const sent = batch && Batch.draw(g, m, view, k, ox, oy);
+    p.renderer = sent ? 'WebGL' : '2D';
     if (view) {
       if (!sent) B.draw(g, m, view, k, ox, oy);
       return view;
@@ -432,7 +461,7 @@
     return { muzzle: point(m, p, 'gun', m.muzzle), chamber: point(m, p, 'gun', m.chamber) };
   }
 
-  const api = { X, prepare: Batch.prepare, ground: B.ground, model, load, fallback, pose, kick, hit, barrelOut, move, point, frame, draw };
+  const api = { X, prepare: Batch.prepare, ground: B.ground, model, defaults, load, fallback, pose, kick, hit, barrelOut, move, point, frame, draw };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.KUShooter = api;
 })();
