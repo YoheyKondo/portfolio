@@ -48,6 +48,24 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
   const read = (file) => readFileSync(new URL('../' + path + file, import.meta.url))
   const data = JSON.parse(read('rig.json'))
   const make = () => P.model(U.createRig(data.parts), data)
+  test(hero + ' の立ち上がり原画で靴底、薬室、銃口が動作の基準点と一致する', () => {
+    for (const key of data.rise) {
+      const pose = data.poses[key.pose]
+      if (!pose) continue // 原画の間の補間点と、部位を合成する射撃姿勢
+      const project = ([x, y]) => [
+        key.x + (x - pose.crown[0]) * pose.scale,
+        key.y + (y - pose.crown[1]) * pose.scale,
+      ]
+      const check = (name, point, [x, y]) => {
+        const [u, v] = project(point)
+        assert.ok(Math.hypot(u - x, v - y) < 0.01, key.pose + ' の' + name)
+      }
+      check('靴底', [pose.sole, pose.base], [key.footX, key.ground])
+      check('薬室', pose.chamber, key.joints.chamber)
+      check('銃口', pose.muzzle, key.joints.muzzle)
+    }
+  })
+
   test(hero + ' は片膝と靴を固定し、顔と銃を一緒に動かしながら踏み出す', () => {
     const m = make(), p = P.pose()
     for (let i = 0; i < 84; i++) P.move(m, p, 1 / 60, {})
