@@ -4,6 +4,7 @@
   "recoilDecay": 16,
   "motion": {
     "lowerStyle": "skirt",
+    "waist": 0.39, "hem": 0.95,
     "hairStepMs": 9,
     "clothLagMs": 16,
     "clothDecay": 9.5,

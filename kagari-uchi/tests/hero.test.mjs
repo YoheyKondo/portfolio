@@ -485,6 +485,34 @@ for (const hero of ['momiji', 'rin', 'kohaku', 'ginba_rino']) {
     P.move(m, p, 1 / 60, { exposed: true })
     assert.ok(parts.every((part) => part.mesh === null))
   })
+  test(hero + ' の連射で裾の波とパンツの弾性を区別し、格子を折り返さない', () => {
+    const m = make(), p = P.pose(), part = m.rig.part('body')
+    const step = () => P.move(m, p, 1 / 60, { exposed: true })
+    for (let i = 0; i < 60; i++) step()
+    let difference = 0, peak = 0
+    for (let i = 0; i < 90; i++) {
+      if (i % 7 === 0) P.kick(p, hero, 1 + i / 60, [350, 100])
+      step()
+      if (!part.mesh) continue
+      const { src, dst, cols, rows } = part.mesh, stride = cols + 1
+      const delta = (r, c, axis) => dst[r * stride + c][axis] - src[r * stride + c][axis]
+      if (m.lower.style === 'skirt') {
+        difference = Math.max(difference, Math.abs(delta(rows, 1, 0) - delta(rows, cols - 1, 0)))
+        peak = Math.max(peak, Math.abs(delta(rows, 1, 0)))
+      } else {
+        assert.equal(delta(5, 4, 1), 0)
+        difference = Math.max(difference, Math.abs(delta(5, 1, 0) - delta(5, 3, 0)))
+        peak = Math.max(peak, Math.abs(delta(5, 2, 1)))
+      }
+      for (let j = stride; j < dst.length; j++) {
+        if (j % stride) assert.ok(dst[j][0] > dst[j - 1][0])
+        assert.ok(dst[j][1] > dst[j - stride][1])
+      }
+    }
+    assert.ok(difference > 2 && peak > 8)
+    P.move(m, p, 1 / 60, { exposed: true, reduce: true })
+    assert.equal(p.lowerWave.length, 0)
+  })
   test(hero + ' の腰部は衣装ごとの格子で反動を受け、支点を変形させず静止に戻る', () => {
     const m = make(), p = P.pose(), part = m.rig.part('body')
     assert.equal(m.lower.style, hero === 'ginba_rino' ? 'fitted' : 'skirt')

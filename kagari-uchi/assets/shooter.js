@@ -75,36 +75,64 @@
   }
 
   // 腰の支点と脚の接合線は固定する。スカートの裾と体に沿う衣装では変形する領域が異なる。
-  function lowerMaterial(part, style) {
-    if (!['skirt', 'fitted'].includes(style)) throw new Error('腰部の衣装種別が不正です');
+  function lowerMaterial(part, style, waist = 0.2, hem = 0.94) {
+    if (!['skirt', 'fitted'].includes(style) || !(0 < waist && waist < hem && hem <= 1)) {
+      throw new Error('腰部の衣装種別または裾の位置が不正です');
+    }
     const [, , w, h, x, y] = part.rect;
-    const mesh = grid(Array.from({ length: 5 }, (_, i) => x + w * i / 4),
-      Array.from({ length: 8 }, (_, i) => y + h * i / 7));
+    const skirt = style === 'skirt';
+    const mesh = grid(Array.from({ length: 9 }, (_, i) => x + w * i / 8),
+      Array.from({ length: 9 }, (_, i) => y + h * i / 8));
     mesh.startRow = 1;
-    const weights = mesh.src.map(([u, v]) => {
-      const hPos = (v - y) / h, xPos = (u - x) / w;
-      const rise = smooth((hPos - 0.16) / 0.65);
-      return style === 'skirt' ? rise : xPos === 0 || xPos === 1 ? 0 : rise * smooth((1 - hPos) / 0.32) * Math.sin(Math.PI * xPos);
+    const nodes = mesh.src.map((_, i) => {
+      const u = i % 9 / 8, v = Math.floor(i / 9) / 8;
+      const depth = clamp((v - waist) / (hem - waist), 0, 1);
+      // 横方向に少しずつ時差をつけ、裾の片端から反対側へ波を送る。
+      if (skirt) return { weight: smooth(depth), lag: 0.06 * depth + 0.105 * u, side: 2 * u - 1 };
+      // 左右の中心から外へ膨らみ、中央の縫い目と脚の境界で変位をゼロにする。
+      const side = 4 * (u % 0.5) - 1;
+      const weight = (1 - side * side) * smooth((v - 0.22) / 0.44) * smooth((1 - v) / 0.32);
+      return { weight, side, lag: 0.026 * v + (u > 0.5 ? 0.012 : 0) };
     });
-    return { mesh, weights, style };
+    return { mesh, nodes, weights: nodes.map(n => n.weight), style };
   }
 
-  function settleLower(m, p, reduce) {
+  // フレーム数ではなく経過時間で補間。連射で前の波を途切れさせない。
+  function delayed(samples, lag) {
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1], b = samples[i];
+      if (b.age >= lag) return a.value + (b.value - a.value) * (lag - a.age) / (b.age - a.age);
+    }
+    return 0;
+  }
+
+  function settleLower(m, p, reduce, dt) {
     if (!m.lower) return;
-    const part = m.rig.part('body'), { mesh, weights, style } = m.lower;
-    const swing = reduce ? 0 : clamp(p.trailing * m.motion.bounce, -1, 1);
-    const weight = reduce ? 0 : clamp(p.weight * m.motion.sway, -0.4, 1);
-    const strength = style === 'skirt' ? 1 : 0.65;
-    // 腰に反動が届いた後、体に沿う生地は別の周期で揺れ戻る。
-    const rebound = clamp(p.rebound * m.motion.bounce, -1, 1);
-    const d = style === 'skirt' ? 13 * swing + 4 * weight + 7 * rebound : 7 * weight + 21 * rebound;
-    part.mesh = Math.abs(d) + Math.abs(weight) > 0.04 ? mesh : null;
+    const part = m.rig.part('body'), { mesh, nodes, style } = m.lower;
+    const samples = p.lowerWave;
+    const drive = clamp(p.rebound * m.motion.bounce, -1, 1);
+    if (reduce) samples.length = 0;
+    if (!reduce && dt > 0 && (samples.length || drive)) {
+      if (!samples.length) samples.push({ age: 0, value: 0 });
+      for (const s of samples) s.age += dt;
+      samples.unshift({ age: 0, value: drive });
+      while (samples.length > 2 && samples.at(-2).age > 0.2) samples.pop();
+      if (samples.every(s => Math.abs(s.value) < 0.001)) samples.length = 0;
+    }
+    part.mesh = samples.length ? mesh : null;
     if (!part.mesh) return;
     for (let i = 0; i < mesh.src.length; i++) {
-      const [x, y] = mesh.src[i], w = weights[i];
-      const across = (i % (mesh.cols + 1)) / mesh.cols - 0.5;
-      mesh.dst[i][0] = x + w * strength * (5 * weight + 7 * swing * across);
-      mesh.dst[i][1] = y + w * d;
+      const [x, y] = mesh.src[i], { weight, side, lag } = nodes[i];
+      const wave = delayed(samples, lag), follow = delayed(samples, lag + 0.028);
+      if (style === 'skirt') {
+        // 横になびくと裾が弧を描いて浮き、ひだが遅れて戻る。
+        mesh.dst[i][0] = x - weight * (18 * wave + 3 * follow);
+        mesh.dst[i][1] = y - weight * (6 * wave * wave + 7 * side * follow);
+      } else {
+        const squeeze = wave - follow;
+        mesh.dst[i][0] = x + weight * (9 * side * squeeze - 3 * follow);
+        mesh.dst[i][1] = y + weight * (18 * wave + 5 * follow);
+      }
     }
   }
 
@@ -144,7 +172,7 @@
     const locks = data.parts?.filter((part) => part.flow).sort((a, b) => a.z - b.z).map(lock) || [];
     const cloth = data.parts ? material(data.parts.find((part) => part.id === 'chest')) : null;
     const motion = data.motion && { bounce: 1, sway: 1, coverLift: 0, coverLean: 0, hipShift: 0, lowerStyle: 'skirt', ...data.motion };
-    const lower = data.parts ? lowerMaterial(data.parts.find((part) => part.id === 'body'), motion.lowerStyle) : null;
+    const lower = data.parts ? lowerMaterial(data.parts.find((part) => part.id === 'body'), motion.lowerStyle, motion.waist, motion.hem) : null;
     if (cloth && !(motion?.hairStepMs >= 7 && motion.hairStepMs <= 16 &&
         motion.clothLagMs >= 8 && motion.clothLagMs <= 32 && motion.clothDecay >= 9 && motion.clothDecay <= 16)) {
       throw new Error('髪と生地の応答時間が不正です');
@@ -286,7 +314,7 @@
   function pose() {
     return {
       stance: 'cover', lift: 0, lower: 0, tuck: 0, riseMs: 340, finishAt: -1, cycle: 0, firedAt: -1, expo: 0, aim: null,
-      recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, weight: 0, weightSpeed: 0, weightDelay: 0, weightKick: 0, rebound: 0, reboundSpeed: 0,
+      recoil: 0, shoulder: 0, chest: 0, roll: 0, rollSpeed: 0, weight: 0, weightSpeed: 0, weightDelay: 0, weightKick: 0, rebound: 0, reboundSpeed: 0, lowerWave: [],
       fabric: 0, trailing: 0, squeeze: 0, pressure: 0, speed: 0, impulse: 0, locks: 0, lockSpeed: 0, lockKick: 0,
       wave: Array(WAVES + DELAY).fill(0), sight: 0, hitAge: 1, flinch: 0, stress: 0, reload: 0, drop: DROP, at: [350, 138],
     };
@@ -426,7 +454,7 @@
     if (side) {
       stretch(m, clamp(p.fabric, -1.1, 1.1) * m.motion.bounce, clamp(p.trailing, -1.1, 1.1) * m.motion.bounce, clamp(p.squeeze, -0.25, 1) * m.motion.compression);
       bendHair(m, p.wave);
-      settleLower(m, p, reduce);
+      settleLower(m, p, reduce, dt);
     }
     // 原画から射撃へ切り替わる最後の数コマは、腰に残る傾きと沈みを関節で受ける。
     const bend = side ? smooth((1 - p.lift) / 0.16) : 0;
