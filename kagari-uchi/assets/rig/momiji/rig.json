@@ -85,7 +85,7 @@
     "stride": {"file":"stride.webp","base":741,"crown":[290,3],"muzzle":[576.709089,115.319024],"chamber":[528.431613,116.304279],"sole":352.792712,"head":133.009371,"scale":0.3333333333333333,"nape":[245,84],"behind":false},
     "brace": {"file":"brace.webp","base":821,"crown":[279,8],"muzzle":[566.257517,109.101808],"chamber":[518.113799,109.101808],"sole":356.792712,"head":134.000015,"scale":0.3333333333333333,"nape":[234,89],"behind":false},
     "align": {"file":"align.webp","base":842,"crown":[272,2],"muzzle":[575.086573,122.211552],"chamber":[527.76926,120.932706],"sole":364.792712,"head":140.673093,"scale":0.3333333333333333,"nape":[227,83],"behind":false},
-    "reload": {"file":"reload.webp","base":1012,"muzzle":[564,272],"chamber":[520,332],"scale":0.173303,"left":4,"cartridge":[566,239],"nape":[280,164],"behind":true,"joints":{"shoulder":[56,149],"elbow":[43,177],"grip":[85,160],"waist":[63,185],"hemL":[15,225],"hemR":[78,212],"pelvis":[63,212],"kneeL":[72,250],"kneeR":[106,182],"ankleL":[30,249],"ankleR":[105,244],"boot":0,"nape":[52.525,120.039],"muzzle":[101.743,138.756],"chamber":[94.118,149.154]}}
+    "reload": {"file":"reload.webp","base":1012,"muzzle":[556,270],"chamber":[519,332],"scale":0.173303,"left":4,"cartridge":[566,245],"nape":[280,164],"behind":true,"joints":{"shoulder":[56,149],"elbow":[43,177],"grip":[85,160],"waist":[63,185],"hemL":[15,225],"hemR":[78,212],"pelvis":[63,212],"kneeL":[72,250],"kneeR":[106,182],"ankleL":[30,249],"ankleR":[105,244],"boot":0,"nape":[52.525,120.039],"muzzle":[100.357,138.409],"chamber":[93.945,149.154]}}
   },
   "parts": [
     {"id":"leg_l","file":"atlas.webp","parent":"body","pivot":[351,708],"z":5,"rect":[448,4,409,702,41,720]},
