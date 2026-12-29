@@ -5,31 +5,31 @@
   ],
   "breathPerMinute": 14,
   "recoilDecay": 11,
-  "scale": 0.205451,
+  "scale": 0.2055753,
   "muzzle": [
-    907,
-    194
+    900,
+    195
   ],
   "barrel": [
-    804,
+    800,
     197
   ],
   "chamber": [
-    749,
-    211
+    752,
+    213
   ],
   "contacts": {
     "waist": [
-      70,
+      76,
       124
     ],
     "leg_l": [
-      686,
-      1402
+      223,
+      1400
     ],
     "leg_r": [
-      242,
-      1374
+      689,
+      1401
     ]
   },
   "rise": [
@@ -40,8 +40,8 @@
     {"pose":"turn","x":101,"y":75,"ground":268},
     {"pose":"push","x":101,"y":60,"ground":275},
     {"pose":"stride","x":96,"y":47,"ground":288},
-    {"pose":"brace","x":87,"y":37,"ground":307},
-    {"pose":"aim","x":84,"y":32,"ground":318}
+    {"pose":"brace","x":90,"y":37,"ground":307},
+    {"pose":"aim","x":80,"y":32,"ground":318}
   ],
   "poses": {
     "cover": {"file":"cover.webp","base":1018,"crown":[444,6],"muzzle":[299,91],"chamber":[236,261],"hair":[[177,342],[149,311],[165,321],[171,356],[167,399]]},
@@ -51,27 +51,27 @@
     "turn": {"file":"turn.webp","base":711,"crown":[366,15],"muzzle":[695,166],"chamber":[573,192]},
     "push": {"file":"push.webp","base":631,"crown":[222,58],"muzzle":[428,163],"chamber":[354,171]},
     "stride": {"file":"stride.webp","base":635,"crown":[195,19],"muzzle":[404,112],"chamber":[336,126]},
-    "brace": {"file":"brace.webp","base":648,"crown":[171,11],"muzzle":[399,96],"chamber":[318,111]},
+    "brace": {"file":"brace.webp","base":1012,"crown":[357,12],"muzzle":[729,144],"chamber":[597,157]},
     "reload": {"file":"reload.webp","base":1018,"muzzle":[522,282],"chamber":[470,355],"scale":0.1678184,"left":7,"cartridge":[485,264],"hair":[[155,336],[134,301],[155,327],[143,358],[120,421],[108,429]]}
   },
   "parts": [
-    {"id":"leg_r","file":"leg_r.png","parent":"body","pivot":[296,704],"z":5},
-    {"id":"leg_l","file":"leg_l.png","parent":"body","pivot":[450,689],"z":6},
-    {"id":"body","file":"body.png","pivot":[369,465],"z":20,"breath":{"sy":0.007},"idle":{"rot":0.0025,"speed":0.17}},
-    {"id":"arm_l","file":"arm_l.png","parent":"arm_r","pivot":[423,303],"z":36},
-    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[423,303],"z":39},
-    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[656,268],"z":42},
-    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[656,268],"z":44},
-    {"id":"hand_l","file":"hand_l.png","parent":"arm_r","pivot":[656,268],"z":45},
-    {"id":"head","file":"head.png","parent":"body","pivot":[397,221],"z":30,"idle":{"rot":0.003,"speed":0.21}},
-    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[441,88],"z":32},
-    {"id":"braid_l","file":"hair_side_l.png","parent":"head","pivot":[343,161],"z":23,"strand":{"points":[[343,161],[283,204],[171,239],[127,300]],"stiffness":[0.65,0.24],"damping":0.36,"cols":4,"rows":5}},
-    {"id":"braid_r","file":"hair_side_r.png","parent":"head","pivot":[371,175],"z":31,"strand":{"points":[[371,175],[298,227],[202,288],[166,361]],"stiffness":[0.65,0.24],"damping":0.36,"cols":4,"rows":5}},
-    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[355,106],"z":26,"strand":{"points":[[355,106],[335,158],[290,195]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
-    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[383,123],"z":27,"strand":{"points":[[383,123],[346,177],[322,209]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
-    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[394,171],"z":28,"strand":{"points":[[394,171],[353,192],[327,213]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
-    {"id":"bow","file":"sway_bow.png","parent":"body","pivot":[306,526],"z":24},
-    {"id":"ribbon_l","file":"sway_ribbon_l.png","parent":"bow","pivot":[286,525],"z":22,"strand":{"points":[[286,525],[248,580],[207,656],[160,742]],"stiffness":[0.65,0.37],"damping":0.36,"cols":4,"rows":5}},
-    {"id":"ribbon_r","file":"sway_ribbon_r.png","parent":"bow","pivot":[317,529],"z":23,"strand":{"points":[[317,529],[308,583],[278,653]],"stiffness":[0.65,0.37],"damping":0.36,"cols":4,"rows":5}}
+    {"id":"leg_l","file":"leg_l.png","parent":"body","pivot":[334,768],"z":5},
+    {"id":"leg_r","file":"leg_r.png","parent":"body","pivot":[532,746],"z":6},
+    {"id":"body","file":"body.png","pivot":[457,468],"z":20,"breath":{"sy":0.007},"idle":{"rot":0.0025,"speed":0.17}},
+    {"id":"arm_l","file":"arm_l.png","parent":"arm_r","pivot":[568,304],"z":36},
+    {"id":"arm_r","file":"arm_r.png","parent":"body","pivot":[568,304],"z":39},
+    {"id":"gun","file":"gun.png","parent":"arm_r","pivot":[673,251],"z":42},
+    {"id":"hand_r","file":"hand_r.png","parent":"arm_r","pivot":[673,251],"z":44},
+    {"id":"hand_l","file":"hand_l.png","parent":"arm_r","pivot":[673,251],"z":45},
+    {"id":"head","file":"head.png","parent":"body","pivot":[461,228],"z":30,"idle":{"rot":0.003,"speed":0.21}},
+    {"id":"hair_top","file":"hair_top.png","parent":"head","pivot":[488,89],"z":32},
+    {"id":"braid_l","file":"hair_side_l.png","parent":"head","pivot":[386,170],"z":23,"strand":{"points":[[386,170],[302,216],[186,257],[141,330]],"stiffness":[0.65,0.24],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"braid_r","file":"hair_side_r.png","parent":"head","pivot":[424,180],"z":31,"strand":{"points":[[424,180],[354,241],[236,302],[180,382]],"stiffness":[0.65,0.24],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"hair_back_1","file":"hair_back_1.png","parent":"head","pivot":[384,131],"z":26,"strand":{"points":[[384,131],[355,175],[302,213]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"hair_back_2","file":"hair_back_2.png","parent":"head","pivot":[417,134],"z":27,"strand":{"points":[[417,134],[393,173],[363,199]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"hair_back_3","file":"hair_back_3.png","parent":"head","pivot":[449,160],"z":28,"strand":{"points":[[449,160],[426,193],[369,235]],"stiffness":[0.65,0.4],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"bow","file":"sway_bow.png","parent":"body","pivot":[419,537],"z":24},
+    {"id":"ribbon_l","file":"sway_ribbon_l.png","parent":"bow","pivot":[409,544],"z":22,"strand":{"points":[[409,544],[334,610],[226,668],[163,688]],"stiffness":[0.65,0.37],"damping":0.36,"cols":4,"rows":5}},
+    {"id":"ribbon_r","file":"sway_ribbon_r.png","parent":"bow","pivot":[425,545],"z":23,"strand":{"points":[[425,545],[380,619],[315,685],[302,725]],"stiffness":[0.65,0.37],"damping":0.36,"cols":4,"rows":5}}
   ]
 }

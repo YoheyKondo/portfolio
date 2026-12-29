@@ -71,6 +71,22 @@ for (const hero of ['momiji', 'rin']) {
       }
     }
   })
+  test(hero + ' の背面姿勢は左右の足の間に腰を置き、右肩から銃を構える', () => {
+    const { rig } = make()
+    const [hipX, hipY] = rig.part('body').pivot
+    const [shoulderX, shoulderY] = rig.part('arm_r').pivot
+    const [handX] = rig.part('gun').pivot
+    assert.ok(data.contacts.leg_l[0] < hipX && hipX < data.contacts.leg_r[0])
+    assert.ok(rig.part('leg_l').pivot[0] < hipX && hipX < rig.part('leg_r').pivot[0])
+    assert.ok(shoulderY < hipY && hipX < shoulderX && shoulderX < handX)
+    assert.ok(handX < data.muzzle[0])
+    const [x, y] = data.contacts.waist
+    for (const [u, v] of [data.contacts.leg_l, data.contacts.leg_r]) {
+      const sole = y + (v - hipY) * data.scale
+      assert.ok(Math.abs(sole - data.rise.at(-1).ground) < 3)
+      assert.ok(x + (u - hipX) * data.scale > 0)
+    }
+  })
   test(hero + ' は狙いを変えても握りがずれず、銃身の延長に標的がある', () => {
     const m = make(), p = P.pose()
     for (const target of [[270, 108], [430, 180], [330, 134]]) {
