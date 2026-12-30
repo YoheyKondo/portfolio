@@ -1,4 +1,4 @@
-# カガリタビの主人公の絵（assets/chars/hero.webp・stand.webp・face.webp・icons/）と assets/sprites.js を、作者のキャラ素材から書き出すスクリプト。
+# カガリタビの主人公の絵（assets/chars/hero.webp・stand.webp・face.webp）と assets/sprites.js を、作者のキャラ素材から書き出すスクリプト。
 # 使い方: python3 -I kagari-tabi/tools/build-sprites.py <素材フォルダ> kagari-tabi （Pillow が要る）
 #   素材フォルダ: Drive「2D_Action_ゲーム用_主要ポーズ版/Atlas」から落とした action.json と各ページの PNG、00_立ち絵の standing.png
 # やること: action.json の clips から使う動作のこまだけを選び、ページから rect を切り出し（overlay があれば README の指示どおり同じ rect を重ねる）、
@@ -170,14 +170,5 @@ face = st.crop((fx, fy, fx + fs, fy + fs))
 face.resize((160, 160), Image.LANCZOS).save(OUT / 'assets' / 'chars' / 'face.webp', 'WEBP', quality=90, method=6)
 print(len(frames), 'frames', SHEET_W, 'x', sheet_h, 'stand', w, h, 'face', fx, fy, fs)
 
-# アイコン: 立ち絵の顔のあたりを正方形で切り出して縮め、夜の藍の地に置く（ホーム画面用）
-(OUT / 'icons').mkdir(exist_ok=True)
-bg = (18, 14, 28, 255)
-ic = st.crop((round(st.width * 0.26), 0, round(st.width * 0.26) + round(st.width * 0.62), round(st.width * 0.62)))
-for name, size, inner in [('icon-192.png', 192, 1.0), ('icon-512.png', 512, 1.0), ('apple-touch-icon.png', 180, 1.0), ('maskable-512.png', 512, 0.72)]:
-    canvas = Image.new('RGBA', (size, size), bg)
-    s = round(size * inner)
-    face_im = ic.resize((s, s), Image.LANCZOS)
-    canvas.alpha_composite(face_im, ((size - s) // 2, (size - s) // 2))
-    canvas.convert('RGB').save(OUT / 'icons' / name)
-print('icons done')
+# アイコンはここでは書き出さない。キャラの顔はホーム画面のアイコンとして合言葉なしで見えてしまうので、
+# キャラの入らない図柄に替えた（2026-12-30 ユーザー決定、docs/game-art-gate.md の 11 章）
