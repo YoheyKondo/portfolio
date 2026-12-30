@@ -108,7 +108,9 @@ function drawGauge(box, r) {
   capLine.style.left = pct(r.cap);
   const capLabel = el('span', 'caplabel', `上限 ${H.fmtGB(r.cap)}GB`);
   capLabel.style.left = pct(r.cap);
+  // 線が端に近いと、中央そろえのラベルが帯からはみ出すので、端では片側にそろえる
   if (r.cap / scale > 0.7) capLabel.classList.add('end');
+  else if (r.cap / scale < 0.15) capLabel.classList.add('start');
   box.append(capLabel, track, capLine);
   box.setAttribute('aria-label', `使用 ${H.fmtGB(r.used)}GB（重み ${H.fmtGB(r.weights)}GB、KV キャッシュ ${H.fmtGB(r.kv)}GB、余裕分 ${H.fmtGB(r.overhead)}GB）、上限 ${H.fmtGB(r.cap)}GB`);
 }

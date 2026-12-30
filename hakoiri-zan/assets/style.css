@@ -154,6 +154,7 @@ details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .cap{position:absolute;top:18px;bottom:-6px;width:4px;margin-left:-2px;background:var(--red);border-radius:2px}
 .caplabel{position:absolute;top:0;transform:translateX(-50%);font-family:var(--f-num);font-size:13px;font-weight:700;color:var(--red-ink);white-space:nowrap}
 .caplabel.end{transform:translateX(-100%)}
+.caplabel.start{transform:none}
 .legend{margin:14px 0 0;display:grid;gap:0}
 .legend div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 .legend dt{display:flex;align-items:center;gap:8px;font-size:15px}
