@@ -18,6 +18,7 @@
 | `guide/moe.html` | 解説：MoE は稼働パラメータが小さいのに、なぜ総パラメータ分のメモリが要るのか |
 | `guide/kv-cache.html` | 解説：文脈の長さと KV キャッシュ |
 | `guide/ryoshika.html` | 解説：量子化の段階ごとの大きさと速さ |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | 単体テスト（`assets/hakoiri.js`） |
 
