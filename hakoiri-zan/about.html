@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121417">
+<title>このサイトについて・プライバシーポリシー｜ハコイリ算</title>
+<meta name="description" content="ハコイリ算の運営方針、入力した値の扱い、外部送信、免責事項について。">
+<meta property="og:title" content="このサイトについて・プライバシーポリシー｜ハコイリ算">
+<meta property="og:description" content="入力した値はブラウザの中だけで計算し、外部へ送信も保存もしません。運営方針と免責事項。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hakoiri-zan/about.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="index.html" aria-label="ハコイリ算 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="22" height="16" rx="1.5" fill="none" stroke="#eef1f3" stroke-width="2"/><path d="M7 14h7v8H7z" fill="#eef1f3"/><path d="M15 18h4v4h-4z" fill="#8ea3b5"/><path d="M23 5v23" stroke="#e2231a" stroke-width="2.4"/></svg>ハコイリ算</a>
+  <nav aria-label="メイン"><a href="index.html#calc">試算する</a><a href="index.html#reverse">手持ちから逆算</a><a href="index.html#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="index.html">トップ</a> › このサイトについて</p>
+<article class="doc">
+  <h1>このサイトについて</h1>
+  <p>ハコイリ算は、手元のパソコンで動かす言語モデルが、メモリに収まるかを試算する無料の Web ツールです。モデルの大きさ・量子化・文脈の長さ・メモリの種類と容量から、重み・KV キャッシュ・実行時の余裕分の内訳、生成速度の目安、手持ちの機械で載る大きさの目安を出します。個人が運営しています。</p>
+  <p>このサイトは、どの言語モデルの開発元・配布元、実行ソフト、パソコン・GPU の製造元とも関係がなく、それらが提供・承認・後援するものではありません。計算に使う区分と代表値は一般的な形をもとにこのサイトで決めたもので、特定の製品を指すものではありません。</p>
+
+  <h2>プライバシーポリシー</h2>
+  <h3>入力した値の扱い</h3>
+  <p>入力したモデルの大きさ・量子化・文脈の長さ・メモリの容量などは、お使いの端末のブラウザの中だけで計算します。アカウント登録はなく、運営者のサーバーやほかのサービスに送ることはありません。入力はブラウザ（localStorage など）にも保存せず、ページを閉じると消えます。</p>
+  <p>「条件をコピー」を押すと、条件と結果の文と、同じ条件で開くためのリンクを、お使いの端末のクリップボードにコピーします。リンクには条件の数値だけが入り、送信はしません。リンクを人に渡すと、その人にも条件が見えます。</p>
+  <h3>外部送信について</h3>
+  <p>現在、このサイトは広告やアクセス解析のための外部サービスを使っていません。ページの配信には GitHub Pages を使っており、配信の仕組み上、ページを表示する際に通信の記録（IP アドレス、閲覧したページ、ブラウザの種類など）が配信事業者側に残ることがあります。</p>
+  <p>今後、広告配信やアクセス解析を導入する場合は、送信される情報の内容・送信先・利用目的をこのページで事前に公表します。</p>
+  <!-- 広告を入れるときに、ここに外部送信の表（送信先・送信される情報・目的・オプトアウト方法）を追加する -->
+
+  <h2>免責事項</h2>
+  <p>表示する使用量・上限・判定・生成速度・最大の文脈長・載る大きさは、このサイトが決めた概算式による<b>目安</b>で、<b>結果を保証するものではありません</b>。実際の使用量と速度は、実行ソフトとその設定、量子化の方式、モデルの作り（注意機構の種類など）、OS、ほかに動いているアプリ、機械によって変わります。<b>「載る」と出たことは、そのモデルが動くことの保証ではありません</b>。機械やモデルを選ぶ・買う前には、配布元の情報や実際の動作で確かめてください。</p>
+  <p>このサイトの利用によって生じた損害について、運営者は責任を負いかねます。</p>
+
+  <p class="note">最終更新：2026年12月</p>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="guide/moe.html">MoE とメモリ</a><a href="guide/kv-cache.html">KV キャッシュ</a><a href="guide/ryoshika.html">量子化</a><a href="about.html">このサイトについて・プライバシー</a><a href="../">ほかのアプリ</a></div></footer>
+</body>
+</html>
