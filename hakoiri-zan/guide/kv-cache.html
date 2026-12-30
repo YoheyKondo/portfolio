@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121417">
+<title>文脈の長さと KV キャッシュ：32k から 128k でメモリはどれだけ増えるか｜ハコイリ算</title>
+<meta name="description" content="言語モデルの文脈を長くすると、KVキャッシュでメモリがどれだけ増えるか。層の数・KVヘッド・ヘッドの次元から1トークンあたりの大きさを出す式と、8k・32k・128kの計算例、KVキャッシュを減らす方法をまとめました。">
+<meta property="og:title" content="文脈の長さと KV キャッシュ：32k から 128k でメモリはどれだけ増えるか">
+<meta property="og:description" content="言語モデルの文脈を長くすると、KVキャッシュでメモリがどれだけ増えるか。層の数・KVヘッド・ヘッドの次元から1トークンあたりの大きさを出す式と、8k・32k・128kの計算例、KVキャッシュを減らす方法をまとめました。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hakoiri-zan/guide/kv-cache.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ハコイリ算 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="22" height="16" rx="1.5" fill="none" stroke="#eef1f3" stroke-width="2"/><path d="M7 14h7v8H7z" fill="#eef1f3"/><path d="M15 18h4v4h-4z" fill="#8ea3b5"/><path d="M23 5v23" stroke="#e2231a" stroke-width="2.4"/></svg>ハコイリ算</a>
+  <nav aria-label="メイン"><a href="../index.html#calc">試算する</a><a href="../index.html#reverse">手持ちから逆算</a><a href="moe.html">MoE</a><a href="kv-cache.html" aria-current="page">KV キャッシュ</a><a href="ryoshika.html">量子化</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › <a href="../index.html#guides">解説</a> › KV キャッシュ</p>
+<article class="doc">
+  <h1>文脈の長さと KV キャッシュ：32k から 128k でメモリはどれだけ増えるか</h1>
+  <p class="lead">KV キャッシュは、読んだ文脈を覚えておくための領域で、<b>文脈の長さに比例して増えます</b>。8B 級の一般的な形なら、32k トークンで約4.3GB、128k トークンで約17GB になり、4ビット前後の重み（約4.8GB）より大きくなります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>KV キャッシュとは</h2>
+  <p>言語モデルは、次のトークンを出すたびに、それまでの文脈すべてを振り返ります。毎回計算し直さずに済むよう、各層で作った K（キー）と V（バリュー）をトークンごとに保存しておくのが KV キャッシュです。</p>
+
+  <h2>1トークンあたりの大きさの出し方</h2>
+  <p class="formula">1トークンあたり（バイト）＝ 2（K と V）× 層の数 × KV ヘッドの数 × ヘッドの次元 × 1要素のバイト数</p>
+  <p>層の数・KV ヘッドの数・ヘッドの次元は、モデルの設定ファイル（config.json など）に書かれています。多くの場合、名前は <code>num_hidden_layers</code>・<code>num_key_value_heads</code>・<code>head_dim</code> です。<code>head_dim</code> がなければ <code>hidden_size</code> ÷ <code>num_attention_heads</code> で出せます。1要素のバイト数は、ふつうの16ビットなら 2 です。</p>
+  <p>例：層 32・KV ヘッド 8・次元 128・16ビットなら、2 × 32 × 8 × 128 × 2 ＝ 131,072 バイト（128KiB）です。</p>
+
+  <h2>文脈の長さごとの KV キャッシュ（16ビット）</h2>
+  <p>ハコイリ算の区分の代表値で計算した例です（1k ＝ 1,024 トークン）。</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">区分（層・KV ヘッド・次元）</th><th scope="col">1トークン</th><th scope="col">8k</th><th scope="col">32k</th><th scope="col">128k</th></tr></thead>
+    <tbody>
+      <tr><td>小型 8B級（32・8・128）</td><td class="num">128KiB</td><td class="num">1.1GB</td><td class="num">4.3GB</td><td class="num">17.2GB</td></tr>
+      <tr><td>中型 14B級（40・8・128）</td><td class="num">160KiB</td><td class="num">1.3GB</td><td class="num">5.4GB</td><td class="num">21.5GB</td></tr>
+      <tr><td>中型 MoE 総30B級（48・4・128）</td><td class="num">96KiB</td><td class="num">0.8GB</td><td class="num">3.2GB</td><td class="num">12.9GB</td></tr>
+      <tr><td>大型 32B級（64・8・128）</td><td class="num">256KiB</td><td class="num">2.1GB</td><td class="num">8.6GB</td><td class="num">34.4GB</td></tr>
+      <tr><td>特大 70B級（80・8・128）</td><td class="num">320KiB</td><td class="num">2.7GB</td><td class="num">10.7GB</td><td class="num">42.9GB</td></tr>
+    </tbody>
+  </table></div>
+  <p>KV ヘッドの数がクエリのヘッドより少ない作り（グループ化した注意機構）が広く使われていて、そのおかげで上の値に収まっています。KV ヘッドとクエリのヘッドが同じ数の古い作りでは、数倍に増えます。</p>
+
+  <h2>KV キャッシュを減らす方法</h2>
+  <ul>
+    <li><b>文脈を必要な長さにする</b>：最大の長さを指定すると、使わなくても最初にその分を確保する実行ソフトがあります。</li>
+    <li><b>KV キャッシュを量子化する</b>：8ビットにすると約半分、4ビットにすると約4分の1になります（128k の 8B 級で 17.2GB → 約9.1GB）。対応しているかと、答えの質への影響は実行ソフトとモデルによります。</li>
+    <li><b>注意機構の作りを見る</b>：一部の層だけ近くのトークンしか見ない作り（スライディングウィンドウ）や、注意機構以外の層を混ぜた作りでは、KV キャッシュがここの計算より小さくなります。ハコイリ算は、すべての層が文脈全体を覚える前提で計算するので、多めの見積もりになります。</li>
+  </ul>
+
+  <h2>速さへの影響</h2>
+  <p>次のトークンを出すたびに KV キャッシュも読み出すので、文脈が埋まるほど生成は遅くなります。ハコイリ算の速度の目安が「文脈が空のとき〜満杯のとき」の幅で出るのはこのためです。</p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="cta">
+    <p>層の数などを入れて、自分のモデルの KV キャッシュを試算できます。</p>
+    <a class="btn" href="../index.html#calc">自分の条件で試算する</a>
+  </div>
+  <p class="note">ここの数値は、このツールの概算式による目安です。実際の使用量や速度を保証するものではありません。</p>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="moe.html">MoE とメモリ</a><a href="kv-cache.html">KV キャッシュ</a><a href="ryoshika.html">量子化</a><a href="../index.html">ハコイリ算</a><a href="../../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。表示する値は目安です。</span></div></footer>
+</body>
+</html>

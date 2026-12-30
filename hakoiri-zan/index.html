@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ハコイリ算｜ローカルで動かす言語モデルが手元のメモリに載るかを試算する</title>
+<meta name="description" content="手元のパソコンで動かす言語モデル（LLM）が、メモリに収まるかをブラウザの中だけで試算します。モデルの大きさ・量子化・文脈の長さ・メモリ容量から、重み・KVキャッシュ・余裕分の内訳と生成速度の目安を出し、手持ちの機械から載る大きさを逆算できます。入力は送信も保存もしません。">
+<meta property="og:title" content="ハコイリ算｜その言語モデル、手元のメモリに載りますか">
+<meta property="og:description" content="モデルの大きさ・量子化・文脈の長さ・メモリ容量から、重みとKVキャッシュの内訳、生成速度の目安、載る大きさの上限を試算します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hakoiri-zan/">
+<meta name="theme-color" content="#121417">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23121417'/%3E%3Crect x='5' y='9' width='22' height='16' rx='1.5' fill='none' stroke='%23eef1f3' stroke-width='2'/%3E%3Cpath d='M8 14h7v8H8z' fill='%23eef1f3'/%3E%3Cpath d='M16 18h4v4h-4z' fill='%238ea3b5'/%3E%3Cpath d='M23 6v22' stroke='%23e2231a' stroke-width='2.4'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="#top" aria-label="ハコイリ算 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="22" height="16" rx="1.5" fill="none" stroke="#eef1f3" stroke-width="2"/><path d="M7 14h7v8H7z" fill="#eef1f3"/><path d="M15 18h4v4h-4z" fill="#8ea3b5"/><path d="M23 5v23" stroke="#e2231a" stroke-width="2.4"/></svg>ハコイリ算</a>
+  <nav aria-label="メイン"><a href="#calc">試算する</a><a href="#reverse">手持ちから逆算</a><a href="#guides">解説</a></nav>
+</div></header>
+
+<main id="main">
+
+<section class="view" id="v-top" aria-labelledby="h-top"><div class="w">
+  <div class="hero">
+    <div>
+      <p class="kicker rise">LOCAL LLM MEMORY FIT ／ ローカル言語モデルの積載計算</p>
+      <h1 id="h-top" class="rise">そのモデル、<br>手元のメモリに<br><em>載りますか</em></h1>
+      <p class="lead rise">モデルの大きさ・量子化・文脈の長さ・メモリの容量から、重みと KV キャッシュの内訳、生成速度の目安を計算します。手持ちの機械から、どこまでの大きさが載るかも逆算できます。計算はこのブラウザの中だけで行い、入力はどこにも送りません。</p>
+      <div class="row rise"><a class="btn" href="#calc">試算をはじめる</a><a class="btn ghost" href="#reverse">手持ちの機械から逆算</a></div>
+    </div>
+    <figure class="card sample rise" aria-labelledby="sampleCap">
+      <figcaption id="sampleCap" class="note">例：統合メモリ 32GB の機械で、総30B・稼働3B の MoE を4ビット前後・文脈 32k で</figcaption>
+      <p class="verdict" id="sampleVerdict"></p>
+      <div class="gauge" id="sampleGauge" role="img"></div>
+      <p class="note">濃い色：重み　中間の色：KV キャッシュ　薄い色：余裕分　赤い線：使える上限</p>
+    </figure>
+  </div>
+  <ul class="facts rise">
+    <li><b>総数 × ビット ÷ 8</b><span>重みの大きさ（GB）。MoE でも、メモリは総パラメータ数で決まります。</span></li>
+    <li><b>約75%</b><span>統合メモリで GPU が使える上限の目安。OS とほかのアプリの分を残します。</span></li>
+    <li><b>送信 0件</b><span>入力はこのブラウザの外へ送らず、保存もしません。</span></li>
+  </ul>
+  <div class="ad-slot" data-ad="top"></div>
+  <h2>よく調べられていること</h2>
+  <ul class="links">
+    <li><a href="guide/moe.html">MoE は稼働パラメータが小さいのに、なぜ全部メモリに載せるのか<span>メモリは総パラメータ数、速度は稼働パラメータ数で決まる理由</span></a></li>
+    <li><a href="guide/kv-cache.html">文脈を 32k から 128k に伸ばすと、メモリはどれだけ増えるか<span>KV キャッシュの計算のしかたと、減らす方法</span></a></li>
+    <li><a href="guide/ryoshika.html">4ビットと8ビットで、どのくらい小さく、どのくらい速さが変わるか<span>量子化の段階ごとの大きさと、選び方の目安</span></a></li>
+  </ul>
+</div></section>
+
+<section class="view" id="v-calc" aria-labelledby="h-calc"><div class="w">
+  <h1 id="h-calc">試算する</h1>
+  <p class="noad">入力する画面なので、広告は置いていません。入力した値は送信も保存もせず、ページを閉じると消えます。</p>
+  <div class="work">
+    <form class="card form" id="fCalc" novalidate>
+      <fieldset>
+        <legend>モデル</legend>
+        <label for="cls">大きさの区分</label>
+        <select id="cls"></select>
+        <p class="hint">選ぶと、パラメータ数と層の数などに代表的な値を入れます。手で変えると「自分で入れる」になります。</p>
+        <div class="two">
+          <div>
+            <label for="total">総パラメータ数</label>
+            <div class="unit"><input type="number" id="total" min="0.1" max="2000" step="0.1" inputmode="decimal"><span>B</span></div>
+          </div>
+          <div>
+            <label for="quant">量子化</label>
+            <select id="quant"></select>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="moe"> MoE（専門家の一部だけが動く形）</label>
+        <div id="activeWrap">
+          <label for="active">稼働パラメータ数 <small>1トークンごとに計算に使う分</small></label>
+          <div class="unit"><input type="number" id="active" min="0.1" max="2000" step="0.1" inputmode="decimal"><span>B</span></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>文脈の長さ</legend>
+        <label for="ctx">一度に扱うトークン数：<b class="num" id="ctxOut"></b></label>
+        <input type="range" id="ctx" min="0" max="11" step="1">
+        <label for="kvType">KV キャッシュの精度</label>
+        <select id="kvType"></select>
+        <details class="more">
+          <summary>層の数などを自分で入れる</summary>
+          <p class="hint">モデルの設定ファイル（config.json など）にある値です。名前は多くの場合、層の数が <code>num_hidden_layers</code>、KV ヘッドの数が <code>num_key_value_heads</code>、ヘッドの次元が <code>head_dim</code>（なければ <code>hidden_size</code> ÷ <code>num_attention_heads</code>）です。</p>
+          <div class="three">
+            <div><label for="layers">層の数</label><input type="number" id="layers" min="1" max="400" step="1" inputmode="numeric"></div>
+            <div><label for="kvHeads">KV ヘッドの数</label><input type="number" id="kvHeads" min="1" max="256" step="1" inputmode="numeric"></div>
+            <div><label for="headDim">ヘッドの次元</label><input type="number" id="headDim" min="8" max="1024" step="1" inputmode="numeric"></div>
+          </div>
+          <p class="hint" id="perTokenOut"></p>
+        </details>
+      </fieldset>
+      <fieldset>
+        <legend>手元の機械</legend>
+        <span class="lbl" id="memL">メモリの種類</span>
+        <div class="seg seg3" id="memType" role="radiogroup" aria-labelledby="memL"></div>
+        <div class="two">
+          <div>
+            <label for="memGB">容量</label>
+            <div class="unit"><input type="number" id="memGB" min="1" max="4096" step="1" inputmode="numeric"><span>GB</span></div>
+          </div>
+          <div>
+            <label for="bw">メモリの帯域</label>
+            <div class="unit"><input type="number" id="bw" min="1" max="20000" step="1" inputmode="numeric"><span>GB/秒</span></div>
+          </div>
+        </div>
+        <div class="chips" id="memChips" role="group" aria-label="容量をすばやく選ぶ"></div>
+        <label for="bwHint">帯域がわからないとき</label>
+        <select id="bwHint"></select>
+        <p class="hint" id="capRule"></p>
+      </fieldset>
+    </form>
+
+    <div class="side">
+      <section class="card result" aria-labelledby="h-res">
+        <h2 id="h-res" class="sr">試算の結果</h2>
+        <p class="verdict" id="verdict" aria-live="polite"></p>
+        <p class="usage"><span class="num" id="used"></span><small> GB 使用 ／ 上限 </small><span class="num" id="cap"></span><small> GB</small></p>
+        <div class="gauge big" id="gauge" role="img"></div>
+        <dl class="legend" id="legend"></dl>
+        <dl class="spec">
+          <div><dt>生成速度の目安</dt><dd id="speed"></dd></div>
+          <div><dt>この機械での最大の文脈</dt><dd id="maxCtx"></dd></div>
+        </dl>
+        <ul class="tips" id="tips" aria-live="polite"></ul>
+        <div class="row">
+          <button type="button" class="btn" id="copy">条件をコピー</button>
+          <a class="btn ghost" href="#reverse">この機械で逆算する</a>
+        </div>
+        <p class="hint" id="copyFallbackL" hidden>コピーできなかったので、下の文を選んでコピーしてください。</p>
+        <textarea id="copyFallback" class="fallback" rows="7" readonly hidden aria-labelledby="copyFallbackL"></textarea>
+      </section>
+    </div>
+  </div>
+  <p class="disclaimer">ここで出す値は、このツールが決めた概算式による<b>目安</b>です。実際の使用量と速度は、実行ソフト・設定・モデルの作り（注意機構の種類など）・機械によって変わり、載ることや速さを保証するものではありません。計算のしかたは<a href="guide/kv-cache.html">解説</a>と<a href="guide/ryoshika.html">量子化の解説</a>に書いています。</p>
+</div></section>
+
+<section class="view" id="v-reverse" aria-labelledby="h-rev"><div class="w">
+  <h1 id="h-rev">手持ちの機械から逆算</h1>
+  <p class="lead">機械のメモリと、使いたい文脈の長さを入れると、どの大きさのモデルが載るかを一覧にします。</p>
+  <p class="noad">表は計算の結果なので、表の中と直後には広告を置いていません。</p>
+  <form class="card form rform" id="fRev" novalidate>
+    <div class="rgrid">
+      <div>
+        <span class="lbl" id="rMemL">メモリの種類</span>
+        <div class="seg seg3" id="rMemType" role="radiogroup" aria-labelledby="rMemL"></div>
+      </div>
+      <div class="two">
+        <div>
+          <label for="rMemGB">容量</label>
+          <div class="unit"><input type="number" id="rMemGB" min="1" max="4096" step="1" inputmode="numeric"><span>GB</span></div>
+        </div>
+        <div>
+          <label for="rBw">メモリの帯域</label>
+          <div class="unit"><input type="number" id="rBw" min="1" max="20000" step="1" inputmode="numeric"><span>GB/秒</span></div>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label for="rCtx">文脈の長さ：<b class="num" id="rCtxOut"></b></label>
+          <input type="range" id="rCtx" min="0" max="11" step="1">
+        </div>
+        <div>
+          <label for="rKvType">KV キャッシュの精度</label>
+          <select id="rKvType"></select>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <section class="limits" aria-labelledby="h-lim">
+    <h2 id="h-lim">この機械なら、密なモデルで</h2>
+    <p class="hint" id="limCap"></p>
+    <ol class="limlist" id="limits"></ol>
+    <p class="hint">MoE でないモデルを想定し、層の数などは大きさに応じた代表値で計算しています。MoE は総パラメータ数で同じくらいのメモリを使い、KV キャッシュは少なめになることが多いです。</p>
+  </section>
+
+  <section aria-labelledby="h-tbl">
+    <h2 id="h-tbl">区分ごとの判定</h2>
+    <p class="key"><span class="st fit">載る</span>上限の9割まで <span class="st tight">ぎりぎり</span>上限の9割〜上限 <span class="st over">不足</span>上限を超える</p>
+    <ul class="rvlist" id="rvlist"></ul>
+    <p class="hint">区分は大きさの代表的な形で、特定の製品を指すものではありません。速度は4ビット前後で、文脈が空のときから満杯のときまでの目安です。</p>
+  </section>
+  <p class="disclaimer">ここで出す値は概算式による<b>目安</b>で、載ることや速さを保証するものではありません。</p>
+  <div class="ad-slot" data-ad="reverse-bottom"></div>
+</div></section>
+
+<section class="view" id="v-guides" aria-labelledby="h-guides"><div class="w narrow">
+  <h1 id="h-guides">解説</h1>
+  <ul class="links">
+    <li><a href="guide/moe.html">MoE は稼働3Bでも、総パラメータ分のメモリが要る<span>専門家の振り分けと、メモリ・速度がそれぞれ何で決まるか</span></a></li>
+    <li><a href="guide/kv-cache.html">文脈の長さと KV キャッシュ<span>1トークンあたりの大きさの出し方、文脈ごとの増え方、減らす方法</span></a></li>
+    <li><a href="guide/ryoshika.html">量子化の段階ごとの大きさと速さ<span>実効ビット数で見積もる理由と、段階の選び方</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="guides"></div>
+</div></section>
+
+</main>
+
+<footer class="foot"><div class="w"><a href="guide/moe.html">MoE とメモリ</a><a href="guide/kv-cache.html">KV キャッシュ</a><a href="guide/ryoshika.html">量子化</a><a href="../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。表示する値は目安です。</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/hakoiri.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

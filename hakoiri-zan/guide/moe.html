@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121417">
+<title>MoE は稼働パラメータが小さいのに、なぜ総パラメータ分のメモリが要るのか｜ハコイリ算</title>
+<meta name="description" content="総30B・稼働3BのようなMoE（専門家の混合）の言語モデルは、なぜ30B分のメモリを使うのか。メモリは総パラメータ数で、生成の速さは稼働パラメータ数で決まる理由を、計算例つきで説明します。">
+<meta property="og:title" content="MoE は稼働パラメータが小さいのに、なぜ総パラメータ分のメモリが要るのか">
+<meta property="og:description" content="メモリは総パラメータ数で、生成の速さは稼働パラメータ数で決まる理由を、計算例つきで説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/hakoiri-zan/guide/moe.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../index.html" aria-label="ハコイリ算 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="22" height="16" rx="1.5" fill="none" stroke="#eef1f3" stroke-width="2"/><path d="M7 14h7v8H7z" fill="#eef1f3"/><path d="M15 18h4v4h-4z" fill="#8ea3b5"/><path d="M23 5v23" stroke="#e2231a" stroke-width="2.4"/></svg>ハコイリ算</a>
+  <nav aria-label="メイン"><a href="../index.html#calc">試算する</a><a href="../index.html#reverse">手持ちから逆算</a><a href="moe.html" aria-current="page">MoE</a><a href="kv-cache.html">KV キャッシュ</a><a href="ryoshika.html">量子化</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../index.html">トップ</a> › <a href="../index.html#guides">解説</a> › MoE とメモリ</p>
+<article class="doc">
+  <h1>MoE は稼働3Bでも、総パラメータ分のメモリが要る</h1>
+  <p class="lead">結論から書くと、<b>メモリの量は総パラメータ数で、生成の速さは稼働パラメータ数で</b>決まります。総30B・稼働3B の MoE を4ビット前後で動かすなら、重みだけで約18GB を使いますが、速さは3B の密なモデルに近くなります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+
+  <h2>MoE（専門家の混合）とは</h2>
+  <p>MoE（Mixture of Experts）は、層の中の計算の一部を「専門家」と呼ぶ小さなまとまりに分け、トークンごとにそのうちの数個だけを使う作りです。総パラメータ数は大きくても、1トークンの計算に使う分（稼働パラメータ数）は小さく抑えられます。</p>
+
+  <h2>1トークンごとに起きること</h2>
+  <ol>
+    <li>振り分け役（ルーター）が、そのトークンを担当する専門家を選びます。</li>
+    <li>どの専門家が選ばれるかはトークンごとに変わり、次のトークンでは別の専門家が選ばれます。</li>
+    <li>そのため、すべての専門家を、すぐ読める場所（GPU が使えるメモリ）に置いておく必要があります。</li>
+    <li>実際に読み出して計算するのは選ばれた分だけなので、1トークンごとに読む量が少なく、速く動きます。</li>
+  </ol>
+  <p>使わない専門家をディスクやメインメモリに逃がす方法もありますが、選ばれるたびに読み込み直すことになり、速さが大きく落ちます。</p>
+
+  <h2>計算例：MoE と密なモデル</h2>
+  <p>4ビット前後（実効 約4.8ビット）、帯域 120GB/秒の統合メモリで、文脈が空のときの目安です。</p>
+  <div class="tbl"><table>
+    <thead><tr><th scope="col">モデル</th><th scope="col">重み（メモリ）</th><th scope="col">1トークンに読む量</th><th scope="col">生成速度の目安</th></tr></thead>
+    <tbody>
+      <tr><td>密 8B</td><td class="num">4.8GB</td><td class="num">4.8GB</td><td class="num">約15 トークン/秒</td></tr>
+      <tr><td>密 32B</td><td class="num">19.2GB</td><td class="num">19.2GB</td><td class="num">約3.8 トークン/秒</td></tr>
+      <tr><td>MoE 総30B・稼働3B</td><td class="num">18.0GB</td><td class="num">1.8GB</td><td class="num">約40 トークン/秒</td></tr>
+      <tr><td>MoE 総120B・稼働5B</td><td class="num">72.0GB</td><td class="num">3.0GB</td><td class="num">約24 トークン/秒</td></tr>
+    </tbody>
+  </table></div>
+  <p>密 32B と MoE 総30B はメモリをほぼ同じだけ使いますが、MoE は1トークンごとに読む量が約10分の1なので、10倍ほど速く動く計算になります。</p>
+  <p class="formula">重み（GB）＝ 総パラメータ数（B）× 実効ビット数 ÷ 8<br>速度の目安（トークン/秒）＝ 帯域 × 0.6 ÷（稼働パラメータ数 × 実効ビット数 ÷ 8 ＋ KV キャッシュ）</p>
+  <p>0.6 は、帯域を使い切れないことを見込んだ係数です。実際の速さは実行ソフト・設定・機械で大きく変わります。</p>
+
+  <h2>メモリが足りないときの考え方</h2>
+  <ul>
+    <li><b>量子化を一段下げる</b>：総パラメータに効くので、MoE では特に効果が大きくなります（<a href="ryoshika.html">量子化の解説</a>）。</li>
+    <li><b>文脈を短くする</b>：KV キャッシュが減ります。MoE は層の数のわりに KV キャッシュが小さめのことが多いです（<a href="kv-cache.html">KV キャッシュの解説</a>）。</li>
+    <li><b>速さより大きさが要るなら</b>：メモリに余裕のある機械では、同じメモリで密なモデルより大きな MoE を、実用的な速さで動かせることがあります。</li>
+  </ul>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <div class="cta">
+    <p>手元の機械とモデルの大きさで、実際に試算できます。</p>
+    <a class="btn" href="../index.html#calc">自分の条件で試算する</a>
+  </div>
+  <p class="note">ここの数値は、このツールの概算式による目安です。実際の使用量や速度を保証するものではありません。</p>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="moe.html">MoE とメモリ</a><a href="kv-cache.html">KV キャッシュ</a><a href="ryoshika.html">量子化</a><a href="../index.html">ハコイリ算</a><a href="../../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。表示する値は目安です。</span></div></footer>
+</body>
+</html>
