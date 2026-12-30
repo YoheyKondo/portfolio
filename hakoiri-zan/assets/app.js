@@ -132,6 +132,10 @@ function renderCalc() {
   const r = H.estimate(st);
   setVerdict($('verdict'), r);
   $('used').textContent = H.fmtGB(r.used);
+  // 狭い画面では結果が入力欄の下になるので、画面の下に判定だけを出しておく
+  $('miniVerdict').textContent = verdictText(r);
+  $('mini').className = `mini ${r.state}`;
+  $('miniUsage').textContent = `${H.fmtGB(r.used)} / ${H.fmtGB(r.cap)} GB`;
   $('cap').textContent = H.fmtGB(r.cap);
   drawGauge($('gauge'), r);
 
@@ -318,6 +322,10 @@ document.addEventListener('click', e => {
   else if (b.dataset.tip === 'kv') update({ kvType: b.dataset.value });
   else if (b.dataset.cls) { applyClass(b.dataset.cls); update({}); location.hash = 'calc'; }
   else if (b.id === 'copy') copy();
+  else if (b.id === 'mini') {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('h-res').parentElement.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
 });
 
 /* ---------- コピー ---------- */
