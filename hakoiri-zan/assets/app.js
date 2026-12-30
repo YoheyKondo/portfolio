@@ -99,7 +99,8 @@ function drawGauge(box, r) {
   const scale = Math.max(r.used, r.cap) * 1.08 || 1;
   const pct = x => `${Math.max(0, x / scale * 100).toFixed(2)}%`;
   const track = el('div', 'track');
-  for (const [cls, v] of [['w', r.weights], ['kv', r.kv], ['ov', r.overhead]]) {
+  // 区分のクラス名に g- を付ける。単に w とすると、ページの幅をそろえる .w（margin:auto）と重なり、帯に隙間ができる
+  for (const [cls, v] of [['g-w', r.weights], ['g-kv', r.kv], ['g-ov', r.overhead]]) {
     const seg = el('i', cls);
     seg.style.width = pct(v);
     track.append(seg);
@@ -131,15 +132,19 @@ function renderCalc() {
   const r = H.estimate(st);
   setVerdict($('verdict'), r);
   $('used').textContent = H.fmtGB(r.used);
+  // 狭い画面では結果が入力欄の下になるので、画面の下に判定だけを出しておく
+  $('miniVerdict').textContent = verdictText(r);
+  $('mini').className = `mini ${r.state}`;
+  $('miniUsage').textContent = `${H.fmtGB(r.used)} / ${H.fmtGB(r.cap)} GB`;
   $('cap').textContent = H.fmtGB(r.cap);
   drawGauge($('gauge'), r);
 
   const legend = $('legend');
   legend.textContent = '';
   for (const [cls, name, v] of [
-    ['w', `重み（${r.input.total}B × ${r.quant.bits}ビット）`, r.weights],
-    ['kv', `KV キャッシュ（${H.fmtCtx(r.tokens)} トークン）`, r.kv],
-    ['ov', '実行時の余裕分', r.overhead],
+    ['g-w', `重み（${r.input.total}B × ${r.quant.bits}ビット）`, r.weights],
+    ['g-kv', `KV キャッシュ（${H.fmtCtx(r.tokens)} トークン）`, r.kv],
+    ['g-ov', '実行時の余裕分', r.overhead],
   ]) {
     const row = el('div');
     const dt = el('dt');
@@ -317,6 +322,10 @@ document.addEventListener('click', e => {
   else if (b.dataset.tip === 'kv') update({ kvType: b.dataset.value });
   else if (b.dataset.cls) { applyClass(b.dataset.cls); update({}); location.hash = 'calc'; }
   else if (b.id === 'copy') copy();
+  else if (b.id === 'mini') {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('h-res').parentElement.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
 });
 
 /* ---------- コピー ---------- */
