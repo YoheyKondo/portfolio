@@ -148,9 +148,9 @@ details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .track{display:flex;height:36px;border-radius:6px;overflow:hidden;border:2px solid var(--black);background:repeating-linear-gradient(90deg,var(--panel2) 0 9px,var(--panel) 9px 10px)}
 .gauge.big .track{height:48px}
 .track i{display:block;height:100%;transition:width .2s}
-.track i.w,.sw.w{background:var(--w)}
-.track i.kv,.sw.kv{background:var(--kv)}
-.track i.ov,.sw.ov{background:var(--ov)}
+.track i.g-w,.sw.g-w{background:var(--w)}
+.track i.g-kv,.sw.g-kv{background:var(--kv)}
+.track i.g-ov,.sw.g-ov{background:var(--ov)}
 .cap{position:absolute;top:18px;bottom:-6px;width:4px;margin-left:-2px;background:var(--red);border-radius:2px}
 .caplabel{position:absolute;top:0;transform:translateX(-50%);font-family:var(--f-num);font-size:13px;font-weight:700;color:var(--red-ink);white-space:nowrap}
 .caplabel.end{transform:translateX(-100%)}
@@ -170,6 +170,7 @@ details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .tips:empty{display:none}
 .tips li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--warn-bg);border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:14px}
 .tips li.plain{display:block}
+.tips .btn{white-space:nowrap;flex:none}
 .fallback{margin-top:8px;font-family:var(--f-num);font-size:13px}
 .disclaimer{margin-top:20px;font-size:14px;color:var(--sub);background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 

@@ -99,7 +99,8 @@ function drawGauge(box, r) {
   const scale = Math.max(r.used, r.cap) * 1.08 || 1;
   const pct = x => `${Math.max(0, x / scale * 100).toFixed(2)}%`;
   const track = el('div', 'track');
-  for (const [cls, v] of [['w', r.weights], ['kv', r.kv], ['ov', r.overhead]]) {
+  // 区分のクラス名に g- を付ける。単に w とすると、ページの幅をそろえる .w（margin:auto）と重なり、帯に隙間ができる
+  for (const [cls, v] of [['g-w', r.weights], ['g-kv', r.kv], ['g-ov', r.overhead]]) {
     const seg = el('i', cls);
     seg.style.width = pct(v);
     track.append(seg);
@@ -137,9 +138,9 @@ function renderCalc() {
   const legend = $('legend');
   legend.textContent = '';
   for (const [cls, name, v] of [
-    ['w', `重み（${r.input.total}B × ${r.quant.bits}ビット）`, r.weights],
-    ['kv', `KV キャッシュ（${H.fmtCtx(r.tokens)} トークン）`, r.kv],
-    ['ov', '実行時の余裕分', r.overhead],
+    ['g-w', `重み（${r.input.total}B × ${r.quant.bits}ビット）`, r.weights],
+    ['g-kv', `KV キャッシュ（${H.fmtCtx(r.tokens)} トークン）`, r.kv],
+    ['g-ov', '実行時の余裕分', r.overhead],
   ]) {
     const row = el('div');
     const dt = el('dt');
