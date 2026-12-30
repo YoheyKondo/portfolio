@@ -116,7 +116,7 @@
 | `assets/gate.js` | パスワードの入力画面 |
 | `assets/update.js` | 新しい版のお知らせ（カガリタビと同じ中身） |
 | `assets/chars/` | カガリタビの立ち絵（`stand.webp`・`rin-stand.webp`）と顔（`face.webp`・`rin-face.webp`）の写し |
-| `manifest.json`・`sw.js`・`icons/` | ホーム画面に追加して全画面・電波のない所でも遊べるようにする（PWA。カガリタビと同じ作り）。アイコンはモミジの顔に照準を重ねたもの |
+| `manifest.json`・`sw.js`・`icons/` | ホーム画面に追加して全画面・電波のない所でも遊べるようにする（PWA。カガリタビと同じ作り）。アイコンは照準と石垣の図柄（キャラの顔は合言葉なしで見えるので入れない） |
 | `version.json` | 公開している版の番号と、更新内容の一行 |
 | `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
