@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eedf">
+<title>応答から項目を消す・必須でなくすと、なぜ壊れるのか｜トリキメ照合</title>
+<meta name="description" content="OpenAPI の応答から項目を消したり、required から外したりすると、その項目を読んでいる呼ぶ側が壊れます。deprecated を付けて残し、次のメジャー版で消す手順を説明します。">
+<meta property="og:title" content="応答から項目を消す・必須でなくすと、なぜ壊れるのか">
+<meta property="og:description" content="OpenAPI の応答から項目を消したり、required から外したりすると、その項目を読んでいる呼ぶ側が壊れます。deprecated を付けて残し、次のメジャー版で消す手順を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/torikime-shogo/guide/koumoku-sakujo.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="トリキメ照合 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="#c2301b" stroke-width="2.4"/></svg>トリキメ照合</a>
+  <nav aria-label="メイン"><a href="../#shogo">照合する</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 項目の削除</p>
+<article class="doc">
+  <h1>応答から項目を消す・必須でなくす</h1>
+  <p class="lead">応答から項目を消すと、その項目を読んでいる呼ぶ側のコードが壊れます。required から外す（返らないことがあるようにする）のも同じです。消すなら、<b>deprecated を付けて残し、使われなくなってから次のメジャー版で消す</b>のが安全です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>例</h2>
+  <div class="pair"><figure><figcaption>旧版</figcaption><pre><code>Room:
+  type: object
+  required: [id, name, capacity]
+  properties:
+    id: {type: string}
+    name: {type: string}
+    capacity: {type: integer}</code></pre></figure><figure><figcaption>新版</figcaption><pre><code>Room:
+  type: object
+  required: [id, name]
+  properties:
+    id: {type: string}
+    name: {type: string}</code></pre></figure></div>
+  <p>このとき、呼ぶ側では次のようなことが起きます。</p>
+  <ul>
+    <li><code>room.capacity * 2</code> のような計算が NaN になる、画面に「undefined」と出る</li>
+    <li>定義から生成した型付きのコード（required の項目は必ずある前提）で、読み込みに失敗する</li>
+    <li>項目がないことを前提にしていないデータベースへの保存で、エラーになる</li>
+  </ul>
+  <h2>トリキメ照合の判定</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">変更</th><th scope="col">判定</th></tr></thead><tbody><tr><td>応答の項目を消す</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>応答の項目を required から外す</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>応答ヘッダーを消す・必須でなくする</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>リクエストの項目を消す</td><td><span class="judge lv-caution">要注意</span>（送っても使われない。additionalProperties: false なら拒否されるので<span class="judge lv-breaking">壊れる</span>）</td></tr><tr><td>項目に deprecated: true を付ける</td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>readOnly・writeOnly を変える</td><td><span class="judge lv-caution">要注意</span></td></tr></tbody></table></div>
+  <p>readOnly の項目はリクエストでは比べず、writeOnly の項目はレスポンスでは比べません（その向きでは送らない・返らない項目のため）。</p>
+  <h2>安全に消す手順（提供する側）</h2>
+  <ol>
+    <li><b>非推奨にする</b>：項目に <code>deprecated: true</code> を付け、説明に代わりの項目と消す予定の時期を書きます。値は返し続けます。</li>
+    <li><b>知らせる</b>：リリースノートに書きます。応答に Deprecation ヘッダー（RFC 9745）や Sunset ヘッダー（RFC 8594）を付ける方法もあります。</li>
+    <li><b>使われているかを確かめる</b>：呼ぶ側が分かるなら連絡し、分からないなら一定の期間を置きます。</li>
+    <li><b>次のメジャー版で消す</b>：パスに版を入れている（/v1、/v2）なら、新しい版でだけ消します。</li>
+  </ol>
+  <h2>呼ぶ側の備え</h2>
+  <ul>
+    <li>項目がないときの扱い（既定値・表示の省略）を入れておきます。</li>
+    <li>deprecated の付いた項目は、代わりの項目に早めに移ります。</li>
+  </ul>
+
+  <div class="box lv-caution"><p>トリキメ照合の判定は、このページに書いた規則による<b>参考</b>です。実際に壊れるかどうかは、サーバーの実装・呼ぶ側の作り・コードの生成ツールによって変わります。公開する前の最終的な確認は、利用する人が行ってください。</p></div>
+  <p><a class="btn" href="../#shogo">旧版と新版を照合する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul><li><a href="muki.html">向きで逆になる</a></li><li><a href="hissu-ka.html">必須化</a></li><li><a href="kata-henkou.html">型の変更</a></li><li><a href="sentakushi.html">選択肢</a></li><li><a href="kitei-chi.html">既定値</a></li><li><a href="seiyaku.html">制限</a></li><li><a href="path-sakujo.html">操作の削除</a></li><li><a href="ninsho.html">認証</a></li></ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">トリキメ照合</a><a href="../#guides">解説の一覧</a><a href="../../">ほかのアプリ</a><span>定義はこのブラウザの外へ送らず、保存もしません。判定は参考です。</span></div></footer>
+</body>
+</html>

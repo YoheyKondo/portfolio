@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eedf">
+<title>認証を足す・変えると、なぜ壊れるのか｜トリキメ照合</title>
+<meta name="description" content="OpenAPI の security を足して認証を必須にすると、今の呼び出しはすべて 401 になります。認証方式やスコープの変更、全体の security と操作ごとの security の関係、securitySchemes の変更の判定を説明します。">
+<meta property="og:title" content="認証を足す・変えると、なぜ壊れるのか">
+<meta property="og:description" content="OpenAPI の security を足して認証を必須にすると、今の呼び出しはすべて 401 になります。認証方式やスコープの変更、全体の security と操作ごとの security の関係、securitySchemes の変更の判定を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/torikime-shogo/guide/ninsho.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="トリキメ照合 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="#c2301b" stroke-width="2.4"/></svg>トリキメ照合</a>
+  <nav aria-label="メイン"><a href="../#shogo">照合する</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 認証</p>
+<article class="doc">
+  <h1>認証を足す・変える</h1>
+  <p class="lead">認証が要らなかった操作に認証を必須にすると、今の呼び出しはすべて 401 になります。必要な権限（スコープ）を足すのも、今のトークンが権限不足になるので壊れる変更です。<b>移行の期間を設け、認証なしの呼び出しがなくなってから必須にする</b>のが安全です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>例：予約の作成に認証を付ける</h2>
+  <div class="pair"><figure><figcaption>旧版</figcaption><pre><code>/reservations:
+  post:
+    requestBody: ...</code></pre></figure><figure><figcaption>新版</figcaption><pre><code>/reservations:
+  post:
+    security:
+      - bearer: []
+    requestBody: ...</code></pre></figure></div>
+  <h2>トリキメ照合の判定</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">変更</th><th scope="col">判定</th></tr></thead><tbody><tr><td>認証なし → 認証が必要</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>認証の方法を入れ替える・スコープを足す</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>認証の方法の選択肢を足す（今の方法も使える）</td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>認証なしでも呼べるようにする</td><td><span class="judge lv-caution">要注意</span>（意図どおりか確かめる）</td></tr><tr><td>securitySchemes の種類・送り方・名前を変える（API キーのヘッダー名など）</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>トークンの取り方（flows）を変える</td><td><span class="judge lv-caution">要注意</span></td></tr></tbody></table></div>
+  <h2>全体の security と操作ごとの security</h2>
+  <ul>
+    <li>定義のいちばん外側の <code>security</code> は、すべての操作に効きます。操作に <code>security</code> を書くと、その操作では全体の指定を置き換えます。</li>
+    <li>操作に <code>security: []</code> と書くと、その操作は認証なしで呼べます。要件の並びに空の <code>{}</code> を入れても、「認証なしでも呼べる」という意味になります。</li>
+    <li>トリキメ照合は、操作ごとに実際に効く要件を出してから比べます。全体の security を足しただけでも、それを上書きしていない操作はすべて「認証が必要になった」と判定します。</li>
+  </ul>
+  <h2>移行の進め方</h2>
+  <ol>
+    <li>まず認証の方法の選択肢として足し（認証なしでも通す）、認証付きで呼べることを知らせます。</li>
+    <li>認証なしの呼び出しの数を見て、減ってきたら期限を知らせます。</li>
+    <li>期限のあとに、認証なしを受け付けないようにします。</li>
+  </ol>
+
+  <div class="box lv-caution"><p>トリキメ照合の判定は、このページに書いた規則による<b>参考</b>です。実際に壊れるかどうかは、サーバーの実装・呼ぶ側の作り・コードの生成ツールによって変わります。公開する前の最終的な確認は、利用する人が行ってください。</p></div>
+  <p><a class="btn" href="../#shogo">旧版と新版を照合する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul><li><a href="muki.html">向きで逆になる</a></li><li><a href="koumoku-sakujo.html">項目の削除</a></li><li><a href="hissu-ka.html">必須化</a></li><li><a href="kata-henkou.html">型の変更</a></li><li><a href="sentakushi.html">選択肢</a></li><li><a href="kitei-chi.html">既定値</a></li><li><a href="seiyaku.html">制限</a></li><li><a href="path-sakujo.html">操作の削除</a></li></ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">トリキメ照合</a><a href="../#guides">解説の一覧</a><a href="../../">ほかのアプリ</a><span>定義はこのブラウザの外へ送らず、保存もしません。判定は参考です。</span></div></footer>
+</body>
+</html>

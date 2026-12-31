@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eedf">
+<title>型を変える・null を返すようにすると、なぜ壊れるのか｜トリキメ照合</title>
+<meta name="description" content="OpenAPI で項目の型を integer から string に変えたり、null を返すようにしたりすると、呼ぶ側の読み書きが壊れます。3.0 の nullable と 3.1 の type 配列の扱い、format の変更も説明します。">
+<meta property="og:title" content="型を変える・null を返すようにすると、なぜ壊れるのか">
+<meta property="og:description" content="OpenAPI で項目の型を integer から string に変えたり、null を返すようにしたりすると、呼ぶ側の読み書きが壊れます。3.0 の nullable と 3.1 の type 配列の扱い、format の変更も説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/torikime-shogo/guide/kata-henkou.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="トリキメ照合 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="#c2301b" stroke-width="2.4"/></svg>トリキメ照合</a>
+  <nav aria-label="メイン"><a href="../#shogo">照合する</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 型の変更</p>
+<article class="doc">
+  <h1>型を変える・null を返すようにする</h1>
+  <p class="lead">型を変えると、呼ぶ側の読み書きの前提が崩れます。数値として足し算していた値が文字列になる、null が来て止まる、といった壊れ方です。型を変えたいときは、<b>新しい型の項目を別の名前で足し、古い項目を非推奨にする</b>のが安全です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>例：ID を数値から文字列に</h2>
+  <div class="pair"><figure><figcaption>旧版</figcaption><pre><code>id:
+  type: integer
+  format: int64</code></pre></figure><figure><figcaption>新版</figcaption><pre><code>id:
+  type: string</code></pre></figure></div>
+  <p>JavaScript の数値は 2<sup>53</sup> を超える整数を正しく表せないため、大きな ID を文字列に変えたくなることがあります。けれども、今の呼ぶ側は数値として受け取っているので、比較や保存が壊れます。<code>idText</code> のような項目を足し、id は残して非推奨にする方法があります。</p>
+  <h2>トリキメ照合の判定</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">変更</th><th scope="col">リクエスト</th><th scope="col">レスポンス</th></tr></thead><tbody><tr><td>型を別の型に変える（integer → string）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>integer を number に広げる</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>number を integer に狭める</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>null を許す（nullable・type に null を足す）</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>null を許さなくする</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>型の指定を外す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>format を変える（int32 → int64、date → date-time）</td><td><span class="judge lv-caution">要注意</span></td><td><span class="judge lv-caution">要注意</span></td></tr></tbody></table></div>
+  <p>number は integer を含むものとして扱います。リクエストで integer を number に広げると、今の呼ぶ側が送る整数はそのまま通るので安全です。レスポンスでは小数が返るかもしれないので壊れる変更です。</p>
+  <h2>3.0 の nullable と 3.1 の type 配列</h2>
+  <div class="pair"><figure><figcaption>OpenAPI 3.0</figcaption><pre><code>capacity:
+  type: integer
+  nullable: true</code></pre></figure><figure><figcaption>OpenAPI 3.1</figcaption><pre><code>capacity:
+  type: [integer, &#x27;null&#x27;]</code></pre></figure></div>
+  <p>この 2 つは同じ意味として扱います。3.0 から 3.1 に書き換えただけなら、変更として数えません。</p>
+  <h2>format の変更が「要注意」の理由</h2>
+  <p>format は型ほど強い取り決めではありませんが、呼ぶ側の変換の前提になっていることがあります。int32 から int64 に変えると、32 ビットの変数に入れているコードではみ出します。date から date-time に変えると、日付だけを読む処理が時刻の付いた値を受け取ります。</p>
+
+  <div class="box lv-caution"><p>トリキメ照合の判定は、このページに書いた規則による<b>参考</b>です。実際に壊れるかどうかは、サーバーの実装・呼ぶ側の作り・コードの生成ツールによって変わります。公開する前の最終的な確認は、利用する人が行ってください。</p></div>
+  <p><a class="btn" href="../#shogo">旧版と新版を照合する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul><li><a href="muki.html">向きで逆になる</a></li><li><a href="koumoku-sakujo.html">項目の削除</a></li><li><a href="hissu-ka.html">必須化</a></li><li><a href="sentakushi.html">選択肢</a></li><li><a href="kitei-chi.html">既定値</a></li><li><a href="seiyaku.html">制限</a></li><li><a href="path-sakujo.html">操作の削除</a></li><li><a href="ninsho.html">認証</a></li></ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">トリキメ照合</a><a href="../#guides">解説の一覧</a><a href="../../">ほかのアプリ</a><span>定義はこのブラウザの外へ送らず、保存もしません。判定は参考です。</span></div></footer>
+</body>
+</html>

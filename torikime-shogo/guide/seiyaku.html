@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eedf">
+<title>長さや範囲の制限を厳しくすると、なぜ壊れるのか｜トリキメ照合</title>
+<meta name="description" content="OpenAPI で maxLength・maximum・pattern・maxItems などの制限を厳しくすると、今まで通っていたリクエストが拒否されます。応答の制限を緩めると、呼ぶ側の保存先や画面からはみ出すことがあります。additionalProperties の変更も説明します。">
+<meta property="og:title" content="長さや範囲の制限を厳しくすると、なぜ壊れるのか">
+<meta property="og:description" content="OpenAPI で maxLength・maximum・pattern・maxItems などの制限を厳しくすると、今まで通っていたリクエストが拒否されます。応答の制限を緩めると、呼ぶ側の保存先や画面からはみ出すことがあります。additionalProperties の変更も説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/torikime-shogo/guide/seiyaku.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="トリキメ照合 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="#c2301b" stroke-width="2.4"/></svg>トリキメ照合</a>
+  <nav aria-label="メイン"><a href="../#shogo">照合する</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 制限</p>
+<article class="doc">
+  <h1>長さや範囲の制限を厳しくする</h1>
+  <p class="lead">リクエストの制限を厳しくすると、今まで通っていた値が拒否されます。応答の制限を緩めると、呼ぶ側が決めていた保存先の大きさや画面の幅からはみ出します。<b>リクエストは厳しくすると壊れ、レスポンスは緩めると要注意</b>です。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>例：予約の件名を 100 文字から 50 文字に</h2>
+  <div class="pair"><figure><figcaption>旧版</figcaption><pre><code>title:
+  type: string
+  maxLength: 100</code></pre></figure><figure><figcaption>新版</figcaption><pre><code>title:
+  type: string
+  maxLength: 50</code></pre></figure></div>
+  <p>51〜100 文字の件名を送っている呼び出しは、新版では拒否されます。呼ぶ側の入力欄が 100 文字まで受け付けているなら、利用者は送るまで気付けません。</p>
+  <h2>トリキメ照合の判定</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">制限</th><th scope="col">リクエストで厳しくする</th><th scope="col">レスポンスで緩める</th></tr></thead><tbody><tr><td>文字数（maxLength・minLength）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>値の範囲（maximum・minimum・exclusiveMaximum・exclusiveMinimum）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>要素の数（maxItems・minItems）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>形式（pattern）を付ける・変える</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>倍数（multipleOf）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>重複の禁止（uniqueItems）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>定義にない項目の禁止（additionalProperties: false）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-caution">要注意</span>（禁止をやめたとき）</td></tr></tbody></table></div>
+  <p>逆向き（リクエストで緩める、レスポンスで厳しくする）は安全です。</p>
+  <h2>判定の限界：pattern</h2>
+  <p>正規表現が前より広いか狭いかは、自動では確かめられません。pattern が変わったら、リクエストでは厳しくなったもの（壊れる）、レスポンスでは緩くなったもの（要注意）として扱います。実際に広げただけなら、判定より安全な変更です。</p>
+  <h2>3.0 と 3.1 の exclusiveMaximum</h2>
+  <div class="pair"><figure><figcaption>OpenAPI 3.0</figcaption><pre><code>maximum: 10
+exclusiveMaximum: true</code></pre></figure><figure><figcaption>OpenAPI 3.1</figcaption><pre><code>exclusiveMaximum: 10</code></pre></figure></div>
+  <p>どちらも「10 未満」です。トリキメ照合は同じ意味として扱います。</p>
+  <h2>安全に厳しくする手順</h2>
+  <ol>
+    <li>今のデータと呼び出しのログで、新しい制限からはみ出す値がどれだけあるかを確かめます。</li>
+    <li>しばらくは拒否せずに記録だけ取り、呼ぶ側に知らせます。</li>
+    <li>はみ出す呼び出しがなくなってから、拒否に切り替えます。</li>
+  </ol>
+
+  <div class="box lv-caution"><p>トリキメ照合の判定は、このページに書いた規則による<b>参考</b>です。実際に壊れるかどうかは、サーバーの実装・呼ぶ側の作り・コードの生成ツールによって変わります。公開する前の最終的な確認は、利用する人が行ってください。</p></div>
+  <p><a class="btn" href="../#shogo">旧版と新版を照合する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul><li><a href="muki.html">向きで逆になる</a></li><li><a href="koumoku-sakujo.html">項目の削除</a></li><li><a href="hissu-ka.html">必須化</a></li><li><a href="kata-henkou.html">型の変更</a></li><li><a href="sentakushi.html">選択肢</a></li><li><a href="kitei-chi.html">既定値</a></li><li><a href="path-sakujo.html">操作の削除</a></li><li><a href="ninsho.html">認証</a></li></ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">トリキメ照合</a><a href="../#guides">解説の一覧</a><a href="../../">ほかのアプリ</a><span>定義はこのブラウザの外へ送らず、保存もしません。判定は参考です。</span></div></footer>
+</body>
+</html>

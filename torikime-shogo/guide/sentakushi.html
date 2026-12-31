@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eedf">
+<title>選択肢（enum）を消す・足すと、何が壊れるのか｜トリキメ照合</title>
+<meta name="description" content="OpenAPI の enum から値を消すと、その値を送っていた呼び出しが拒否されます。応答の enum に値を足すと、知らない値を受け取った呼ぶ側が止まることがあります。oneOf・anyOf の候補の増減と、知らない値に備える読み方も説明します。">
+<meta property="og:title" content="選択肢（enum）を消す・足すと、何が壊れるのか">
+<meta property="og:description" content="OpenAPI の enum から値を消すと、その値を送っていた呼び出しが拒否されます。応答の enum に値を足すと、知らない値を受け取った呼ぶ側が止まることがあります。oneOf・anyOf の候補の増減と、知らない値に備える読み方も説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/torikime-shogo/guide/sentakushi.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="トリキメ照合 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="#c2301b" stroke-width="2.4"/></svg>トリキメ照合</a>
+  <nav aria-label="メイン"><a href="../#shogo">照合する</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 選択肢</p>
+<article class="doc">
+  <h1>選択肢（enum）を消す・足す</h1>
+  <p class="lead">選択肢は向きで判定が逆になる代表例です。<b>リクエストでは消すと壊れ、レスポンスでは足すと要注意</b>です。レスポンスに値を足すのはよくある変更ですが、呼ぶ側が知らない値に備えていないと止まります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>例：予約の状態に値を足す</h2>
+  <div class="pair"><figure><figcaption>旧版</figcaption><pre><code>status:
+  type: string
+  enum: [confirmed, tentative]</code></pre></figure><figure><figcaption>新版</figcaption><pre><code>status:
+  type: string
+  enum: [confirmed, tentative, waitlisted]</code></pre></figure></div>
+  <p>これが応答の項目なら、呼ぶ側には waitlisted という知らない値が届きます。次のような壊れ方をします。</p>
+  <ul>
+    <li>switch 文に default がなく、画面に何も表示されない、または例外になる</li>
+    <li>定義から生成した列挙型で、読み込みに失敗する（Java の Jackson は、既定の設定では知らない値で失敗します）</li>
+    <li>状態ごとの色分けや集計から漏れる</li>
+  </ul>
+  <h2>トリキメ照合の判定</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">変更</th><th scope="col">リクエスト</th><th scope="col">レスポンス</th></tr></thead><tbody><tr><td>選択肢を足す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>選択肢を消す</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>選択肢の制限を新しく付ける</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>選択肢の制限を外す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>決まった値（const）を変える</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>oneOf・anyOf の候補を足す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>oneOf・anyOf の候補を消す</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>見分ける項目（discriminator）の名前を変える</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr></tbody></table></div>
+  <p>oneOf・anyOf の候補は、$ref の部品名（なければ title、それもなければ順番）で対応を取ります。allOf は重ねて 1 つのスキーマとして比べます。組み立て方そのもの（oneOf をやめるなど）が変わったときは自動では判定しきれないので、要注意として知らせます。</p>
+  <h2>提供する側：足すことを前提に書いておく</h2>
+  <ul>
+    <li>応答の enum は、説明に「値は今後増えることがある」と書いておきます。</li>
+    <li>値を足すときは、リリースノートで事前に知らせます。</li>
+    <li>リクエストで値を消すときは、古い値もしばらく受け付けて新しい値に読み替えます。</li>
+  </ul>
+  <h2>呼ぶ側：知らない値に備える</h2>
+  <ul>
+    <li>switch 文には必ず default（「そのほか」の扱い）を入れます。</li>
+    <li>生成した列挙型が知らない値で失敗しない設定にするか、文字列として受けてから変換します。</li>
+  </ul>
+
+  <div class="box lv-caution"><p>トリキメ照合の判定は、このページに書いた規則による<b>参考</b>です。実際に壊れるかどうかは、サーバーの実装・呼ぶ側の作り・コードの生成ツールによって変わります。公開する前の最終的な確認は、利用する人が行ってください。</p></div>
+  <p><a class="btn" href="../#shogo">旧版と新版を照合する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul><li><a href="muki.html">向きで逆になる</a></li><li><a href="koumoku-sakujo.html">項目の削除</a></li><li><a href="hissu-ka.html">必須化</a></li><li><a href="kata-henkou.html">型の変更</a></li><li><a href="kitei-chi.html">既定値</a></li><li><a href="seiyaku.html">制限</a></li><li><a href="path-sakujo.html">操作の削除</a></li><li><a href="ninsho.html">認証</a></li></ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">トリキメ照合</a><a href="../#guides">解説の一覧</a><a href="../../">ほかのアプリ</a><span>定義はこのブラウザの外へ送らず、保存もしません。判定は参考です。</span></div></footer>
+</body>
+</html>
