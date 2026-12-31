@@ -145,7 +145,7 @@ test('認証: なし→必要は壊れる、方式の追加だけなら安全、
 test('$ref の先の部品の変更は 1 件にまとめ、使っている操作を「使われている所」に並べる', () => {
   const schemas = (p) => ({ Item: { type: 'object', properties: p } })
   const ref = { $ref: '#/components/schemas/Item' }
-  const extra = (s) => ({ '/list': { get: { responses: { 200: { description: 'ok', content: { 'application/json': { schema: { type: 'array', items: ref } } } } } } } })
+  const extra = () => ({ '/list': { get: { responses: { 200: { description: 'ok', content: { 'application/json': { schema: { type: 'array', items: ref } } } } } } } })
   const r = diff(doc({ response: ref, schemas: schemas({ a: { type: 'string' }, b: { type: 'string' } }), extraPaths: extra() }),
     doc({ response: ref, schemas: schemas({ a: { type: 'string' } }), extraPaths: extra() }))
   assert.equal(r.changes.length, 1)
