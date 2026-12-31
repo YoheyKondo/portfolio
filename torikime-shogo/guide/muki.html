@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4eedf">
+<title>送る側と受け取る側で、判定が逆になる理由｜トリキメ照合</title>
+<meta name="description" content="API の変更が呼ぶ側を壊すかどうかは、その値を誰が作り、誰が読むかで決まります。リクエストとレスポンスで、選択肢の追加や項目の削除の判定が逆になる理由を、早見表つきで説明します。">
+<meta property="og:title" content="送る側と受け取る側で、判定が逆になる理由">
+<meta property="og:description" content="API の変更が呼ぶ側を壊すかどうかは、その値を誰が作り、誰が読むかで決まります。リクエストとレスポンスで、選択肢の追加や項目の削除の判定が逆になる理由を、早見表つきで説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/torikime-shogo/guide/muki.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="トリキメ照合 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><rect x="16" y="6" width="12" height="20" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="#c2301b" stroke-width="2.4"/></svg>トリキメ照合</a>
+  <nav aria-label="メイン"><a href="../#shogo">照合する</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 向きで逆になる</p>
+<article class="doc">
+  <h1>送る側と受け取る側で、判定が逆になる</h1>
+  <p class="lead">API の変更が壊すかどうかは、<b>その値を誰が作り、誰が読むか</b>で決まります。リクエストは呼ぶ側が作ってサーバーが読み、レスポンスはサーバーが作って呼ぶ側が読みます。同じ「選択肢を足す」でも、リクエストでは安全、レスポンスでは要注意になるのはこのためです。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>原則：受け取る側の「受け入れる範囲」を狭めると壊れる</h2>
+  <ul>
+    <li><b>リクエスト</b>では、受け取るのはサーバーです。サーバーが受け入れる値の範囲を狭める（必須を増やす、選択肢を消す、上限を下げる）と、今まで通っていた呼び出しが拒否されます。</li>
+    <li><b>レスポンス</b>では、受け取るのは呼ぶ側です。サーバーが返す値の範囲を広げる（選択肢を足す、null を返す、項目を返さないことがある）と、呼ぶ側のコードが想定していない値を受け取ります。</li>
+  </ul>
+  <h2>早見表</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">変更</th><th scope="col">リクエスト（呼ぶ側が送る）</th><th scope="col">レスポンス（呼ぶ側が受け取る）</th></tr></thead><tbody><tr><td>選択肢（enum）を足す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>選択肢を消す</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>任意の項目を足す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>必須の項目を足す</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>項目を消す</td><td><span class="judge lv-caution">要注意</span>（additionalProperties: false なら<span class="judge lv-breaking">壊れる</span>）</td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>任意を必須にする</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>必須を任意にする</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>null を許す</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>上限を下げる（maxLength など）</td><td><span class="judge lv-breaking">壊れる</span></td><td><span class="judge lv-safe">安全</span></td></tr><tr><td>上限を上げる</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-caution">要注意</span></td></tr><tr><td>integer を number に広げる</td><td><span class="judge lv-safe">安全</span></td><td><span class="judge lv-breaking">壊れる</span></td></tr><tr><td>既定値（default）を変える</td><td><span class="judge lv-caution">要注意</span></td><td><span class="judge lv-caution">要注意</span></td></tr></tbody></table></div>
+  <h2>両方で使う部品は、2 件に分かれることがある</h2>
+  <p>components/schemas の部品（例：Room）がリクエストの本文とレスポンスの両方で使われていると、同じ変更が向きごとに判定されます。たとえば Room の status に選択肢を足すと、リクエスト側では「安全」、レスポンス側では「要注意」の 2 件になります。結果の「使われている所」で、どの操作のどちらの向きかを確かめてください。</p>
+  <p>同じ部品を多くの操作で使っていても、同じ向きの同じ変更は 1 件にまとめ、使っている操作を並べます。</p>
+  <h2>「要注意」は何を意味するか</h2>
+  <p>今の呼び出しが失敗するとは限らないものの、動きが変わったり、呼ぶ側の作りによっては壊れたりする変更です。既定値の変更、非推奨（deprecated）、レスポンスの選択肢の追加、成功のステータスコードの追加、format の変更などがあります。公開する前に、呼ぶ側の使い方と照らし合わせてください。</p>
+  <h2>比べないもの</h2>
+  <ul>
+    <li>説明文（description・summary）・例（example・examples）・タグの変更</li>
+    <li>どの操作からも使われていない部品の変更</li>
+    <li>webhooks・callbacks・links</li>
+    <li>別のファイルを指す参照（other.yaml#/... など）の中身。参照先の名前が変わったことだけを知らせます</li>
+    <li>拡張（x- で始まるキー）</li>
+  </ul>
+
+  <div class="box lv-caution"><p>トリキメ照合の判定は、このページに書いた規則による<b>参考</b>です。実際に壊れるかどうかは、サーバーの実装・呼ぶ側の作り・コードの生成ツールによって変わります。公開する前の最終的な確認は、利用する人が行ってください。</p></div>
+  <p><a class="btn" href="../#shogo">旧版と新版を照合する</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul><li><a href="koumoku-sakujo.html">項目の削除</a></li><li><a href="hissu-ka.html">必須化</a></li><li><a href="kata-henkou.html">型の変更</a></li><li><a href="sentakushi.html">選択肢</a></li><li><a href="kitei-chi.html">既定値</a></li><li><a href="seiyaku.html">制限</a></li><li><a href="path-sakujo.html">操作の削除</a></li><li><a href="ninsho.html">認証</a></li></ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../">トリキメ照合</a><a href="../#guides">解説の一覧</a><a href="../../">ほかのアプリ</a><span>定義はこのブラウザの外へ送らず、保存もしません。判定は参考です。</span></div></footer>
+</body>
+</html>
