@@ -193,7 +193,10 @@ function item(ch) {
   const dl = el('dl', 'detail');
   const row = (k, v, cls) => { if (!v) return; const div = el('div', cls); div.appendChild(el('dt', null, k)); div.appendChild(el('dd', null, v)); dl.appendChild(div); };
   if (ch.loc) row('場所', ch.loc + (ch.comp ? '（components の ' + ch.comp + '）' : ''), 'code');
-  if (ch.where.length) row(ch.where.length > 1 ? '使われている所（' + ch.where.length + '）' : '使われている所', ch.where.join('\n'), 'code');
+  if (ch.where.length) {
+    const shown = ch.where.slice(0, 20).join('\n') + (ch.where.length > 20 ? '\nほか ' + (ch.where.length - 20) + 'か所' : '');
+    row(ch.where.length > 1 ? '使われている所（' + ch.where.length + '）' : '使われている所', shown, 'code');
+  }
   if (ch.dir) row('向き', DIR_JA[ch.dir]);
   const a = T.advice(ch.kind);
   row('呼ぶ側の直し方', a.client);

@@ -218,3 +218,25 @@ test('すべての種類に、呼ぶ側と提供する側の直し方がある',
     assert.ok(a.client && a.server, c.kind)
   }
 })
+
+test('type を書かずに properties だけを書いた定義に type: object を足しても、変更として数えない', () => {
+  const r = diff(doc({ response: { properties: { a: { type: 'string' } } } }), doc({ response: { type: 'object', properties: { a: { type: 'string' } } } }))
+  assert.equal(r.changes.length, 0)
+})
+
+test('{ } で始まる YAML の書き方も、JSON として読めなければ YAML として読む', () => {
+  const L = T.load('{openapi: 3.0.3, paths: {}}')
+  assert.equal(L.ok, true)
+  assert.equal(L.format, 'YAML')
+})
+
+test('readOnly の項目はリクエストでは比べず、writeOnly の項目はレスポンスでは比べない', () => {
+  const s = (props) => ({ Item: { type: 'object', properties: props } })
+  const ref = { $ref: '#/components/schemas/Item' }
+  const body = { content: { 'application/json': { schema: ref } } }
+  const r = diff(doc({ body, response: ref, schemas: s({ id: { type: 'string', readOnly: true }, pw: { type: 'string', writeOnly: true } }) }),
+    doc({ body, response: ref, schemas: s({}) }))
+  assert.deepEqual(r.changes.map((c) => [c.kind, c.dir]).sort(), [['prop-removed-request', 'request'], ['prop-removed-response', 'response']])
+  assert.match(r.changes.find((c) => c.dir === 'response').msg, /id/)
+  assert.match(r.changes.find((c) => c.dir === 'request').msg, /pw/)
+})

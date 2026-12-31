@@ -11,6 +11,7 @@ const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'tr
 const LEVELS = ['breaking', 'caution', 'safe'];
 const LEVEL_JA = {breaking: '壊れる', caution: '要注意', safe: '安全'};
 const IN_JA = {query: 'クエリ', path: 'パス', header: 'ヘッダー', cookie: 'Cookie'};
+const inJa = w => IN_JA[w] || String(w);
 const MAX_DEPTH = 64;     // スキーマの入れ子をたどる深さの上限
 const MAX_CHANGES = 3000; // これより多い変更は数えるだけにする（画面が固まらないように）
 const MAX_REF_HOPS = 64;  // $ref が $ref を指す連鎖の上限
@@ -43,7 +44,11 @@ function load(text) {
   if (/^\s*[{[]/.test(text)) {
     format = 'JSON';
     try { doc = JSON.parse(text); } catch (e) {
-      return {ok: false, error: 'JSON として読めません（カンマや括弧の閉じ忘れがないか確かめてください）', line: jsonErrorLine(text, String(e.message))};
+      // 「{openapi: 3.0.3, ...}」のような YAML の { } の書き方かもしれないので、YAML としても読んでみる
+      const r = Y.parse(text);
+      if (!r.ok) return {ok: false, error: 'JSON として読めません（カンマや括弧の閉じ忘れがないか確かめてください）', line: jsonErrorLine(text, String(e.message))};
+      format = 'YAML';
+      doc = Y.toJS(r.doc);
     }
   } else {
     format = 'YAML';
@@ -155,7 +160,12 @@ function addWhere(ch, op, ctx) {
 function typeSet(s) {
   if (!isObj(s)) return null;
   let t = s.type;
-  if (t === undefined) return null;
+  if (t === undefined) {
+    // type を書かずに properties や items だけを書いた定義は、形から型を決める（type: object を書き足しただけで「壊れる」と出ないように）
+    if (isObj(s.properties) || hasOwn(s, 'additionalProperties') || Array.isArray(s.required)) t = 'object';
+    else if (hasOwn(s, 'items')) t = 'array';
+    else return null;
+  }
   t = Array.isArray(t) ? t.slice() : [t];
   const set = new Set(t.filter(x => typeof x === 'string'));
   if (s.nullable === true) set.add('null');
@@ -263,7 +273,7 @@ Differ.prototype.schema = function (a0, b0, st) {
   if (name && (ra.ref || rb.ref)) {
     st = Object.assign({}, st, {comp: name, rel: []});
     if (ra.ref && rb.ref && ra.name !== rb.name) {
-      this.add(st, 'safe', 'ref-renamed', '部品の名前が変わった（' + ra.name + ' → ' + rb.name + '。生成したコードの型の名前が変わる）', {before: ra.name, after: rb.name});
+      this.add(st, 'caution', 'ref-renamed', '部品の名前が変わった（' + ra.name + ' → ' + rb.name + '。生成したコードの型の名前が変わる）', {before: ra.name, after: rb.name});
     }
   }
   const key = (ra.ref || '') + '\u0001' + (rb.ref || '') + '\u0001' + st.dir;
@@ -397,25 +407,24 @@ Differ.prototype.schemaBody = function (a, b, st) {
   // 項目（properties）
   const pa = isObj(a.properties) ? a.properties : {}, pb = isObj(b.properties) ? b.properties : {};
   const reqA = new Set(Array.isArray(a.required) ? a.required : []), reqB = new Set(Array.isArray(b.required) ? b.required : []);
-  const skip = (s) => { const n = deref(this.B.doc, s).node || deref(this.A.doc, s).node; return isObj(n) && (dir === 'request' ? n.readOnly === true : n.writeOnly === true); };
+  const skip = (doc, s) => { const n = deref(doc, s).node; return isObj(n) && (dir === 'request' ? n.readOnly === true : n.writeOnly === true); };
   const closedB = addlState(b) === 'closed';
   for (const n of Object.keys(pa)) {
     if (hasOwn(pb, n)) continue;
-    const pnode = deref(this.A.doc, pa[n]).node;
-    if (isObj(pnode) && (dir === 'request' ? pnode.readOnly === true : pnode.writeOnly === true)) continue;
+    if (skip(this.A.doc, pa[n])) continue;
     if (dir === 'response') this.add(child(st, n), 'breaking', 'prop-removed-response', '項目 ' + n + ' がなくなった');
     else this.add(child(st, n), closedB ? 'breaking' : 'caution', 'prop-removed-request', '項目 ' + n + ' がなくなった' + (closedB ? '（送ると拒否される）' : '（送っても使われない）'));
   }
   for (const n of Object.keys(pb)) {
     if (hasOwn(pa, n)) continue;
-    if (skip(pb[n])) continue;
+    if (skip(this.B.doc, pb[n])) continue;
     if (dir === 'request' && reqB.has(n)) this.add(child(st, n), 'breaking', 'prop-added-required', '必須の項目 ' + n + ' が増えた');
     else this.add(child(st, n), 'safe', 'prop-added', (dir === 'request' ? '任意の項目 ' : '項目 ') + n + ' が増えた');
   }
   for (const n of Object.keys(pa)) {
     if (!hasOwn(pb, n)) continue;
     const cst = child(st, n);
-    if (!(dir === 'request' && skip(pb[n]) && skip(pa[n]))) {
+    if (!(skip(this.B.doc, pb[n]) && skip(this.A.doc, pa[n]))) {
       if (!reqA.has(n) && reqB.has(n)) this.add(cst, pick(dir, 'breaking', 'safe'), dir === 'request' ? 'prop-required' : 'prop-required-response', '項目 ' + n + ' が必須になった');
       if (reqA.has(n) && !reqB.has(n)) this.add(cst, pick(dir, 'safe', 'breaking'), dir === 'request' ? 'prop-optional-request' : 'prop-optional-response', dir === 'request' ? '項目 ' + n + ' が任意になった' : '項目 ' + n + ' が必須でなくなった（返らないことがある）');
     }
@@ -575,23 +584,24 @@ Differ.prototype.operation = function (a, b, st) {
 
   // パラメータ
   const pa = effectiveParams(A, a), pb = effectiveParams(B, b);
+  const reqSt = Object.assign({}, st, {dir: 'request', ctx: '', rel: []});
   for (const [k, p] of pa) {
     if (pb.has(k)) continue;
-    this.add(Object.assign({}, st, {ctx: '', rel: []}), 'caution', 'param-removed', IN_JA[p.in] + 'パラメータ ' + p.name + ' がなくなった（送っても使われない）');
+    this.add(reqSt, 'caution', 'param-removed', inJa(p.in) + 'パラメータ ' + p.name + ' がなくなった（送っても使われない）');
   }
   for (const [k, p] of pb) {
     if (pa.has(k)) continue;
-    if (p.required === true || p.in === 'path') this.add(st, 'breaking', 'param-added-required', '必須の' + IN_JA[p.in] + 'パラメータ ' + p.name + ' が増えた');
-    else this.add(st, 'safe', 'param-added', '任意の' + IN_JA[p.in] + 'パラメータ ' + p.name + ' が増えた');
+    if (p.required === true || p.in === 'path') this.add(reqSt, 'breaking', 'param-added-required', '必須の' + inJa(p.in) + 'パラメータ ' + p.name + ' が増えた');
+    else this.add(reqSt, 'safe', 'param-added', '任意の' + inJa(p.in) + 'パラメータ ' + p.name + ' が増えた');
   }
   for (const [k, p] of pa) {
     const q = pb.get(k);
     if (!q) continue;
-    const pst = Object.assign({}, st, {dir: 'request', ctx: IN_JA[q.in] + 'パラメータ ' + q.name, rel: []});
-    if (p.required !== true && q.required === true && q.in !== 'path') this.add(pst, 'breaking', 'param-required', IN_JA[q.in] + 'パラメータ ' + q.name + ' が必須になった');
-    if (p.required === true && q.required !== true && q.in !== 'path') this.add(pst, 'safe', 'param-optional', IN_JA[q.in] + 'パラメータ ' + q.name + ' が任意になった');
-    if (paramStyle(p) !== paramStyle(q)) this.add(pst, 'breaking', 'param-style', IN_JA[q.in] + 'パラメータ ' + q.name + ' の書き方（style・explode）が変わった（' + paramStyle(p) + ' → ' + paramStyle(q) + '）');
-    if (!p.deprecated && q.deprecated === true) this.add(pst, 'caution', 'deprecated', IN_JA[q.in] + 'パラメータ ' + q.name + ' が非推奨（deprecated）になった');
+    const pst = Object.assign({}, st, {dir: 'request', ctx: inJa(q.in) + 'パラメータ ' + q.name, rel: []});
+    if (p.required !== true && q.required === true && q.in !== 'path') this.add(pst, 'breaking', 'param-required', inJa(q.in) + 'パラメータ ' + q.name + ' が必須になった');
+    if (p.required === true && q.required !== true && q.in !== 'path') this.add(pst, 'safe', 'param-optional', inJa(q.in) + 'パラメータ ' + q.name + ' が任意になった');
+    if (paramStyle(p) !== paramStyle(q)) this.add(pst, 'breaking', 'param-style', inJa(q.in) + 'パラメータ ' + q.name + ' の書き方（style・explode）が変わった（' + paramStyle(p) + ' → ' + paramStyle(q) + '）');
+    if (!p.deprecated && q.deprecated === true) this.add(pst, 'caution', 'deprecated', inJa(q.in) + 'パラメータ ' + q.name + ' が非推奨（deprecated）になった');
     this.schema(paramSchema(p), paramSchema(q), pst);
   }
 
@@ -611,7 +621,7 @@ Differ.prototype.operation = function (a, b, st) {
 
   // 応答
   const ra = isObj(a.op.responses) ? a.op.responses : {}, rb = isObj(b.op.responses) ? b.op.responses : {};
-  const norm = code => String(code).toUpperCase();
+  const norm = code => String(code).replace(/x/g, 'X');
   const mapA = new Map(Object.keys(ra).map(k => [norm(k), ra[k]])), mapB = new Map(Object.keys(rb).map(k => [norm(k), rb[k]]));
   const success = code => /^2/.test(code);
   for (const [code] of mapA) {
