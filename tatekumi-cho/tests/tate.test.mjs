@@ -106,12 +106,36 @@ test('自動で並べると、句は余白の内側に右から左へ並び、�
   assert.equal(d.manual, false)
 })
 
-test('1ページに入らない数はページを足して送り、段の数を指定すればそれ以上の段は作らない', () => {
+test('1ページに入らない数はページを足して送る', () => {
   const many = T.autoArrange(docWith(40))
   assert.ok(many.pages > 1)
   assert.equal(many.pages, Math.max(...many.items.map(it => it.page)) + 1)
-  const one = T.autoArrange(docWith(10, { tiers: 1 }))
-  assert.equal(new Set(one.items.map(it => it.y)).size, 1, '1段なら上の位置は全部同じ')
+})
+
+test('段の数は設定で決めず、いちばん長い作品が入るだけ自動で決める', () => {
+  const d = docWith(10)
+  d.items[0].text = Array(20).fill('あ').join('') // 1段に1つしか入らない長さ
+  const a = T.autoArrange({ ...d, tiers: 3 })
+  assert.equal(new Set(a.items.filter(it => it.page === 0).map(it => it.y)).size, 1, '長い作品があれば1段')
+  assert.equal(T.sanitize({ items: [], tiers: 2 }).tiers, undefined, '保存値に段の数を残さない')
+})
+
+test('PDF に出さない作品は一覧に残し、紙面の並びと当たり判定から外す', () => {
+  const d = docWith(3)
+  d.items[1].print = false
+  const a = T.autoArrange(d)
+  assert.equal(a.items.length, 3, '作品は消えない')
+  assert.deepEqual(T.blocksOf(a).map(b => b.id), ['q0', 'q2'])
+  assert.ok(a.items[2].x > T.bbox(a.items[2], a).w, '3番目は2番目の場所を詰めて並ぶ')
+  assert.ok(T.bbox(a.items[0], a).left > a.items[2].x, '3番目は1番目のすぐ左')
+  const b = T.bbox(a.items[0], a)
+  assert.equal(T.hitTest(a, 0, (b.left + b.right) / 2, (b.top + b.bottom) / 2), 'q0')
+})
+
+test('PDF に出すかは保存値に残り、指定がなければ出す', () => {
+  const s = T.sanitize({ items: [{ text: 'あ', print: false }, { text: 'い' }] })
+  assert.equal(s.items[0].print, false)
+  assert.equal(s.items[1].print, true)
 })
 
 test('題があれば1ページ目の右端に置き、句はその左から並べる', () => {
@@ -181,9 +205,9 @@ test('見本の文書は検査を通り、位置が入っている', () => {
   assert.ok(s.items.every(it => it.x > 0 && it.y > 0))
 })
 
-test('ファイル名は使えない字を除き、題がなければ「句集」にする', () => {
+test('ファイル名は使えない字を除き、題がなければ「作品集」にする', () => {
   assert.equal(T.fileName('新春/句会:2027'), '新春句会2027.pdf')
-  assert.equal(T.fileName(''), '句集.pdf')
+  assert.equal(T.fileName(''), '作品集.pdf')
 })
 
 test('一覧の見出しは列を「／」でつなぐ', () => {

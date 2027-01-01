@@ -47,7 +47,7 @@ function option(value, label) {
 function blockById(id) {
   if (id === 'title') return String(doc.title.text || '').trim() ? { ...doc.title, kind: 'title', id: 'title' } : null;
   const it = doc.items.find(i => i.id === id);
-  return it ? { ...it, kind: 'verse' } : null;
+  return it && T.printable(it) ? { ...it, kind: 'verse' } : null;
 }
 function target(id) { return id === 'title' ? doc.title : doc.items.find(i => i.id === id); }
 
@@ -182,9 +182,9 @@ function renderPages() {
     b.addEventListener('click', () => { cur = i; sel = null; refresh(); });
     box.append(b);
   }
-  const used = doc.items.some(it => it.page === cur) || (doc.title.text.trim() && doc.title.page === cur);
+  const used = doc.items.some(it => T.printable(it) && it.page === cur) || (doc.title.text.trim() && doc.title.page === cur);
   $('bDelPage').disabled = doc.pages <= 1 || !!used;
-  $('bDelPage').title = used ? 'このページの句を別のページへ移すと消せます' : '';
+  $('bDelPage').title = used ? 'このページの作品を別のページへ移すと消せます' : '';
   $('bAddPage').disabled = doc.pages >= T.LIMITS.pages;
 }
 $('bAddPage').addEventListener('click', () => {
@@ -200,6 +200,7 @@ $('bDelPage').addEventListener('click', () => {
   doc.items.forEach(shift);
   shift(doc.title);
   doc.pages--;
+  for (const it of doc.items) if (it.page >= doc.pages) it.page = doc.pages - 1;
   cur = Math.max(0, cur - 1);
   sel = null;
   save(); refresh();
@@ -214,14 +215,25 @@ $('bArrange').addEventListener('click', () => {
 function renderList() {
   const list = $('list');
   list.textContent = '';
-  $('count').textContent = doc.items.length ? `${doc.items.length}句` : '';
+  const out = doc.items.filter(T.printable).length;
+  $('count').textContent = doc.items.length ? `${doc.items.length}件（PDFに出す ${out}件）` : '';
+  $('allOn').disabled = !doc.items.length || out === doc.items.length;
+  $('allOff').disabled = !out;
   $('listEmpty').hidden = doc.items.length > 0;
   doc.items.forEach((it, i) => {
-    const li = el('li', it.id === sel ? 'on' : '');
+    const li = el('li', [it.id === sel ? 'on' : '', T.printable(it) ? '' : 'off'].join(' ').trim());
+    const chk = el('label', 'out');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = T.printable(it);
+    cb.setAttribute('aria-label', `${i + 1}番目をPDFに出す`);
+    cb.addEventListener('change', () => setPrint([it.id], cb.checked));
+    chk.append(cb, el('span', '', 'PDF'));
     const pick = el('button', 'pick');
     pick.type = 'button';
-    pick.append(el('span', 'qt', T.preview(it.text)));
-    const meta = el('span', 'meta', `${it.author ? it.author + '・' : ''}${it.page + 1}ページ目`);
+    const pv = T.preview(it.text);
+    pick.append(el('span', 'qt', pv.length > 60 ? pv.slice(0, 60) + '…' : pv));
+    const meta = el('span', 'meta', `${it.author ? it.author + '・' : ''}${T.printable(it) ? `${it.page + 1}ページ目` : 'PDFに出さない'}`);
     pick.append(meta);
     pick.addEventListener('click', () => { select(it.id, true); });
     const ops = el('span', 'ops');
@@ -233,14 +245,28 @@ function renderList() {
       b.addEventListener('click', fn);
       ops.append(b);
     };
-    btn('↑', `${i + 1}番目の句を前へ`, () => move(i, -1), i === 0);
-    btn('↓', `${i + 1}番目の句を後ろへ`, () => move(i, 1), i === doc.items.length - 1);
-    btn('直す', `${i + 1}番目の句を直す`, () => startEdit(it.id));
-    btn('消す', `${i + 1}番目の句を消す`, () => remove(it.id));
-    li.append(pick, ops);
+    btn('↑', `${i + 1}番目を前へ`, () => move(i, -1), i === 0);
+    btn('↓', `${i + 1}番目を後ろへ`, () => move(i, 1), i === doc.items.length - 1);
+    btn('直す', `${i + 1}番目を直す`, () => startEdit(it.id));
+    btn('消す', `${i + 1}番目を消す`, () => remove(it.id));
+    li.append(chk, pick, ops);
     list.append(li);
   });
 }
+// PDF に出すかを切り替える。外した作品は一覧と JSON に残り、紙面と PDF からだけ消える
+function setPrint(ids, on) {
+  for (const it of doc.items) if (ids.includes(it.id)) it.print = on;
+  if (sel && ids.includes(sel) && !on) sel = null;
+  if (!doc.manual) doc = T.autoArrange(doc);
+  else if (on) {
+    // 手で並べているときは、戻した作品が今ないページを指していれば最後のページに置く
+    for (const it of doc.items) if (ids.includes(it.id) && it.page >= doc.pages) it.page = doc.pages - 1;
+  }
+  save(); refresh();
+}
+$('allOn').addEventListener('click', () => setPrint(doc.items.map(i => i.id), true));
+$('allOff').addEventListener('click', () => setPrint(doc.items.map(i => i.id), false));
+
 function move(i, d) {
   const j = i + d;
   if (j < 0 || j >= doc.items.length) return;
@@ -250,7 +276,7 @@ function move(i, d) {
 }
 function remove(id) {
   const it = doc.items.find(i => i.id === id);
-  if (!it || !confirm(`「${T.preview(it.text)}」を消しますか？`)) return;
+  if (!it || !confirm(`「${T.preview(it.text).slice(0, 40)}」を消しますか？`)) return;
   doc.items = doc.items.filter(i => i.id !== id);
   if (sel === id) sel = null;
   if (editing === id) endEdit();
@@ -260,7 +286,7 @@ function remove(id) {
 
 /* ---------- 句を足す・直す ---------- */
 function newItem(text, author) {
-  return { id: T.newId(), text: text.slice(0, T.LIMITS.text), author: author.slice(0, T.LIMITS.author), size: null, font: null, page: cur, x: 0, y: 0 };
+  return { id: T.newId(), text: text.slice(0, T.LIMITS.text), author: author.slice(0, T.LIMITS.author), size: null, font: null, print: true, page: cur, x: 0, y: 0 };
 }
 // 手で位置を動かしていなければ全体を並べ直す。動かしていれば、今のページの左上に置いて選ぶ（動かした配置を崩さない）
 function place(added) {
@@ -292,7 +318,7 @@ $('fAdd').addEventListener('submit', (e) => {
     endEdit();
     if (!doc.manual) doc = T.autoArrange(doc);
   } else {
-    if (doc.items.length >= T.LIMITS.items) { alert(`句は ${T.LIMITS.items} までです。`); return; }
+    if (doc.items.length >= T.LIMITS.items) { alert(`作品は ${T.LIMITS.items} までです。`); return; }
     const it = newItem(text, author);
     doc.items.push(it);
     place([it]);
@@ -321,7 +347,7 @@ function startEdit(id) {
   refresh();
   $('qText').value = it.text;
   $('qAuthor').value = it.author;
-  $('hAdd').textContent = '句を直す';
+  $('hAdd').textContent = '作品を直す';
   $('bAdd').textContent = '直した内容にする';
   $('bCancelEdit').hidden = false;
   $('fAdd').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -332,7 +358,7 @@ function endEdit() {
   editBackup = null;
   $('qText').value = '';
   $('qAuthor').value = '';
-  $('hAdd').textContent = '句を足す';
+  $('hAdd').textContent = '作品を足す';
   $('bAdd').textContent = '紙面に足す';
   $('bCancelEdit').hidden = true;
 }
@@ -374,7 +400,6 @@ function syncSettings() {
   setNear('sTrack', doc.track);
   setNear('sLead', doc.lead);
   setNear('sGap', doc.gap);
-  setNear('sTiers', doc.tiers);
   setNear('sMargin', doc.margin);
   $('sPageNum').checked = doc.pageNum;
 }
@@ -391,7 +416,7 @@ $('sTitle').addEventListener('input', () => {
   if (!had && doc.title.text.trim() && !doc.manual) doc = T.autoArrange(doc);
   save(); refresh();
 });
-const numSet = { sSize: 'size', sTitleSize: 'titleSize', sTrack: 'track', sLead: 'lead', sGap: 'gap', sTiers: 'tiers', sMargin: 'margin' };
+const numSet = { sSize: 'size', sTitleSize: 'titleSize', sTrack: 'track', sLead: 'lead', sGap: 'gap', sMargin: 'margin' };
 for (const [id, key] of Object.entries(numSet)) {
   $(id).addEventListener('change', () => {
     doc[key] = Number($(id).value);
@@ -433,7 +458,8 @@ function renderSel() {
   if (!b) { sel = null; $('selPanel').hidden = true; return; }
   $('selPanel').hidden = false;
   const P = T.paper(doc);
-  $('selName').textContent = b.kind === 'title' ? `題「${b.text}」` : T.preview(b.text);
+  const pv = T.preview(b.text);
+  $('selName').textContent = b.kind === 'title' ? `題「${b.text}」` : (pv.length > 40 ? pv.slice(0, 40) + '…' : pv);
   $('selRight').value = String(Math.round((P.w - b.x) * 2) / 2);
   $('selTop').value = String(Math.round(b.y * 2) / 2);
   const sizes = b.kind === 'title' ? T.TITLE_SIZES : T.SIZES;
@@ -606,10 +632,11 @@ async function makePdf(dpi) {
     pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
   }
   const ptK = 72 / 25.4;
-  return PDF.buildPdf(pages, { wPt: P.w * ptK, hPt: P.h * ptK, title: doc.title.text.trim() || '句集', date: new Date() });
+  return PDF.buildPdf(pages, { wPt: P.w * ptK, hPt: P.h * ptK, title: doc.title.text.trim() || '作品集', date: new Date() });
 }
 $('bPdf').addEventListener('click', async () => {
   const b = $('bPdf');
+  if (!T.blocksOf(doc).length) { $('pdfStatus').textContent = 'PDFに出す作品がありません。一覧の「PDF」にチェックを入れてください。'; return; }
   b.disabled = true;
   try {
     await ensureFonts();
@@ -643,13 +670,13 @@ $('fileImport').addEventListener('change', async () => {
     if (doc.items.length && !confirm('いまの紙面を、読み込んだファイルの内容に置き換えますか？')) return;
     doc = d; cur = 0; sel = null; endEdit();
     syncSettings(); save(); refresh();
-    $('fileStatus').textContent = `「${f.name}」を開きました（${doc.items.length}句・${doc.pages}ページ）。`;
+    $('fileStatus').textContent = `「${f.name}」を開きました（${doc.items.length}件・${doc.pages}ページ）。`;
   } catch (e) {
     $('fileStatus').textContent = 'このファイルは開けませんでした。タテクミ帖で保存した JSON ファイルを選んでください。';
   }
 });
 $('bNew').addEventListener('click', () => {
-  if (doc.items.length && !confirm('句と設定をすべて消して、白紙から始めますか？（先に「作業内容をJSONで保存」しておくと、あとで戻せます）')) return;
+  if (doc.items.length && !confirm('作品と設定をすべて消して、白紙から始めますか？（先に「作業内容をJSONで保存」しておくと、あとで戻せます）')) return;
   doc = T.emptyDoc(); cur = 0; sel = null; endEdit();
   syncSettings(); save(); refresh();
 });

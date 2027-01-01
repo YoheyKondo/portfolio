@@ -98,6 +98,10 @@ textarea{line-height:1.6;resize:vertical}
 .count{font-family:var(--f-body);font-size:14px;font-weight:400;color:var(--sub)}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
 .list li{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 4px 4px 0;background:#fff}
+.list li.off .pick{opacity:.55}
+.out{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--sub);padding-left:8px;cursor:pointer;min-width:44px}
+.out input{width:20px;height:20px;accent-color:var(--shu);margin:0}
+.sm-row{margin-top:6px;margin-bottom:8px}
 .list li.on{border-color:var(--shu);box-shadow:inset 3px 0 0 var(--shu)}
 .pick{flex:1;text-align:left;background:none;border:0;font:inherit;color:var(--ink);padding:6px 10px;cursor:pointer;min-height:44px;display:flex;flex-direction:column}
 .pick .qt{font-family:var(--f-head);font-weight:800;font-size:15px;line-height:1.5;overflow-wrap:anywhere}

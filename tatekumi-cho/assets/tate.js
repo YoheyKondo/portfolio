@@ -25,11 +25,11 @@ const FONTS = [
 const SIZES = [10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48];
 const TITLE_SIZES = [16, 20, 24, 28, 32, 36, 42, 48, 56, 64];
 const AUTHOR_RATIO = 0.62; // 作者名は句の字の 0.62 倍
-const LIMITS = { items: 300, text: 400, author: 40, title: 60, pages: 60 };
+const LIMITS = { items: 300, text: 2000, author: 40, title: 60, pages: 60 };
 
 const DEFAULTS = {
   font: 'yuji', size: 20, titleSize: 32, track: 0.08, lead: 1.7,
-  orient: 'portrait', dir: 'tate', margin: 20, gap: 12, tiers: 0, pageNum: false,
+  orient: 'portrait', dir: 'tate', margin: 20, gap: 12, pageNum: false,
 };
 
 // 縦書きで 90 度回して置く字（横書き用の形のままだと向きが合わないもの）。
@@ -197,7 +197,7 @@ function paper(doc) {
 function blocksOf(doc) {
   const list = [];
   if (doc.title && String(doc.title.text || '').trim()) list.push({ ...doc.title, kind: 'title', id: 'title' });
-  for (const it of doc.items) list.push({ ...it, kind: 'verse' });
+  for (const it of doc.items) if (printable(it)) list.push({ ...it, kind: 'verse' });
   return list;
 }
 
@@ -225,8 +225,13 @@ function clampPos(x, y, w, h, P) {
   return { x: Math.round(cx * 2) / 2, y: Math.round(cy * 2) / 2 };
 }
 
-// 自動の並べ方。題は1ページ目の右端に置き、句は右から左へ、段（上下の並び）を埋めてから次のページへ送る。
-// 段の数は tiers（0 なら入るだけ）。新しいページ数と、位置を入れた文書を返す（元の文書は変えない）
+// PDF に出す作品か（print が false のものは一覧に残すが、紙面と PDF には出さない）
+function printable(it) { return it.print !== false; }
+
+// 自動の並べ方。題は1ページ目の右端に置き、作品は右から左へ、段（上下の並び）を埋めてから次のページへ送る。
+// 段の数は、いちばん長い作品が入るだけ自動で決める。
+// Why not 段の数を設定で選ばせる: 川柳のような短い句だけでなく歌詞や詩も並べるので、決まった段に分ける設定は使わない（2027-01-01 ユーザー決定「段数設定は不要」）
+// PDF に出さない作品は位置を変えない。新しいページ数と、位置を入れた文書を返す（元の文書は変えない）
 function autoArrange(doc) {
   const d = { ...doc, items: doc.items.map(it => ({ ...it })), title: doc.title ? { ...doc.title } : null };
   if (d.dir === 'yoko') return arrangeYoko(d);
@@ -235,10 +240,10 @@ function autoArrange(doc) {
   const gx = d.gap;
   const tg = 12;
   const usableH = P.h - 2 * m;
-  const L = d.items.map(it => layoutBlock(it, d));
+  const items = d.items.filter(printable);
+  const L = items.map(it => layoutBlock(it, d));
   const maxH = Math.max(0, ...L.map(l => l.h));
-  const fit = maxH > 0 ? Math.max(1, Math.floor((usableH + tg) / (maxH + tg))) : 1;
-  const n = d.tiers > 0 ? Math.max(1, Math.min(d.tiers, fit)) : fit;
+  const n = maxH > 0 ? Math.max(1, Math.floor((usableH + tg) / (maxH + tg))) : 1;
   const tierH = n > 1 ? (usableH - (n - 1) * tg) / n : usableH;
   const tierTop = t => m + t * (tierH + tg);
 
@@ -255,7 +260,7 @@ function autoArrange(doc) {
   const startX = () => (page === 0 ? firstRight : P.w - m);
   let x = startX();
   let used = false; // この段にもう句を置いたか
-  d.items.forEach((it, i) => {
+  items.forEach((it, i) => {
     const w = L[i].w;
     if (used && x - w < m - 0.01) {
       tier++;
@@ -274,6 +279,7 @@ function autoArrange(doc) {
     used = true;
   });
   d.pages = Math.min(LIMITS.pages, Math.max(1, page + 1));
+  for (const it of d.items) if (!printable(it) && it.page >= d.pages) it.page = d.pages - 1;
   d.manual = false;
   return d;
 }
@@ -285,10 +291,10 @@ function arrangeYoko(d) {
   const gy = d.gap;
   const tg = 12;
   const usableW = P.w - 2 * m;
-  const L = d.items.map(it => layoutBlock(it, d));
+  const items = d.items.filter(printable);
+  const L = items.map(it => layoutBlock(it, d));
   const maxW = Math.max(0, ...L.map(l => l.w));
-  const fit = maxW > 0 ? Math.max(1, Math.floor((usableW + tg) / (maxW + tg))) : 1;
-  const n = d.tiers > 0 ? Math.max(1, Math.min(d.tiers, fit)) : fit;
+  const n = maxW > 0 ? Math.max(1, Math.floor((usableW + tg) / (maxW + tg))) : 1;
   const colW = n > 1 ? (usableW - (n - 1) * tg) / n : usableW;
   const colLeft = t => m + t * (colW + tg);
 
@@ -305,7 +311,7 @@ function arrangeYoko(d) {
   const startY = () => (page === 0 ? firstTop : m);
   let y = startY();
   let used = false;
-  d.items.forEach((it, i) => {
+  items.forEach((it, i) => {
     const h = L[i].h;
     if (used && y + h > P.h - m + 0.01) {
       col++;
@@ -323,6 +329,7 @@ function arrangeYoko(d) {
     used = true;
   });
   d.pages = Math.min(LIMITS.pages, Math.max(1, page + 1));
+  for (const it of d.items) if (!printable(it) && it.page >= d.pages) it.page = d.pages - 1;
   d.manual = false;
   return d;
 }
@@ -384,7 +391,7 @@ function sanitize(raw) {
     let id = typeof it.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(it.id) ? it.id : newId();
     if (ids.has(id) || id === 'title') id = newId();
     ids.add(id);
-    items.push({ id, text, author: str(it.author, LIMITS.author), size: optSize(it.size, SIZES), font: optFont(it.font), ...pos(it) });
+    items.push({ id, text, author: str(it.author, LIMITS.author), size: optSize(it.size, SIZES), font: optFont(it.font), print: it.print !== false, ...pos(it) });
   }
   const t = raw.title && typeof raw.title === 'object' ? raw.title : {};
   return {
@@ -398,7 +405,6 @@ function sanitize(raw) {
     dir: raw.dir === 'yoko' ? 'yoko' : 'tate',
     margin: num(raw.margin, 5, 50, DEFAULTS.margin),
     gap: num(raw.gap, 0, 60, DEFAULTS.gap),
-    tiers: Math.round(num(raw.tiers, 0, 4, DEFAULTS.tiers)),
     pageNum: raw.pageNum === true,
     pages,
     manual: raw.manual === true,
@@ -429,7 +435,7 @@ function emptyDoc() {
 // ファイル名に使えない字を除く
 function fileName(title) {
   const base = String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 40);
-  return (base || '句集') + '.pdf';
+  return (base || '作品集') + '.pdf';
 }
 
 // 字の描き方（キャンバスでの位置の補正）。dx, dy は字の大きさを 1 とした中心のずらし
@@ -442,7 +448,7 @@ function glyphShift(kind) {
 return {
   PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, LIMITS, DEFAULTS,
   toFullWidth, classify, tokenize, tokenizeYoko, splitLines, layoutColumns, layoutRows, layoutBlock, fontOf, sizeMm,
-  paper, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview,
+  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview,
   sanitize, sampleDoc, emptyDoc, fileName, glyphShift,
 };
 });
