@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ユルミ測り｜^1.2 と ~1.2 が許す版の範囲を、npm・Composer・pip・Cargo で比べる</title>
+<meta name="description" content="依存パッケージのバージョン指定（^1.2.3・~1.2・>=1.0 など）が許す版の範囲を、npm・Composer・pip・Cargo の4方式で同じ数直線に並べ、意味が食い違う所を示します。package.json・composer.json・requirements.txt・Cargo.toml を貼ると指定を固定・狭い・広い・危険に分け、書き換え案と待機期間の設定例を出します。処理はブラウザの中だけで、どこにも送りません。">
+<meta property="og:title" content="ユルミ測り｜その ^ と ~、どこまで緩い？">
+<meta property="og:description" content="バージョン指定が許す版の範囲を npm・Composer・pip・Cargo の4方式で並べ、食い違う所と、依存ファイルの緩すぎる指定を見つけます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yurumi-hakari/">
+<meta name="theme-color" content="#f1f1ec">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315191c'/%3E%3Cpath d='M5 22h22M5 22v-5M11 22v-3M16 22v-5M21 22v-3M27 22v-5' stroke='%23f1f1ec' stroke-width='2'/%3E%3Cpath d='M8 12h15' stroke='%23e0672c' stroke-width='3'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="./" aria-label="ユルミ測り トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 23h26M3 23v-6M9 23v-3M16 23v-6M23 23v-3M29 23v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h17" stroke="#d1541f" stroke-width="3.2" stroke-linecap="round"/></svg>ユルミ測り</a>
+  <nav aria-label="メイン"><a href="#hakaru">測る</a><a href="#shogo">版と照合</a><a href="#manifest">ファイル</a><a href="#taiki">待機期間</a><a href="#guides">解説</a></nav>
+</div></header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="h-top"><div class="w">
+  <p class="kicker rise">VERSION RANGE GAUGE ／ 依存の指定の隙間を測る</p>
+  <h1 id="h-top" class="rise">その <code class="sym">^</code> と <code class="sym">~</code>、<br><em>どこまで緩い</em>？</h1>
+  <p class="lead rise">同じ <code>~1.2</code> でも、npm では 1.3 の前まで、Composer では 2.0 の前まで入ります。バージョン指定が許す範囲を npm・Composer・pip・Cargo の4方式で同じ数直線に並べ、食い違う所を示します。依存ファイルを貼れば、緩すぎる指定を見つけて書き換え案を出します。処理はこのブラウザの中だけで、どこにも送りません。</p>
+  <ul class="legend4 rise" aria-label="幅の4段階">
+    <li class="lv-fixed"><b>固定</b><span>1つの版だけ。更新は手で行う</span></li>
+    <li class="lv-narrow"><b>狭い</b><span>修正（パッチ）の更新だけ入る</span></li>
+    <li class="lv-wide"><b>広い</b><span>機能追加（マイナー）の更新まで入る</span></li>
+    <li class="lv-danger"><b>危険</b><span>上限がない、または壊れる変更を含みうる版をまたぐ</span></li>
+  </ul>
+  <p class="caveat rise">判定は書き方の規則から出した<b>目安</b>で、安全を保証するものではありません。実際に入る版は、ロックファイル・ほかの依存との兼ね合い・公開されている版によって決まります。</p>
+</div></section>
+
+<section class="desk" id="hakaru" aria-labelledby="h-hakaru"><div class="w">
+  <h2 id="h-hakaru"><span class="no">1</span>1つの指定を4方式で測る</h2>
+  <p class="noad">入力する画面なので、広告は置いていません。入力は送信も保存もしません。</p>
+  <form class="gauge-form" id="rangeForm" autocomplete="off">
+    <label for="rangeInput" class="lbl">バージョン指定</label>
+    <div class="gauge-row">
+      <input type="text" id="rangeInput" class="range-in" spellcheck="false" autocapitalize="off" value="~1.2" aria-describedby="rangeHint">
+      <button type="submit" class="btn">測る</button>
+    </div>
+    <p class="hint" id="rangeHint">例を押すと入ります。演算子やカンマの書き方は方式ごとに違うので、書けない方式には近い書き方を添えます。</p>
+    <div class="chips" id="examples" role="group" aria-label="例"></div>
+  </form>
+
+  <div class="gauge" id="gauge" aria-live="polite">
+    <p class="verdict" id="verdict"></p>
+    <figure class="line-fig">
+      <div class="line-wrap" id="lineWrap"></div>
+      <figcaption class="line-cap">●は含む、○は含まない端です。数直線はリリース版（1.2.3 の形）だけを並べています。目盛りは等間隔ではなく、区切りになる版だけを置いています。</figcaption>
+    </figure>
+    <div class="tbl"><table class="sys-table">
+      <thead><tr><th scope="col">方式</th><th scope="col">幅</th><th scope="col">許す範囲</th><th scope="col">内部の書き方・メモ</th></tr></thead>
+      <tbody id="sysRows"></tbody>
+    </table></div>
+    <ul class="hints" id="hints"></ul>
+  </div>
+</div></section>
+
+<section class="desk alt" id="shogo" aria-labelledby="h-shogo"><div class="w">
+  <h2 id="h-shogo"><span class="no">2</span>公開されている版の一覧と照合する</h2>
+  <p>上の指定（<code id="shogoRange">~1.2</code>）に、どの版が当てはまるかを方式ごとに見ます。<code>npm view パッケージ名 versions --json</code> の出力や、カンマ・改行で区切った版の並びを貼ってください。プレリリース（1.3.0-beta.1 など）の扱いも方式ごとの既定に合わせます。</p>
+  <label for="versionsInput" class="lbl">版の一覧</label>
+  <textarea id="versionsInput" class="src small" rows="5" spellcheck="false" placeholder='["1.2.0","1.2.5","1.3.0","2.0.0"]'></textarea>
+  <div class="row">
+    <button type="button" class="btn" id="checkBtn">照合する</button>
+    <button type="button" class="btn ghost" id="versionsSample">例を入れる</button>
+  </div>
+  <p class="err" id="checkErr" role="alert" hidden></p>
+  <div id="checkOut" hidden>
+    <div class="picked" id="picked"></div>
+    <div class="tbl tall"><table class="ver-table">
+      <thead><tr><th scope="col">版</th><th scope="col">npm</th><th scope="col">Composer</th><th scope="col">pip</th><th scope="col">Cargo</th></tr></thead>
+      <tbody id="verRows"></tbody>
+    </table></div>
+    <p class="hint" id="checkNote"></p>
+  </div>
+</div></section>
+
+<section class="desk" id="manifest" aria-labelledby="h-manifest"><div class="w">
+  <h2 id="h-manifest"><span class="no">3</span>依存ファイルの指定をまとめて測る</h2>
+  <p>package.json・composer.json・requirements.txt・pyproject.toml・Cargo.toml を貼るか、ファイルを選んでください。形式は中身から見分けます。ファイルはこのブラウザの中だけで読み、送信も保存もしません。</p>
+  <div class="pane">
+    <div class="pane-head">
+      <label for="manifestInput" class="lbl">依存ファイル</label>
+      <label class="btn small ghost file">ファイルを選ぶ<input type="file" id="manifestFile" accept=".json,.txt,.toml,application/json,text/plain"></label>
+    </div>
+    <textarea id="manifestInput" class="src" rows="10" spellcheck="false" placeholder='{&#10;  "dependencies": {&#10;    "express": "^4.19.2"&#10;  }&#10;}'></textarea>
+    <p class="status" id="manifestStatus" aria-live="polite">ここに貼るか、ファイルをここに落としてください。</p>
+  </div>
+  <div class="row actions">
+    <button type="button" class="btn" id="scanBtn">測る</button>
+    <span class="samples" role="group" aria-label="例を入れる">例：
+      <button type="button" class="btn small ghost" data-sample="npm">package.json</button>
+      <button type="button" class="btn small ghost" data-sample="composer">composer.json</button>
+      <button type="button" class="btn small ghost" data-sample="requirements">requirements.txt</button>
+      <button type="button" class="btn small ghost" data-sample="cargo">Cargo.toml</button>
+    </span>
+  </div>
+  <p class="err" id="scanErr" role="alert" hidden></p>
+  <div id="scanOut" hidden>
+    <p class="meta" id="scanMeta"></p>
+    <div class="counts" role="group" aria-label="幅ごとの件数と絞り込み">
+      <button type="button" class="count lv-danger" data-f="danger" aria-pressed="false"><b class="num" id="nDanger">0</b><span>危険</span></button>
+      <button type="button" class="count lv-wide" data-f="wide" aria-pressed="false"><b class="num" id="nWide">0</b><span>広い</span></button>
+      <button type="button" class="count lv-narrow" data-f="narrow" aria-pressed="false"><b class="num" id="nNarrow">0</b><span>狭い</span></button>
+      <button type="button" class="count lv-fixed" data-f="fixed" aria-pressed="false"><b class="num" id="nFixed">0</b><span>固定</span></button>
+      <button type="button" class="count all" data-f="all" aria-pressed="true"><b class="num" id="nAll">0</b><span>すべて</span></button>
+    </div>
+    <p class="hint" id="scanNote"></p>
+    <ol class="deps" id="deps"></ol>
+    <div class="row"><button type="button" class="btn ghost" id="copySugg">書き換え案を一覧でコピー</button></div>
+  </div>
+</div></section>
+
+<section class="desk alt" id="taiki" aria-labelledby="h-taiki"><div class="w">
+  <h2 id="h-taiki"><span class="no">4</span>公開されたばかりの版を待つ設定</h2>
+  <p>範囲を狭めても、範囲の中に乗っ取られた版が公開されれば入ってしまいます。公開から日が浅い版を入れない「待機期間」を決めておくと、問題の版が取り下げられるまでの時間を稼げます。日数を選ぶと、3つの道具の設定例を出します。</p>
+  <div class="row days">
+    <label for="days" class="lbl">待つ日数</label>
+    <input type="number" id="days" class="num-in" min="1" max="90" step="1" value="3" inputmode="numeric">
+    <span class="hint">日（1〜90）</span>
+  </div>
+  <div class="configs">
+    <figure class="cfg">
+      <figcaption><b>pnpm</b>　<code>pnpm-workspace.yaml</code>（分で書く。pnpm 10.16 で追加、pnpm 11 からは既定で 1440 分）</figcaption>
+      <pre><code id="cfgPnpm"></code></pre>
+      <button type="button" class="btn small ghost copy" data-copy="cfgPnpm">コピー</button>
+    </figure>
+    <figure class="cfg">
+      <figcaption><b>npm</b>　<code>.npmrc</code>（日で書く。npm 11.10.0 で追加）</figcaption>
+      <pre><code id="cfgNpm"></code></pre>
+      <button type="button" class="btn small ghost copy" data-copy="cfgNpm">コピー</button>
+    </figure>
+    <figure class="cfg">
+      <figcaption><b>Renovate</b>　<code>renovate.json</code>（「3 days」の形。待っている間は更新の PR を作らない）</figcaption>
+      <pre><code id="cfgRenovate"></code></pre>
+      <button type="button" class="btn small ghost copy" data-copy="cfgRenovate">コピー</button>
+    </figure>
+  </div>
+  <p class="hint">Renovate の待機期間は、セキュリティの修正の更新には効きません。設定の詳しい意味は<a href="guide/taiki-kikan.html">待機期間の解説</a>にまとめています。</p>
+</div></section>
+
+<section class="guides" id="guides" aria-labelledby="h-guides"><div class="w">
+  <h2 id="h-guides">解説</h2>
+  <ul class="links">
+    <li><a href="guide/caret-tilde.html">^ と ~ の違い<span>4方式で意味が食い違う所と、同じ幅にそろえる書き方</span></a></li>
+    <li><a href="guide/zero-major.html">0.x の版の注意<span>1.0 になる前は、小数点の後ろが上がると壊れる変更を含みうる</span></a></li>
+    <li><a href="guide/shoryaku.html">省いた桁と比較の記号<span>「1.2」「&gt;1.2」「&lt;=1.3」「*」の読み方が方式で違う</span></a></li>
+    <li><a href="guide/lockfile.html">ロックファイルの役割<span>範囲は「入ってよい版」、ロックファイルは「入っている版」</span></a></li>
+    <li><a href="guide/taiki-kikan.html">待機期間（公開から日が浅い版を入れない）<span>pnpm・npm・Renovate の設定と、効かない場面</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="guides"></div>
+</div></section>
+
+</main>
+
+<footer class="foot"><div class="w"><a href="#guides">解説</a><a href="../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/yurumi.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

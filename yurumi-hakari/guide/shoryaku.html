@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f1f1ec">
+<title>省いた桁と比較の記号：「1.2」「&gt;1.2」「&lt;=1.3」の読み方｜ユルミ測り</title>
+<meta name="description" content="桁を省いた 1.2 や、&gt;1.2・&lt;=1.3・=1.2・* の意味は、npm・Cargo と Composer・pip で違います。省いた桁を x としてまとめるか、0 で埋めるかの違いと、条件の区切り方（空白・カンマ・||）を表にします。">
+<meta property="og:title" content="省いた桁と比較の記号：「1.2」「&gt;1.2」「&lt;=1.3」の読み方">
+<meta property="og:description" content="桁を省いた 1.2 や、&gt;1.2・&lt;=1.3・=1.2・* の意味は、npm・Cargo と Composer・pip で違います。省いた桁を x としてまとめるか、0 で埋めるかの違いと、条件の区切り方（空白・カンマ・||）を表にします。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yurumi-hakari/guide/shoryaku.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="ユルミ測り トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 23h26M3 23v-6M9 23v-3M16 23v-6M23 23v-3M29 23v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h17" stroke="#d1541f" stroke-width="3.2" stroke-linecap="round"/></svg>ユルミ測り</a>
+  <nav aria-label="メイン"><a href="../#hakaru">測る</a><a href="../#manifest">ファイル</a><a href="../#taiki">待機期間</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 省いた桁と比較の記号</p>
+<article class="doc">
+  <h1>省いた桁と比較の記号</h1>
+  <p class="lead"><code>1.2</code> のように桁を省いた書き方や、<code>&gt;1.2</code>・<code>&lt;=1.3</code> のような比較の意味は、方式によって 2 通りに分かれます。<b>npm と Cargo は省いた桁を「x（なんでもよい）」としてまとめ、Composer と pip は省いた桁を 0 で埋めます。</b></p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>早見表</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">書き方</th><th scope="col">npm</th><th scope="col">Composer</th><th scope="col">pip</th><th scope="col">Cargo</th></tr></thead><tbody><tr><th scope="row"><code>1.2.3</code></th><td>1.2.3 だけ</td><td>1.2.3 だけ</td><td><span class="badge lv-error">書けない</span>（<code>==1.2.3</code>）</td><td>1.2.3 以上 2.0.0 未満</td></tr><tr><th scope="row"><code>1.2</code></th><td>1.2.0 以上 1.3.0 未満</td><td>1.2.0 だけ</td><td><span class="badge lv-error">書けない</span></td><td>1.2.0 以上 2.0.0 未満</td></tr><tr><th scope="row"><code>=1.2</code></th><td>1.2.0 以上 1.3.0 未満</td><td>1.2.0 だけ</td><td><code>==1.2</code> は 1.2.0 だけ</td><td>1.2.0 以上 1.3.0 未満</td></tr><tr><th scope="row"><code>&gt;1.2</code></th><td><b>1.3.0 以上</b></td><td>1.2.0 より大きい（1.2.1 から）</td><td>1.2 より大きい（1.2.1 から）</td><td><b>1.3.0 以上</b></td></tr><tr><th scope="row"><code>&lt;=1.3</code></th><td><b>1.4.0 未満</b>（1.3.9 も入る）</td><td>1.3.0 以下</td><td>1.3 以下</td><td><b>1.4.0 未満</b></td></tr><tr><th scope="row"><code>&gt;=1.2</code></th><td>1.2.0 以上</td><td>1.2.0 以上</td><td>1.2 以上</td><td>1.2.0 以上</td></tr><tr><th scope="row"><code>&lt;1.2</code></th><td>1.2.0 未満</td><td>1.2.0 未満</td><td>1.2 未満</td><td>1.2.0 未満</td></tr><tr><th scope="row"><code>*</code></th><td>すべて</td><td>すべて</td><td><span class="badge lv-error">書けない</span>（指定を書かない）</td><td>すべて</td></tr></tbody></table></div>
+  <p>npm と Cargo では <code>&gt;1.2</code> が「1.2.x のどれよりも大きい」、つまり 1.3.0 以上になります。Composer と pip では 1.2.0 より大きければよいので、1.2.1 も入ります。同じように <code>&lt;=1.3</code> は、npm と Cargo では 1.3.9 も入り、Composer と pip では 1.3.0 までです。</p>
+  <p>Cargo の <code>*</code> は書けますが、crates.io は <code>*</code> だけの指定を持つクレートの公開を受け付けません。</p>
+  <h2>条件のつなぎ方</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">方式</th><th scope="col">両方を満たす（かつ）</th><th scope="col">どちらか（または）</th><th scope="col">ハイフンの範囲</th></tr></thead><tbody><tr><th scope="row">npm</th><td>空白で区切る <code>&gt;=1.2.0 &lt;2.0.0</code></td><td><code>||</code></td><td><code>1.2.3 - 2.3.4</code></td></tr><tr><th scope="row">Composer</th><td>空白かカンマ <code>&gt;=1.2, &lt;2.0</code></td><td><code>||</code>（古い <code>|</code> も）</td><td><code>1.0 - 2.0</code></td></tr><tr><th scope="row">pip</th><td>カンマ <code>&gt;=1.2,&lt;2</code></td><td>なし</td><td>なし</td></tr><tr><th scope="row">Cargo</th><td>カンマ <code>&gt;=1.2, &lt;1.5</code></td><td>なし</td><td>なし</td></tr></tbody></table></div>
+  <p>npm ではカンマを書けません。pip と Cargo では空白だけで区切ると読めません。Composer と pip には「等しくない」（<code>!=</code>）があり、pip では <code>!=1.5.*</code> のように前方一致で除くこともできます。</p>
+  <h2>ハイフンの範囲の上の端</h2>
+  <p>npm と Composer のハイフンの範囲では、右側の版の桁を省くと、その桁は x とみなされます。<code>1.2.3 - 2.3</code> は 2.4.0 の前まで、<code>1.0 - 2.0</code> は 2.1 の前までです。右側を 3 桁で書けば、その版を含むところまでになります。</p>
+  <h2>プレリリースの扱い</h2>
+  <ul>
+    <li><b>npm と Cargo</b>：範囲の中に同じ 3 桁のプレリリースを書いたときだけ、その 3 桁のプレリリースが入ります。<code>&gt;=1.3.0-beta.1</code> は 1.3.0-beta.2 を入れますが、1.4.0-beta.1 は入れません。</li>
+    <li><b>Composer</b>：既定では安定版だけです。<code>@beta</code> のような安定度の指定や、プレリリースの版を書くと、その安定度以上のプレリリースも入ります。<code>&lt;2</code> は内部で 2.0.0 の開発版より前として比べるので、2.0.0 の RC は入りません。</li>
+    <li><b>pip</b>：指定の中にプレリリースを書いたとき、または当てはまるリリース版がないときに、プレリリースを選びます。</li>
+  </ul>
+  <p>ユルミ測りの数直線はリリース版だけを並べ、プレリリースは「公開されている版の一覧と照合する」でだけ扱います。</p>
+
+  <div class="box lv-wide"><p>ユルミ測りの判定は、各方式の公式の説明をもとにこのサイトで決めた規則による<b>目安</b>で、安全を保証するものではありません。実際に入る版は、ロックファイル・ほかの依存との兼ね合い・公開されている版・道具の版によって変わります。大事な判断の前には、各方式の公式の説明も確かめてください。</p></div>
+  <p><a class="btn" href="../#hakaru">指定を測ってみる</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul>
+    <li><a href="caret-tilde.html">^ と ~ の違い</a></li>
+    <li><a href="zero-major.html">0.x の版の注意</a></li>
+    <li><a href="lockfile.html">ロックファイルの役割</a></li>
+    <li><a href="taiki-kikan.html">待機期間（公開から日が浅い版を入れない）</a></li>
+  </ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../#guides">解説</a><a href="../../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+</body>
+</html>
