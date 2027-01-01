@@ -4,6 +4,7 @@
 'use strict';
 const T = window.Tatekumi;
 const PDF = window.TatekumiPdf;
+const H = window.TatekumiHozon;
 const $ = id => document.getElementById(id);
 const KEY = 'tatekumi-cho:v1';
 const DPI = 250;
@@ -26,6 +27,7 @@ function load() {
 }
 let saveTimer = 0;
 function save() {
+  hidePdfReady(); // 紙面が変わったら、前に作ったPDFのボタンは引っこめる
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) { /* 容量不足や非公開モードでは残さない */ }
@@ -611,20 +613,10 @@ cv.addEventListener('keydown', (e) => {
 });
 
 /* ---------- PDF ---------- */
-function toJpeg(canvas) {
-  return new Promise((resolve) => canvas.toBlob(b => resolve(b), 'image/jpeg', 0.92));
+function toJpeg(canvas, quality) {
+  return new Promise((resolve) => canvas.toBlob(b => resolve(b), 'image/jpeg', quality));
 }
-function download(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = el('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-async function makePdf(dpi) {
+async function makePdf(dpi, quality = 0.92) {
   const P = T.paper(doc);
   const k = dpi / 25.4;
   const c = document.createElement('canvas');
@@ -635,24 +627,77 @@ async function makePdf(dpi) {
   for (let i = 0; i < doc.pages; i++) {
     $('pdfStatus').textContent = `${i + 1} / ${doc.pages} ページ目を描いています…`;
     renderPage(ctx, i, k, { guides: false });
-    const blob = await toJpeg(c);
+    const blob = await toJpeg(c, quality);
     if (!blob) throw new Error('画像にできませんでした');
     pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
   }
   const ptK = 72 / 25.4;
   return PDF.buildPdf(pages, { wPt: P.w * ptK, hPt: P.h * ptK, title: doc.title.text.trim() || '作品集', date: new Date() });
 }
+// コンビニ印刷のサービスは1ファイルの大きさに上限があるので、収まるまで解像度と画質を下げて作り直す
+async function makeConbiniPdf() {
+  let bytes = null;
+  for (const step of H.CONBINI_STEPS) {
+    bytes = await makePdf(step.dpi, step.quality);
+    if (H.fitsConbini(bytes.length)) return { bytes, fits: true };
+  }
+  return { bytes, fits: false };
+}
+const ios = H.isIOS(navigator);
+const inApp = H.isInAppBrowser(navigator);
+let pdfFile = null;
+function hidePdfReady() { $('pdfReady').hidden = true; }
+function showPdfReady(bytes, name, conbini) {
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  pdfFile = typeof File === 'function' ? new File([blob], name, { type: 'application/pdf' }) : null;
+  const url = H.objectUrl('pdf', blob);
+  const dl = $('aPdfDl');
+  dl.href = url;
+  dl.download = name;
+  $('aPdfOpen').href = url;
+  $('bPdfShare').hidden = !(pdfFile && H.canShareFile(pdfFile));
+  const size = H.formatSize(bytes.length);
+  const what = `${doc.pages}ページのPDF「${name}」（${size}）`;
+  $('pdfReadyMsg').textContent = ios
+    ? `${what}ができました。「PDFをダウンロード」を押すと、「ファイル」アプリの「ダウンロード」に入ります。`
+    : `${what}を保存しました。保存されていないときは、下のボタンを押してください。`;
+  const hints = [];
+  if (!$('bPdfShare').hidden) hints.push(`「共有・「ファイル」に保存」からは、「"ファイル"に保存」やAirDrop${conbini ? '、コンビニ印刷のアプリ' : ''}を選べます。`);
+  hints.push('「PDFを開く」で開いたときは、画面の共有ボタン（四角から矢印が出ている形）から保存できます。');
+  if (inApp) hints.push('LINEなどのアプリの中で開いていると、保存できないことがあります。そのときは、メニューから「Safariで開く」（または「ブラウザで開く」）を選んでから、もう一度「PDFを保存」を押してください。');
+  $('pdfHint').textContent = hints.join('');
+  $('pdfReady').hidden = false;
+  // iPad・iPhone では、ここで自動で落とすと「ダウンロードしますか？」が二重に出たり止められたりするので、ボタンを押してもらう
+  if (!ios && !inApp) H.clickDownload(url, name);
+}
+$('bPdfShare').addEventListener('click', async () => {
+  if (!pdfFile) return;
+  const r = await H.shareFile(pdfFile);
+  if (r === 'failed') $('pdfStatus').textContent = '共有の画面を出せませんでした。「PDFをダウンロード」か「PDFを開く」を試してください。';
+});
 $('bPdf').addEventListener('click', async () => {
   const b = $('bPdf');
   if (!T.blocksOf(doc).length) { $('pdfStatus').textContent = 'PDFに出す作品がありません。一覧の「PDF」にチェックを入れてください。'; return; }
+  const conbini = $('sConbini').checked;
   b.disabled = true;
+  hidePdfReady();
   try {
     await ensureFonts();
     let bytes;
-    // 大きな画像を作れない端末（メモリの少ないスマホなど）では、解像度を下げてもう一度作る
-    try { bytes = await makePdf(DPI); } catch (e) { bytes = await makePdf(150); }
-    download(new Blob([bytes], { type: 'application/pdf' }), T.fileName(doc.title.text));
-    $('pdfStatus').textContent = `${doc.pages}ページのPDFを保存しました（${Math.max(1, Math.round(bytes.length / 1024))}KB）。`;
+    let note = '';
+    if (conbini) {
+      const r = await makeConbiniPdf();
+      bytes = r.bytes;
+      note = r.fits
+        ? 'コンビニ印刷の上限（1ファイル10MB）に収まっています。'
+        : `小さくしても10MBに収まりませんでした（${H.formatSize(bytes.length)}）。PDFに出す作品を減らし、2回に分けて保存してください。`;
+    } else {
+      // 大きな画像を作れない端末（メモリの少ないスマホなど）では、解像度を下げてもう一度作る
+      try { bytes = await makePdf(DPI); } catch (e) { bytes = await makePdf(150); }
+      if (!H.fitsConbini(bytes.length)) note = 'このままではコンビニ印刷の上限（1ファイル10MB）を超えます。コンビニで印刷するときは「コンビニで印刷する」にチェックを入れて、もう一度保存してください。';
+    }
+    $('pdfStatus').textContent = note;
+    showPdfReady(bytes, T.fileName(doc.title.text), conbini);
   } catch (e) {
     $('pdfStatus').textContent = 'PDFを作れませんでした。ページを減らすか、別のブラウザで試してください。';
   } finally {
@@ -681,9 +726,10 @@ function renderUnsaved() { $('unsaved').hidden = !isUnsaved(); }
 $('bExport').addEventListener('click', () => {
   const data = { app: 'tatekumi-cho', savedAt: new Date().toISOString(), ...doc };
   const name = T.fileName(doc.title.text).replace(/\.pdf$/, '') + '.json';
-  download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
+  H.download('json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
   markSaved();
-  $('fileStatus').textContent = `「${name}」という名前で、この端末に保存しました（ダウンロードした場所に入っています）。`;
+  $('fileStatus').textContent = `「${name}」という名前で、この端末に保存しました（${ios ? '「ファイル」アプリの「ダウンロード」' : 'ダウンロードした場所'}に入っています）。` +
+    (inApp ? 'LINEなどのアプリの中で開いていると保存できないことがあります。そのときはSafariで開き直してください。' : '');
 });
 $('fileImport').addEventListener('change', async () => {
   const f = $('fileImport').files && $('fileImport').files[0];

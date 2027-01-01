@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/tatekumi-cho/">
 <meta name="theme-color" content="#f3ecdd">
-<link rel="stylesheet" href="assets/style.css?v=20270101c">
+<link rel="stylesheet" href="assets/style.css?v=20270101d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f3ecdd'/%3E%3Crect x='7' y='4' width='18' height='24' fill='%23fffdf7' stroke='%231d1b18' stroke-width='1.5'/%3E%3Cpath d='M20 8v13M15 8v9M11 14v8' stroke='%231d1b18' stroke-width='2'/%3E%3Crect x='9' y='22' width='5' height='5' fill='%23b8382b'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -145,11 +145,21 @@
 
       <div class="card out">
         <h3 class="step-h"><b aria-hidden="true">3</b><span>PDFで保存する</span></h3>
+        <label class="check"><input id="sConbini" type="checkbox"> コンビニで印刷する（10MBまでに小さくする）</label>
         <div class="row">
           <button class="btn big wide" id="bPdf" type="button">PDFを保存</button>
           <span class="note" id="pdfStatus" role="status" aria-live="polite"></span>
         </div>
-        <p class="note">できたPDFは、紙に印刷したり、人に送ったりできます。PDFの中の文字は写真のようなもので、選んでコピーすることはできません。</p>
+        <div class="ready" id="pdfReady" hidden>
+          <p class="note" id="pdfReadyMsg"></p>
+          <div class="row">
+            <a class="btn" id="aPdfDl" href="#work">PDFをダウンロード</a>
+            <button class="btn ghost" id="bPdfShare" type="button" hidden>共有・「ファイル」に保存</button>
+            <a class="btn ghost" id="aPdfOpen" href="#work" target="_blank" rel="noopener">PDFを開く</a>
+          </div>
+          <p class="note" id="pdfHint"></p>
+        </div>
+        <p class="note">できたPDFは、紙に印刷したり、人に送ったりできます。PDFの中の文字は写真のようなもので、選んでコピーすることはできません。iPad・iPhoneでは、PDFができたあとに出る「PDFをダウンロード」か「共有・「ファイル」に保存」を押します。コンビニでの印刷のしかたは<a href="guide.html#g9">使い方ガイド</a>にあります。</p>
         <h3>あとで続きを作るために</h3>
         <p class="note">作りかけは、このブラウザに自動で残ります。ただ、ブラウザの記録を消したときや、別のスマホ・パソコンで続けたいときのために、「作業ファイル」に保存しておくと安心です。</p>
         <p class="note warn" id="unsaved" hidden>まだ作業ファイルに保存していない変更があります。</p>
@@ -193,7 +203,7 @@
   <ol class="steps">
     <li><b>作品を入れる</b><span>「1 作品を入れる」に、タイトル・作者・本文（歌詞）を入れて「紙面に足す」を押します。タイトルと作者はなくてもかまいません。改行したところで次の行（縦書きでは左の列）に移ります。</span></li>
     <li><b>紙面を見て整える</b><span>「2 紙面を見て整える」に、PDFになる紙面が出ます。作品を押して選び、動かすと場所を変えられます。文字の大きさや書体、紙の向き、縦書き・横書きは「紙面の見た目」で変えられます。入りきらないときは、ページが自動で増えます。</span></li>
-    <li><b>PDFで保存する</b><span>「PDFを保存」を押すと、全部のページが1つのPDFになります。PDFに出したくない作品は、「入れた作品」の一覧でチェックを外します。</span></li>
+    <li><b>PDFで保存する</b><span>「PDFを保存」を押すと、全部のページが1つのPDFになります。PDFに出したくない作品は、「入れた作品」の一覧でチェックを外します。コンビニで印刷するときは、「コンビニで印刷する」にチェックを入れてから保存します。</span></li>
     <li><b>続きはいつでも</b><span>作りかけはこのブラウザに自動で残ります。念のための控えや、別の端末で続けるときは「作業ファイルに保存」を使い、あとで「作業ファイルを開く」で戻します。</span></li>
   </ol>
   <h3>縦書きのときに自動で直すところ</h3>
@@ -210,8 +220,9 @@
   <p><a href="about.html">このサイトについて・プライバシー</a>　<a href="../">作品一覧へ</a></p>
 </div></footer>
 
-<script src="assets/tate.js?v=20270101c"></script>
-<script src="assets/pdf.js?v=20270101c"></script>
-<script src="assets/app.js?v=20270101c"></script>
+<script src="assets/tate.js?v=20270101d"></script>
+<script src="assets/pdf.js?v=20270101d"></script>
+<script src="assets/hozon.js?v=20270101d"></script>
+<script src="assets/app.js?v=20270101d"></script>
 </body>
 </html>
