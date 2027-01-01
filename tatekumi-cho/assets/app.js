@@ -1,0 +1,623 @@
+/* タテクミ帖の画面。組版の計算は tate.js（window.Tatekumi）、PDF の組み立ては pdf.js（window.TatekumiPdf）に任せ、
+   ここでは入力・キャンバスへの描画・ドラッグ・保存（JSON と localStorage）だけを行う。入力はどこにも送らない */
+(function () {
+'use strict';
+const T = window.Tatekumi;
+const PDF = window.TatekumiPdf;
+const $ = id => document.getElementById(id);
+const KEY = 'tatekumi-cho:v1';
+const DPI = 250;
+const INK = '#1d1b18';
+const SEL = '#b8382b';
+
+let doc = load() || T.sampleDoc();
+let cur = 0;          // 表示しているページ（0 から）
+let sel = null;       // 選んでいる句の id（題は 'title'）
+let editing = null;   // 文字を直している句の id
+
+/* ---------- 保存 ---------- */
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? T.sanitize(JSON.parse(raw)) : null;
+  } catch (e) { return null; }
+}
+let saveTimer = 0;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) { /* 容量不足や非公開モードでは残さない */ }
+  }, 300);
+}
+
+/* ---------- 部品 ---------- */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function option(value, label) {
+  const o = document.createElement('option');
+  o.value = String(value);
+  o.textContent = label;
+  return o;
+}
+function blockById(id) {
+  if (id === 'title') return String(doc.title.text || '').trim() ? { ...doc.title, kind: 'title', id: 'title' } : null;
+  const it = doc.items.find(i => i.id === id);
+  return it ? { ...it, kind: 'verse' } : null;
+}
+function target(id) { return id === 'title' ? doc.title : doc.items.find(i => i.id === id); }
+
+/* ---------- 書体の読み込み ---------- */
+function usedFonts() {
+  const ids = new Set([doc.font]);
+  if (doc.title.font) ids.add(doc.title.font);
+  for (const it of doc.items) if (it.font) ids.add(it.font);
+  return [...ids].map(T.fontOf);
+}
+function allText() {
+  return [doc.title.text, ...doc.items.map(i => i.text + i.author), '0123456789'].join('');
+}
+// 同梱の書体は文字の範囲ごとのファイルなので、使う字を渡して読み込みを待つ（待たずに描くと端末の書体で描かれる）
+function ensureFonts() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  const text = allText();
+  const jobs = usedFonts().filter(f => f.web).map(f => document.fonts.load(`${f.weight} 24px ${f.family}`, text).catch(() => null));
+  return Promise.all(jobs);
+}
+
+/* ---------- 描画 ---------- */
+function drawGlyph(ctx, g, k, font) {
+  const s = g.size * k;
+  ctx.font = `${font.weight} ${s}px ${font.family}`;
+  const x = g.x * k;
+  const y = g.y * k;
+  if (g.kind === 'rot') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillText(g.ch, 0, 0);
+    ctx.restore();
+  } else if (g.kind === 'tcy') {
+    const w = ctx.measureText(g.ch).width;
+    const fit = s * 0.96;
+    ctx.save();
+    ctx.translate(x, y);
+    if (w > fit) ctx.scale(fit / w, 1);
+    ctx.fillText(g.ch, 0, 0);
+    ctx.restore();
+  } else {
+    const sh = T.glyphShift(g.kind);
+    ctx.fillText(g.ch, x + sh.dx * s, y + sh.dy * s);
+  }
+}
+
+// 1ページを描く。k は 1mm あたりの画素数。guides が真なら余白の点線と選んだ句の枠も描く（PDF には描かない）
+function renderPage(ctx, page, k, opt) {
+  const o = opt || {};
+  const P = T.paper(doc);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, P.w * k, P.h * k);
+  if (o.guides) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(80,70,55,.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(doc.margin * k, doc.margin * k, (P.w - 2 * doc.margin) * k, (P.h - 2 * doc.margin) * k);
+    ctx.restore();
+  }
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const b of T.blocksOf(doc)) {
+    if (b.page !== page) continue;
+    const L = T.layoutBlock(b, doc);
+    const font = T.fontOf(L.font);
+    ctx.save();
+    ctx.translate(b.x * k, b.y * k);
+    for (const g of L.glyphs) drawGlyph(ctx, g, k, font);
+    ctx.restore();
+    if (o.guides && b.id === o.sel) {
+      ctx.save();
+      ctx.strokeStyle = SEL;
+      ctx.lineWidth = 2;
+      const p = 1.5;
+      ctx.strokeRect((b.x - L.w - p) * k, (b.y - p) * k, (L.w + 2 * p) * k, (L.h + 2 * p) * k);
+      ctx.restore();
+    }
+  }
+  if (doc.pageNum && doc.pages > 1) {
+    const f = T.fontOf(doc.font);
+    ctx.font = `${f.weight} ${3.5 * k}px ${f.family}`;
+    ctx.fillStyle = INK;
+    ctx.fillText(`${page + 1}`, (P.w / 2) * k, (P.h - Math.max(6, doc.margin / 2)) * k);
+  }
+}
+
+const cv = $('cv');
+const stage = $('stage');
+let viewK = 1; // 画面の CSS 画素 / mm
+function draw() {
+  const P = T.paper(doc);
+  const cssW = Math.max(200, Math.min(stage.clientWidth, doc.orient === 'landscape' ? 900 : 620));
+  const cssH = cssW * P.h / P.w;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  viewK = cssW / P.w;
+  cv.style.width = cssW + 'px';
+  cv.style.height = cssH + 'px';
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  renderPage(cv.getContext('2d'), cur, viewK * dpr, { guides: true, sel });
+  const n = doc.items.filter(i => i.page === cur).length + (doc.title.text.trim() && doc.title.page === cur ? 1 : 0);
+  cv.setAttribute('aria-label', `紙面のプレビュー ${cur + 1}ページ目（${n}件）`);
+  stage.classList.toggle('grab', !!sel);
+}
+let raf = 0;
+function redraw() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; draw(); });
+}
+function refresh() {
+  renderPages();
+  renderList();
+  renderSel();
+  redraw();
+  ensureFonts().then(redraw);
+}
+
+/* ---------- ページ ---------- */
+function renderPages() {
+  if (cur >= doc.pages) cur = doc.pages - 1;
+  const box = $('pages');
+  box.textContent = '';
+  for (let i = 0; i < doc.pages; i++) {
+    const b = el('button', 'pg', String(i + 1));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(i === cur));
+    b.setAttribute('aria-label', `${i + 1}ページ目`);
+    b.addEventListener('click', () => { cur = i; sel = null; refresh(); });
+    box.append(b);
+  }
+  const used = doc.items.some(it => it.page === cur) || (doc.title.text.trim() && doc.title.page === cur);
+  $('bDelPage').disabled = doc.pages <= 1 || !!used;
+  $('bDelPage').title = used ? 'このページの句を別のページへ移すと消せます' : '';
+  $('bAddPage').disabled = doc.pages >= T.LIMITS.pages;
+}
+$('bAddPage').addEventListener('click', () => {
+  if (doc.pages >= T.LIMITS.pages) return;
+  doc.pages++;
+  cur = doc.pages - 1;
+  sel = null;
+  save(); refresh();
+});
+$('bDelPage').addEventListener('click', () => {
+  if (doc.pages <= 1) return;
+  const shift = o => { if (o.page > cur) o.page--; };
+  doc.items.forEach(shift);
+  shift(doc.title);
+  doc.pages--;
+  cur = Math.max(0, cur - 1);
+  sel = null;
+  save(); refresh();
+});
+$('bArrange').addEventListener('click', () => {
+  doc = T.autoArrange(doc);
+  cur = 0;
+  save(); refresh();
+});
+
+/* ---------- 一覧 ---------- */
+function renderList() {
+  const list = $('list');
+  list.textContent = '';
+  $('count').textContent = doc.items.length ? `${doc.items.length}句` : '';
+  $('listEmpty').hidden = doc.items.length > 0;
+  doc.items.forEach((it, i) => {
+    const li = el('li', it.id === sel ? 'on' : '');
+    const pick = el('button', 'pick');
+    pick.type = 'button';
+    pick.append(el('span', 'qt', T.preview(it.text)));
+    const meta = el('span', 'meta', `${it.author ? it.author + '・' : ''}${it.page + 1}ページ目`);
+    pick.append(meta);
+    pick.addEventListener('click', () => { select(it.id, true); });
+    const ops = el('span', 'ops');
+    const btn = (label, aria, fn, dis) => {
+      const b = el('button', 'btn ghost xs', label);
+      b.type = 'button';
+      b.setAttribute('aria-label', aria);
+      b.disabled = !!dis;
+      b.addEventListener('click', fn);
+      ops.append(b);
+    };
+    btn('↑', `${i + 1}番目の句を前へ`, () => move(i, -1), i === 0);
+    btn('↓', `${i + 1}番目の句を後ろへ`, () => move(i, 1), i === doc.items.length - 1);
+    btn('直す', `${i + 1}番目の句を直す`, () => startEdit(it.id));
+    btn('消す', `${i + 1}番目の句を消す`, () => remove(it.id));
+    li.append(pick, ops);
+    list.append(li);
+  });
+}
+function move(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= doc.items.length) return;
+  [doc.items[i], doc.items[j]] = [doc.items[j], doc.items[i]];
+  if (!doc.manual) doc = T.autoArrange(doc);
+  save(); refresh();
+}
+function remove(id) {
+  const it = doc.items.find(i => i.id === id);
+  if (!it || !confirm(`「${T.preview(it.text)}」を消しますか？`)) return;
+  doc.items = doc.items.filter(i => i.id !== id);
+  if (sel === id) sel = null;
+  if (editing === id) endEdit();
+  if (!doc.manual) doc = T.autoArrange(doc);
+  save(); refresh();
+}
+
+/* ---------- 句を足す・直す ---------- */
+function newItem(text, author) {
+  return { id: T.newId(), text: text.slice(0, T.LIMITS.text), author: author.slice(0, T.LIMITS.author), size: null, font: null, page: cur, x: 0, y: 0 };
+}
+// 手で位置を動かしていなければ全体を並べ直す。動かしていれば、今のページの左上に置いて選ぶ（動かした配置を崩さない）
+function place(added) {
+  if (!doc.manual) {
+    doc = T.autoArrange(doc);
+    const last = doc.items.find(i => i.id === added[added.length - 1].id);
+    if (last) cur = last.page;
+    return;
+  }
+  const P = T.paper(doc);
+  let top = doc.margin;
+  for (const a of added) {
+    const it = doc.items.find(i => i.id === a.id);
+    const L = T.layoutBlock(it, doc);
+    const p = T.clampPos(doc.margin + L.w, top, L.w, L.h, P);
+    it.page = cur; it.x = p.x; it.y = p.y;
+    top = Math.min(P.h - doc.margin, top + 8);
+  }
+  sel = added[added.length - 1].id;
+}
+$('fAdd').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('qText').value;
+  if (!text.trim()) { $('qText').focus(); return; }
+  const author = $('qAuthor').value.trim();
+  if (editing) {
+    const it = doc.items.find(i => i.id === editing);
+    if (it) { it.text = text.slice(0, T.LIMITS.text); it.author = author.slice(0, T.LIMITS.author); }
+    endEdit();
+    if (!doc.manual) doc = T.autoArrange(doc);
+  } else {
+    if (doc.items.length >= T.LIMITS.items) { alert(`句は ${T.LIMITS.items} までです。`); return; }
+    const it = newItem(text, author);
+    doc.items.push(it);
+    place([it]);
+    $('qText').value = '';
+    $('qAuthor').value = '';
+  }
+  save(); refresh();
+  $('qText').focus();
+});
+$('bBulk').addEventListener('click', () => {
+  const got = T.parseBulk($('bulkText').value).slice(0, T.LIMITS.items - doc.items.length);
+  if (!got.length) return;
+  const added = got.map(g => newItem(g.text, g.author));
+  doc.items.push(...added);
+  place(added);
+  $('bulkText').value = '';
+  save(); refresh();
+});
+function startEdit(id) {
+  const it = doc.items.find(i => i.id === id);
+  if (!it) return;
+  editing = id;
+  $('qText').value = it.text;
+  $('qAuthor').value = it.author;
+  $('hAdd').textContent = '句を直す';
+  $('bAdd').textContent = '直した内容にする';
+  $('bCancelEdit').hidden = false;
+  $('fAdd').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('qText').focus({ preventScroll: true });
+}
+function endEdit() {
+  editing = null;
+  $('qText').value = '';
+  $('qAuthor').value = '';
+  $('hAdd').textContent = '句を足す';
+  $('bAdd').textContent = '紙面に足す';
+  $('bCancelEdit').hidden = true;
+}
+$('bCancelEdit').addEventListener('click', endEdit);
+
+/* ---------- 設定 ---------- */
+function fillSelects() {
+  T.FONTS.forEach(f => { $('sFont').append(option(f.id, f.label)); });
+  T.SIZES.forEach(s => $('sSize').append(option(s, `${s}pt`)));
+  T.TITLE_SIZES.forEach(s => $('sTitleSize').append(option(s, `${s}pt`)));
+  $('selFont').append(option('', '全体に合わせる'));
+  T.FONTS.forEach(f => $('selFont').append(option(f.id, f.label)));
+}
+function syncSettings() {
+  $('sTitle').value = doc.title.text;
+  $('sFont').value = doc.font;
+  $('sSize').value = String(doc.size);
+  $('sTitleSize').value = String(doc.titleSize);
+  $('sOrient').value = doc.orient;
+  setNear('sTrack', doc.track);
+  setNear('sLead', doc.lead);
+  setNear('sGap', doc.gap);
+  setNear('sTiers', doc.tiers);
+  setNear('sMargin', doc.margin);
+  $('sPageNum').checked = doc.pageNum;
+}
+// 読み込んだファイルの値が選択肢にないときは、いちばん近い選択肢を表示する（値そのものは変えない）
+function setNear(id, v) {
+  const s = $(id);
+  let best = s.options[0];
+  for (const o of s.options) if (Math.abs(Number(o.value) - v) < Math.abs(Number(best.value) - v)) best = o;
+  s.value = best.value;
+}
+$('sTitle').addEventListener('input', () => {
+  const had = !!doc.title.text.trim();
+  doc.title.text = $('sTitle').value.slice(0, T.LIMITS.title);
+  if (!had && doc.title.text.trim() && !doc.manual) doc = T.autoArrange(doc);
+  save(); refresh();
+});
+const numSet = { sSize: 'size', sTitleSize: 'titleSize', sTrack: 'track', sLead: 'lead', sGap: 'gap', sTiers: 'tiers', sMargin: 'margin' };
+for (const [id, key] of Object.entries(numSet)) {
+  $(id).addEventListener('change', () => {
+    doc[key] = Number($(id).value);
+    if (!doc.manual) doc = T.autoArrange(doc);
+    save(); refresh();
+  });
+}
+$('sFont').addEventListener('change', () => {
+  doc.font = $('sFont').value;
+  if (!doc.manual) doc = T.autoArrange(doc);
+  save(); refresh();
+});
+$('sOrient').addEventListener('change', () => {
+  doc.orient = $('sOrient').value === 'landscape' ? 'landscape' : 'portrait';
+  // 向きを変えると紙の幅が変わり、手で決めた位置は意味を失うので並べ直す
+  doc = T.autoArrange(doc);
+  cur = 0;
+  save(); refresh();
+});
+$('sPageNum').addEventListener('change', () => { doc.pageNum = $('sPageNum').checked; save(); refresh(); });
+
+/* ---------- 選んだ句 ---------- */
+function select(id, fromList) {
+  sel = id;
+  const b = id && blockById(id);
+  if (b && b.page !== cur) cur = b.page;
+  refresh();
+  if (fromList && b) stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function renderSel() {
+  const b = sel && blockById(sel);
+  if (!b) { sel = null; $('selPanel').hidden = true; return; }
+  $('selPanel').hidden = false;
+  const P = T.paper(doc);
+  $('selName').textContent = b.kind === 'title' ? `題「${b.text}」` : T.preview(b.text);
+  $('selRight').value = String(Math.round((P.w - b.x) * 2) / 2);
+  $('selTop').value = String(Math.round(b.y * 2) / 2);
+  const sizes = b.kind === 'title' ? T.TITLE_SIZES : T.SIZES;
+  const ss = $('selSize');
+  ss.textContent = '';
+  ss.append(option('', '全体に合わせる'));
+  sizes.forEach(s => ss.append(option(s, `${s}pt`)));
+  ss.value = b.size ? String(b.size) : '';
+  $('selFont').value = b.font || '';
+  const sp = $('selPage');
+  sp.textContent = '';
+  for (let i = 0; i < doc.pages; i++) sp.append(option(i, `${i + 1}ページ目`));
+  sp.value = String(b.page);
+  $('bSelEdit').hidden = b.kind === 'title';
+  $('bSelDel').textContent = b.kind === 'title' ? '題を消す' : '消す';
+}
+function setPos(id, x, y) {
+  const t = target(id);
+  const b = blockById(id);
+  if (!t || !b) return;
+  const L = T.layoutBlock(b, doc);
+  const p = T.clampPos(x, y, L.w, L.h, T.paper(doc));
+  t.x = p.x; t.y = p.y;
+  doc.manual = true;
+}
+$('selRight').addEventListener('change', () => {
+  const t = target(sel); if (!t) return;
+  const v = Number($('selRight').value);
+  if (Number.isFinite(v)) setPos(sel, T.paper(doc).w - v, t.y);
+  save(); refresh();
+});
+$('selTop').addEventListener('change', () => {
+  const t = target(sel); if (!t) return;
+  const v = Number($('selTop').value);
+  if (Number.isFinite(v)) setPos(sel, t.x, v);
+  save(); refresh();
+});
+$('selSize').addEventListener('change', () => {
+  const t = target(sel); if (!t) return;
+  t.size = $('selSize').value ? Number($('selSize').value) : null;
+  setPos(sel, t.x, t.y);
+  save(); refresh();
+});
+$('selFont').addEventListener('change', () => {
+  const t = target(sel); if (!t) return;
+  t.font = $('selFont').value || null;
+  save(); refresh();
+});
+$('selPage').addEventListener('change', () => {
+  const t = target(sel); if (!t) return;
+  t.page = Math.max(0, Math.min(doc.pages - 1, Number($('selPage').value)));
+  doc.manual = true;
+  cur = t.page;
+  save(); refresh();
+});
+document.querySelectorAll('[data-nudge]').forEach(b => {
+  b.addEventListener('click', () => {
+    const t = target(sel); if (!t) return;
+    const [dx, dy] = b.dataset.nudge.split(',').map(Number);
+    setPos(sel, t.x + dx, t.y + dy);
+    save(); refresh();
+  });
+});
+$('bSelEdit').addEventListener('click', () => { if (sel && sel !== 'title') startEdit(sel); });
+$('bSelDel').addEventListener('click', () => {
+  if (sel === 'title') {
+    doc.title.text = '';
+    sel = null;
+    syncSettings();
+    save(); refresh();
+  } else if (sel) remove(sel);
+});
+$('bSelOff').addEventListener('click', () => { sel = null; refresh(); });
+
+/* ---------- ドラッグ ----------
+   マウスとペンは押した句をそのままドラッグする。指では、まずタップで選び、選んだ句だけをドラッグで動かす。
+   Why not 指でも押したらすぐドラッグ: 紙面が画面の幅いっぱいになるスマホでは、紙面の上でスクロールできなくなる。
+   選んでいるあいだだけ touch-action: none にして（.grab）、選んでいないときは紙面の上でもスクロールできるようにしている */
+let drag = null;
+let tap = null;
+function toMm(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / viewK, y: (e.clientY - r.top) / viewK };
+}
+cv.addEventListener('pointerdown', (e) => {
+  const m = toMm(e);
+  const hit = T.hitTest(doc, cur, m.x, m.y, 2);
+  const direct = e.pointerType !== 'touch';
+  if (hit && (direct || hit === sel)) {
+    const t = target(hit);
+    if (sel !== hit) { sel = hit; refresh(); }
+    drag = { id: hit, dx: m.x - t.x, dy: m.y - t.y, pid: e.pointerId, moved: false };
+    cv.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  } else {
+    tap = { x: e.clientX, y: e.clientY, hit, pid: e.pointerId };
+  }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const m = toMm(e);
+  setPos(drag.id, m.x - drag.dx, m.y - drag.dy);
+  drag.moved = true;
+  redraw();
+});
+function endDrag(e) {
+  if (drag && e.pointerId === drag.pid) {
+    if (drag.moved) { save(); renderSel(); }
+    drag = null;
+    return;
+  }
+  if (tap && e.pointerId === tap.pid && e.type === 'pointerup') {
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) { sel = tap.hit; refresh(); }
+  }
+  tap = null;
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('keydown', (e) => {
+  if (!sel) return;
+  const map = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  const d = map[e.key];
+  if (d) {
+    e.preventDefault();
+    const t = target(sel);
+    const step = e.shiftKey ? 5 : 1;
+    setPos(sel, t.x + d[0] * step, t.y + d[1] * step);
+    save(); refresh();
+  } else if (e.key === 'Escape') {
+    sel = null; refresh();
+  }
+});
+
+/* ---------- PDF ---------- */
+function toJpeg(canvas) {
+  return new Promise((resolve) => canvas.toBlob(b => resolve(b), 'image/jpeg', 0.92));
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = el('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function makePdf(dpi) {
+  const P = T.paper(doc);
+  const k = dpi / 25.4;
+  const c = document.createElement('canvas');
+  c.width = Math.round(P.w * k);
+  c.height = Math.round(P.h * k);
+  const ctx = c.getContext('2d');
+  const pages = [];
+  for (let i = 0; i < doc.pages; i++) {
+    $('pdfStatus').textContent = `${i + 1} / ${doc.pages} ページ目を描いています…`;
+    renderPage(ctx, i, k, { guides: false });
+    const blob = await toJpeg(c);
+    if (!blob) throw new Error('画像にできませんでした');
+    pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
+  }
+  const ptK = 72 / 25.4;
+  return PDF.buildPdf(pages, { wPt: P.w * ptK, hPt: P.h * ptK, title: doc.title.text.trim() || '句集', date: new Date() });
+}
+$('bPdf').addEventListener('click', async () => {
+  const b = $('bPdf');
+  b.disabled = true;
+  try {
+    await ensureFonts();
+    let bytes;
+    // 大きな画像を作れない端末（メモリの少ないスマホなど）では、解像度を下げてもう一度作る
+    try { bytes = await makePdf(DPI); } catch (e) { bytes = await makePdf(150); }
+    download(new Blob([bytes], { type: 'application/pdf' }), T.fileName(doc.title.text));
+    $('pdfStatus').textContent = `${doc.pages}ページのPDFを保存しました（${Math.max(1, Math.round(bytes.length / 1024))}KB）。`;
+  } catch (e) {
+    $('pdfStatus').textContent = 'PDFを作れませんでした。ページを減らすか、別のブラウザで試してください。';
+  } finally {
+    b.disabled = false;
+  }
+});
+
+/* ---------- 作業内容のファイル ---------- */
+$('bExport').addEventListener('click', () => {
+  const data = { app: 'tatekumi-cho', savedAt: new Date().toISOString(), ...doc };
+  const name = T.fileName(doc.title.text).replace(/\.pdf$/, '') + '.json';
+  download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
+  $('fileStatus').textContent = `「${name}」を保存しました。`;
+});
+$('fileImport').addEventListener('change', async () => {
+  const f = $('fileImport').files && $('fileImport').files[0];
+  $('fileImport').value = '';
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) { $('fileStatus').textContent = 'ファイルが大きすぎます（2MB まで）。'; return; }
+  try {
+    const d = T.sanitize(JSON.parse(await f.text()));
+    if (!d) throw new Error('形が違う');
+    if (doc.items.length && !confirm('いまの紙面を、読み込んだファイルの内容に置き換えますか？')) return;
+    doc = d; cur = 0; sel = null; endEdit();
+    syncSettings(); save(); refresh();
+    $('fileStatus').textContent = `「${f.name}」を開きました（${doc.items.length}句・${doc.pages}ページ）。`;
+  } catch (e) {
+    $('fileStatus').textContent = 'このファイルは開けませんでした。タテクミ帖で保存した JSON ファイルを選んでください。';
+  }
+});
+$('bNew').addEventListener('click', () => {
+  if (doc.items.length && !confirm('句と設定をすべて消して、白紙から始めますか？（先に「作業内容をJSONで保存」しておくと、あとで戻せます）')) return;
+  doc = T.emptyDoc(); cur = 0; sel = null; endEdit();
+  syncSettings(); save(); refresh();
+});
+
+/* ---------- 始める ---------- */
+fillSelects();
+syncSettings();
+refresh();
+if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
+let rw = 0;
+window.addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(redraw, 100); });
+})();

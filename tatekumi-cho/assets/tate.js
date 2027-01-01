@@ -1,0 +1,343 @@
+/* タテクミ帖：縦書きの組版の計算（字の位置・自動の並べ方・保存値の検査）
+   ブラウザでは window.Tatekumi、Node では module.exports として使う。画面とキャンバスに依存しない計算だけを置く。
+   長さの単位はすべて mm、字の大きさの入力だけ pt（1pt = 25.4/72 mm）。句の位置は「句の右上の角」を紙の左上からの mm で持つ */
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Tatekumi = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+
+const PT_MM = 25.4 / 72;
+const A4 = { w: 210, h: 297 };
+
+// 書体。weight は fonts/ に同梱した太さ（1書体1太さ）。system は端末の書体で、読み込みを待たない
+const FONTS = [
+  { id: 'yuji', label: '筆（Yuji Syuku）', family: '"Yuji Syuku"', weight: 400, web: true },
+  { id: 'kaisei', label: '明朝（Kaisei Opti）', family: '"Kaisei Opti"', weight: 700, web: true },
+  { id: 'shippori', label: '太い明朝（Shippori Mincho B1）', family: '"Shippori Mincho B1"', weight: 800, web: true },
+  { id: 'maru', label: '丸ゴシック（Zen Maru Gothic）', family: '"Zen Maru Gothic"', weight: 900, web: true },
+  { id: 'kaku', label: '角ゴシック（Zen Kaku Gothic New）', family: '"Zen Kaku Gothic New"', weight: 900, web: true },
+  { id: 'mincho', label: '端末の明朝', family: '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif', weight: 400, web: false },
+  { id: 'gothic', label: '端末のゴシック', family: '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif', weight: 400, web: false },
+];
+const SIZES = [10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48];
+const TITLE_SIZES = [16, 20, 24, 28, 32, 36, 42, 48, 56, 64];
+const AUTHOR_RATIO = 0.62; // 作者名は句の字の 0.62 倍
+const LIMITS = { items: 300, text: 400, author: 40, title: 60, pages: 60 };
+
+const DEFAULTS = {
+  font: 'yuji', size: 20, titleSize: 32, track: 0.08, lead: 1.7,
+  orient: 'portrait', margin: 20, gap: 12, tiers: 0, pageNum: false,
+};
+
+// 縦書きで 90 度回して置く字（横書き用の形のままだと向きが合わないもの）。
+// Why not 縦書き用の互換文字（︵ ﹁ など）に置き換える: 同梱の書体がその範囲を持っているとは限らず、持たないと別の書体で描かれて浮く
+const ROTATE = new Set(Array.from('ー－—―‐‑–~～〜…‥「」『』（）［］【】〔〕｛｝〈〉《》＜＞＝：；｜＿‘’ｰ'));
+// 字の枠の右上へ寄せる句読点と、少し右上へ寄せる小書きの仮名（横書きの形は枠の左下に寄っている）
+const PUNCT = new Set(Array.from('、。，．'));
+const SMALL = new Set(Array.from('ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ'));
+// 前の字にくっつける結合文字（濁点・半濁点の結合形と異体字セレクタ）
+const COMBINING = /^[\u3099\u309a\ufe00-\ufe0f\u{e0100}-\u{e01ef}]$/u;
+
+function toFullWidth(ch) {
+  const c = ch.codePointAt(0);
+  if (ch === '"') return '”';
+  if (c >= 0x21 && c <= 0x7e) return String.fromCodePoint(c + 0xfee0);
+  return ch;
+}
+
+// 1字の種類と送り（字の大きさを 1 とした長さ）
+function classify(ch) {
+  const f = toFullWidth(ch);
+  if (f === '　') return { ch: '', kind: 'space', adv: 1 };
+  if (f === '“') return { ch: '〝', kind: 'up', adv: 1 };
+  if (f === '”' || f === '＂') return { ch: '〟', kind: 'up', adv: 1 };
+  if (ROTATE.has(f)) return { ch: f, kind: 'rot', adv: 1 };
+  if (PUNCT.has(f)) return { ch: f, kind: 'punct', adv: 1 };
+  if (SMALL.has(f)) return { ch: f, kind: 'small', adv: 1 };
+  return { ch: f, kind: 'up', adv: 1 };
+}
+
+// 1行（縦の1列）を字の並びにする。2桁の半角数字と「!?」の2字は、1字分の枠に横に並べる（縦中横）。
+// 3桁以上の数字は縦中横にすると潰れて読めないので、全角にして1字ずつ立てる
+function tokenize(line) {
+  const out = [];
+  const re = /([0-9]+)|([!?]+)|( )|([\s\S])/gu;
+  for (const m of String(line).matchAll(re)) {
+    if (m[1] !== undefined || m[2] !== undefined) {
+      const run = m[0];
+      if (run.length === 2) out.push({ ch: run, kind: 'tcy', adv: 1 });
+      else for (const c of run) out.push(classify(c));
+    } else if (m[3] !== undefined) {
+      out.push({ ch: '', kind: 'space', adv: 0.5 });
+    } else if (COMBINING.test(m[4]) && out.length && out[out.length - 1].ch) {
+      out[out.length - 1].ch += m[4];
+    } else {
+      out.push(classify(m[4]));
+    }
+  }
+  return out;
+}
+
+// 入力を列（縦の行）に分ける。前後の空行は落とし、途中の空行は空の列として残す（列の間を空けたいとき用）
+function splitLines(text) {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$/u, ''));
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines;
+}
+
+// 縦の列を右から左へ並べる。返す字の位置 (x, y) は字の枠の中心で、塊の右上の角を原点に x は左がマイナス、y は下がプラス
+function layoutColumns(lines, size, track, lead, x0, y0) {
+  const unit = size * (1 + track);
+  const pitch = size * lead;
+  const glyphs = [];
+  let height = 0;
+  lines.forEach((line, c) => {
+    let y = 0;
+    let n = 0;
+    for (const t of tokenize(line)) {
+      if (t.kind !== 'space') glyphs.push({ ch: t.ch, kind: t.kind, x: x0 - (c * pitch + size / 2), y: y0 + y + size / 2, size });
+      y += t.adv * unit;
+      n++;
+    }
+    if (n) height = Math.max(height, y - track * size);
+  });
+  const width = lines.length ? (lines.length - 1) * pitch + size : 0;
+  return { glyphs, width, height };
+}
+
+function fontOf(id) { return FONTS.find(f => f.id === id) || FONTS[0]; }
+function sizeMm(pt) { return pt * PT_MM; }
+
+// 句（題）1つの組版。作者名は句の左に小さく1列、下の端を句のいちばん長い列の下にそろえる
+function layoutBlock(block, doc) {
+  const d = doc || DEFAULTS;
+  const isTitle = block.kind === 'title';
+  const pt = block.size || (isTitle ? d.titleSize : d.size);
+  const size = sizeMm(pt);
+  const track = d.track;
+  const main = layoutColumns(splitLines(block.text), size, track, d.lead, 0, 0);
+  let { width, height } = main;
+  const glyphs = main.glyphs;
+  const author = isTitle ? '' : String(block.author || '').trim();
+  if (author) {
+    const as = size * AUTHOR_RATIO;
+    const gap = width ? size * 0.55 : 0;
+    const probe = layoutColumns([author], as, track, 1, 0, 0);
+    const top = Math.max(0, height - probe.height);
+    const a = layoutColumns([author], as, track, 1, -(width + gap), top);
+    glyphs.push(...a.glyphs);
+    width += gap + as;
+    height = Math.max(height, top + probe.height);
+  }
+  return { glyphs, w: width, h: height, size, font: block.font || d.font };
+}
+
+function paper(doc) {
+  return doc && doc.orient === 'landscape' ? { w: A4.h, h: A4.w } : { w: A4.w, h: A4.h };
+}
+
+function blocksOf(doc) {
+  const list = [];
+  if (doc.title && String(doc.title.text || '').trim()) list.push({ ...doc.title, kind: 'title', id: 'title' });
+  for (const it of doc.items) list.push({ ...it, kind: 'verse' });
+  return list;
+}
+
+// 句の塊が紙の上で占める四角（mm）
+function bbox(block, doc) {
+  const L = layoutBlock(block, doc);
+  return { left: block.x - L.w, top: block.y, right: block.x, bottom: block.y + L.h, w: L.w, h: L.h };
+}
+
+// 指した点に重なる句（後から描いたものが上）。題は id 'title'
+function hitTest(doc, page, mx, my, pad) {
+  const p = pad || 0;
+  const list = blocksOf(doc).filter(b => b.page === page);
+  for (let i = list.length - 1; i >= 0; i--) {
+    const r = bbox(list[i], doc);
+    if (mx >= r.left - p && mx <= r.right + p && my >= r.top - p && my <= r.bottom + p) return list[i].id;
+  }
+  return null;
+}
+
+// 紙からはみ出さないように位置を収める（塊が紙より大きいときは右上をそろえる）
+function clampPos(x, y, w, h, P) {
+  const cx = Math.min(P.w, Math.max(Math.min(w, P.w), x));
+  const cy = Math.max(0, Math.min(Math.max(0, P.h - h), y));
+  return { x: Math.round(cx * 2) / 2, y: Math.round(cy * 2) / 2 };
+}
+
+// 自動の並べ方。題は1ページ目の右端に置き、句は右から左へ、段（上下の並び）を埋めてから次のページへ送る。
+// 段の数は tiers（0 なら入るだけ）。新しいページ数と、位置を入れた文書を返す（元の文書は変えない）
+function autoArrange(doc) {
+  const d = { ...doc, items: doc.items.map(it => ({ ...it })), title: doc.title ? { ...doc.title } : null };
+  const P = paper(d);
+  const m = d.margin;
+  const gx = d.gap;
+  const tg = 12;
+  const usableH = P.h - 2 * m;
+  const L = d.items.map(it => layoutBlock(it, d));
+  const maxH = Math.max(0, ...L.map(l => l.h));
+  const fit = maxH > 0 ? Math.max(1, Math.floor((usableH + tg) / (maxH + tg))) : 1;
+  const n = d.tiers > 0 ? Math.max(1, Math.min(d.tiers, fit)) : fit;
+  const tierH = n > 1 ? (usableH - (n - 1) * tg) / n : usableH;
+  const tierTop = t => m + t * (tierH + tg);
+
+  let firstRight = P.w - m;
+  if (d.title && String(d.title.text || '').trim()) {
+    const T = layoutBlock({ ...d.title, kind: 'title' }, d);
+    d.title.page = 0;
+    d.title.x = P.w - m;
+    d.title.y = m;
+    firstRight = P.w - m - T.w - gx * 1.5;
+  }
+  let page = 0;
+  let tier = 0;
+  const startX = () => (page === 0 ? firstRight : P.w - m);
+  let x = startX();
+  let used = false; // この段にもう句を置いたか
+  d.items.forEach((it, i) => {
+    const w = L[i].w;
+    if (used && x - w < m - 0.01) {
+      tier++;
+      if (tier >= n) { page++; tier = 0; }
+      x = startX();
+      used = false;
+    }
+    if (!used && page === 0 && x - w < m - 0.01 && x < P.w - m) {
+      // 題の左に入らないほど幅のある句は次のページへ
+      page++; tier = 0; x = startX();
+    }
+    it.page = page;
+    it.x = Math.round(x * 2) / 2;
+    it.y = Math.round(tierTop(tier) * 2) / 2;
+    x -= w + gx;
+    used = true;
+  });
+  d.pages = Math.min(LIMITS.pages, Math.max(1, page + 1));
+  d.manual = false;
+  return d;
+}
+
+let seq = 0;
+function newId() {
+  seq = (seq + 1) % 1e6;
+  return 'q' + Date.now().toString(36) + seq.toString(36);
+}
+
+// 空行で区切ったまとめての入力を、句の配列にする。各まとまりの最後の行が「―」か「—」で始まれば作者名として扱う
+function parseBulk(text) {
+  const blocks = String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/);
+  const out = [];
+  for (const b of blocks) {
+    const lines = splitLines(b);
+    if (!lines.length) continue;
+    let author = '';
+    const last = lines[lines.length - 1].trim();
+    if (lines.length > 1 && /^[―—–]+/u.test(last)) {
+      author = last.replace(/^[―—–]+\s*/u, '');
+      lines.pop();
+    }
+    out.push({ text: lines.join('\n').slice(0, LIMITS.text), author: author.slice(0, LIMITS.author) });
+  }
+  return out;
+}
+
+// 列の中身を1行の見出しにする（一覧に出す用）
+function preview(text) {
+  return splitLines(text).map(l => l.trim()).filter(Boolean).join('／');
+}
+
+function num(v, lo, hi, def) {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def;
+}
+function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
+function optSize(v, list) { return list.includes(v) ? v : null; }
+function optFont(v) { return FONTS.some(f => f.id === v) ? v : null; }
+
+// 保存値（localStorage や読み込んだファイル）を検査して、形の崩れたところを既定値に戻す。形そのものが違えば null
+function sanitize(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items)) return null;
+  const orient = raw.orient === 'landscape' ? 'landscape' : 'portrait';
+  const P = orient === 'landscape' ? { w: A4.h, h: A4.w } : A4;
+  const pages = Math.round(num(raw.pages, 1, LIMITS.pages, 1));
+  const pos = (o) => ({
+    page: Math.round(num(o.page, 0, pages - 1, 0)),
+    x: num(o.x, 0, P.w, P.w - DEFAULTS.margin),
+    y: num(o.y, 0, P.h, DEFAULTS.margin),
+  });
+  const ids = new Set();
+  const items = [];
+  for (const it of raw.items.slice(0, LIMITS.items)) {
+    if (!it || typeof it !== 'object') continue;
+    const text = str(it.text, LIMITS.text);
+    if (!text.trim()) continue;
+    let id = typeof it.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(it.id) ? it.id : newId();
+    if (ids.has(id) || id === 'title') id = newId();
+    ids.add(id);
+    items.push({ id, text, author: str(it.author, LIMITS.author), size: optSize(it.size, SIZES), font: optFont(it.font), ...pos(it) });
+  }
+  const t = raw.title && typeof raw.title === 'object' ? raw.title : {};
+  return {
+    v: 1,
+    font: optFont(raw.font) || DEFAULTS.font,
+    size: optSize(raw.size, SIZES) || DEFAULTS.size,
+    titleSize: optSize(raw.titleSize, TITLE_SIZES) || DEFAULTS.titleSize,
+    track: num(raw.track, 0, 0.6, DEFAULTS.track),
+    lead: num(raw.lead, 1.2, 3, DEFAULTS.lead),
+    orient,
+    margin: num(raw.margin, 5, 50, DEFAULTS.margin),
+    gap: num(raw.gap, 0, 60, DEFAULTS.gap),
+    tiers: Math.round(num(raw.tiers, 0, 4, DEFAULTS.tiers)),
+    pageNum: raw.pageNum === true,
+    pages,
+    manual: raw.manual === true,
+    title: { text: str(t.text, LIMITS.title), size: optSize(t.size, TITLE_SIZES), font: optFont(t.font), ...pos(t) },
+    items,
+  };
+}
+
+// 初めて開いたときの見本（このツールのために書いた句）
+function sampleDoc() {
+  const d = {
+    ...DEFAULTS, v: 1, pages: 1, manual: false,
+    title: { text: '新春句会', size: null, font: null, page: 0, x: 0, y: 0 },
+    items: [
+      { text: '元日の　寝坊をゆるす　鐘の音', author: '春風' },
+      { text: '書き初めの　筆より先に　猫が来る', author: '墨丸' },
+      { text: '年賀状　一言添えて　三日過ぎ', author: '三日坊' },
+      { text: 'おせち箱\n数の子だけが\n先に減る', author: '小春' },
+    ].map(it => ({ ...it, id: newId(), size: null, font: null, page: 0, x: 0, y: 0 })),
+  };
+  return autoArrange(d);
+}
+
+function emptyDoc() {
+  return { ...DEFAULTS, v: 1, pages: 1, manual: false, title: { text: '', size: null, font: null, page: 0, x: A4.w - DEFAULTS.margin, y: DEFAULTS.margin }, items: [] };
+}
+
+// ファイル名に使えない字を除く
+function fileName(title) {
+  const base = String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 40);
+  return (base || '句集') + '.pdf';
+}
+
+// 字の描き方（キャンバスでの位置の補正）。dx, dy は字の大きさを 1 とした中心のずらし
+function glyphShift(kind) {
+  if (kind === 'punct') return { dx: 0.5, dy: -0.5 };
+  if (kind === 'small') return { dx: 0.1, dy: -0.12 };
+  return { dx: 0, dy: 0 };
+}
+
+return {
+  PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, LIMITS, DEFAULTS,
+  toFullWidth, classify, tokenize, splitLines, layoutColumns, layoutBlock, fontOf, sizeMm,
+  paper, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview,
+  sanitize, sampleDoc, emptyDoc, fileName, glyphShift,
+};
+});

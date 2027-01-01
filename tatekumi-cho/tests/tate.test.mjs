@@ -1,0 +1,191 @@
+// タテクミ帖の組版の計算 (assets/tate.js) のテスト。node --test tatekumi-cho/tests/ で実行する
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const T = require('../assets/tate.js')
+
+const near = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} ≠ ${b}`)
+
+test('長音・かっこ・ダッシュは回して置き、句読点と小書きの仮名は右上へ寄せる種類になる', () => {
+  assert.equal(T.classify('ー').kind, 'rot')
+  assert.equal(T.classify('「').kind, 'rot')
+  assert.equal(T.classify('(').kind, 'rot')
+  assert.equal(T.classify('(').ch, '（')
+  assert.equal(T.classify('、').kind, 'punct')
+  assert.equal(T.classify('。').kind, 'punct')
+  assert.equal(T.classify('ゃ').kind, 'small')
+  assert.equal(T.classify('ッ').kind, 'small')
+  assert.equal(T.classify('猫').kind, 'up')
+})
+
+test('半角の英字は全角にして立て、全角スペースは1字分、半角スペースは半字分あける', () => {
+  assert.deepEqual(T.classify('A'), { ch: 'Ａ', kind: 'up', adv: 1 })
+  assert.deepEqual(T.tokenize('　').map(t => [t.kind, t.adv]), [['space', 1]])
+  assert.deepEqual(T.tokenize(' ').map(t => [t.kind, t.adv]), [['space', 0.5]])
+})
+
+test('2桁の数字と「!?」は1字分の枠に横に並べ（縦中横）、1桁と3桁以上は全角で1字ずつ立てる', () => {
+  assert.deepEqual(T.tokenize('12月').map(t => [t.ch, t.kind]), [['12', 'tcy'], ['月', 'up']])
+  assert.deepEqual(T.tokenize('!?').map(t => [t.ch, t.kind]), [['!?', 'tcy']])
+  assert.deepEqual(T.tokenize('3日').map(t => t.ch), ['３', '日'])
+  assert.deepEqual(T.tokenize('2027').map(t => t.ch), ['２', '０', '２', '７'])
+})
+
+test('結合する濁点と異体字セレクタは前の字と1字にまとめる', () => {
+  const toks = T.tokenize('か\u3099葛\u{e0100}')
+  assert.equal(toks.length, 2)
+  assert.equal(toks[0].ch, 'か\u3099')
+  assert.equal(toks[1].ch, '葛\u{e0100}')
+})
+
+test('前後の空行は落とし、途中の空行は空の列として残す', () => {
+  assert.deepEqual(T.splitLines('\n\n一行目\r\n\n三行目\n\n'), ['一行目', '', '三行目'])
+  assert.deepEqual(T.splitLines(''), [])
+})
+
+test('列は右から左へ並び、1列目の字は塊の右上から下へ字の大きさ×(1+字間)ずつ進む', () => {
+  const L = T.layoutColumns(['あい', 'う'], 10, 0.1, 2, 0, 0)
+  assert.equal(L.glyphs.length, 3)
+  near(L.glyphs[0].x, -5, '1列目の中心')
+  near(L.glyphs[0].y, 5, '1字目の中心')
+  near(L.glyphs[1].y, 16, '2字目は 11mm 下')
+  near(L.glyphs[2].x, -25, '2列目は行送り 20mm 左')
+  near(L.width, 30, '幅 = (列数-1)×行送り + 字の大きさ')
+  near(L.height, 21, '高さは最後の字の字間を含めない')
+})
+
+test('作者名は句の左に小さく置き、下の端を句のいちばん長い列にそろえる', () => {
+  const doc = { ...T.DEFAULTS, track: 0, lead: 1.5 }
+  const L = T.layoutBlock({ text: 'あいうえお', author: '春', size: 20 }, doc)
+  const s = 20 * T.PT_MM
+  const a = L.glyphs[L.glyphs.length - 1]
+  assert.equal(a.ch, '春')
+  near(a.size, s * T.AUTHOR_RATIO, '作者名の大きさ')
+  near(a.y + a.size / 2, 5 * s, '作者名の下の端')
+  assert.ok(a.x < -s, '作者名は句より左')
+  near(L.h, 5 * s, '高さは句の長さ')
+  near(L.w, s + s * 0.55 + s * T.AUTHOR_RATIO, '幅に作者名の列を含む')
+})
+
+test('句ごとの大きさを指定しなければ全体の大きさを使い、題は題の大きさを使う', () => {
+  const doc = { ...T.DEFAULTS, size: 20, titleSize: 36 }
+  near(T.layoutBlock({ text: 'あ' }, doc).size, 20 * T.PT_MM, '句')
+  near(T.layoutBlock({ text: 'あ', size: 12 }, doc).size, 12 * T.PT_MM, '句ごとの指定')
+  near(T.layoutBlock({ text: 'あ', kind: 'title' }, doc).size, 36 * T.PT_MM, '題')
+})
+
+test('A4 は縦 210×297mm、横向きは 297×210mm', () => {
+  assert.deepEqual(T.paper({ orient: 'portrait' }), { w: 210, h: 297 })
+  assert.deepEqual(T.paper({ orient: 'landscape' }), { w: 297, h: 210 })
+})
+
+function docWith(n, extra = {}) {
+  const d = T.emptyDoc()
+  for (let i = 0; i < n; i++) d.items.push({ id: 'q' + i, text: '五七五の　句をここに　置いてみる', author: '作者', size: null, font: null, page: 0, x: 0, y: 0 })
+  return { ...d, ...extra }
+}
+
+test('自動で並べると、句は余白の内側に右から左へ並び、重ならない', () => {
+  const d = T.autoArrange(docWith(12))
+  const P = T.paper(d)
+  const boxes = d.items.map(it => ({ page: it.page, ...T.bbox(it, d) }))
+  for (const b of boxes) {
+    assert.ok(b.right <= P.w - d.margin + 1e-6, '右の余白')
+    assert.ok(b.left >= d.margin - 1e-6, '左の余白')
+    assert.ok(b.top >= d.margin - 1e-6 && b.bottom <= P.h - d.margin + 1e-6, '上下の余白')
+  }
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j]
+    if (a.page !== b.page) continue
+    const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    assert.ok(!overlap, `句 ${i} と ${j} が重なっている`)
+  }
+  assert.ok(d.items[0].x > d.items[1].x, '2句目は1句目の左')
+  assert.equal(d.manual, false)
+})
+
+test('1ページに入らない数はページを足して送り、段の数を指定すればそれ以上の段は作らない', () => {
+  const many = T.autoArrange(docWith(40))
+  assert.ok(many.pages > 1)
+  assert.equal(many.pages, Math.max(...many.items.map(it => it.page)) + 1)
+  const one = T.autoArrange(docWith(10, { tiers: 1 }))
+  assert.equal(new Set(one.items.map(it => it.y)).size, 1, '1段なら上の位置は全部同じ')
+})
+
+test('題があれば1ページ目の右端に置き、句はその左から並べる', () => {
+  const d = docWith(3)
+  d.title = { text: '句会', size: null, font: null, page: 0, x: 0, y: 0 }
+  const a = T.autoArrange(d)
+  const P = T.paper(a)
+  assert.equal(a.title.x, P.w - a.margin)
+  const t = T.bbox({ ...a.title, kind: 'title' }, a)
+  assert.ok(T.bbox(a.items[0], a).right < t.left, '1句目は題より左')
+})
+
+test('自動で並べても元の文書は変えない', () => {
+  const d = docWith(2)
+  T.autoArrange(d)
+  assert.equal(d.items[0].x, 0)
+})
+
+test('指した点に重なる句を返し、何もなければ null', () => {
+  const d = T.autoArrange(docWith(2))
+  const b = T.bbox(d.items[1], d)
+  assert.equal(T.hitTest(d, 0, (b.left + b.right) / 2, (b.top + b.bottom) / 2), 'q1')
+  assert.equal(T.hitTest(d, 0, 1, 1), null)
+  assert.equal(T.hitTest(d, 1, (b.left + b.right) / 2, (b.top + b.bottom) / 2), null, '別のページ')
+})
+
+test('位置は紙からはみ出さないように収め、0.5mm 単位に丸める', () => {
+  const P = { w: 210, h: 297 }
+  assert.deepEqual(T.clampPos(300, -5, 20, 100, P), { x: 210, y: 0 })
+  assert.deepEqual(T.clampPos(5, 290, 20, 100, P), { x: 20, y: 197 })
+  assert.deepEqual(T.clampPos(100.26, 50.74, 20, 100, P), { x: 100.5, y: 50.5 })
+})
+
+test('まとめての入力は空行で句に分け、「―」で始まる最後の行を作者名にする', () => {
+  const r = T.parseBulk('一句目の\n二行目\n― 春風\n\n\n二句目だけ\n')
+  assert.deepEqual(r, [{ text: '一句目の\n二行目', author: '春風' }, { text: '二句目だけ', author: '' }])
+  assert.deepEqual(T.parseBulk('\n\n'), [])
+})
+
+test('保存値が壊れていれば null、値の一部がおかしければ既定値に戻す', () => {
+  assert.equal(T.sanitize(null), null)
+  assert.equal(T.sanitize('x'), null)
+  assert.equal(T.sanitize({ items: 'x' }), null)
+  const s = T.sanitize({ items: [{ text: 'あ', x: 'x', page: 99, size: 999, font: 'nai' }, { text: '   ' }, 5], pages: 2, font: 'nai', track: -1 })
+  assert.equal(s.items.length, 1)
+  assert.equal(s.items[0].page, 1, 'ページは範囲に収める')
+  assert.equal(s.items[0].size, null)
+  assert.equal(s.items[0].font, null)
+  assert.equal(s.font, T.DEFAULTS.font)
+  assert.equal(s.track, 0)
+  assert.equal(s.title.text, '')
+})
+
+test('保存値の id が重なっていたり変な形なら付け直す', () => {
+  const s = T.sanitize({ items: [{ id: 'a', text: 'あ' }, { id: 'a', text: 'い' }, { id: 'title', text: 'う' }, { id: '<x>', text: 'え' }] })
+  const ids = s.items.map(it => it.id)
+  assert.equal(new Set(ids).size, 4)
+  assert.equal(ids[0], 'a')
+  assert.ok(!ids.includes('title'))
+  assert.ok(ids.every(id => /^[A-Za-z0-9_-]+$/.test(id)))
+})
+
+test('見本の文書は検査を通り、位置が入っている', () => {
+  const d = T.sampleDoc()
+  const s = T.sanitize(JSON.parse(JSON.stringify(d)))
+  assert.equal(s.items.length, d.items.length)
+  assert.ok(s.items.every(it => it.x > 0 && it.y > 0))
+})
+
+test('ファイル名は使えない字を除き、題がなければ「句集」にする', () => {
+  assert.equal(T.fileName('新春/句会:2027'), '新春句会2027.pdf')
+  assert.equal(T.fileName(''), '句集.pdf')
+})
+
+test('一覧の見出しは列を「／」でつなぐ', () => {
+  assert.equal(T.preview('おせち箱\n数の子だけが\n\n先に減る'), 'おせち箱／数の子だけが／先に減る')
+})
