@@ -70,7 +70,7 @@
     wrap.textContent = '';
     const ticks = ticksOf(rows);
     const anyUnbounded = rows.some((r) => r.parsed.ok && r.parsed.intervals.some((iv) => iv.hi === null));
-    const right = anyUnbounded ? 88 : 96;
+    const right = anyUnbounded ? 82 : 96;
     const pos = (v) => {
       const i = ticks.findIndex((t) => cmp3(t, v) === 0);
       if (ticks.length <= 1) return 30;
@@ -111,7 +111,8 @@
     axis.append(el('span', 'nl-name', ''));
     const at = el('div', 'nl-track');
     ticks.forEach((t, i) => {
-      const s = el('span', 'tick' + (ticks.length > 4 && i % 2 ? ' low' : ''), fmt3(t));
+      // 上限なしの矢印は右端の下の段に置くので、下の段の目盛りは右端を避ける
+      const s = el('span', 'tick' + (ticks.length > 4 && i % 2 && !(anyUnbounded && i === ticks.length - 1) ? ' low' : ''), fmt3(t));
       s.style.left = pos(t) + '%';
       at.append(s);
     });
@@ -293,11 +294,14 @@
           const item = el('li');
           item.append(el('span', 'sugg-l', '書き換え案'));
           item.append(el('code', '', s.text));
-          const b = el('button', 'btn small ghost', 'コピー');
-          b.type = 'button';
-          b.setAttribute('aria-label', r.name + ' の書き換え案 ' + s.text + ' をコピー');
-          b.addEventListener('click', () => copyText(s.text));
-          item.append(b);
+          // 「（使っている版）」のような書き込む所のある案は、そのままでは使えないのでコピーを出さない
+          if (!/（/.test(s.text)) {
+            const b = el('button', 'btn small ghost', 'コピー');
+            b.type = 'button';
+            b.setAttribute('aria-label', r.name + ' の書き換え案 ' + s.text + ' をコピー');
+            b.addEventListener('click', () => copyText(s.text));
+            item.append(b);
+          }
           item.append(el('span', 'sugg-n', s.note));
           ul.append(item);
         }
