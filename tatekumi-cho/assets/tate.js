@@ -29,7 +29,7 @@ const LIMITS = { items: 300, text: 400, author: 40, title: 60, pages: 60 };
 
 const DEFAULTS = {
   font: 'yuji', size: 20, titleSize: 32, track: 0.08, lead: 1.7,
-  orient: 'portrait', margin: 20, gap: 12, tiers: 0, pageNum: false,
+  orient: 'portrait', dir: 'tate', margin: 20, gap: 12, tiers: 0, pageNum: false,
 };
 
 // 縦書きで 90 度回して置く字（横書き用の形のままだと向きが合わないもの）。
@@ -109,6 +109,38 @@ function layoutColumns(lines, size, track, lead, x0, y0) {
   return { glyphs, width, height };
 }
 
+// 横書きの1行を字の並びにする。字は回さず寄せず、そのまま立てる。半角の英数字と記号は半分ほどの幅で送る
+function tokenizeYoko(line) {
+  const out = [];
+  for (const c of String(line)) {
+    if (COMBINING.test(c) && out.length && out[out.length - 1].ch) { out[out.length - 1].ch += c; continue; }
+    if (c === ' ') out.push({ ch: '', kind: 'space', adv: 0.5 });
+    else if (c === '　') out.push({ ch: '', kind: 'space', adv: 1 });
+    else if (/^[\x21-\x7e]$/.test(c)) out.push({ ch: c, kind: 'up', adv: 0.55 });
+    else out.push({ ch: c, kind: 'up', adv: 1 });
+  }
+  return out;
+}
+
+// 横書きの行を上から下へ並べる。字の位置 (x, y) は字の枠の中心で、塊の左上の角を原点にする
+function layoutRows(lines, size, track, lead, x0, y0) {
+  const pitch = size * lead;
+  const glyphs = [];
+  let width = 0;
+  lines.forEach((line, r) => {
+    let x = 0;
+    let n = 0;
+    for (const t of tokenizeYoko(line)) {
+      if (t.kind !== 'space') glyphs.push({ ch: t.ch, kind: 'up', x: x0 + x + t.adv * size / 2, y: y0 + r * pitch + size / 2, size });
+      x += t.adv * size + track * size;
+      n++;
+    }
+    if (n) width = Math.max(width, x - track * size);
+  });
+  const height = lines.length ? (lines.length - 1) * pitch + size : 0;
+  return { glyphs, width, height };
+}
+
 function fontOf(id) { return FONTS.find(f => f.id === id) || FONTS[0]; }
 function sizeMm(pt) { return pt * PT_MM; }
 
@@ -119,6 +151,7 @@ function layoutBlock(block, doc) {
   const pt = block.size || (isTitle ? d.titleSize : d.size);
   const size = sizeMm(pt);
   const track = d.track;
+  if (d.dir === 'yoko') return layoutYokoBlock(block, d, isTitle, size, track, pt);
   const main = layoutColumns(splitLines(block.text), size, track, d.lead, 0, 0);
   let { width, height } = main;
   const glyphs = main.glyphs;
@@ -133,6 +166,27 @@ function layoutBlock(block, doc) {
     width += gap + as;
     height = Math.max(height, top + probe.height);
   }
+  return { glyphs, w: width, h: height, size, font: block.font || d.font };
+}
+
+// 横書きの塊。作者名は本文の下に小さく1行、右の端を本文のいちばん長い行にそろえる。
+// 位置の持ち方は縦書きと同じ「塊の右上の角」なので、左上を原点に並べてから幅の分だけ左へずらす
+function layoutYokoBlock(block, d, isTitle, size, track) {
+  const main = layoutRows(splitLines(block.text), size, track, d.lead, 0, 0);
+  let { width, height } = main;
+  const glyphs = main.glyphs;
+  const author = isTitle ? '' : String(block.author || '').trim();
+  if (author) {
+    const as = size * AUTHOR_RATIO;
+    const gap = height ? size * 0.4 : 0;
+    const probe = layoutRows([author], as, track, 1, 0, 0);
+    const left = Math.max(0, width - probe.width);
+    const a = layoutRows([author], as, track, 1, left, height + gap);
+    glyphs.push(...a.glyphs);
+    width = Math.max(width, left + probe.width);
+    height += gap + as;
+  }
+  for (const g of glyphs) g.x -= width;
   return { glyphs, w: width, h: height, size, font: block.font || d.font };
 }
 
@@ -175,6 +229,7 @@ function clampPos(x, y, w, h, P) {
 // 段の数は tiers（0 なら入るだけ）。新しいページ数と、位置を入れた文書を返す（元の文書は変えない）
 function autoArrange(doc) {
   const d = { ...doc, items: doc.items.map(it => ({ ...it })), title: doc.title ? { ...doc.title } : null };
+  if (d.dir === 'yoko') return arrangeYoko(d);
   const P = paper(d);
   const m = d.margin;
   const gx = d.gap;
@@ -216,6 +271,55 @@ function autoArrange(doc) {
     it.x = Math.round(x * 2) / 2;
     it.y = Math.round(tierTop(tier) * 2) / 2;
     x -= w + gx;
+    used = true;
+  });
+  d.pages = Math.min(LIMITS.pages, Math.max(1, page + 1));
+  d.manual = false;
+  return d;
+}
+
+// 横書きの自動の並べ方。題は1ページ目の上に置き、句は上から下へ、列（左右の並び）を左から埋めてから次のページへ送る
+function arrangeYoko(d) {
+  const P = paper(d);
+  const m = d.margin;
+  const gy = d.gap;
+  const tg = 12;
+  const usableW = P.w - 2 * m;
+  const L = d.items.map(it => layoutBlock(it, d));
+  const maxW = Math.max(0, ...L.map(l => l.w));
+  const fit = maxW > 0 ? Math.max(1, Math.floor((usableW + tg) / (maxW + tg))) : 1;
+  const n = d.tiers > 0 ? Math.max(1, Math.min(d.tiers, fit)) : fit;
+  const colW = n > 1 ? (usableW - (n - 1) * tg) / n : usableW;
+  const colLeft = t => m + t * (colW + tg);
+
+  let firstTop = m;
+  if (d.title && String(d.title.text || '').trim()) {
+    const T = layoutBlock({ ...d.title, kind: 'title' }, d);
+    d.title.page = 0;
+    d.title.x = Math.round((m + T.w) * 2) / 2;
+    d.title.y = m;
+    firstTop = m + T.h + gy * 1.5;
+  }
+  let page = 0;
+  let col = 0;
+  const startY = () => (page === 0 ? firstTop : m);
+  let y = startY();
+  let used = false;
+  d.items.forEach((it, i) => {
+    const h = L[i].h;
+    if (used && y + h > P.h - m + 0.01) {
+      col++;
+      if (col >= n) { page++; col = 0; }
+      y = startY();
+      used = false;
+    }
+    if (!used && page === 0 && y + h > P.h - m + 0.01 && y > m) {
+      page++; col = 0; y = startY();
+    }
+    it.page = page;
+    it.x = Math.round((colLeft(col) + L[i].w) * 2) / 2;
+    it.y = Math.round(y * 2) / 2;
+    y += h + gy;
     used = true;
   });
   d.pages = Math.min(LIMITS.pages, Math.max(1, page + 1));
@@ -291,6 +395,7 @@ function sanitize(raw) {
     track: num(raw.track, 0, 0.6, DEFAULTS.track),
     lead: num(raw.lead, 1.2, 3, DEFAULTS.lead),
     orient,
+    dir: raw.dir === 'yoko' ? 'yoko' : 'tate',
     margin: num(raw.margin, 5, 50, DEFAULTS.margin),
     gap: num(raw.gap, 0, 60, DEFAULTS.gap),
     tiers: Math.round(num(raw.tiers, 0, 4, DEFAULTS.tiers)),
@@ -336,7 +441,7 @@ function glyphShift(kind) {
 
 return {
   PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, LIMITS, DEFAULTS,
-  toFullWidth, classify, tokenize, splitLines, layoutColumns, layoutBlock, fontOf, sizeMm,
+  toFullWidth, classify, tokenize, tokenizeYoko, splitLines, layoutColumns, layoutRows, layoutBlock, fontOf, sizeMm,
   paper, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview,
   sanitize, sampleDoc, emptyDoc, fileName, glyphShift,
 };

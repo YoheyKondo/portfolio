@@ -14,6 +14,7 @@ let doc = load() || T.sampleDoc();
 let cur = 0;          // 表示しているページ（0 から）
 let sel = null;       // 選んでいる句の id（題は 'title'）
 let editing = null;   // 文字を直している句の id
+let editBackup = null; // 直す前の文字（やめたときに戻す）
 
 /* ---------- 保存 ---------- */
 function load() {
@@ -314,23 +315,45 @@ function startEdit(id) {
   const it = doc.items.find(i => i.id === id);
   if (!it) return;
   editing = id;
+  editBackup = { text: it.text, author: it.author };
+  sel = id;
+  cur = it.page;
+  refresh();
   $('qText').value = it.text;
   $('qAuthor').value = it.author;
   $('hAdd').textContent = '句を直す';
   $('bAdd').textContent = '直した内容にする';
   $('bCancelEdit').hidden = false;
-  $('fAdd').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('fAdd').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   $('qText').focus({ preventScroll: true });
 }
 function endEdit() {
   editing = null;
+  editBackup = null;
   $('qText').value = '';
   $('qAuthor').value = '';
   $('hAdd').textContent = '句を足す';
   $('bAdd').textContent = '紙面に足す';
   $('bCancelEdit').hidden = true;
 }
-$('bCancelEdit').addEventListener('click', endEdit);
+$('bCancelEdit').addEventListener('click', () => {
+  const it = editing && doc.items.find(i => i.id === editing);
+  if (it && editBackup) { it.text = editBackup.text; it.author = editBackup.author; }
+  endEdit();
+  save(); refresh();
+});
+// 直しているあいだは、入力欄の文字をそのままプレビューに映す（改行の位置を紙面で見ながら決められるように）
+function liveEdit() {
+  const it = editing && doc.items.find(i => i.id === editing);
+  if (!it) return;
+  if (!$('qText').value.trim()) return;
+  it.text = $('qText').value.slice(0, T.LIMITS.text);
+  it.author = $('qAuthor').value.trim().slice(0, T.LIMITS.author);
+  if (!doc.manual) doc = T.autoArrange(doc);
+  save(); redraw(); ensureFonts().then(redraw);
+}
+$('qText').addEventListener('input', liveEdit);
+$('qAuthor').addEventListener('input', liveEdit);
 
 /* ---------- 設定 ---------- */
 function fillSelects() {
@@ -346,6 +369,7 @@ function syncSettings() {
   $('sSize').value = String(doc.size);
   $('sTitleSize').value = String(doc.titleSize);
   $('sOrient').value = doc.orient;
+  $('sDir').value = doc.dir;
   setNear('sTrack', doc.track);
   setNear('sLead', doc.lead);
   setNear('sGap', doc.gap);
@@ -382,6 +406,13 @@ $('sFont').addEventListener('change', () => {
 $('sOrient').addEventListener('change', () => {
   doc.orient = $('sOrient').value === 'landscape' ? 'landscape' : 'portrait';
   // 向きを変えると紙の幅が変わり、手で決めた位置は意味を失うので並べ直す
+  doc = T.autoArrange(doc);
+  cur = 0;
+  save(); refresh();
+});
+$('sDir').addEventListener('change', () => {
+  doc.dir = $('sDir').value === 'yoko' ? 'yoko' : 'tate';
+  // 書く向きを変えると塊の形が縦長から横長に変わり、手で決めた位置は重なってしまうので並べ直す
   doc = T.autoArrange(doc);
   cur = 0;
   save(); refresh();
@@ -520,6 +551,12 @@ function endDrag(e) {
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('dblclick', (e) => {
+  const m = toMm(e);
+  const hit = T.hitTest(doc, cur, m.x, m.y, 2);
+  if (hit === 'title') $('sTitle').focus();
+  else if (hit) startEdit(hit);
+});
 cv.addEventListener('keydown', (e) => {
   if (!sel) return;
   const map = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -530,6 +567,9 @@ cv.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 5 : 1;
     setPos(sel, t.x + d[0] * step, t.y + d[1] * step);
     save(); refresh();
+  } else if (e.key === 'Enter' && sel !== 'title') {
+    e.preventDefault();
+    startEdit(sel);
   } else if (e.key === 'Escape') {
     sel = null; refresh();
   }

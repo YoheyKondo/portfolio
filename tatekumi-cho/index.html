@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>タテクミ帖｜川柳・俳句を縦書きでA4に並べて1つのPDFにする</title>
-<meta name="description" content="川柳・俳句・短歌などの短い句をいくつも入れて、縦書きでA4の紙面に並べ、1つのPDFにまとめます。句の位置はドラッグで動かせ、書体・字の大きさ・字間・行間も変えられます。作業内容はJSONファイルに保存して、あとから開き直せます。入力はどこにも送りません。">
+<meta name="description" content="川柳・俳句・短歌などの短い句をいくつも入れて、縦書きでA4の紙面に並べ、1つのPDFにまとめます。改行の位置は自由、A4横や横書きにも切り替えられ、句の位置はドラッグで動かせて、書体・字の大きさ・字間・行間も変えられます。作業内容はJSONファイルに保存して、あとから開き直せます。入力はどこにも送りません。">
 <meta property="og:title" content="タテクミ帖｜句を縦書きでA4に並べてPDFに">
 <meta property="og:description" content="短い句を縦書きでA4に並べ、位置と書体を整えて1つのPDFにまとめます。ブラウザの中だけで動きます。">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <section class="intro"><div class="w">
   <p class="kicker rise">縦組みの句集づくり</p>
   <h1 class="rise">句を<em>縦</em>に並べて、<br>一冊のPDFに。</h1>
-  <p class="lead rise">川柳・俳句・短歌などの短い句を入れると、縦書きでA4の紙面に並べます。位置は指やマウスで動かせ、書体や字の大きさも変えられます。できた紙面は1つのPDFにまとめて保存します。文字はこのブラウザの中だけで扱い、どこにも送りません。</p>
+  <p class="lead rise">川柳・俳句・短歌などの短い句を入れると、縦書きでA4の紙面に並べます。改行の位置は自由に決められ、用紙はA4の縦・横、書く向きは縦書き・横書きから選べます。位置は指やマウスで動かせ、書体や字の大きさも変えられます。できた紙面は1つのPDFにまとめて保存します。文字はこのブラウザの中だけで扱い、どこにも送りません。</p>
 </div></section>
 
 <section class="work" id="work" aria-labelledby="h-work"><div class="w">
@@ -34,7 +34,7 @@
     <div class="side">
       <form class="card" id="fAdd" autocomplete="off">
         <h3 id="hAdd">句を足す</h3>
-        <label for="qText">句（改行で次の列へ。全角スペースは1字分あきます）</label>
+        <label for="qText">句（改行した所で次の列へ移ります。自動では折り返さないので、区切りたい所で改行してください。全角スペースは1字分あきます）</label>
         <textarea id="qText" rows="3" maxlength="400" placeholder="例：書き初めの　筆より先に　猫が来る" required></textarea>
         <label for="qAuthor">作者（任意）</label>
         <input id="qAuthor" type="text" maxlength="40" placeholder="例：墨丸">
@@ -58,15 +58,16 @@
 
       <form class="card" id="fSet" autocomplete="off">
         <h3>紙面の設定</h3>
-        <label for="sTitle">題（任意。1ページ目の右端に大きく入ります）</label>
+        <label for="sTitle">題（任意。1ページ目の右端（横書きでは上）に大きく入ります）</label>
         <input id="sTitle" type="text" maxlength="60" placeholder="例：新春句会">
         <div class="two">
           <div><label for="sFont">書体</label><select id="sFont"></select></div>
           <div><label for="sSize">字の大きさ</label><select id="sSize"></select></div>
           <div><label for="sTitleSize">題の大きさ</label><select id="sTitleSize"></select></div>
-          <div><label for="sOrient">A4 の向き</label><select id="sOrient"><option value="portrait">縦</option><option value="landscape">横</option></select></div>
+          <div><label for="sOrient">用紙の向き</label><select id="sOrient"><option value="portrait">A4 縦</option><option value="landscape">A4 横</option></select></div>
+          <div><label for="sDir">書く向き</label><select id="sDir"><option value="tate">縦書き</option><option value="yoko">横書き</option></select></div>
           <div><label for="sTrack">字間</label><select id="sTrack"><option value="0">つめる</option><option value="0.08">ふつう</option><option value="0.2">ややあける</option><option value="0.4">あける</option></select></div>
-          <div><label for="sLead">列の間</label><select id="sLead"><option value="1.4">せまい</option><option value="1.7">ふつう</option><option value="2.2">ひろい</option></select></div>
+          <div><label for="sLead">列（行）の間</label><select id="sLead"><option value="1.4">せまい</option><option value="1.7">ふつう</option><option value="2.2">ひろい</option></select></div>
           <div><label for="sGap">句と句の間</label><select id="sGap"><option value="6">せまい（6mm）</option><option value="12">ふつう（12mm）</option><option value="20">ひろい（20mm）</option><option value="30">とてもひろい（30mm）</option></select></div>
           <div><label for="sTiers">段の数</label><select id="sTiers"><option value="0">入るだけ</option><option value="1">1段</option><option value="2">2段</option><option value="3">3段</option></select></div>
           <div><label for="sMargin">紙の余白</label><select id="sMargin"><option value="12">せまい（12mm）</option><option value="20">ふつう（20mm）</option><option value="30">ひろい（30mm）</option></select></div>
@@ -87,7 +88,7 @@
         <div class="stage" id="stage">
           <canvas id="cv" tabindex="0" role="img" aria-label="紙面のプレビュー"></canvas>
         </div>
-        <p class="note hint" id="hint">句をタップかクリックで選ぶと、ドラッグで動かせます。何もない所を押すと選ぶのをやめて、画面をスクロールできます。点線は紙の余白で、PDFには出ません。</p>
+        <p class="note hint" id="hint">この紙面がそのままPDFになります。句をタップかクリックで選ぶと、ドラッグで動かせます。ダブルクリック（または選んで「文字を直す」）で入力欄に呼び出すと、改行の位置などを紙面で見ながら直せます。何もない所を押すと選ぶのをやめて、画面をスクロールできます。点線は紙の余白で、PDFには出ません。</p>
 
         <section class="sel" id="selPanel" aria-labelledby="hSel" hidden>
           <h3 id="hSel">選んだ句：<span id="selName"></span></h3>
@@ -136,12 +137,12 @@
 <section class="howto" id="howto" aria-labelledby="h-howto"><div class="w narrow">
   <h2 id="h-howto">使い方</h2>
   <ol class="steps">
-    <li><b>句を足す</b><span>1句ずつ入れるか、「まとめて入れる」に貼りつけます。改行すると次の列（左の行）へ移ります。</span></li>
-    <li><b>並べる</b><span>「自動で並べる」で、右から左へ、上の段から順に並べます。入りきらなければページが増えます。</span></li>
+    <li><b>句を足す</b><span>1句ずつ入れるか、「まとめて入れる」に貼りつけます。改行すると次の列（縦書きでは左の列、横書きでは下の行）へ移ります。5・7・5 などで自動に折り返すことはしないので、区切りたい所で改行してください。</span></li>
+    <li><b>並べる</b><span>「自動で並べる」で、縦書きなら右から左へ上の段から、横書きなら上から下へ左の列から順に並べます。入りきらなければページが増えます。</span></li>
     <li><b>整える</b><span>句を選んでドラッグするか、「右から」「上から」の mm で位置を決めます。書体と大きさは全体でも、句ごとにも変えられます。</span></li>
     <li><b>保存する</b><span>「PDFを保存」で全ページを1つのPDFにします。続きを作るときのために、作業内容はJSONでも保存できます。</span></li>
   </ol>
-  <h3>縦書きで直すところ</h3>
+  <h3>縦書きで直すところ（横書きでは直しません）</h3>
   <ul class="plain">
     <li>長音「ー」・かっこ・ダッシュ・「〜」は縦向きに回し、「、」「。」と小さい「っ」「ゃ」などは字の右上に寄せます。</li>
     <li>半角の英字と数字は全角にして立てます。2桁の半角数字（例：12）と「!?」は、1字分の枠に横に並べます（縦中横）。</li>

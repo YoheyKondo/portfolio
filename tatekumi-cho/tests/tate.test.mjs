@@ -189,3 +189,67 @@ test('ファイル名は使えない字を除き、題がなければ「句集�
 test('一覧の見出しは列を「／」でつなぐ', () => {
   assert.equal(T.preview('おせち箱\n数の子だけが\n\n先に減る'), 'おせち箱／数の子だけが／先に減る')
 })
+
+test('横書きでは字を回さず寄せず、半角の英数字は半分ほどの幅で送る', () => {
+  const t = T.tokenizeYoko('ー、ゃA 　')
+  assert.deepEqual(t.map(x => x.kind), ['up', 'up', 'up', 'up', 'space', 'space'])
+  assert.deepEqual(t.map(x => x.adv), [1, 1, 1, 0.55, 0.5, 1])
+  assert.equal(t[3].ch, 'A', '全角にしない')
+})
+
+test('横書きの塊は行を上から下へ並べ、右上の角を原点に字を左へ置く', () => {
+  const doc = { ...T.DEFAULTS, dir: 'yoko', track: 0, lead: 1.5 }
+  const s = 20 * T.PT_MM
+  const L = T.layoutBlock({ text: 'あいう\nえ', size: 20 }, doc)
+  near(L.w, 3 * s, '幅はいちばん長い行')
+  near(L.h, 1.5 * s + s, '高さ = (行数-1)×行送り + 字の大きさ')
+  near(L.glyphs[0].x, -3 * s + s / 2, '1字目は左端')
+  near(L.glyphs[0].y, s / 2, '1行目')
+  near(L.glyphs[3].y, 1.5 * s + s / 2, '2行目は行送り分下')
+  assert.ok(L.glyphs.every(g => g.x < 0 && g.kind === 'up'))
+})
+
+test('横書きの作者名は本文の下に小さく、右の端をそろえる', () => {
+  const doc = { ...T.DEFAULTS, dir: 'yoko', track: 0, lead: 1.5 }
+  const s = 20 * T.PT_MM
+  const L = T.layoutBlock({ text: 'あいうえお', author: '春', size: 20 }, doc)
+  const a = L.glyphs[L.glyphs.length - 1]
+  near(a.x + a.size / 2, 0, '作者名の右の端')
+  assert.ok(a.y > s, '本文より下')
+  near(L.h, s + s * 0.4 + s * T.AUTHOR_RATIO, '高さに作者名の行を含む')
+})
+
+test('横書きで自動で並べると、上から下へ並び、余白の内側で重ならない', () => {
+  const d = T.autoArrange(docWith(30, { dir: 'yoko', orient: 'landscape' }))
+  const P = T.paper(d)
+  const boxes = d.items.map(it => ({ page: it.page, ...T.bbox(it, d) }))
+  for (const b of boxes) {
+    assert.ok(b.left >= d.margin - 1e-6 && b.right <= P.w - d.margin + 1e-6, '左右の余白')
+    assert.ok(b.top >= d.margin - 1e-6 && b.bottom <= P.h - d.margin + 1e-6, '上下の余白')
+  }
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j]
+    if (a.page !== b.page) continue
+    assert.ok(!(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom), `句 ${i} と ${j} が重なっている`)
+  }
+  assert.ok(d.items[1].y > d.items[0].y, '2句目は1句目の下')
+  assert.equal(d.pages, Math.max(...d.items.map(it => it.page)) + 1)
+})
+
+test('横書きの題は1ページ目の左上に置き、句はその下から並べる', () => {
+  const d = docWith(2, { dir: 'yoko' })
+  d.title = { text: '句会', size: null, font: null, page: 0, x: 0, y: 0 }
+  const a = T.autoArrange(d)
+  const t = T.bbox({ ...a.title, kind: 'title' }, a)
+  near(t.left, a.margin, '左の余白', 0.26)
+  assert.ok(T.bbox(a.items[0], a).top > t.bottom)
+})
+
+test('書く向きと用紙の向きは保存値に残り、知らない値は縦書き・A4縦に戻す', () => {
+  const s = T.sanitize({ items: [], dir: 'yoko', orient: 'landscape' })
+  assert.equal(s.dir, 'yoko')
+  assert.equal(s.orient, 'landscape')
+  const bad = T.sanitize({ items: [], dir: 'naname', orient: 'x' })
+  assert.equal(bad.dir, 'tate')
+  assert.equal(bad.orient, 'portrait')
+})
