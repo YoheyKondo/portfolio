@@ -3,6 +3,7 @@
 (function () {
 'use strict';
 const T = window.Tatekumi;
+const H = window.TatekumiHozon;
 const $ = id => document.getElementById(id);
 const KEY = 'tatekumi-cho:v1';
 
@@ -87,15 +88,10 @@ $('bKashi').addEventListener('click', () => {
   const doc = load();
   const data = T.exportAddition(doc);
   const name = T.fileName(doc.title.text).replace(/\.pdf$/, '') + '-歌詞.json';
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const a = el('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  $('fileStatus').textContent = `「${name}」という名前で、この端末に保存しました（${data.items.length}件）。`;
+  H.download('json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
+  const where = H.isIOS(navigator) ? '「ファイル」アプリの「ダウンロード」' : 'ダウンロードした場所';
+  $('fileStatus').textContent = `「${name}」という名前で、この端末に保存しました（${data.items.length}件。${where}に入っています）。` +
+    (H.isInAppBrowser(navigator) ? 'LINEなどのアプリの中で開いていると保存できないことがあります。そのときはSafariで開き直してください。' : '');
 });
 
 window.addEventListener('storage', (e) => { if (e.key === KEY) render(); });

@@ -214,3 +214,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .qa dt{font-weight:700;margin-top:14px}
 .qa dd{margin:4px 0 0}
 .cta{text-align:center;margin:28px 0 8px}
+
+/* PDFができたあとの保存のボタン（iPad・iPhone では、押した操作から保存を始める） */
+.ready{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.ready .note:first-child{margin-top:0;color:var(--ink)}
+a.btn{text-decoration:none}
