@@ -199,3 +199,18 @@ button, summary, [role="button"] { -webkit-user-select: none; user-select: none;
 .fmt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 pre{background:#fff;border:1px solid var(--line);border-radius:4px;padding:10px 12px;overflow:auto;font-size:13px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* 使い方ガイド */
+.guide h2{display:flex;align-items:center;gap:10px;margin-top:1.8em}
+.guide h2 b{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--shu);color:var(--on-shu);font-family:var(--f-body);font-size:16px}
+.guide ol,.guide ul{padding-left:1.4em}
+.guide li{margin-top:4px}
+.guide figure{margin:16px 0 8px}
+.guide figure img{display:block;width:auto;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.guide figcaption{font-size:14px;color:var(--sub);margin-top:6px}
+.toc{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 16px;margin:16px 0}
+.toc ol{margin:0}
+.toc a{display:inline-block;min-height:32px;padding:4px 0}
+.qa dt{font-weight:700;margin-top:14px}
+.qa dd{margin:4px 0 0}
+.cta{text-align:center;margin:28px 0 8px}
