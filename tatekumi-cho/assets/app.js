@@ -156,7 +156,7 @@ function draw() {
   cv.width = Math.round(cssW * dpr);
   cv.height = Math.round(cssH * dpr);
   renderPage(cv.getContext('2d'), cur, viewK * dpr, { guides: true, sel });
-  const n = doc.items.filter(i => i.page === cur).length + (doc.title.text.trim() && doc.title.page === cur ? 1 : 0);
+  const n = doc.items.filter(i => T.printable(i) && i.page === cur).length + (doc.title.text.trim() && doc.title.page === cur ? 1 : 0);
   cv.setAttribute('aria-label', `紙面のプレビュー ${cur + 1}ページ目（${n}件）`);
   stage.classList.toggle('grab', !!sel);
 }
