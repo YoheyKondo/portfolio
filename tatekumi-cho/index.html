@@ -29,23 +29,31 @@
 
 <section class="work" id="work" aria-labelledby="h-work"><div class="w">
   <h2 id="h-work" class="sr">紙面をつくる</h2>
+  <ol class="flow" aria-label="作り方の流れ">
+    <li><b>1</b><span>作品を入れる</span></li>
+    <li><b>2</b><span>紙面を見て整える</span></li>
+    <li><b>3</b><span>PDFで保存する</span></li>
+  </ol>
+  <p class="note first">作りかけは、このブラウザに自動で残ります。ページを閉じても、次に開いたときに続きから作れます。</p>
   <div class="grid">
 
     <div class="side">
       <form class="card" id="fAdd" autocomplete="off">
-        <h3 id="hAdd">作品を足す</h3>
-        <label for="qName">タイトル（任意）</label>
+        <h3 class="step-h"><b aria-hidden="true">1</b><span id="hAdd">作品を入れる</span></h3>
+        <label for="qName">タイトル<span class="opt">なくてもかまいません</span></label>
         <input id="qName" type="text" maxlength="60" placeholder="例：雪の朝">
-        <label for="qAuthor">作者・作詞者など（任意）</label>
+        <label for="qAuthor">作者・作詞者<span class="opt">なくてもかまいません</span></label>
         <input id="qAuthor" type="text" maxlength="40" placeholder="例：作詞　墨丸">
-        <label for="qText">本文・歌詞（改行した所で次の列へ移ります。自動では折り返さないので、区切りたい所で改行してください。空行は1列分あき、全角スペースは1字分あきます）</label>
-        <textarea id="qText" rows="4" maxlength="2000" placeholder="例：書き初めの　筆より先に　猫が来る" required></textarea>
+        <label for="qText">本文・歌詞</label>
+        <textarea id="qText" rows="6" maxlength="2000" placeholder="例：書き初めの　筆より先に　猫が来る" required aria-describedby="qHelp"></textarea>
+        <p class="note" id="qHelp">改行したところで次の行（縦書きでは左の列）に移ります。自動では折り返さないので、区切りたいところで改行してください。1番と2番の間などは、空いた行を1つ入れると1行あきます。</p>
         <div class="row">
-          <button class="btn" id="bAdd" type="submit">紙面に足す</button>
+          <button class="btn big wide" id="bAdd" type="submit">紙面に足す</button>
           <button class="btn ghost" id="bCancelEdit" type="button" hidden>直すのをやめる</button>
         </div>
+        <p class="note" id="addStatus" role="status" aria-live="polite"></p>
         <details class="bulk">
-          <summary>まとめて入れる</summary>
+          <summary>たくさんの作品をまとめて入れる（慣れた方向け）</summary>
           <label for="bulkText">空行で作品を区切ります（1つの作品の中では空行を使えません）。「#」で始めた行はタイトル、最後の行を「―」で始めると作者名になります。</label>
           <textarea id="bulkText" rows="6" placeholder="# 元日&#10;元日の　寝坊をゆるす　鐘の音&#10;― 春風&#10;&#10;年賀状　一言添えて　三日過ぎ"></textarea>
           <button class="btn ghost" id="bBulk" type="button">まとめて足す</button>
@@ -53,89 +61,114 @@
       </form>
 
       <section class="card" aria-labelledby="hList">
-        <h3 id="hList">一覧 <span class="count" id="count"></span></h3>
-        <p class="note">「PDF」のチェックを外した作品は、一覧と作業内容のファイルには残し、紙面とPDFには出しません。</p>
-        <div class="row sm-row"><button class="btn ghost xs" id="allOn" type="button">すべてPDFに出す</button><button class="btn ghost xs" id="allOff" type="button">すべて外す</button></div>
-        <p class="note" id="listEmpty" hidden>まだ作品がありません。上の欄から足すか、作業内容のファイルを開いてください。</p>
+        <h3 id="hList">入れた作品 <span class="count" id="count"></span></h3>
+        <p class="note">「PDF」のチェックを外すと、その作品はPDFに出ません。一覧には残るので、あとでまたチェックを入れられます。</p>
+        <div class="row sm-row"><button class="btn ghost sm" id="allOn" type="button">全部にチェック</button><button class="btn ghost sm" id="allOff" type="button">全部のチェックを外す</button></div>
+        <p class="note" id="listEmpty" hidden>まだ作品がありません。上の「1 作品を入れる」から足してください。</p>
         <ol class="list" id="list"></ol>
       </section>
 
       <section class="card" id="fSet" aria-labelledby="hSet">
-        <h3 id="hSet">紙面の設定</h3>
-        <label for="sTitle">紙面全体の題（任意。作品ごとのタイトルとは別に、1ページ目の右端（横書きでは上）に大きく入ります）</label>
-        <input id="sTitle" type="text" maxlength="60" placeholder="例：新春句会">
+        <h3 id="hSet">紙面の見た目</h3>
         <div class="two">
-          <div><label for="sFont">書体</label><select id="sFont"></select></div>
-          <div><label for="sSize">字の大きさ</label><select id="sSize"></select></div>
-          <div><label for="sTitleSize">題の大きさ</label><select id="sTitleSize"></select></div>
-          <div><label for="sOrient">用紙の向き</label><select id="sOrient"><option value="portrait">A4 縦</option><option value="landscape">A4 横</option></select></div>
-          <div><label for="sDir">書く向き</label><select id="sDir"><option value="tate">縦書き</option><option value="yoko">横書き</option></select></div>
-          <div><label for="sTrack">字間</label><select id="sTrack"><option value="0">つめる</option><option value="0.08">ふつう</option><option value="0.2">ややあける</option><option value="0.4">あける</option></select></div>
-          <div><label for="sLead">列（行）の間</label><select id="sLead"><option value="1.4">せまい</option><option value="1.7">ふつう</option><option value="2.2">ひろい</option></select></div>
+          <div><label for="sOrient">紙の向き</label><select id="sOrient"><option value="portrait">A4 縦長</option><option value="landscape">A4 横長</option></select></div>
+          <div><label for="sDir">文字の向き</label><select id="sDir"><option value="tate">縦書き</option><option value="yoko">横書き</option></select></div>
+          <div><label for="sFont">書体（文字の形）</label><select id="sFont"></select></div>
+          <div><label for="sSize">文字の大きさ</label><select id="sSize"></select></div>
+        </div>
+        <details class="more">
+          <summary>詳しい設定（表紙の題・文字の間・余白など）</summary>
+        <label for="sTitle">表紙の題<span class="opt">なくてもかまいません</span></label>
+        <input id="sTitle" type="text" maxlength="60" placeholder="例：新春句会" aria-describedby="sTitleHelp">
+        <p class="note" id="sTitleHelp">1ページ目の右はし（横書きでは上）に大きく入ります。作品ごとのタイトルとは別のものです。</p>
+        <div class="two">
+          <div><label for="sTitleSize">表紙の題の大きさ</label><select id="sTitleSize"></select></div>
+          <div><label for="sTrack">文字と文字の間</label><select id="sTrack"><option value="0">つめる</option><option value="0.08">ふつう</option><option value="0.2">ややあける</option><option value="0.4">あける</option></select></div>
+          <div><label for="sLead">行と行の間</label><select id="sLead"><option value="1.4">せまい</option><option value="1.7">ふつう</option><option value="2.2">ひろい</option></select></div>
           <div><label for="sGap">作品と作品の間</label><select id="sGap"><option value="6">せまい（6mm）</option><option value="12">ふつう（12mm）</option><option value="20">ひろい（20mm）</option><option value="30">とてもひろい（30mm）</option></select></div>
           <div><label for="sMargin">紙の余白</label><select id="sMargin"><option value="12">せまい（12mm）</option><option value="20">ふつう（20mm）</option><option value="30">ひろい（30mm）</option></select></div>
         </div>
         <label class="check"><input id="sPageNum" type="checkbox"> ページ番号を入れる</label>
-        <p class="note">作品と作品の間・余白は「自動で並べる」で使います。書体や大きさを変えたあとも、並べ直せます。</p>
+        <p class="note">「作品と作品の間」と「紙の余白」は、「自動で並べ直す」を押したときに使います。</p>
+        </details>
       </section>
     </div>
 
     <div class="main">
       <div class="card stagebox">
+        <h3 class="step-h"><b aria-hidden="true">2</b><span>紙面を見て整える</span></h3>
         <div class="tools">
           <div class="pages" id="pages" role="group" aria-label="ページ"></div>
           <button class="btn ghost sm" id="bAddPage" type="button">ページを足す</button>
           <button class="btn ghost sm" id="bDelPage" type="button">このページを消す</button>
-          <button class="btn sm" id="bArrange" type="button">自動で並べる</button>
+          <button class="btn sm" id="bArrange" type="button">自動で並べ直す</button>
         </div>
         <div class="stage" id="stage">
           <canvas id="cv" tabindex="0" role="img" aria-label="紙面のプレビュー"></canvas>
         </div>
-        <p class="note hint" id="hint">この紙面がそのままPDFになります。作品をタップかクリックで選ぶと、ドラッグで動かせます。ダブルクリック（または選んで「文字を直す」）で入力欄に呼び出すと、改行の位置などを紙面で見ながら直せます。何もない所を押すと選ぶのをやめて、画面をスクロールできます。点線は紙の余白で、PDFには出ません。</p>
+        <ul class="note hint" id="hint">
+          <li>この紙面が、そのままPDFになります。</li>
+          <li>作品を押すと選べます。選んだまま指やマウスで動かすと、場所を変えられます。</li>
+          <li>文字を直すときは、作品を選んで「文字を直す」を押します（パソコンではダブルクリックでも直せます）。</li>
+          <li>点線は紙の余白の目安で、PDFには出ません。</li>
+        </ul>
 
         <section class="sel" id="selPanel" aria-labelledby="hSel" hidden>
           <h3 id="hSel">選んだ作品：<span id="selName"></span></h3>
-          <div class="two">
-            <div><label for="selRight">右から（mm）</label><input id="selRight" type="number" step="0.5" inputmode="decimal"></div>
-            <div><label for="selTop">上から（mm）</label><input id="selTop" type="number" step="0.5" inputmode="decimal"></div>
-            <div><label for="selSize">この作品の大きさ</label><select id="selSize"></select></div>
-            <div><label for="selFont">この作品の書体</label><select id="selFont"></select></div>
-            <div><label for="selPage">ページ</label><select id="selPage"></select></div>
-          </div>
-          <div class="nudge" role="group" aria-label="1mm ずつ動かす">
-            <button class="btn ghost sm" type="button" data-nudge="0,-1" aria-label="上へ1mm">↑</button>
-            <button class="btn ghost sm" type="button" data-nudge="0,1" aria-label="下へ1mm">↓</button>
-            <button class="btn ghost sm" type="button" data-nudge="1,0" aria-label="右へ1mm">→</button>
-            <button class="btn ghost sm" type="button" data-nudge="-1,0" aria-label="左へ1mm">←</button>
-          </div>
           <div class="row">
-            <button class="btn ghost sm" id="bSelEdit" type="button">文字を直す</button>
+            <button class="btn sm" id="bSelEdit" type="button">文字を直す</button>
             <button class="btn ghost sm danger" id="bSelDel" type="button">消す</button>
             <button class="btn ghost sm" id="bSelOff" type="button">選ぶのをやめる</button>
           </div>
+          <p class="note">少しずつ動かす：</p>
+          <div class="nudge" role="group" aria-label="少しずつ動かす">
+            <button class="btn ghost sm" type="button" data-nudge="0,-1" aria-label="上へ1mm">↑ 上へ</button>
+            <button class="btn ghost sm" type="button" data-nudge="0,1" aria-label="下へ1mm">↓ 下へ</button>
+            <button class="btn ghost sm" type="button" data-nudge="1,0" aria-label="右へ1mm">→ 右へ</button>
+            <button class="btn ghost sm" type="button" data-nudge="-1,0" aria-label="左へ1mm">← 左へ</button>
+          </div>
+          <div class="two">
+            <div><label for="selSize">この作品の文字の大きさ</label><select id="selSize"></select></div>
+            <div><label for="selFont">この作品の書体</label><select id="selFont"></select></div>
+            <div><label for="selPage">のせるページ</label><select id="selPage"></select></div>
+          </div>
+          <details class="more">
+            <summary>数字で場所を決める（慣れた方向け）</summary>
+            <p class="note">紙の右はしと上はしからの長さを、ミリメートル（mm）で入れます。</p>
+            <div class="two">
+              <div><label for="selRight">右はしから（mm）</label><input id="selRight" type="number" step="0.5" inputmode="decimal"></div>
+              <div><label for="selTop">上はしから（mm）</label><input id="selTop" type="number" step="0.5" inputmode="decimal"></div>
+            </div>
+          </details>
         </section>
       </div>
 
       <div class="card out">
-        <h3>保存する</h3>
+        <h3 class="step-h"><b aria-hidden="true">3</b><span>PDFで保存する</span></h3>
         <div class="row">
-          <button class="btn big" id="bPdf" type="button">PDFを保存</button>
+          <button class="btn big wide" id="bPdf" type="button">PDFを保存</button>
           <span class="note" id="pdfStatus" role="status" aria-live="polite"></span>
         </div>
-        <p class="note">PDFの中の文字は、紙面をそのまま写した画像（約250dpi）です。紙に刷る・人に送るのには向きますが、PDFの中の文字を選んでコピーすることはできません。</p>
-        <h3>作業内容のファイル</h3>
+        <p class="note">できたPDFは、紙に印刷したり、人に送ったりできます。PDFの中の文字は写真のようなもので、選んでコピーすることはできません。</p>
+        <h3>あとで続きを作るために</h3>
+        <p class="note">作りかけは、このブラウザに自動で残ります。ただ、ブラウザの記録を消したときや、別のスマホ・パソコンで続けたいときのために、「作業ファイル」に保存しておくと安心です。</p>
+        <p class="note warn" id="unsaved" hidden>まだ作業ファイルに保存していない変更があります。</p>
         <div class="row">
-          <button class="btn ghost" id="bExport" type="button">作業内容をJSONで保存</button>
-          <label class="btn ghost file">JSONから開く<input id="fileImport" type="file" accept="application/json,.json" class="sr"></label>
-          <label class="btn ghost file">追加で読み込む<input id="fileAdd" type="file" accept="application/json,.json" class="sr"></label>
-          <button class="btn ghost danger" id="bNew" type="button">白紙から始める</button>
+          <button class="btn ghost" id="bExport" type="button">作業ファイルに保存</button>
+          <label class="btn ghost file">作業ファイルを開く<input id="fileImport" type="file" accept="application/json,.json" class="sr"></label>
         </div>
         <p class="note" id="fileStatus" role="status" aria-live="polite"></p>
-        <p class="note">作品・作者・位置・PDFに出すか・書体などの設定を1つのJSONファイルにまとめて、この端末に保存します。あとで「JSONから開く」で同じ状態に戻せます。ほかの人に渡して続きを作ってもらうこともできます。作りかけは、このブラウザの中にも自動で残ります（端末の外へは送りません）。</p>
-        <p class="note">「追加で読み込む」は、いまの紙面を残したまま、ファイルの作品を後ろに足します。歌詞を1曲ずつ足すなら<a href="add.html">歌詞を足すページ</a>も使えます。</p>
+        <details class="more">
+          <summary>そのほかの操作（作品を足す・白紙に戻す）</summary>
+          <div class="row">
+            <label class="btn ghost file">作業ファイルから作品を足す<input id="fileAdd" type="file" accept="application/json,.json" class="sr"></label>
+            <button class="btn ghost danger" id="bNew" type="button">白紙から始める</button>
+          </div>
+          <p class="note">「作業ファイルから作品を足す」は、いまの紙面を残したまま、ファイルの作品を後ろに足します。「作業ファイルを開く」は、いまの紙面をファイルの内容に入れかえます。歌詞を1曲ずつ足すなら<a href="add.html">歌詞を足すページ</a>も使えます。</p>
+          <p class="note">作業ファイルは、作品・作者・場所・書体などの設定をまとめた「.json」という形のファイルです。この端末の中に保存され、どこにも送りません。</p>
         <details class="fmt">
-          <summary>追加用のJSONの形</summary>
-          <p class="note">作品を <code>items</code> に並べます。<code>text</code>（本文・歌詞）だけが必須で、<code>title</code>（タイトル）と <code>author</code>（作者）は省けます。改行は <code>\n</code>、番の間の空行は <code>\n\n</code> と書きます。作品の配列だけのファイルや、「作業内容をJSONで保存」したファイルも読み込めます。</p>
+          <summary>作品を足すファイルの書き方（詳しい方向け）</summary>
+          <p class="note">作品を <code>items</code> に並べます。<code>text</code>（本文・歌詞）だけが必須で、<code>title</code>（タイトル）と <code>author</code>（作者）は省けます。改行は <code>\n</code>、番の間の空行は <code>\n\n</code> と書きます。作品の配列だけのファイルや、「作業ファイルに保存」したファイルも読み込めます。</p>
           <pre><code>{
   "items": [
     {
@@ -147,6 +180,7 @@
   ]
 }</code></pre>
         </details>
+        </details>
       </div>
     </div>
 
@@ -156,15 +190,15 @@
 <section class="howto" id="howto" aria-labelledby="h-howto"><div class="w narrow">
   <h2 id="h-howto">使い方</h2>
   <ol class="steps">
-    <li><b>作品を足す</b><span>タイトル・作者・本文（歌詞）を1つずつ入れるか、「まとめて入れる」に貼りつけます。紙面にはタイトル・作者・本文の順に並びます。改行すると次の列（縦書きでは左の列、横書きでは下の行）へ移ります。自動で折り返すことはしないので、区切りたい所で改行してください。</span></li>
-    <li><b>並べる</b><span>「自動で並べる」で、縦書きなら右から左へ上の段から、横書きなら上から下へ左の列から順に並べます。入りきらなければページが増えます。</span></li>
-    <li><b>整える</b><span>作品を選んでドラッグするか、「右から」「上から」の mm で位置を決めます。書体と大きさは全体でも、作品ごとにも変えられます。一覧の「PDF」のチェックで、PDFに出す作品を選べます。</span></li>
-    <li><b>保存する</b><span>「PDFを保存」で全ページを1つのPDFにします。続きを作るときのために、作業内容はJSONでも保存できます。</span></li>
+    <li><b>作品を入れる</b><span>「1 作品を入れる」に、タイトル・作者・本文（歌詞）を入れて「紙面に足す」を押します。タイトルと作者はなくてもかまいません。改行したところで次の行（縦書きでは左の列）に移ります。</span></li>
+    <li><b>紙面を見て整える</b><span>「2 紙面を見て整える」に、PDFになる紙面が出ます。作品を押して選び、動かすと場所を変えられます。文字の大きさや書体、紙の向き、縦書き・横書きは「紙面の見た目」で変えられます。入りきらないときは、ページが自動で増えます。</span></li>
+    <li><b>PDFで保存する</b><span>「PDFを保存」を押すと、全部のページが1つのPDFになります。PDFに出したくない作品は、「入れた作品」の一覧でチェックを外します。</span></li>
+    <li><b>続きはいつでも</b><span>作りかけはこのブラウザに自動で残ります。念のための控えや、別の端末で続けるときは「作業ファイルに保存」を使い、あとで「作業ファイルを開く」で戻します。</span></li>
   </ol>
-  <h3>縦書きで直すところ（横書きでは直しません）</h3>
+  <h3>縦書きのときに自動で直すところ</h3>
   <ul class="plain">
     <li>長音「ー」・かっこ・ダッシュ・「〜」は縦向きに回し、「、」「。」と小さい「っ」「ゃ」などは字の右上に寄せます。</li>
-    <li>半角の英字と数字は全角にして立てます。2桁の半角数字（例：12）と「!?」は、1字分の枠に横に並べます（縦中横）。</li>
+    <li>半角の英字と数字は全角にして立てます。2桁の数字（例：12）と「!?」は、1字分の場所に横に並べます。</li>
     <li>書体によっては、回した字や寄せた字の位置が少しずれることがあります。気になるときは書体を変えてみてください。</li>
   </ul>
 </div></section>

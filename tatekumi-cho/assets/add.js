@@ -79,7 +79,7 @@ $('fileAdd').addEventListener('change', async () => {
     const rest = adds.length - r.added.length;
     $('fileStatus').textContent = `「${f.name}」から ${r.added.length}件を足しました（全部で${r.doc.items.length}件・${r.doc.pages}ページ）。` + (rest ? `作品は ${T.LIMITS.items} 件までなので、残りの ${rest}件は足していません。` : '');
   } catch (e) {
-    $('fileStatus').textContent = 'このファイルは読み込めませんでした。下の「追加用のJSONの形」に合わせてください。';
+    $('fileStatus').textContent = 'このファイルは読み込めませんでした。タテクミ帖で保存したファイルか、下の「ファイルの書き方」に合わせたファイルを選んでください。';
   }
 });
 
@@ -95,7 +95,7 @@ $('bKashi').addEventListener('click', () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  $('fileStatus').textContent = `「${name}」を保存しました（${data.items.length}件）。`;
+  $('fileStatus').textContent = `「${name}」という名前で、この端末に保存しました（${data.items.length}件）。`;
 });
 
 window.addEventListener('storage', (e) => { if (e.key === KEY) render(); });

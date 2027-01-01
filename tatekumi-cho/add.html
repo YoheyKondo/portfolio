@@ -22,39 +22,41 @@
 <main id="main"><div class="w narrow">
 <p class="crumb"><a href="index.html">トップ</a> › 歌詞を足す</p>
 <h1 class="add-h">歌詞を足す</h1>
-<p class="note">タイトル・作者・歌詞を入れて「紙面に足す」を押すと、このブラウザに残っている作りかけの紙面の後ろに足します。足し終えたら「紙面を見る」で並びを確かめ、PDFにします。</p>
+<p class="note">タイトル・作者・歌詞を入れて「紙面に足す」を押すと、いま作っている紙面の最後に足します。足し終えたら「紙面を見る」を押して、並びを確かめてからPDFにします。</p>
 
 <form class="card" id="fSong" autocomplete="off">
   <h2 class="add-sub">1曲ずつ足す</h2>
-  <label for="sName">タイトル（任意）</label>
+  <label for="sName">タイトル<span class="opt">なくてもかまいません</span></label>
   <input id="sName" type="text" maxlength="60" placeholder="例：朝のうた">
-  <label for="sAuthor">作者・作詞者など（任意）</label>
+  <label for="sAuthor">作者・作詞者<span class="opt">なくてもかまいません</span></label>
   <input id="sAuthor" type="text" maxlength="40" placeholder="例：作詞　見本">
-  <label for="sText">歌詞（改行した所で次の列へ移ります。番の間は空行で1列あきます）</label>
-  <textarea id="sText" rows="10" maxlength="2000" placeholder="例：1まどをあけて　ひかりを入れる" required></textarea>
+  <label for="sText">歌詞</label>
+  <textarea id="sText" rows="10" maxlength="2000" placeholder="例：1まどをあけて　ひかりを入れる" required aria-describedby="sHelp"></textarea>
+  <p class="note" id="sHelp">改行したところで次の行（縦書きでは左の列）に移ります。1番と2番の間は、空いた行を1つ入れると1行あきます。</p>
   <div class="row">
-    <button class="btn" id="bSong" type="submit">紙面に足す</button>
+    <button class="btn big" id="bSong" type="submit">紙面に足す</button>
     <a class="btn ghost" href="index.html#work">紙面を見る</a>
   </div>
   <p class="note" id="songStatus" role="status" aria-live="polite"></p>
 </form>
 
 <section class="card" aria-labelledby="h-now">
-  <h2 class="add-sub" id="h-now">いまの紙面の作品 <span class="count" id="nowCount"></span></h2>
+  <h2 class="add-sub" id="h-now">いま入っている作品 <span class="count" id="nowCount"></span></h2>
   <p class="note" id="nowEmpty" hidden>まだ作品がありません。</p>
   <ol class="songs" id="nowList"></ol>
 </section>
 
 <section class="card" aria-labelledby="h-file">
-  <h2 class="add-sub" id="h-file">ファイルで足す・書き出す</h2>
+  <h2 class="add-sub" id="h-file">ファイルで足す・保存する</h2>
   <div class="row">
-    <label class="btn ghost file">追加用のJSONを読み込む<input id="fileAdd" type="file" accept="application/json,.json" class="sr"></label>
-    <button class="btn ghost" id="bKashi" type="button">歌詞だけをJSONで保存</button>
+    <label class="btn ghost file">ファイルから歌詞を足す<input id="fileAdd" type="file" accept="application/json,.json" class="sr"></label>
+    <button class="btn ghost" id="bKashi" type="button">歌詞だけをファイルに保存</button>
   </div>
   <p class="note" id="fileStatus" role="status" aria-live="polite"></p>
-  <p class="note">「歌詞だけをJSONで保存」は、いまの紙面の作品のタイトル・作者・歌詞だけを、下の追加用の形で書き出します。別の紙面の「追加で読み込む」で、そのまま足せます。</p>
-  <h3>追加用のJSONの形</h3>
-  <p class="note">作品を <code>items</code> に並べます。<code>text</code>（歌詞・本文）だけが必須で、<code>title</code>（タイトル）と <code>author</code>（作者）は省けます。改行は <code>\n</code>、番の間の空行は <code>\n\n</code> と書きます。作品の配列だけのファイルや、「作業内容をJSONで保存」したファイルも読み込めます。</p>
+  <p class="note">「歌詞だけをファイルに保存」は、いま入っている作品のタイトル・作者・歌詞だけを1つのファイル（.json）にします。別の紙面の「作業ファイルから作品を足す」で、そのまま足せます。</p>
+  <details class="more">
+  <summary>ファイルの書き方（詳しい方向け）</summary>
+  <p class="note">作品を <code>items</code> に並べます。<code>text</code>（歌詞・本文）だけが必須で、<code>title</code>（タイトル）と <code>author</code>（作者）は省けます。改行は <code>\n</code>、番の間の空行は <code>\n\n</code> と書きます。作品の配列だけのファイルや、「作業ファイルに保存」したファイルも読み込めます。</p>
   <pre><code>{
   "items": [
     {
@@ -65,6 +67,7 @@
     { "text": "タイトルも作者もない作品は　本文だけで" }
   ]
 }</code></pre>
+  </details>
 </section>
 </div></main>
 
