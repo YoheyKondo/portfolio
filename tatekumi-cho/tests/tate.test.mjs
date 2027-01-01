@@ -389,3 +389,85 @@ test('画面に載せた追加用の JSON の見本は、そのまま読み込�
     assert.equal(r[0].title, '朝のうた')
   }
 })
+
+// ---- ダブルタップのメニュー（ページを移す・PDFに出さない） ----
+
+const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+
+test('同じ作品を短い間にほぼ同じ場所で2回押したときだけダブルタップになる', () => {
+  const first = { id: 'a', t: 1000, x: 100, y: 100 }
+  assert.equal(T.isDoubleTap(first, { id: 'a', t: 1300, x: 110, y: 105 }), true)
+  assert.equal(T.isDoubleTap(first, { id: 'b', t: 1300, x: 100, y: 100 }), false, 'ちがう作品')
+  assert.equal(T.isDoubleTap(first, { id: 'a', t: 1000 + T.DOUBLE_TAP.ms + 1, x: 100, y: 100 }), false, '間があきすぎ')
+  assert.equal(T.isDoubleTap(first, { id: 'a', t: 1200, x: 160, y: 100 }), false, '離れすぎ')
+  assert.equal(T.isDoubleTap(null, { id: 'a', t: 1200, x: 100, y: 100 }), false, '1回目がない')
+  assert.equal(T.isDoubleTap({ id: null, t: 1000, x: 0, y: 0 }, { id: null, t: 1100, x: 0, y: 0 }), false, '作品のない所')
+})
+
+test('作品をほかのページへ移すと、そのページの空いた場所に置き、手で並べた扱いになる（元の文書は変えない）', () => {
+  const d0 = T.sampleDoc()
+  const d1 = T.moveToPage(d0, d0.items[0].id, 1) // 1ページしかないので新しいページ
+  assert.equal(d1.pages, 2)
+  const a = T.moveToPage(d1, d0.items[1].id, 1)
+  const moved = a.items.filter(it => it.page === 1)
+  assert.equal(moved.length, 2)
+  assert.equal(a.manual, true)
+  const [r1, r2] = moved.map(it => T.bbox({ ...it, kind: 'verse' }, a))
+  assert.equal(overlaps(r1, r2), false, '移した先でほかの作品と重ならない')
+  const P = T.paper(a)
+  for (const r of [r1, r2]) assert.ok(r.left >= a.margin - 0.01 && r.right <= P.w - a.margin + 0.01 && r.bottom <= P.h - a.margin + 0.01, '余白の内側に置く')
+  assert.equal(d0.pages, 1)
+  assert.equal(d0.items[0].page, 0)
+  assert.equal(d0.manual, false)
+})
+
+test('横書きでも、移した先ではほかの作品と重ならない', () => {
+  const d0 = T.autoArrange({ ...T.sampleDoc(), dir: 'yoko' })
+  const d1 = T.moveToPage(T.moveToPage(d0, d0.items[0].id, 1), d0.items[1].id, 1)
+  const [r1, r2] = d1.items.filter(it => it.page === 1).map(it => T.bbox({ ...it, kind: 'verse' }, d1))
+  assert.equal(overlaps(r1, r2), false)
+})
+
+test('題もほかのページへ移せる', () => {
+  const d0 = T.sampleDoc()
+  const d1 = T.moveToPage(d0, 'title', 1)
+  assert.equal(d1.title.page, 1)
+  assert.equal(d1.pages, 2)
+})
+
+test('今と同じページ・ない作品・範囲の外のページを指したときは何も変えない', () => {
+  const d0 = T.sampleDoc()
+  const id = d0.items[0].id
+  for (const [i, p] of [[id, 0], ['nai', 0], [id, -1], [id, 5], [id, 1.5]]) {
+    const d = T.moveToPage(d0, i, p)
+    assert.equal(d.pages, d0.pages)
+    assert.deepEqual(d.items.map(it => [it.page, it.x, it.y]), d0.items.map(it => [it.page, it.x, it.y]))
+  }
+})
+
+test('ページ数が上限のときは、新しいページを足して移すことはしない', () => {
+  const d0 = { ...T.sampleDoc(), pages: T.LIMITS.pages, manual: true }
+  const d = T.moveToPage(d0, d0.items[0].id, T.LIMITS.pages)
+  assert.equal(d.pages, T.LIMITS.pages)
+  assert.equal(d.items[0].page, 0)
+})
+
+test('PDFに出さないにすると一覧には残り、自動の並べ方なら残りの作品を並べ直す（元の文書は変えない）', () => {
+  const d0 = T.sampleDoc()
+  const id = d0.items[0].id
+  const d = T.setPrint(d0, [id], false)
+  assert.equal(d.items.length, d0.items.length)
+  assert.equal(d.items[0].print, false)
+  assert.ok(!T.blocksOf(d).some(b => b.id === id), '紙面には出ない')
+  assert.equal(d.items[1].x, d0.items[0].x, '次の作品が空いた所へ詰まる')
+  assert.notEqual(d0.items[0].print, false)
+})
+
+test('手で並べた紙面でPDFに戻すと、今ないページを指していた作品は最後のページに置く', () => {
+  const d0 = { ...T.sampleDoc(), manual: true }
+  d0.items[0].print = false
+  d0.items[0].page = 3
+  const d = T.setPrint(d0, [d0.items[0].id], true)
+  assert.equal(d.items[0].print, true)
+  assert.equal(d.items[0].page, d.pages - 1)
+})

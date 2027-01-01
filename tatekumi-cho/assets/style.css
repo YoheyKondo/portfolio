@@ -251,3 +251,10 @@ body.guide-open{overflow:hidden}
   .guide-dlg{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;border:0;border-radius:0}
   .guide-dlg-page{display:none}
 }
+/* ダブルタップで開く作品のメニュー */
+.item-menu{width:min(440px,92vw);border:1px solid var(--line);border-radius:8px;padding:18px;background:var(--panel);color:var(--ink)}
+.item-menu::backdrop{background:rgb(29 27 24 / 45%)}
+.item-menu h3{font-size:16px;margin:0 0 6px;overflow-wrap:anywhere}
+.menu-pages{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;max-height:40vh;overflow:auto}
+.menu-pages .btn{min-height:44px}
+.item-menu .row .btn{min-height:44px}

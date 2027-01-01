@@ -259,13 +259,8 @@ function renderList() {
 }
 // PDF に出すかを切り替える。外した作品は一覧と JSON に残り、紙面と PDF からだけ消える
 function setPrint(ids, on) {
-  for (const it of doc.items) if (ids.includes(it.id)) it.print = on;
+  doc = T.setPrint(doc, ids, on);
   if (sel && ids.includes(sel) && !on) sel = null;
-  if (!doc.manual) doc = T.autoArrange(doc);
-  else if (on) {
-    // 手で並べているときは、戻した作品が今ないページを指していれば最後のページに置く
-    for (const it of doc.items) if (ids.includes(it.id) && it.page >= doc.pages) it.page = doc.pages - 1;
-  }
   save(); refresh();
 }
 $('allOn').addEventListener('click', () => setPrint(doc.items.map(i => i.id), true));
@@ -550,6 +545,8 @@ $('bSelOff').addEventListener('click', () => { sel = null; refresh(); });
    選んでいるあいだだけ touch-action: none にして（.grab）、選んでいないときは紙面の上でもスクロールできるようにしている */
 let drag = null;
 let tap = null;
+let lastTap = null;
+const SLOP = 6; // これ以上指やマウスが動いたらドラッグとみなす（px）
 function toMm(e) {
   const r = cv.getBoundingClientRect();
   return { x: (e.clientX - r.left) / viewK, y: (e.clientY - r.top) / viewK };
@@ -561,7 +558,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (hit && (direct || hit === sel)) {
     const t = target(hit);
     if (sel !== hit) { sel = hit; refresh(); }
-    drag = { id: hit, dx: m.x - t.x, dy: m.y - t.y, pid: e.pointerId, moved: false };
+    drag = { id: hit, dx: m.x - t.x, dy: m.y - t.y, pid: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY };
     cv.setPointerCapture(e.pointerId);
     e.preventDefault();
   } else {
@@ -570,30 +567,107 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.pid) return;
+  // 押しただけで指がわずかにずれても動かさない（ダブルタップで作品がずれないように）
+  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < SLOP) return;
   const m = toMm(e);
   setPos(drag.id, m.x - drag.dx, m.y - drag.dy);
   drag.moved = true;
   redraw();
 });
+// 動かさずに離したら1回のタップとして覚え、直前のタップと合わせてダブルタップなら作品のメニューを開く
+function tapped(id, e) {
+  const now = { id, t: performance.now(), x: e.clientX, y: e.clientY };
+  if (id && T.isDoubleTap(lastTap, now)) {
+    lastTap = null;
+    openMenu(id);
+    return;
+  }
+  lastTap = now;
+}
 function endDrag(e) {
   if (drag && e.pointerId === drag.pid) {
-    if (drag.moved) { save(); renderSel(); }
+    if (drag.moved) { save(); renderSel(); lastTap = null; }
+    else if (e.type === 'pointerup') tapped(drag.id, e);
     drag = null;
     return;
   }
   if (tap && e.pointerId === tap.pid && e.type === 'pointerup') {
-    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) { sel = tap.hit; refresh(); }
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) { sel = tap.hit; refresh(); tapped(tap.hit, e); }
   }
   tap = null;
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
-cv.addEventListener('dblclick', (e) => {
-  const m = toMm(e);
-  const hit = T.hitTest(doc, cur, m.x, m.y, 2);
-  if (hit === 'title') $('sTitle').focus();
-  else if (hit) startEdit(hit);
+
+/* ---------- 作品のメニュー（ダブルタップ・ダブルクリックで開く） ----------
+   2027-01-02 本人「歌詞をダブルタップした時に、対象の歌詞のページ移動先の選択や非表示化の選択可能にして」
+   移す先のページ・PDFに出さない・文字を直すを1か所に並べる */
+const menu = $('itemMenu');
+let menuId = null;
+function openMenu(id) {
+  const b = blockById(id);
+  if (!b || typeof menu.showModal !== 'function') {
+    if (b && id !== 'title') startEdit(id);
+    return;
+  }
+  menuId = id;
+  sel = id;
+  refresh();
+  $('menuName').textContent = id === 'title' ? `題「${b.text}」` : T.label(b);
+  const box = $('menuPages');
+  box.textContent = '';
+  for (let i = 0; i < doc.pages; i++) {
+    const btn = el('button', 'btn ghost sm', i === b.page ? `${i + 1}ページ目（いま）` : `${i + 1}ページ目`);
+    btn.type = 'button';
+    btn.disabled = i === b.page;
+    btn.dataset.page = String(i);
+    box.append(btn);
+  }
+  if (doc.pages < T.LIMITS.pages) {
+    const btn = el('button', 'btn ghost sm', '新しいページ');
+    btn.type = 'button';
+    btn.dataset.page = String(doc.pages);
+    box.append(btn);
+  }
+  $('menuHide').hidden = id === 'title';
+  $('menuEdit').textContent = id === 'title' ? '題を直す' : '文字を直す';
+  menu.showModal();
+}
+function closeMenu() { if (menu.open) menu.close(); menuId = null; }
+$('menuPages').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-page]');
+  if (!btn || !menuId) return;
+  const id = menuId;
+  const page = Number(btn.dataset.page);
+  closeMenu();
+  doc = T.moveToPage(doc, id, page);
+  const b = blockById(id);
+  if (b) cur = b.page;
+  sel = id;
+  say(`「${b && id !== 'title' ? T.label(b) : '題'}」を${page + 1}ページ目に移しました。`);
+  save(); refresh();
 });
+$('menuHide').addEventListener('click', () => {
+  const id = menuId;
+  closeMenu();
+  const it = doc.items.find(i => i.id === id);
+  if (!it) return;
+  setPrint([id], false);
+  say(`「${T.label(it)}」をPDFに出さないようにしました。「入れた作品」の一覧でチェックを入れると戻ります。`);
+});
+$('menuEdit').addEventListener('click', () => {
+  const id = menuId;
+  closeMenu();
+  if (id === 'title') {
+    const more = $('sTitle').closest('details');
+    if (more) more.open = true;
+    $('sTitle').focus();
+  } else if (id) startEdit(id);
+});
+$('menuClose').addEventListener('click', closeMenu);
+menu.addEventListener('click', (e) => { if (e.target === menu) closeMenu(); });
+menu.addEventListener('close', () => { menuId = null; });
+function say(text) { $('stageStatus').textContent = text; }
 cv.addEventListener('keydown', (e) => {
   if (!sel) return;
   const map = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };

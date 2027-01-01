@@ -484,6 +484,61 @@ function parseAddition(raw) {
   return out;
 }
 
+// PDF に出すかを切り替える（元の文書は変えない）。外した作品は一覧と JSON に残り、紙面と PDF からだけ消える。
+// 自動の並べ方なら並べ直し、手で並べているときは、戻した作品が今ないページを指していれば最後のページに置く
+function setPrint(doc, ids, on) {
+  const d = { ...doc, items: doc.items.map(it => ({ ...it })), title: doc.title ? { ...doc.title } : doc.title };
+  for (const it of d.items) if (ids.includes(it.id)) it.print = on;
+  if (!d.manual) return autoArrange(d);
+  if (on) for (const it of d.items) if (ids.includes(it.id) && it.page >= d.pages) it.page = d.pages - 1;
+  return d;
+}
+
+// 2回のタップ（クリック）がダブルタップか。同じ作品を、短い間に、ほぼ同じ場所で2回押したときだけ真
+// Why not ブラウザの dblclick を使う: iPhone・iPad の Safari では、指の2回押しで dblclick が出ないことがある
+const DOUBLE_TAP = { ms: 450, px: 24 };
+function isDoubleTap(prev, now) {
+  if (!prev || !now || !prev.id || prev.id !== now.id) return false;
+  const dt = now.t - prev.t;
+  return dt >= 0 && dt <= DOUBLE_TAP.ms && Math.hypot(now.x - prev.x, now.y - prev.y) <= DOUBLE_TAP.px;
+}
+
+// ページの中で、ほかの作品と重ならずに w×h（mm）の塊を置ける場所（右上の角）を探す。見つからなければ null。
+// 縦書きは上の段から右→左、横書きは左の列から上→下の順に探す（自動の並べ方と同じ向き）
+function freeSpot(doc, page, id, w, h) {
+  const P = paper(doc);
+  const m = doc.margin;
+  const g = Math.max(2, doc.gap / 2);
+  const others = blocksOf(doc).filter(b => b.page === page && b.id !== id).map(b => bbox(b, doc));
+  const clear = (x, y) => !others.some(r => x - w < r.right + g && x > r.left - g && y < r.bottom + g && y + h > r.top - g);
+  if (doc.dir === 'yoko') {
+    for (let x = m + w; x <= P.w - m + 0.01; x += 1) for (let y = m; y + h <= P.h - m + 0.01; y += 1) if (clear(x, y)) return { x, y };
+  } else {
+    for (let y = m; y + h <= P.h - m + 0.01; y += 1) for (let x = P.w - m; x - w >= m - 0.01; x -= 1) if (clear(x, y)) return { x, y };
+  }
+  return null;
+}
+
+// 作品（題は 'title'）をほかのページへ移す（元の文書は変えない）。page に今のページ数を渡すと、新しいページを足して移す。
+// 移した先では空いている場所に置き、空きがなければ余白の右上（横書きは左上）に重ねて置く。手で並べた扱いになる
+function moveToPage(doc, id, page) {
+  const d = { ...doc, items: doc.items.map(it => ({ ...it })), title: doc.title ? { ...doc.title } : doc.title };
+  const t = id === 'title' ? d.title : d.items.find(i => i.id === id);
+  if (!t || !Number.isInteger(page) || page < 0 || page > d.pages || t.page === page) return d;
+  if (page === d.pages) {
+    if (d.pages >= LIMITS.pages) return d;
+    d.pages++;
+  }
+  const L = layoutBlock({ ...t, kind: id === 'title' ? 'title' : 'verse' }, d);
+  t.page = page;
+  const P = paper(d);
+  const spot = freeSpot(d, page, id, L.w, L.h) || (d.dir === 'yoko' ? { x: d.margin + L.w, y: d.margin } : { x: P.w - d.margin, y: d.margin });
+  const p = clampPos(spot.x, spot.y, L.w, L.h, P);
+  t.x = p.x; t.y = p.y;
+  d.manual = true;
+  return d;
+}
+
 // 作品を文書の後ろに足す（元の文書は変えない）。手で並べていなければ全体を並べ直し、
 // 手で並べていれば最後のページの左上に置く（動かした配置を崩さない）。入りきらない分は足さない
 function addItems(doc, adds) {
@@ -545,7 +600,7 @@ function glyphShift(kind) {
 return {
   PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, TITLE_RATIO, LIMITS, DEFAULTS,
   toFullWidth, classify, tokenize, tokenizeYoko, splitLines, layoutColumns, layoutRows, layoutBlock, fontOf, sizeMm,
-  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview, label, parseAddition, addItems, exportAddition,
+  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, setPrint, isDoubleTap, freeSpot, moveToPage, DOUBLE_TAP, newId, parseBulk, preview, label, parseAddition, addItems, exportAddition,
   sanitize, sampleDoc, emptyDoc, fileName, glyphShift,
 };
 });
