@@ -56,10 +56,12 @@ h1{font-size:clamp(36px,6.4vw,70px);letter-spacing:.01em}
 h2{font-size:clamp(23px,3.2vw,32px);display:flex;align-items:center;gap:12px}
 h3{font-size:19px}
 p{margin:0 0 1em}
-code{font-family:var(--f-code);font-size:.9em;background:var(--code-bg);padding:0 .3em;border-radius:3px;overflow-wrap:anywhere}
+code{font-variant-ligatures:none;font-family:var(--f-code);font-size:.9em;background:var(--code-bg);padding:0 .3em;border-radius:3px;overflow-wrap:anywhere}
 .w{max-width:1180px;margin:0 auto;padding-inline:max(4vw,16px)}
 .narrow{max-width:860px}
 .num{font-family:var(--f-code);font-variant-numeric:tabular-nums}
+/* JetBrains Mono の合字は >= を ≥ の1字に見せる。打つ文字と違って見えると写し間違えるので切る */
+code,pre,.num,.src,.range-in,.chip,.tick,.nl-name,.num-in,.sys-table td.rng,.dep-range,.dep-name{font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0}
 .skip{position:absolute;left:8px;top:-60px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:4px;z-index:10}
 .skip:focus{top:8px}
 
@@ -142,7 +144,7 @@ code{font-family:var(--f-code);font-size:.9em;background:var(--code-bg);padding:
 .tick::before{content:"";position:absolute;left:50%;top:-10px;width:2px;height:8px;background:var(--ink)}
 .tick.low{top:22px}
 .tick.low::before{top:-28px;height:26px;width:1px}
-.tick.inf{left:auto;right:0;transform:none;color:var(--sub)}
+.tick.inf{left:auto;right:0;top:22px;transform:none;color:var(--sub);font-family:var(--f-body)}
 .tick.inf::before{display:none}
 
 /* 表 */
@@ -176,7 +178,7 @@ thead th{font-size:13px;color:var(--sub);background:var(--muted-bg);position:sti
 .ver-table td{text-align:center;font-family:var(--f-code);font-weight:700}
 .ver-table th.num{font-weight:700}
 .ver-table .c-yes{color:var(--narrow)}
-.ver-table .c-no{color:var(--line)}
+.ver-table .c-no{color:var(--sub);font-weight:400}
 .ver-table .c-unreadable,.ver-table .c-na{color:var(--sub);font-weight:400;font-size:12px}
 .ver-table tr.differs{background:var(--wide-bg)}
 
