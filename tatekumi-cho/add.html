@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3ecdd">
+<title>歌詞を足す｜タテクミ帖</title>
+<meta name="description" content="タテクミ帖の紙面に、歌詞を1曲ずつ足すページです。タイトル・作者・歌詞を入れると、作りかけの紙面の後ろに足します。追加用のJSONの読み込みと、歌詞だけのJSONの保存もできます。入力はどこにも送りません。">
+<meta property="og:title" content="歌詞を足す｜タテクミ帖">
+<meta property="og:description" content="タイトル・作者・歌詞を入れて、タテクミ帖の紙面に1曲ずつ足します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/tatekumi-cho/add.html">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="index.html" aria-label="タテクミ帖 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4" width="18" height="24" fill="#fffdf7" stroke="#1d1b18" stroke-width="1.5"/><path d="M20 8v13M15 8v9M11 14v8" stroke="#1d1b18" stroke-width="2"/><rect x="9" y="22" width="5" height="5" fill="#b8382b"/></svg>タテクミ帖</a>
+  <nav aria-label="メイン"><a href="index.html#work">紙面をつくる</a><a href="add.html" aria-current="page">歌詞を足す</a><a href="index.html#howto">使い方</a></nav>
+</div></header>
+
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="index.html">トップ</a> › 歌詞を足す</p>
+<h1 class="add-h">歌詞を足す</h1>
+<p class="note">タイトル・作者・歌詞を入れて「紙面に足す」を押すと、このブラウザに残っている作りかけの紙面の後ろに足します。足し終えたら「紙面を見る」で並びを確かめ、PDFにします。</p>
+
+<form class="card" id="fSong" autocomplete="off">
+  <h2 class="add-sub">1曲ずつ足す</h2>
+  <label for="sName">タイトル（任意）</label>
+  <input id="sName" type="text" maxlength="60" placeholder="例：朝のうた">
+  <label for="sAuthor">作者・作詞者など（任意）</label>
+  <input id="sAuthor" type="text" maxlength="40" placeholder="例：作詞　見本">
+  <label for="sText">歌詞（改行した所で次の列へ移ります。番の間は空行で1列あきます）</label>
+  <textarea id="sText" rows="10" maxlength="2000" placeholder="例：1まどをあけて　ひかりを入れる" required></textarea>
+  <div class="row">
+    <button class="btn" id="bSong" type="submit">紙面に足す</button>
+    <a class="btn ghost" href="index.html#work">紙面を見る</a>
+  </div>
+  <p class="note" id="songStatus" role="status" aria-live="polite"></p>
+</form>
+
+<section class="card" aria-labelledby="h-now">
+  <h2 class="add-sub" id="h-now">いまの紙面の作品 <span class="count" id="nowCount"></span></h2>
+  <p class="note" id="nowEmpty" hidden>まだ作品がありません。</p>
+  <ol class="songs" id="nowList"></ol>
+</section>
+
+<section class="card" aria-labelledby="h-file">
+  <h2 class="add-sub" id="h-file">ファイルで足す・書き出す</h2>
+  <div class="row">
+    <label class="btn ghost file">追加用のJSONを読み込む<input id="fileAdd" type="file" accept="application/json,.json" class="sr"></label>
+    <button class="btn ghost" id="bKashi" type="button">歌詞だけをJSONで保存</button>
+  </div>
+  <p class="note" id="fileStatus" role="status" aria-live="polite"></p>
+  <p class="note">「歌詞だけをJSONで保存」は、いまの紙面の作品のタイトル・作者・歌詞だけを、下の追加用の形で書き出します。別の紙面の「追加で読み込む」で、そのまま足せます。</p>
+  <h3>追加用のJSONの形</h3>
+  <p class="note">作品を <code>items</code> に並べます。<code>text</code>（歌詞・本文）だけが必須で、<code>title</code>（タイトル）と <code>author</code>（作者）は省けます。改行は <code>\n</code>、番の間の空行は <code>\n\n</code> と書きます。作品の配列だけのファイルや、「作業内容をJSONで保存」したファイルも読み込めます。</p>
+  <pre><code>{
+  "items": [
+    {
+      "title": "朝のうた",
+      "author": "作詞　見本",
+      "text": "1まどをあけて　ひかりを入れる\nきょうも　いちにち　はじまるよ\n\n2くつをはいて　とびらをあける\nみちの　むこうで　かぜがよぶ"
+    },
+    { "text": "タイトルも作者もない作品は　本文だけで" }
+  ]
+}</code></pre>
+</section>
+</div></main>
+
+<footer class="foot"><div class="w">
+  <p>入力した歌詞は、このブラウザの中だけで扱い、外部へ送りません。</p>
+  <p><a href="about.html">このサイトについて・プライバシー</a>　<a href="../">作品一覧へ</a></p>
+</div></footer>
+
+<script src="assets/tate.js"></script>
+<script src="assets/add.js"></script>
+</body>
+</html>

@@ -466,6 +466,50 @@ function sanitize(raw) {
   };
 }
 
+// 追加用の JSON（今の紙面を置き換えずに作品を足すためのもの）を、作品の配列にする。
+// 受け付ける形は「作品の配列」か「items に作品の配列を持つもの」で、作業内容のファイルもそのまま読める。
+// 作品は text（本文・歌詞）が必須で、title・author は任意。lyrics は text の別名として読む。
+// 形が違えば null、作品が1つもなければ空の配列を返す。位置や書体は持ち込まず、足す側で決める
+function parseAddition(raw) {
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : null;
+  if (!list) return null;
+  const out = [];
+  for (const it of list.slice(0, LIMITS.items)) {
+    if (!it || typeof it !== 'object') continue;
+    const body = typeof it.text === 'string' ? it.text : typeof it.lyrics === 'string' ? it.lyrics : '';
+    const text = splitLines(body).join('\n').slice(0, LIMITS.text);
+    if (!text.trim()) continue;
+    out.push({ title: str(it.title, LIMITS.name).trim(), author: str(it.author, LIMITS.author).trim(), text });
+  }
+  return out;
+}
+
+// 作品を文書の後ろに足す（元の文書は変えない）。手で並べていなければ全体を並べ直し、
+// 手で並べていれば最後のページの左上に置く（動かした配置を崩さない）。入りきらない分は足さない
+function addItems(doc, adds) {
+  const d = { ...doc, items: doc.items.map(it => ({ ...it })), title: doc.title ? { ...doc.title } : doc.title };
+  const room = Math.max(0, LIMITS.items - d.items.length);
+  const page = Math.max(0, (d.pages || 1) - 1);
+  const added = adds.slice(0, room).map(a => ({
+    id: newId(), title: str(a.title, LIMITS.name), text: str(a.text, LIMITS.text), author: str(a.author, LIMITS.author),
+    size: null, font: null, print: true, page, x: 0, y: 0,
+  }));
+  d.items.push(...added);
+  if (!d.manual) return { doc: autoArrange(d), added: added.map(a => a.id) };
+  const P = paper(d);
+  for (const it of added) {
+    const L = layoutBlock(it, d);
+    const p = clampPos(d.margin + L.w, d.margin, L.w, L.h, P);
+    it.x = p.x; it.y = p.y;
+  }
+  return { doc: d, added: added.map(a => a.id) };
+}
+
+// 作品だけを追加用の形で書き出す（タイトル・作者・本文の3つ。ほかの紙面に足すとき用）
+function exportAddition(doc) {
+  return { app: 'tatekumi-cho', kind: 'kashi', v: 1, items: doc.items.map(it => ({ title: it.title || '', author: it.author || '', text: it.text })) };
+}
+
 // 初めて開いたときの見本（このツールのために書いた句）
 function sampleDoc() {
   const d = {
@@ -501,7 +545,7 @@ function glyphShift(kind) {
 return {
   PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, TITLE_RATIO, LIMITS, DEFAULTS,
   toFullWidth, classify, tokenize, tokenizeYoko, splitLines, layoutColumns, layoutRows, layoutBlock, fontOf, sizeMm,
-  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview, label,
+  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview, label, parseAddition, addItems, exportAddition,
   sanitize, sampleDoc, emptyDoc, fileName, glyphShift,
 };
 });

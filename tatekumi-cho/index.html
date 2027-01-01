@@ -17,7 +17,7 @@
 <a class="skip" href="#main">本文へ移動</a>
 <header class="bar"><div class="w">
   <a class="logo" href="./" aria-label="タテクミ帖 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4" width="18" height="24" fill="#fffdf7" stroke="#1d1b18" stroke-width="1.5"/><path d="M20 8v13M15 8v9M11 14v8" stroke="#1d1b18" stroke-width="2"/><rect x="9" y="22" width="5" height="5" fill="#b8382b"/></svg>タテクミ帖</a>
-  <nav aria-label="メイン"><a href="#work">紙面をつくる</a><a href="#howto">使い方</a></nav>
+  <nav aria-label="メイン"><a href="#work">紙面をつくる</a><a href="add.html">歌詞を足す</a><a href="#howto">使い方</a></nav>
 </div></header>
 
 <main id="main">
@@ -127,10 +127,26 @@
         <div class="row">
           <button class="btn ghost" id="bExport" type="button">作業内容をJSONで保存</button>
           <label class="btn ghost file">JSONから開く<input id="fileImport" type="file" accept="application/json,.json" class="sr"></label>
+          <label class="btn ghost file">追加で読み込む<input id="fileAdd" type="file" accept="application/json,.json" class="sr"></label>
           <button class="btn ghost danger" id="bNew" type="button">白紙から始める</button>
         </div>
         <p class="note" id="fileStatus" role="status" aria-live="polite"></p>
         <p class="note">作品・作者・位置・PDFに出すか・書体などの設定を1つのJSONファイルにまとめて、この端末に保存します。あとで「JSONから開く」で同じ状態に戻せます。ほかの人に渡して続きを作ってもらうこともできます。作りかけは、このブラウザの中にも自動で残ります（端末の外へは送りません）。</p>
+        <p class="note">「追加で読み込む」は、いまの紙面を残したまま、ファイルの作品を後ろに足します。歌詞を1曲ずつ足すなら<a href="add.html">歌詞を足すページ</a>も使えます。</p>
+        <details class="fmt">
+          <summary>追加用のJSONの形</summary>
+          <p class="note">作品を <code>items</code> に並べます。<code>text</code>（本文・歌詞）だけが必須で、<code>title</code>（タイトル）と <code>author</code>（作者）は省けます。改行は <code>\n</code>、番の間の空行は <code>\n\n</code> と書きます。作品の配列だけのファイルや、「作業内容をJSONで保存」したファイルも読み込めます。</p>
+          <pre><code>{
+  "items": [
+    {
+      "title": "朝のうた",
+      "author": "作詞　見本",
+      "text": "1まどをあけて　ひかりを入れる\nきょうも　いちにち　はじまるよ\n\n2くつをはいて　とびらをあける\nみちの　むこうで　かぜがよぶ"
+    },
+    { "text": "タイトルも作者もない作品は　本文だけで" }
+  ]
+}</code></pre>
+        </details>
       </div>
     </div>
 
