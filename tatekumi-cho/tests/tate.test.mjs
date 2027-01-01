@@ -56,17 +56,33 @@ test('列は右から左へ並び、1列目の字は塊の右上から下へ字�
   near(L.height, 21, '高さは最後の字の字間を含めない')
 })
 
-test('作者名は句の左に小さく置き、下の端を句のいちばん長い列にそろえる', () => {
+test('縦書きの作品は右からタイトル・作者・本文の順に並び、作者名の下の端はタイトルにそろえる', () => {
   const doc = { ...T.DEFAULTS, track: 0, lead: 1.5 }
-  const L = T.layoutBlock({ text: 'あいうえお', author: '春', size: 20 }, doc)
+  const L = T.layoutBlock({ title: 'あいうえ', author: '春', text: 'かきくけこ\nさし', size: 20 }, doc)
   const s = 20 * T.PT_MM
-  const a = L.glyphs[L.glyphs.length - 1]
-  assert.equal(a.ch, '春')
-  near(a.size, s * T.AUTHOR_RATIO, '作者名の大きさ')
-  near(a.y + a.size / 2, 5 * s, '作者名の下の端')
-  assert.ok(a.x < -s, '作者名は句より左')
-  near(L.h, 5 * s, '高さは句の長さ')
-  near(L.w, s + s * 0.55 + s * T.AUTHOR_RATIO, '幅に作者名の列を含む')
+  const ts = s * T.TITLE_RATIO
+  const as = s * T.AUTHOR_RATIO
+  const t = L.glyphs.find(g => g.ch === 'あ')
+  const a = L.glyphs.find(g => g.ch === '春')
+  const k = L.glyphs.find(g => g.ch === 'か')
+  near(t.size, ts, 'タイトルは大きめ')
+  near(t.x, -ts / 2, 'タイトルはいちばん右の列')
+  near(t.y, ts / 2, 'タイトルは上の端から')
+  near(a.size, as, '作者名は小さく')
+  near(a.x, -(ts + s * 0.45 + as / 2), '作者名はタイトルの左')
+  near(a.y + as / 2, 4 * ts, '作者名の下の端はタイトルの下の端')
+  near(k.x, -(ts + s * 0.45 + as + s * 0.9 + s / 2), '本文は作者名の左から')
+  near(k.y, s / 2, '本文は上の端から')
+  near(L.w, ts + s * 0.45 + as + s * 0.9 + 1.5 * s + s, '幅はタイトル・作者・本文の列の合計')
+  near(L.h, 5 * s, '高さはいちばん長い列')
+})
+
+test('タイトルも作者もない作品は本文だけを右上から置く', () => {
+  const doc = { ...T.DEFAULTS, track: 0, lead: 1.5 }
+  const s = 20 * T.PT_MM
+  const L = T.layoutBlock({ text: 'あいう', size: 20 }, doc)
+  near(L.glyphs[0].x, -s / 2, '本文の1列目は右の端')
+  near(L.w, s, '幅は1列分')
 })
 
 test('句ごとの大きさを指定しなければ全体の大きさを使い、題は題の大きさを使う', () => {
@@ -138,6 +154,17 @@ test('PDF に出すかは保存値に残り、指定がなければ出す', () =
   assert.equal(s.items[1].print, true)
 })
 
+test('作品のタイトルは保存値に残り、タイトルのない古い形の保存値もタイトルなしで読める', () => {
+  const s = T.sanitize({ v: 2, items: [{ title: '月', author: '作詞　誰か', text: 'でた　でた' }] })
+  assert.equal(s.v, 2)
+  assert.deepEqual([s.items[0].title, s.items[0].author, s.items[0].text], ['月', '作詞　誰か', 'でた　でた'])
+  const old = T.sanitize({ v: 1, items: [{ text: 'あいう', author: '春風' }] })
+  assert.equal(old.items[0].title, '')
+  assert.equal(old.items[0].text, 'あいう')
+  assert.equal(T.sanitize({ items: [{ title: 'x'.repeat(100), text: 'あ' }] }).items[0].title.length, T.LIMITS.name)
+  assert.equal(T.sanitize({ items: [{ title: 123, text: 'あ' }] }).items[0].title, '')
+})
+
 test('題があれば1ページ目の右端に置き、句はその左から並べる', () => {
   const d = docWith(3)
   d.title = { text: '句会', size: null, font: null, page: 0, x: 0, y: 0 }
@@ -169,9 +196,9 @@ test('位置は紙からはみ出さないように収め、0.5mm 単位に丸�
   assert.deepEqual(T.clampPos(100.26, 50.74, 20, 100, P), { x: 100.5, y: 50.5 })
 })
 
-test('まとめての入力は空行で句に分け、「―」で始まる最後の行を作者名にする', () => {
-  const r = T.parseBulk('一句目の\n二行目\n― 春風\n\n\n二句目だけ\n')
-  assert.deepEqual(r, [{ text: '一句目の\n二行目', author: '春風' }, { text: '二句目だけ', author: '' }])
+test('まとめての入力は空行で作品に分け、「#」で始まる行をタイトル、「―」で始まる最後の行を作者名にする', () => {
+  const r = T.parseBulk('# 雪\n一句目の\n二行目\n― 春風\n\n\n二句目だけ\n\n＃ 題だけ')
+  assert.deepEqual(r, [{ title: '雪', text: '一句目の\n二行目', author: '春風' }, { title: '', text: '二句目だけ', author: '' }])
   assert.deepEqual(T.parseBulk('\n\n'), [])
 })
 
@@ -210,8 +237,11 @@ test('ファイル名は使えない字を除き、題がなければ「作品�
   assert.equal(T.fileName(''), '作品集.pdf')
 })
 
-test('一覧の見出しは列を「／」でつなぐ', () => {
+test('一覧の見出しは列を「／」でつなぎ、タイトルがあればタイトルを出す', () => {
   assert.equal(T.preview('おせち箱\n数の子だけが\n\n先に減る'), 'おせち箱／数の子だけが／先に減る')
+  assert.equal(T.label({ title: '月', text: 'でた　でた' }), '月')
+  assert.equal(T.label({ title: '', text: 'あいう\nえお' }), 'あいう／えお')
+  assert.equal(T.label({ text: 'あ'.repeat(50) }), 'あ'.repeat(40) + '…')
 })
 
 test('横書きでは字を回さず寄せず、半角の英数字は半分ほどの幅で送る', () => {
@@ -233,14 +263,22 @@ test('横書きの塊は行を上から下へ並べ、右上の角を原点に�
   assert.ok(L.glyphs.every(g => g.x < 0 && g.kind === 'up'))
 })
 
-test('横書きの作者名は本文の下に小さく、右の端をそろえる', () => {
+test('横書きの作品は上からタイトル・作者・本文の順に並び、作者名は右の端にそろえる', () => {
   const doc = { ...T.DEFAULTS, dir: 'yoko', track: 0, lead: 1.5 }
   const s = 20 * T.PT_MM
-  const L = T.layoutBlock({ text: 'あいうえお', author: '春', size: 20 }, doc)
-  const a = L.glyphs[L.glyphs.length - 1]
-  near(a.x + a.size / 2, 0, '作者名の右の端')
-  assert.ok(a.y > s, '本文より下')
-  near(L.h, s + s * 0.4 + s * T.AUTHOR_RATIO, '高さに作者名の行を含む')
+  const ts = s * T.TITLE_RATIO
+  const as = s * T.AUTHOR_RATIO
+  const L = T.layoutBlock({ title: 'あい', author: '春', text: 'かきくけこ', size: 20 }, doc)
+  const t = L.glyphs.find(g => g.ch === 'あ')
+  const a = L.glyphs.find(g => g.ch === '春')
+  const k = L.glyphs.find(g => g.ch === 'か')
+  near(L.w, 5 * s, '幅はいちばん長い行')
+  near(t.x, -L.w + ts / 2, 'タイトルは左の端から')
+  near(t.y, ts / 2, 'タイトルは上の行')
+  near(a.x + as / 2, 0, '作者名の右の端')
+  near(a.y, ts + s * 0.35 + as / 2, '作者名はタイトルの下')
+  near(k.y, ts + s * 0.35 + as + s * 0.8 + s / 2, '本文は作者名の下')
+  near(L.h, ts + s * 0.35 + as + s * 0.8 + s, '高さは3つの合計')
 })
 
 test('横書きで自動で並べると、上から下へ並び、余白の内側で重ならない', () => {

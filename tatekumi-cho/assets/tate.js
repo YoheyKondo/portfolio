@@ -24,8 +24,9 @@ const FONTS = [
 ];
 const SIZES = [10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48];
 const TITLE_SIZES = [16, 20, 24, 28, 32, 36, 42, 48, 56, 64];
-const AUTHOR_RATIO = 0.62; // 作者名は句の字の 0.62 倍
-const LIMITS = { items: 300, text: 2000, author: 40, title: 60, pages: 60 };
+const AUTHOR_RATIO = 0.62; // 作者名は本文の字の 0.62 倍
+const TITLE_RATIO = 1.25; // 作品のタイトルは本文の字の 1.25 倍
+const LIMITS = { items: 300, text: 2000, author: 40, name: 60, title: 60, pages: 60 };
 
 const DEFAULTS = {
   font: 'yuji', size: 20, titleSize: 32, track: 0.08, lead: 1.7,
@@ -144,50 +145,87 @@ function layoutRows(lines, size, track, lead, x0, y0) {
 function fontOf(id) { return FONTS.find(f => f.id === id) || FONTS[0]; }
 function sizeMm(pt) { return pt * PT_MM; }
 
-// 句（題）1つの組版。作者名は句の左に小さく1列、下の端を句のいちばん長い列の下にそろえる
+// 作品（題）1つの組版。作品はタイトル・作者・本文の順に置く。
+// 縦書きでは右からタイトル（大きめ1列）→作者（小さく1列、下の端をタイトルの下の端にそろえる）→本文の列。
+// Why not 作者名を本文の左下に置く（句集の書き方）: 歌詞はタイトル・作者・歌詞の順に読むので、その順に並べる（2027-01-01 ユーザー決定）
 function layoutBlock(block, doc) {
   const d = doc || DEFAULTS;
   const isTitle = block.kind === 'title';
   const pt = block.size || (isTitle ? d.titleSize : d.size);
   const size = sizeMm(pt);
   const track = d.track;
-  if (d.dir === 'yoko') return layoutYokoBlock(block, d, isTitle, size, track, pt);
-  const main = layoutColumns(splitLines(block.text), size, track, d.lead, 0, 0);
-  let { width, height } = main;
-  const glyphs = main.glyphs;
+  const font = block.font || d.font;
+  const name = isTitle ? '' : String(block.title || '').trim();
   const author = isTitle ? '' : String(block.author || '').trim();
+  if (d.dir === 'yoko') return layoutYokoBlock(block, d, size, track, name, author, font);
+  const glyphs = [];
+  let x = 0;
+  let height = 0;
+  let nameH = 0;
+  if (name) {
+    const ts = size * TITLE_RATIO;
+    const t = layoutColumns([name], ts, track, 1, 0, 0);
+    glyphs.push(...t.glyphs);
+    x = ts;
+    nameH = t.height;
+    height = t.height;
+  }
   if (author) {
     const as = size * AUTHOR_RATIO;
-    const gap = width ? size * 0.55 : 0;
+    if (x) x += size * 0.45;
     const probe = layoutColumns([author], as, track, 1, 0, 0);
-    const top = Math.max(0, height - probe.height);
-    const a = layoutColumns([author], as, track, 1, -(width + gap), top);
-    glyphs.push(...a.glyphs);
-    width += gap + as;
+    const top = Math.max(0, nameH - probe.height);
+    glyphs.push(...layoutColumns([author], as, track, 1, -x, top).glyphs);
+    x += as;
     height = Math.max(height, top + probe.height);
   }
-  return { glyphs, w: width, h: height, size, font: block.font || d.font };
+  const lines = splitLines(block.text);
+  if (lines.length) {
+    if (x) x += size * 0.9;
+    const main = layoutColumns(lines, size, track, d.lead, -x, 0);
+    glyphs.push(...main.glyphs);
+    x += main.width;
+    height = Math.max(height, main.height);
+  }
+  return { glyphs, w: x, h: height, size, font };
 }
 
-// 横書きの塊。作者名は本文の下に小さく1行、右の端を本文のいちばん長い行にそろえる。
+// 横書きの塊。上からタイトル（大きめ1行）→作者（小さく1行、右の端を塊の右の端にそろえる）→本文の行。
 // 位置の持ち方は縦書きと同じ「塊の右上の角」なので、左上を原点に並べてから幅の分だけ左へずらす
-function layoutYokoBlock(block, d, isTitle, size, track) {
-  const main = layoutRows(splitLines(block.text), size, track, d.lead, 0, 0);
-  let { width, height } = main;
-  const glyphs = main.glyphs;
-  const author = isTitle ? '' : String(block.author || '').trim();
+function layoutYokoBlock(block, d, size, track, name, author, font) {
+  const glyphs = [];
+  let y = 0;
+  let width = 0;
+  if (name) {
+    const ts = size * TITLE_RATIO;
+    const t = layoutRows([name], ts, track, 1, 0, 0);
+    glyphs.push(...t.glyphs);
+    width = t.width;
+    y = ts;
+  }
+  let authorGlyphs = [];
+  let authorW = 0;
   if (author) {
     const as = size * AUTHOR_RATIO;
-    const gap = height ? size * 0.4 : 0;
-    const probe = layoutRows([author], as, track, 1, 0, 0);
-    const left = Math.max(0, width - probe.width);
-    const a = layoutRows([author], as, track, 1, left, height + gap);
-    glyphs.push(...a.glyphs);
-    width = Math.max(width, left + probe.width);
-    height += gap + as;
+    if (y) y += size * 0.35;
+    const a = layoutRows([author], as, track, 1, 0, y);
+    authorGlyphs = a.glyphs;
+    authorW = a.width;
+    width = Math.max(width, a.width);
+    y += as;
   }
+  const lines = splitLines(block.text);
+  if (lines.length) {
+    if (y) y += size * 0.8;
+    const main = layoutRows(lines, size, track, d.lead, 0, y);
+    glyphs.push(...main.glyphs);
+    width = Math.max(width, main.width);
+    y += main.height;
+  }
+  for (const g of authorGlyphs) g.x += width - authorW;
+  glyphs.push(...authorGlyphs);
   for (const g of glyphs) g.x -= width;
-  return { glyphs, w: width, h: height, size, font: block.font || d.font };
+  return { glyphs, w: width, h: y, size, font };
 }
 
 function paper(doc) {
@@ -340,20 +378,28 @@ function newId() {
   return 'q' + Date.now().toString(36) + seq.toString(36);
 }
 
-// 空行で区切ったまとめての入力を、句の配列にする。各まとまりの最後の行が「―」か「—」で始まれば作者名として扱う
+// 空行で区切ったまとめての入力を、作品の配列にする。まとまりの中で「#」か「＃」で始まる行はタイトル、
+// 最後の行が「―」か「—」で始まれば作者名として扱い、残りを本文にする
 function parseBulk(text) {
   const blocks = String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/);
   const out = [];
   for (const b of blocks) {
-    const lines = splitLines(b);
-    if (!lines.length) continue;
+    let lines = splitLines(b);
+    let title = '';
+    const ti = lines.findIndex(l => /^\s*[#＃]/u.test(l));
+    if (ti >= 0) {
+      title = lines[ti].replace(/^\s*[#＃]+\s*/u, '').trim();
+      lines = lines.filter((_, i) => i !== ti);
+    }
     let author = '';
-    const last = lines[lines.length - 1].trim();
+    const last = lines.length ? lines[lines.length - 1].trim() : '';
     if (lines.length > 1 && /^[―—–]+/u.test(last)) {
       author = last.replace(/^[―—–]+\s*/u, '');
       lines.pop();
     }
-    out.push({ text: lines.join('\n').slice(0, LIMITS.text), author: author.slice(0, LIMITS.author) });
+    lines = splitLines(lines.join('\n'));
+    if (!lines.length) continue;
+    out.push({ title: title.slice(0, LIMITS.name), text: lines.join('\n').slice(0, LIMITS.text), author: author.slice(0, LIMITS.author) });
   }
   return out;
 }
@@ -361,6 +407,13 @@ function parseBulk(text) {
 // 列の中身を1行の見出しにする（一覧に出す用）
 function preview(text) {
   return splitLines(text).map(l => l.trim()).filter(Boolean).join('／');
+}
+
+// 一覧や確かめの文に出す作品の名前（タイトルがあればタイトル、なければ本文の頭）
+function label(it, max) {
+  const n = max || 40;
+  const t = String(it.title || '').trim() || preview(it.text);
+  return t.length > n ? t.slice(0, n) + '…' : t;
 }
 
 function num(v, lo, hi, def) {
@@ -391,11 +444,11 @@ function sanitize(raw) {
     let id = typeof it.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(it.id) ? it.id : newId();
     if (ids.has(id) || id === 'title') id = newId();
     ids.add(id);
-    items.push({ id, text, author: str(it.author, LIMITS.author), size: optSize(it.size, SIZES), font: optFont(it.font), print: it.print !== false, ...pos(it) });
+    items.push({ id, title: str(it.title, LIMITS.name), text, author: str(it.author, LIMITS.author), size: optSize(it.size, SIZES), font: optFont(it.font), print: it.print !== false, ...pos(it) });
   }
   const t = raw.title && typeof raw.title === 'object' ? raw.title : {};
   return {
-    v: 1,
+    v: 2,
     font: optFont(raw.font) || DEFAULTS.font,
     size: optSize(raw.size, SIZES) || DEFAULTS.size,
     titleSize: optSize(raw.titleSize, TITLE_SIZES) || DEFAULTS.titleSize,
@@ -416,20 +469,20 @@ function sanitize(raw) {
 // 初めて開いたときの見本（このツールのために書いた句）
 function sampleDoc() {
   const d = {
-    ...DEFAULTS, v: 1, pages: 1, manual: false,
+    ...DEFAULTS, v: 2, pages: 1, manual: false,
     title: { text: '新春句会', size: null, font: null, page: 0, x: 0, y: 0 },
     items: [
       { text: '元日の　寝坊をゆるす　鐘の音', author: '春風' },
       { text: '書き初めの　筆より先に　猫が来る', author: '墨丸' },
       { text: '年賀状　一言添えて　三日過ぎ', author: '三日坊' },
       { text: 'おせち箱\n数の子だけが\n先に減る', author: '小春' },
-    ].map(it => ({ ...it, id: newId(), size: null, font: null, page: 0, x: 0, y: 0 })),
+    ].map(it => ({ title: '', ...it, id: newId(), size: null, font: null, page: 0, x: 0, y: 0 })),
   };
   return autoArrange(d);
 }
 
 function emptyDoc() {
-  return { ...DEFAULTS, v: 1, pages: 1, manual: false, title: { text: '', size: null, font: null, page: 0, x: A4.w - DEFAULTS.margin, y: DEFAULTS.margin }, items: [] };
+  return { ...DEFAULTS, v: 2, pages: 1, manual: false, title: { text: '', size: null, font: null, page: 0, x: A4.w - DEFAULTS.margin, y: DEFAULTS.margin }, items: [] };
 }
 
 // ファイル名に使えない字を除く
@@ -446,9 +499,9 @@ function glyphShift(kind) {
 }
 
 return {
-  PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, LIMITS, DEFAULTS,
+  PT_MM, A4, FONTS, SIZES, TITLE_SIZES, AUTHOR_RATIO, TITLE_RATIO, LIMITS, DEFAULTS,
   toFullWidth, classify, tokenize, tokenizeYoko, splitLines, layoutColumns, layoutRows, layoutBlock, fontOf, sizeMm,
-  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview,
+  paper, printable, blocksOf, bbox, hitTest, clampPos, autoArrange, newId, parseBulk, preview, label,
   sanitize, sampleDoc, emptyDoc, fileName, glyphShift,
 };
 });

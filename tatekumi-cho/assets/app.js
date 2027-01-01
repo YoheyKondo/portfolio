@@ -59,7 +59,7 @@ function usedFonts() {
   return [...ids].map(T.fontOf);
 }
 function allText() {
-  return [doc.title.text, ...doc.items.map(i => i.text + i.author), '0123456789'].join('');
+  return [doc.title.text, ...doc.items.map(i => (i.title || '') + i.text + i.author), '0123456789'].join('');
 }
 // 同梱の書体は文字の範囲ごとのファイルなので、使う字を渡して読み込みを待つ（待たずに描くと端末の書体で描かれる）
 function ensureFonts() {
@@ -231,8 +231,7 @@ function renderList() {
     chk.append(cb, el('span', '', 'PDF'));
     const pick = el('button', 'pick');
     pick.type = 'button';
-    const pv = T.preview(it.text);
-    pick.append(el('span', 'qt', pv.length > 40 ? pv.slice(0, 40) + '…' : pv));
+    pick.append(el('span', 'qt', T.label(it)));
     const meta = el('span', 'meta', `${it.author ? it.author + '・' : ''}${T.printable(it) ? `${it.page + 1}ページ目` : 'PDFに出さない'}`);
     pick.append(meta);
     pick.addEventListener('click', () => { select(it.id, true); });
@@ -276,7 +275,7 @@ function move(i, d) {
 }
 function remove(id) {
   const it = doc.items.find(i => i.id === id);
-  if (!it || !confirm(`「${T.preview(it.text).slice(0, 40)}」を消しますか？`)) return;
+  if (!it || !confirm(`「${T.label(it)}」を消しますか？`)) return;
   doc.items = doc.items.filter(i => i.id !== id);
   if (sel === id) sel = null;
   if (editing === id) endEdit();
@@ -285,8 +284,8 @@ function remove(id) {
 }
 
 /* ---------- 句を足す・直す ---------- */
-function newItem(text, author) {
-  return { id: T.newId(), text: text.slice(0, T.LIMITS.text), author: author.slice(0, T.LIMITS.author), size: null, font: null, print: true, page: cur, x: 0, y: 0 };
+function newItem(title, text, author) {
+  return { id: T.newId(), title: title.slice(0, T.LIMITS.name), text: text.slice(0, T.LIMITS.text), author: author.slice(0, T.LIMITS.author), size: null, font: null, print: true, page: cur, x: 0, y: 0 };
 }
 // 手で位置を動かしていなければ全体を並べ直す。動かしていれば、今のページの左上に置いて選ぶ（動かした配置を崩さない）
 function place(added) {
@@ -312,26 +311,28 @@ $('fAdd').addEventListener('submit', (e) => {
   const text = $('qText').value;
   if (!text.trim()) { $('qText').focus(); return; }
   const author = $('qAuthor').value.trim();
+  const title = $('qName').value.trim();
   if (editing) {
     const it = doc.items.find(i => i.id === editing);
-    if (it) { it.text = text.slice(0, T.LIMITS.text); it.author = author.slice(0, T.LIMITS.author); }
+    if (it) { it.title = title.slice(0, T.LIMITS.name); it.text = text.slice(0, T.LIMITS.text); it.author = author.slice(0, T.LIMITS.author); }
     endEdit();
     if (!doc.manual) doc = T.autoArrange(doc);
   } else {
     if (doc.items.length >= T.LIMITS.items) { alert(`作品は ${T.LIMITS.items} までです。`); return; }
-    const it = newItem(text, author);
+    const it = newItem(title, text, author);
     doc.items.push(it);
     place([it]);
+    $('qName').value = '';
     $('qText').value = '';
     $('qAuthor').value = '';
   }
   save(); refresh();
-  $('qText').focus();
+  $('qName').focus();
 });
 $('bBulk').addEventListener('click', () => {
   const got = T.parseBulk($('bulkText').value).slice(0, T.LIMITS.items - doc.items.length);
   if (!got.length) return;
-  const added = got.map(g => newItem(g.text, g.author));
+  const added = got.map(g => newItem(g.title, g.text, g.author));
   doc.items.push(...added);
   place(added);
   $('bulkText').value = '';
@@ -341,10 +342,11 @@ function startEdit(id) {
   const it = doc.items.find(i => i.id === id);
   if (!it) return;
   editing = id;
-  editBackup = { text: it.text, author: it.author };
+  editBackup = { title: it.title || '', text: it.text, author: it.author };
   sel = id;
   cur = it.page;
   refresh();
+  $('qName').value = it.title || '';
   $('qText').value = it.text;
   $('qAuthor').value = it.author;
   $('hAdd').textContent = '作品を直す';
@@ -356,6 +358,7 @@ function startEdit(id) {
 function endEdit() {
   editing = null;
   editBackup = null;
+  $('qName').value = '';
   $('qText').value = '';
   $('qAuthor').value = '';
   $('hAdd').textContent = '作品を足す';
@@ -364,7 +367,7 @@ function endEdit() {
 }
 $('bCancelEdit').addEventListener('click', () => {
   const it = editing && doc.items.find(i => i.id === editing);
-  if (it && editBackup) { it.text = editBackup.text; it.author = editBackup.author; }
+  if (it && editBackup) { it.title = editBackup.title; it.text = editBackup.text; it.author = editBackup.author; }
   endEdit();
   if (!doc.manual) doc = T.autoArrange(doc);
   save(); refresh();
@@ -374,11 +377,13 @@ function liveEdit() {
   const it = editing && doc.items.find(i => i.id === editing);
   if (!it) return;
   if (!$('qText').value.trim()) return;
+  it.title = $('qName').value.trim().slice(0, T.LIMITS.name);
   it.text = $('qText').value.slice(0, T.LIMITS.text);
   it.author = $('qAuthor').value.trim().slice(0, T.LIMITS.author);
   if (!doc.manual) doc = T.autoArrange(doc);
   save(); redraw(); ensureFonts().then(redraw);
 }
+$('qName').addEventListener('input', liveEdit);
 $('qText').addEventListener('input', liveEdit);
 $('qAuthor').addEventListener('input', liveEdit);
 
@@ -458,8 +463,7 @@ function renderSel() {
   if (!b) { sel = null; $('selPanel').hidden = true; return; }
   $('selPanel').hidden = false;
   const P = T.paper(doc);
-  const pv = T.preview(b.text);
-  $('selName').textContent = b.kind === 'title' ? `題「${b.text}」` : (pv.length > 40 ? pv.slice(0, 40) + '…' : pv);
+  $('selName').textContent = b.kind === 'title' ? `題「${b.text}」` : T.label(b);
   $('selRight').value = String(Math.round((P.w - b.x) * 2) / 2);
   $('selTop').value = String(Math.round(b.y * 2) / 2);
   const sizes = b.kind === 'title' ? T.TITLE_SIZES : T.SIZES;

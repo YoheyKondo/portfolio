@@ -24,7 +24,7 @@
 <section class="intro"><div class="w">
   <p class="kicker rise">縦組みの歌詞集・句集づくり</p>
   <h1 class="rise">歌詞も句も<em>縦</em>に並べて、<br>一冊のPDFに。</h1>
-  <p class="lead rise">歌詞・詩・川柳・俳句・短歌などを入れると、縦書きでA4の紙面に並べます。改行の位置は自由に決められ、用紙はA4の縦・横、書く向きは縦書き・横書きから選べます。位置は指やマウスで動かせ、書体や字の大きさも変えられます。できた紙面は1つのPDFにまとめて保存し、PDFに出す作品は一覧で選べます。文字はこのブラウザの中だけで扱い、どこにも送りません。</p>
+  <p class="lead rise">歌詞・詩・川柳・俳句・短歌などを入れると、縦書きでA4の紙面に並べます。作品ごとにタイトル・作者・本文の順に並び、改行の位置は自由に決められます。用紙はA4の縦・横、書く向きは縦書き・横書きから選べ、位置は指やマウスで動かせ、書体や字の大きさも変えられます。できた紙面は1つのPDFにまとめて保存し、PDFに出す作品は一覧で選べます。文字はこのブラウザの中だけで扱い、どこにも送りません。</p>
 </div></section>
 
 <section class="work" id="work" aria-labelledby="h-work"><div class="w">
@@ -34,18 +34,20 @@
     <div class="side">
       <form class="card" id="fAdd" autocomplete="off">
         <h3 id="hAdd">作品を足す</h3>
-        <label for="qText">本文（題を入れるなら1行目に。改行した所で次の列へ移ります。自動では折り返さないので、区切りたい所で改行してください。全角スペースは1字分あきます）</label>
-        <textarea id="qText" rows="3" maxlength="2000" placeholder="例：書き初めの　筆より先に　猫が来る" required></textarea>
+        <label for="qName">タイトル（任意）</label>
+        <input id="qName" type="text" maxlength="60" placeholder="例：雪の朝">
         <label for="qAuthor">作者・作詞者など（任意）</label>
-        <input id="qAuthor" type="text" maxlength="40" placeholder="例：墨丸">
+        <input id="qAuthor" type="text" maxlength="40" placeholder="例：作詞　墨丸">
+        <label for="qText">本文・歌詞（改行した所で次の列へ移ります。自動では折り返さないので、区切りたい所で改行してください。空行は1列分あき、全角スペースは1字分あきます）</label>
+        <textarea id="qText" rows="4" maxlength="2000" placeholder="例：書き初めの　筆より先に　猫が来る" required></textarea>
         <div class="row">
           <button class="btn" id="bAdd" type="submit">紙面に足す</button>
           <button class="btn ghost" id="bCancelEdit" type="button" hidden>直すのをやめる</button>
         </div>
         <details class="bulk">
           <summary>まとめて入れる</summary>
-          <label for="bulkText">空行で作品を区切ります（1つの作品の中では空行を使えません）。最後の行を「―」で始めると作者名になります。</label>
-          <textarea id="bulkText" rows="6" placeholder="元日の　寝坊をゆるす　鐘の音&#10;― 春風&#10;&#10;年賀状　一言添えて　三日過ぎ"></textarea>
+          <label for="bulkText">空行で作品を区切ります（1つの作品の中では空行を使えません）。「#」で始めた行はタイトル、最後の行を「―」で始めると作者名になります。</label>
+          <textarea id="bulkText" rows="6" placeholder="# 元日&#10;元日の　寝坊をゆるす　鐘の音&#10;― 春風&#10;&#10;年賀状　一言添えて　三日過ぎ"></textarea>
           <button class="btn ghost" id="bBulk" type="button">まとめて足す</button>
         </details>
       </form>
@@ -60,7 +62,7 @@
 
       <section class="card" id="fSet" aria-labelledby="hSet">
         <h3 id="hSet">紙面の設定</h3>
-        <label for="sTitle">題（任意。1ページ目の右端（横書きでは上）に大きく入ります）</label>
+        <label for="sTitle">紙面全体の題（任意。作品ごとのタイトルとは別に、1ページ目の右端（横書きでは上）に大きく入ります）</label>
         <input id="sTitle" type="text" maxlength="60" placeholder="例：新春句会">
         <div class="two">
           <div><label for="sFont">書体</label><select id="sFont"></select></div>
