@@ -9,7 +9,7 @@
 
 - GitHub Pages（`master` の root）で公開している: `https://yoheykondo.github.io/portfolio/`。master に入った変更はそのまま公開される
 - サーバーなし・ビルドなし。HTML / CSS / JavaScript だけで作り、公開するページは外部のパッケージを読み込まない
-- `package.json` の devDependencies は lint と単体テストのためだけに使う（2026-12-15 ユーザー決定）。`node_modules/` はコミットしない
+- `package.json` の devDependencies は lint・単体テスト・E2E テストのためだけに使う（2026-12-15 ユーザー決定、E2E は 2027-01-02 ユーザー決定）。`node_modules/` はコミットしない
 - ルートの `index.html`: プロフィールとアプリ一覧。一覧は GitHub API でルート直下のフォルダを列挙し、各フォルダの `index.html` の `<title>` と `<meta name="description">` を表示する（`.` や `_` で始まるフォルダは出さない）。分類（仕事・開発／暮らし／趣味・ゲーム）はファイル内の `CATEGORY` で決め、載っていないフォルダは「そのほか」に出す
 - アプリはルート直下にフォルダを分けて置く（例: `koori-dandori/`）。各フォルダの `README.md` が人間向けの資料
 - ルートの `README.md`: GitHub で読むプロフィール。作品一覧（手で書く表）とリポジトリの構成も載せている。作品を公開したときの更新は `/new-app` スキル
@@ -17,6 +17,7 @@
 - `ugoki/`: 部位に分けたキャラの絵を動かす共通ライブラリ（髪や裾の揺れ・呼吸・まばたき）。作品ではないのでトップの `index.html` の `NOT_APPS` に入れて一覧から外す（GitHub Pages が README.md を index.html にして公開するため）。試験台は `ugoki/demo.html`、絵を描く人向けの素材の決まりは `ugoki/sozai/README.md`
 - `docs/`: 作品をまたぐ設計書（例: [ゲームの絵を合言葉の人にだけ渡す仕組み](docs/game-art-gate.md)）。`index.html` と `README.md` を置かないので、トップの一覧には出ない
 - `<app>/tests/`: アプリのロジック（`assets/` の計算・判定の部分）の単体テスト。`node:test` で書き、`*.test.mjs` という名前にする
+- `<app>/e2e/`: 画面を通しで試す E2E テスト（Playwright、`*.spec.mjs`）。手元の Mac で動かし、CI には入れない（2027-01-02 ユーザー決定「CIは不要」）。今は `tatekumi-cho/e2e/` だけ
 - `.github/scripts/`: 検査スクリプト（Node.js 標準モジュールのみ）。`.claude/`: Claude Code のルール・スキル・フック
 
 ## 作業内容ごとに読むもの
@@ -42,6 +43,7 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 | `npm ci`                                        | lint とテストに使う開発用パッケージを入れる（最初に 1 回）                                             |
 | `npm run lint`                                  | ESLint（JS）・Stylelint（CSS）・html-validate（HTML）・markdownlint（Markdown）                       |
 | `npm test`                                      | 各アプリの単体テスト（`<app>/tests/*.test.mjs`）と、検査スクリプト・フックのテスト（`.github/scripts/*.test.mjs`） |
+| `npm run e2e`                                   | タテクミ帖の E2E テスト（iPhone・iPad・Mac の Safari の画面）。先に `npx playwright install webkit` が要る。クラウドの作業場所ではブラウザを取り込めないので手元で動かす |
 | `node .github/scripts/merge-policy.mjs <PR番号>` | 人の確認が必要な変更かの判定と CI の状態（`--wait` で CI の完了を待つ、`--local` でコミット済みの手元の差分を判定） |
 | `python3 -m http.server 8000`                   | 手元での表示確認（`http://localhost:8000/`）                                                           |
 

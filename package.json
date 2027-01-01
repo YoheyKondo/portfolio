@@ -8,10 +8,12 @@
     "lint:css": "stylelint \"**/*.css\"",
     "lint:html": "html-validate \"**/*.html\"",
     "lint:md": "markdownlint-cli2",
-    "test": "node --test && node --test .github/scripts/*.test.mjs"
+    "test": "node --test && node --test .github/scripts/*.test.mjs",
+    "e2e": "playwright test -c tatekumi-cho/e2e/playwright.config.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "html-validate": "^11.30.0",
