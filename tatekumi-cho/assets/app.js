@@ -340,6 +340,7 @@ $('bCancelEdit').addEventListener('click', () => {
   const it = editing && doc.items.find(i => i.id === editing);
   if (it && editBackup) { it.text = editBackup.text; it.author = editBackup.author; }
   endEdit();
+  if (!doc.manual) doc = T.autoArrange(doc);
   save(); refresh();
 });
 // 直しているあいだは、入力欄の文字をそのままプレビューに映す（改行の位置を紙面で見ながら決められるように）
