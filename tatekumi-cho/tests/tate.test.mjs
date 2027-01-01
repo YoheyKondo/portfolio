@@ -315,3 +315,77 @@ test('書く向きと用紙の向きは保存値に残り、知らない値は�
   assert.equal(bad.dir, 'tate')
   assert.equal(bad.orient, 'portrait')
 })
+
+test('追加用の JSON は作品の配列か items を読み、text（別名 lyrics）が空の作品は落とす', () => {
+  const r = T.parseAddition({ items: [
+    { title: ' 朝のうた ', author: '作詞　見本', text: '1まどを\n\nあける\n\n' },
+    { title: 'なし' },
+    { lyrics: '別名でも読む' },
+    'へんな値',
+  ] })
+  assert.deepEqual(r, [
+    { title: '朝のうた', author: '作詞　見本', text: '1まどを\n\nあける' },
+    { title: '', author: '', text: '別名でも読む' },
+  ])
+  assert.deepEqual(T.parseAddition([{ text: 'あ' }]), [{ title: '', author: '', text: 'あ' }])
+  assert.equal(T.parseAddition({ title: 'x' }), null)
+  assert.equal(T.parseAddition(null), null)
+  assert.deepEqual(T.parseAddition({ items: [] }), [])
+})
+
+test('作業内容のファイルも追加用として読め、位置や書体は持ち込まない', () => {
+  const r = T.parseAddition(T.sampleDoc())
+  assert.equal(r.length, 4)
+  assert.deepEqual(Object.keys(r[0]).sort(), ['author', 'text', 'title'])
+})
+
+test('作品を足すと今の作品は残して後ろに足し、自動の並べ方なら並べ直す', () => {
+  const d = T.sampleDoc()
+  const before = d.items.map(i => i.id)
+  const r = T.addItems(d, [{ title: '月', author: '', text: 'でた　でた' }])
+  assert.deepEqual(r.doc.items.slice(0, 4).map(i => i.id), before)
+  assert.equal(r.doc.items.length, 5)
+  assert.equal(r.doc.items[4].title, '月')
+  assert.equal(r.doc.items[4].print, true)
+  assert.deepEqual(r.added, [r.doc.items[4].id])
+  assert.equal(d.items.length, 4, '元の文書は変えない')
+  assert.ok(T.sanitize(JSON.parse(JSON.stringify(r.doc))))
+})
+
+test('手で並べた紙面に足すと、ほかの作品の位置は動かさず最後のページの左上に置く', () => {
+  const d = { ...T.sampleDoc(), manual: true, pages: 2 }
+  const pos = d.items.map(i => [i.page, i.x, i.y])
+  const r = T.addItems(d, [{ title: '', author: '', text: 'あいう' }])
+  assert.deepEqual(r.doc.items.slice(0, 4).map(i => [i.page, i.x, i.y]), pos)
+  const it = r.doc.items[4]
+  assert.equal(it.page, 1)
+  assert.equal(it.y, d.margin)
+  assert.ok(it.x - T.layoutBlock(it, d).w >= d.margin - 0.5)
+})
+
+test('作品の数の上限を超える分は足さない', () => {
+  const d = T.emptyDoc()
+  const many = Array.from({ length: T.LIMITS.items + 5 }, (_, i) => ({ title: '', author: '', text: 'あ' + i }))
+  const r = T.addItems(d, many)
+  assert.equal(r.doc.items.length, T.LIMITS.items)
+  assert.equal(r.added.length, T.LIMITS.items)
+})
+
+test('歌詞だけの書き出しはタイトル・作者・本文だけを持ち、そのまま追加用として読める', () => {
+  const d = T.addItems(T.emptyDoc(), [{ title: '月', author: '作詞　誰か', text: 'でた' }]).doc
+  const out = T.exportAddition(d)
+  assert.deepEqual(out.items, [{ title: '月', author: '作詞　誰か', text: 'でた' }])
+  assert.deepEqual(T.parseAddition(JSON.parse(JSON.stringify(out))), out.items)
+})
+
+test('画面に載せた追加用の JSON の見本は、そのまま読み込める', async () => {
+  const { readFileSync } = await import('node:fs')
+  for (const page of ['../index.html', '../add.html']) {
+    const html = readFileSync(new URL(page, import.meta.url), 'utf8')
+    const m = html.match(/<pre><code>([\s\S]*?)<\/code><\/pre>/)
+    assert.ok(m, `${page} に見本がある`)
+    const r = T.parseAddition(JSON.parse(m[1]))
+    assert.equal(r.length, 2)
+    assert.equal(r[0].title, '朝のうた')
+  }
+})

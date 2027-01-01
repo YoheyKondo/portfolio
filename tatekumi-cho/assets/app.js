@@ -679,6 +679,35 @@ $('fileImport').addEventListener('change', async () => {
     $('fileStatus').textContent = 'このファイルは開けませんでした。タテクミ帖で保存した JSON ファイルを選んでください。';
   }
 });
+// 追加で読み込む: 今の紙面を残したまま、ファイルの作品を後ろに足す（追加用の形でも、作業内容のファイルでもよい）
+$('fileAdd').addEventListener('change', async () => {
+  const f = $('fileAdd').files && $('fileAdd').files[0];
+  $('fileAdd').value = '';
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) { $('fileStatus').textContent = 'ファイルが大きすぎます（2MB まで）。'; return; }
+  try {
+    const adds = T.parseAddition(JSON.parse(await f.text()));
+    if (!adds) throw new Error('形が違う');
+    if (!adds.length) { $('fileStatus').textContent = `「${f.name}」に足せる作品がありませんでした（本文の text が空です）。`; return; }
+    const before = doc.items.length;
+    endEdit();
+    doc = T.addItems(doc, adds).doc;
+    sel = null;
+    save(); refresh();
+    const n = doc.items.length - before;
+    $('fileStatus').textContent = `「${f.name}」から ${n}件を足しました（全部で${doc.items.length}件・${doc.pages}ページ）。` + (n < adds.length ? `作品は ${T.LIMITS.items} 件までなので、残りの ${adds.length - n}件は足していません。` : '');
+  } catch (e) {
+    $('fileStatus').textContent = 'このファイルは読み込めませんでした。下の「追加用のJSONの形」に合わせてください。';
+  }
+});
+// 別のタブ（歌詞を足すページなど）で作業内容が変わったら、直している途中でなければ読み直す
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY || editing) return;
+  const d = load();
+  if (!d) return;
+  doc = d; sel = null;
+  syncSettings(); refresh();
+});
 $('bNew').addEventListener('click', () => {
   if (doc.items.length && !confirm('作品と設定をすべて消して、白紙から始めますか？（先に「作業内容をJSONで保存」しておくと、あとで戻せます）')) return;
   doc = T.emptyDoc(); cur = 0; sel = null; endEdit();
