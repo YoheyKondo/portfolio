@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/tatekumi-cho/">
 <meta name="theme-color" content="#f3ecdd">
-<link rel="stylesheet" href="assets/style.css?v=20270101e">
+<link rel="stylesheet" href="assets/style.css?v=20270102a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f3ecdd'/%3E%3Crect x='7' y='4' width='18' height='24' fill='%23fffdf7' stroke='%231d1b18' stroke-width='1.5'/%3E%3Cpath d='M20 8v13M15 8v9M11 14v8' stroke='%231d1b18' stroke-width='2'/%3E%3Crect x='9' y='22' width='5' height='5' fill='%23b8382b'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -61,7 +61,8 @@
       </form>
 
       <section class="card" aria-labelledby="hList">
-        <h3 id="hList">入れた作品 <span class="count" id="count"></span></h3>
+        <h3 id="hList">入れた作品 <span class="count" id="count"></span><button class="tip" type="button" aria-label="「入れた作品」の説明" aria-expanded="false" aria-controls="tipList">?</button></h3>
+        <p class="tip-box" id="tipList" hidden>「PDF」のチェックを外した作品は、紙面にもPDFにも出ません。一覧には残るので、あとで戻せます。 <a href="guide.html#g4">くわしく</a></p>
         <p class="note">「PDF」のチェックを外すと、その作品はPDFに出ません。一覧には残るので、あとでまたチェックを入れられます。</p>
         <div class="row sm-row"><button class="btn ghost sm" id="allOn" type="button">全部にチェック</button><button class="btn ghost sm" id="allOff" type="button">全部のチェックを外す</button></div>
         <p class="note" id="listEmpty" hidden>まだ作品がありません。上の「1 作品を入れる」から足してください。</p>
@@ -69,7 +70,8 @@
       </section>
 
       <section class="card" id="fSet" aria-labelledby="hSet">
-        <h3 id="hSet">紙面の見た目</h3>
+        <h3 id="hSet">紙面の見た目<button class="tip" type="button" aria-label="「紙面の見た目」の説明" aria-expanded="false" aria-controls="tipSet">?</button></h3>
+        <p class="tip-box" id="tipSet" hidden>紙の向き・文字の向き・書体・文字の大きさを変えられます。余白や表紙の題は「詳しい設定」を開くと出てきます。 <a href="guide.html#g3">くわしく</a></p>
         <div class="two">
           <div><label for="sOrient">紙の向き</label><select id="sOrient"><option value="portrait">A4 縦長</option><option value="landscape">A4 横長</option></select></div>
           <div><label for="sDir">文字の向き</label><select id="sDir"><option value="tate">縦書き</option><option value="yoko">横書き</option></select></div>
@@ -101,8 +103,9 @@
           <div class="pages" id="pages" role="group" aria-label="ページ"></div>
           <button class="btn ghost sm" id="bAddPage" type="button">ページを足す</button>
           <button class="btn ghost sm" id="bDelPage" type="button">このページを消す</button>
-          <button class="btn sm" id="bArrange" type="button">自動で並べ直す</button>
+          <button class="btn sm" id="bArrange" type="button">自動で並べ直す</button><button class="tip" type="button" aria-label="「自動で並べ直す」の説明" aria-expanded="false" aria-controls="tipArrange">?</button>
         </div>
+        <p class="tip-box" id="tipArrange" hidden>作品を順番どおりに並べ直します。手で動かした場所は元に戻ります。 <a href="guide.html#g2">くわしく</a></p>
         <div class="stage" id="stage">
           <canvas id="cv" tabindex="0" role="img" aria-label="紙面のプレビュー"></canvas>
         </div>
@@ -145,7 +148,8 @@
 
       <div class="card out">
         <h3 class="step-h"><b aria-hidden="true">3</b><span>PDFで保存する</span></h3>
-        <label class="check"><input id="sConbini" type="checkbox"> コンビニで印刷する（10MBまでに小さくする）</label>
+        <div class="check-row"><label class="check"><input id="sConbini" type="checkbox"> コンビニで印刷する（10MBまでに小さくする）</label><button class="tip" type="button" aria-label="「コンビニで印刷する」の説明" aria-expanded="false" aria-controls="tipConbini">?</button></div>
+        <p class="tip-box" id="tipConbini" hidden>セブン‐イレブン・ファミリーマート・ローソンなどのコンビニ印刷は、1つのファイルが10MBまでです。チェックを入れると、10MBに収まるように作ります。 <a href="guide.html#g9">くわしく</a></p>
         <div class="row">
           <button class="btn big wide" id="bPdf" type="button">PDFを保存</button>
           <span class="note" id="pdfStatus" role="status" aria-live="polite"></span>
@@ -160,7 +164,8 @@
           <p class="note" id="pdfHint"></p>
         </div>
         <p class="note">できたPDFは、紙に印刷したり、人に送ったりできます。PDFの中の文字は写真のようなもので、選んでコピーすることはできません。iPad・iPhoneでは、PDFができたあとに出る「PDFをダウンロード」か「共有・「ファイル」に保存」を押します。コンビニでの印刷のしかたは<a href="guide.html#g9">使い方ガイド</a>にあります。</p>
-        <h3>あとで続きを作るために</h3>
+        <h3>あとで続きを作るために<button class="tip" type="button" aria-label="「作業ファイル」の説明" aria-expanded="false" aria-controls="tipFile">?</button></h3>
+        <p class="tip-box" id="tipFile" hidden>作りかけを1つのファイルに保存します。ブラウザの記録を消したときや、別のスマホ・パソコンで続けるときに使います。 <a href="guide.html#g6">くわしく</a></p>
         <p class="note">作りかけは、このブラウザに自動で残ります。ただ、ブラウザの記録を消したときや、別のスマホ・パソコンで続けたいときのために、「作業ファイル」に保存しておくと安心です。</p>
         <p class="note warn" id="unsaved" hidden>まだ作業ファイルに保存していない変更があります。</p>
         <div class="row">
@@ -220,9 +225,10 @@
   <p><a href="about.html">このサイトについて・プライバシー</a>　<a href="../">作品一覧へ</a></p>
 </div></footer>
 
-<script src="assets/tate.js?v=20270101e"></script>
-<script src="assets/pdf.js?v=20270101e"></script>
-<script src="assets/hozon.js?v=20270101e"></script>
-<script src="assets/app.js?v=20270101e"></script>
+<script src="assets/tate.js?v=20270102a"></script>
+<script src="assets/pdf.js?v=20270102a"></script>
+<script src="assets/hozon.js?v=20270102a"></script>
+<script src="assets/app.js?v=20270102a"></script>
+<script src="assets/guide-panel.js?v=20270102a"></script>
 </body>
 </html>
