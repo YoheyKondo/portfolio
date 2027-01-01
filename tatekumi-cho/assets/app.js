@@ -10,6 +10,7 @@ const DPI = 250;
 const INK = '#1d1b18';
 const SEL = '#b8382b';
 
+const startedFresh = !load(); // 初めて開いた（見本を見せる）とき
 let doc = load() || T.sampleDoc();
 let cur = 0;          // 表示しているページ（0 から）
 let sel = null;       // 選んでいる句の id（題は 'title'）
@@ -28,6 +29,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) { /* 容量不足や非公開モードでは残さない */ }
+    renderUnsaved();
   }, 300);
 }
 
@@ -165,6 +167,7 @@ function refresh() {
   renderPages();
   renderList();
   renderSel();
+  renderUnsaved();
   redraw();
   ensureFonts().then(redraw);
 }
@@ -237,15 +240,15 @@ function renderList() {
     pick.addEventListener('click', () => { select(it.id, true); });
     const ops = el('span', 'ops');
     const btn = (label, aria, fn, dis) => {
-      const b = el('button', 'btn ghost xs', label);
+      const b = el('button', 'btn ghost sm', label);
       b.type = 'button';
       b.setAttribute('aria-label', aria);
       b.disabled = !!dis;
       b.addEventListener('click', fn);
       ops.append(b);
     };
-    btn('↑', `${i + 1}番目を前へ`, () => move(i, -1), i === 0);
-    btn('↓', `${i + 1}番目を後ろへ`, () => move(i, 1), i === doc.items.length - 1);
+    btn('↑ 上へ', `${i + 1}番目を前へ`, () => move(i, -1), i === 0);
+    btn('↓ 下へ', `${i + 1}番目を後ろへ`, () => move(i, 1), i === doc.items.length - 1);
     btn('直す', `${i + 1}番目を直す`, () => startEdit(it.id));
     btn('消す', `${i + 1}番目を消す`, () => remove(it.id));
     li.append(chk, pick, ops);
@@ -325,6 +328,7 @@ $('fAdd').addEventListener('submit', (e) => {
     $('qName').value = '';
     $('qText').value = '';
     $('qAuthor').value = '';
+    $('addStatus').textContent = `「${T.label(it)}」を${it.page + 1}ページ目に足しました。「2 紙面を見て整える」で確かめられます。`;
   }
   save(); refresh();
   $('qName').focus();
@@ -361,7 +365,7 @@ function endEdit() {
   $('qName').value = '';
   $('qText').value = '';
   $('qAuthor').value = '';
-  $('hAdd').textContent = '作品を足す';
+  $('hAdd').textContent = '作品を入れる';
   $('bAdd').textContent = '紙面に足す';
   $('bCancelEdit').hidden = true;
 }
@@ -657,11 +661,29 @@ $('bPdf').addEventListener('click', async () => {
 });
 
 /* ---------- 作業内容のファイル ---------- */
+// 作業ファイルに保存してから変わったかを、文書の指紋（文字列のハッシュ）で見る。作りかけは localStorage に残るが、
+// ブラウザの記録を消すと消えるので、控えを取っていない変更があることを画面で知らせる。
+// Why not 文書そのものをもう1つ localStorage に写す: 歌詞の多い文書では容量を倍に使ってしまう
+const SAVED_KEY = 'tatekumi-cho:saved-hash';
+function fingerprint(d) {
+  const str = JSON.stringify(d);
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return String(h >>> 0);
+}
+function savedHash() { try { return localStorage.getItem(SAVED_KEY); } catch (e) { return null; } }
+function markSaved() {
+  try { localStorage.setItem(SAVED_KEY, fingerprint(doc)); } catch (e) { /* 残せなくても保存そのものは済んでいる */ }
+  renderUnsaved();
+}
+function isUnsaved() { return doc.items.length > 0 && savedHash() !== fingerprint(doc); }
+function renderUnsaved() { $('unsaved').hidden = !isUnsaved(); }
 $('bExport').addEventListener('click', () => {
   const data = { app: 'tatekumi-cho', savedAt: new Date().toISOString(), ...doc };
   const name = T.fileName(doc.title.text).replace(/\.pdf$/, '') + '.json';
   download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
-  $('fileStatus').textContent = `「${name}」を保存しました。`;
+  markSaved();
+  $('fileStatus').textContent = `「${name}」という名前で、この端末に保存しました（ダウンロードした場所に入っています）。`;
 });
 $('fileImport').addEventListener('change', async () => {
   const f = $('fileImport').files && $('fileImport').files[0];
@@ -671,12 +693,13 @@ $('fileImport').addEventListener('change', async () => {
   try {
     const d = T.sanitize(JSON.parse(await f.text()));
     if (!d) throw new Error('形が違う');
-    if (doc.items.length && !confirm('いまの紙面を、読み込んだファイルの内容に置き換えますか？')) return;
+    if (doc.items.length && !confirm(`いまの紙面を、選んだファイルの内容に入れかえます。よろしいですか？${isUnsaved() ? '\n\nいまの紙面には、作業ファイルに保存していない変更があります。入れかえると元に戻せません。' : ''}\n\n（いまの紙面を残したまま足したいときは「作業ファイルから作品を足す」を使います）`)) return;
     doc = d; cur = 0; sel = null; endEdit();
     syncSettings(); save(); refresh();
+    markSaved();
     $('fileStatus').textContent = `「${f.name}」を開きました（${doc.items.length}件・${doc.pages}ページ）。`;
   } catch (e) {
-    $('fileStatus').textContent = 'このファイルは開けませんでした。タテクミ帖で保存した JSON ファイルを選んでください。';
+    $('fileStatus').textContent = 'このファイルは開けませんでした。タテクミ帖の「作業ファイルに保存」で保存したファイルを選んでください。';
   }
 });
 // 追加で読み込む: 今の紙面を残したまま、ファイルの作品を後ろに足す（追加用の形でも、作業内容のファイルでもよい）
@@ -697,7 +720,7 @@ $('fileAdd').addEventListener('change', async () => {
     const n = doc.items.length - before;
     $('fileStatus').textContent = `「${f.name}」から ${n}件を足しました（全部で${doc.items.length}件・${doc.pages}ページ）。` + (n < adds.length ? `作品は ${T.LIMITS.items} 件までなので、残りの ${adds.length - n}件は足していません。` : '');
   } catch (e) {
-    $('fileStatus').textContent = 'このファイルは読み込めませんでした。下の「追加用のJSONの形」に合わせてください。';
+    $('fileStatus').textContent = 'このファイルは読み込めませんでした。タテクミ帖で保存したファイルか、下の「作品を足すファイルの書き方」に合わせたファイルを選んでください。';
   }
 });
 // 別のタブ（歌詞を足すページなど）で作業内容が変わったら、直している途中でなければ読み直す
@@ -709,12 +732,14 @@ window.addEventListener('storage', (e) => {
   syncSettings(); refresh();
 });
 $('bNew').addEventListener('click', () => {
-  if (doc.items.length && !confirm('作品と設定をすべて消して、白紙から始めますか？（先に「作業内容をJSONで保存」しておくと、あとで戻せます）')) return;
+  if (doc.items.length && !confirm(`いまの作品と設定をすべて消して、白紙から始めます。よろしいですか？\n\n${isUnsaved() ? 'いまの紙面には、作業ファイルに保存していない変更があります。消すと元に戻せません。' : '消したあとでも、保存した作業ファイルを開けば戻せます。'}`)) return;
   doc = T.emptyDoc(); cur = 0; sel = null; endEdit();
   syncSettings(); save(); refresh();
 });
 
 /* ---------- 始める ---------- */
+// 見本は本人の作品ではないので、「保存していない変更があります」を出さない
+if (startedFresh) { try { localStorage.setItem(SAVED_KEY, fingerprint(doc)); } catch (e) { /* 出さないだけ */ } }
 fillSelects();
 syncSettings();
 refresh();
