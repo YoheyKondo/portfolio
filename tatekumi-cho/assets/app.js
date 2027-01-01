@@ -222,7 +222,7 @@ function renderList() {
   $('listEmpty').hidden = doc.items.length > 0;
   doc.items.forEach((it, i) => {
     const li = el('li', [it.id === sel ? 'on' : '', T.printable(it) ? '' : 'off'].join(' ').trim());
-    const chk = el('label', 'out');
+    const chk = el('label', 'prn');
     const cb = el('input');
     cb.type = 'checkbox';
     cb.checked = T.printable(it);
@@ -232,7 +232,7 @@ function renderList() {
     const pick = el('button', 'pick');
     pick.type = 'button';
     const pv = T.preview(it.text);
-    pick.append(el('span', 'qt', pv.length > 60 ? pv.slice(0, 60) + '…' : pv));
+    pick.append(el('span', 'qt', pv.length > 40 ? pv.slice(0, 40) + '…' : pv));
     const meta = el('span', 'meta', `${it.author ? it.author + '・' : ''}${T.printable(it) ? `${it.page + 1}ページ目` : 'PDFに出さない'}`);
     pick.append(meta);
     pick.addEventListener('click', () => { select(it.id, true); });
