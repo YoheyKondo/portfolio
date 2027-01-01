@@ -297,6 +297,8 @@ test('package.json: 配布タグ・Git のブランチ・workspace を見分け�
   assert.equal(r.rows[0].level, 'danger')
   assert.equal(Y.scanManifest('{"dependencies":{"a":"github:x/y#0123abc"}}').rows[0].level, 'fixed')
   assert.equal(Y.scanManifest('{"dependencies":{"a":"npm:b@^1.2.0"}}').rows[0].level, 'wide')
+  assert.equal(Y.scanManifest('{"dependencies":{"a":"v1.2.3"}}').rows[0].level, 'fixed')
+  assert.equal(Y.scanManifest('{"dependencies":{"a":"next"}}').rows[0].level, 'danger')
 })
 
 test('composer.json: php や ext- は対象外にし、~7.8 には3桁で書く案を出す', () => {

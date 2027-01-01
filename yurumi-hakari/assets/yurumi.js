@@ -1049,7 +1049,7 @@
       if (/^https?:\/\/.*\.(tgz|tar\.gz)$/.test(spec)) return res('danger', 'URL の tarball です。同じ URL の中身が差し替わっても気付けません。');
       return res('danger', frag ? 'Git のブランチかタグ（' + frag + '）を指しています。ブランチなら中身が変わります。コミットのハッシュを指すと固定できます。' : 'Git の既定のブランチを指しています。入るたびに中身が変わりえます。');
     }
-    if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(spec) && !/^[xX]$/.test(spec)) return res('danger', '配布タグ（' + spec + '）です。公開のたびに指す版が変わります。');
+    if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(spec) && !/^[xX]$/.test(spec) && !/^v\d/.test(spec)) return res('danger', '配布タグ（' + spec + '）です。公開のたびに指す版が変わります。');
     return withRange('npm', spec, res);
   }
 
