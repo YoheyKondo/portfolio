@@ -219,3 +219,11 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .ready{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
 .ready .note:first-child{margin-top:0;color:var(--ink)}
 a.btn{text-decoration:none}
+
+/* 使い方ガイドの強調。色だけに頼らず「ポイント」「注意」の文字を前に付ける */
+.lbl{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:0 6px;margin:0 4px 0 2px;border-radius:3px;vertical-align:.1em;white-space:nowrap}
+.lbl-pt{background:#ffe27a;color:var(--ink)}
+.lbl-ng{background:var(--shu);color:var(--on-shu)}
+mark.pt{background:linear-gradient(transparent 55%,#ffe27a 55%);color:inherit;padding:0 1px}
+strong.ng{color:var(--shu);font-weight:700}
+.legend{font-size:14px;color:var(--sub)}
