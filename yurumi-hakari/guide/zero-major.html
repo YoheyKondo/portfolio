@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f1f1ec">
+<title>0.x の版の注意：1.0 の前は小数点の後ろが区切り｜ユルミ測り</title>
+<meta name="description" content="1.0.0 になる前の版（0.2.3 など）では、^ は 0.3 の前まで、0.0.3 なら 0.0.3 だけに絞られます。一方で Composer の ~0.2 や pip の ~=0.2 は 1.0 の前まで広がります。0.x の依存を安全に書く方法を説明します。">
+<meta property="og:title" content="0.x の版の注意：1.0 の前は小数点の後ろが区切り">
+<meta property="og:description" content="1.0.0 になる前の版（0.2.3 など）では、^ は 0.3 の前まで、0.0.3 なら 0.0.3 だけに絞られます。一方で Composer の ~0.2 や pip の ~=0.2 は 1.0 の前まで広がります。0.x の依存を安全に書く方法を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yurumi-hakari/guide/zero-major.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="ユルミ測り トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 23h26M3 23v-6M9 23v-3M16 23v-6M23 23v-3M29 23v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h17" stroke="#d1541f" stroke-width="3.2" stroke-linecap="round"/></svg>ユルミ測り</a>
+  <nav aria-label="メイン"><a href="../#hakaru">測る</a><a href="../#manifest">ファイル</a><a href="../#taiki">待機期間</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 0.x の版の注意</p>
+<article class="doc">
+  <h1>0.x の版の注意</h1>
+  <p class="lead">SemVer（セマンティック バージョニング 2.0.0）では、メジャー版が 0 の間（0.y.z）は初期の開発中で、いつ何が変わってもよいとされています。それでも多くの道具は「0.x では小数点の後ろの数が上がると壊れる変更を含みうる」とみなして範囲を決めます。この食い違いが、0.x の依存を書くときの落とし穴になります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>^ は 0.x で自動的に狭くなる</h2>
+  <p>npm・Composer・Cargo の ^ は、左から最初の 0 でない桁を変えない範囲を許します。そのため 0.x では次のように狭くなります。</p>
+  <div class="tbl"><table><thead><tr><th scope="col">書き方</th><th scope="col">npm・Composer・Cargo の範囲</th><th scope="col">判定</th></tr></thead><tbody><tr><th scope="row"><code>^1.2.3</code></th><td>1.2.3 以上 2.0.0 未満</td><td><span class="badge lv-wide">広い</span></td></tr><tr><th scope="row"><code>^0.2.3</code></th><td>0.2.3 以上 0.3.0 未満</td><td><span class="badge lv-narrow">狭い</span></td></tr><tr><th scope="row"><code>^0.0.3</code></th><td>0.0.3 以上 0.0.4 未満（実質 0.0.3 だけ）</td><td><span class="badge lv-fixed">固定</span></td></tr><tr><th scope="row"><code>^0.0</code></th><td>0.0.0 以上 0.1.0 未満（0.0.x のどれもが区切り）</td><td><span class="badge lv-danger">危険</span></td></tr><tr><th scope="row"><code>^0</code></th><td>0.0.0 以上 1.0.0 未満</td><td><span class="badge lv-danger">危険</span></td></tr></tbody></table></div>
+  <p>npm の説明には「多くの作者は 0.x の x を壊れる変更の目印として扱う」とあり、Cargo の説明にも「0.x どうしを互換とみなさない SemVer とは違う」と書かれています。^0.2.3 が 0.3.0 を入れないのはこのためです。</p>
+  <h2>0.x で広がりすぎる書き方</h2>
+  <ul>
+    <li><b>Composer の <code>~0.2</code></b>：最後に書いた桁（2）が上がってよいので、1.0.0 の前までのすべての 0.x が入ります。0.3・0.4 のように壊れる変更を含みうる版をまたぐため、危険と判定します。</li>
+    <li><b>pip の <code>~=0.2</code></b>：「0.2 以上、0.* に一致」と同じで、こちらも 1.0 の前まで入ります。</li>
+    <li><b>npm の <code>0.x</code>・<code>~0</code>・<code>^0</code></b>：どれも 1.0.0 の前までです。</li>
+    <li><b><code>&gt;=0.2</code></b>：上限がないので、0.3 も 1.0 も 2.0 も入ります。</li>
+  </ul>
+  <h2>0.x の依存の書き方</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">方式</th><th scope="col">0.2 系に留める</th><th scope="col">修正の更新だけ</th></tr></thead><tbody><tr><th scope="row">npm</th><td><code>^0.2.3</code></td><td><code>~0.2.3</code></td></tr><tr><th scope="row">Composer</th><td><code>^0.2.3</code> か <code>~0.2.3</code></td><td><code>~0.2.3</code></td></tr><tr><th scope="row">pip</th><td><code>~=0.2.3</code> か <code>&gt;=0.2.3,&lt;0.3</code></td><td><code>~=0.2.3</code></td></tr><tr><th scope="row">Cargo</th><td><code>0.2.3</code> か <code>^0.2.3</code></td><td><code>~0.2.3</code></td></tr></tbody></table></div>
+  <p>0.x では「0.2 系に留める」と「修正の更新だけ」が、^ の規則のおかげでほぼ同じ範囲になります。迷ったら 3 桁で書くと、方式による差が小さくなります。</p>
+  <div class="box lv-danger"><p>0.0.x の依存は、^ を付けても実質その版だけに固定されます。0.0.4 が出ても入らないので、更新は手で行います。</p></div>
+
+  <div class="box lv-wide"><p>ユルミ測りの判定は、各方式の公式の説明をもとにこのサイトで決めた規則による<b>目安</b>で、安全を保証するものではありません。実際に入る版は、ロックファイル・ほかの依存との兼ね合い・公開されている版・道具の版によって変わります。大事な判断の前には、各方式の公式の説明も確かめてください。</p></div>
+  <p><a class="btn" href="../#hakaru">指定を測ってみる</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul>
+    <li><a href="caret-tilde.html">^ と ~ の違い</a></li>
+    <li><a href="shoryaku.html">省いた桁と比較の記号</a></li>
+    <li><a href="lockfile.html">ロックファイルの役割</a></li>
+    <li><a href="taiki-kikan.html">待機期間（公開から日が浅い版を入れない）</a></li>
+  </ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../#guides">解説</a><a href="../../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+</body>
+</html>

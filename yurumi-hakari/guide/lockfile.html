@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f1f1ec">
+<title>ロックファイルの役割：範囲は「入ってよい版」、ロックファイルは「入っている版」｜ユルミ測り</title>
+<meta name="description" content="package-lock.json・composer.lock・Cargo.lock は、範囲の中から実際に選んだ版を記録します。範囲が広くても普段の版が動かない理由と、更新のときに動く理由、ライブラリとアプリで範囲の決め方が違う理由を説明します。">
+<meta property="og:title" content="ロックファイルの役割：範囲は「入ってよい版」、ロックファイルは「入っている版」">
+<meta property="og:description" content="package-lock.json・composer.lock・Cargo.lock は、範囲の中から実際に選んだ版を記録します。範囲が広くても普段の版が動かない理由と、更新のときに動く理由、ライブラリとアプリで範囲の決め方が違う理由を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yurumi-hakari/guide/lockfile.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="ユルミ測り トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 23h26M3 23v-6M9 23v-3M16 23v-6M23 23v-3M29 23v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h17" stroke="#d1541f" stroke-width="3.2" stroke-linecap="round"/></svg>ユルミ測り</a>
+  <nav aria-label="メイン"><a href="../#hakaru">測る</a><a href="../#manifest">ファイル</a><a href="../#taiki">待機期間</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › ロックファイルの役割</p>
+<article class="doc">
+  <h1>ロックファイルの役割</h1>
+  <p class="lead">依存の指定（<code>^1.2.3</code> など）は「入ってよい版の範囲」です。ロックファイルは、その範囲の中から<b>実際に選んで入れた版</b>を記録します。範囲が広くても、ロックファイルがあれば毎回同じ版が入ります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>方式ごとのロックファイル</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">方式</th><th scope="col">ロックファイル</th><th scope="col">書いてある版で入れる</th><th scope="col">範囲の中で新しくする</th></tr></thead><tbody><tr><th scope="row">npm</th><td><code>package-lock.json</code></td><td><code>npm ci</code></td><td><code>npm update</code></td></tr><tr><th scope="row">Composer</th><td><code>composer.lock</code></td><td><code>composer install</code></td><td><code>composer update</code></td></tr><tr><th scope="row">Cargo</th><td><code>Cargo.lock</code></td><td><code>cargo build</code> など</td><td><code>cargo update</code></td></tr><tr><th scope="row">pip</th><td>標準のものはない</td><td>すべて <code>==</code> で固定した requirements.txt など</td><td>固定し直す</td></tr></tbody></table></div>
+  <p>pip には標準のロックファイルがありません。<code>pip freeze</code> で入っている版をすべて <code>==</code> で書き出す方法のほか、pip-tools・uv・Poetry などの道具がそれぞれのロックファイルを作ります。</p>
+  <h2>範囲が効くのは「選び直す」とき</h2>
+  <p>ロックファイルがあると、普段の <code>npm ci</code>・<code>composer install</code> では版は動きません。範囲が効くのは次のような、版を選び直すときです。</p>
+  <ul>
+    <li><code>npm update</code>・<code>composer update</code>・<code>cargo update</code> で依存を新しくしたとき</li>
+    <li>ロックファイルを消して作り直したとき、コミットしていなかったとき</li>
+    <li>別の依存を足して、解決をやり直したとき</li>
+  </ul>
+  <p>このとき、範囲が「危険」（上限がない、大きな版をまたぐ）だと、壊れる変更を含む新しい大きな版が入ることがあります。ユルミ測りが広い・危険と判定するのは、この選び直しのときに動ける幅です。</p>
+  <h2>ライブラリとアプリの違い</h2>
+  <p>ライブラリ（ほかの人が依存として入れるパッケージ）のロックファイルは、そのライブラリを入れる側では使われません。入れる側では、ライブラリに書いた<b>範囲</b>がそのまま解決に使われます。</p>
+  <ul>
+    <li><b>ライブラリ</b>：狭すぎる範囲や固定は、入れる側のほかの依存とぶつかりやすくなります。^ で「壊れる変更の前まで」を許すのが一般的です。上限のない範囲は、入れる側を壊すおそれがあります。</li>
+    <li><b>アプリ</b>：ロックファイルをコミットして、実際の版を固めます。範囲は、更新のときにどこまで動いてよいかの決まりとして使います。</li>
+  </ul>
+  <div class="box lv-narrow"><p>ロックファイルは「入っている版」を守りますが、その版が安全かどうかは保証しません。新しい版を入れるときに、公開から日が浅い版を避けたいなら、<a href="taiki-kikan.html">待機期間</a>の設定も使えます。</p></div>
+
+  <div class="box lv-wide"><p>ユルミ測りの判定は、各方式の公式の説明をもとにこのサイトで決めた規則による<b>目安</b>で、安全を保証するものではありません。実際に入る版は、ロックファイル・ほかの依存との兼ね合い・公開されている版・道具の版によって変わります。大事な判断の前には、各方式の公式の説明も確かめてください。</p></div>
+  <p><a class="btn" href="../#hakaru">指定を測ってみる</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul>
+    <li><a href="caret-tilde.html">^ と ~ の違い</a></li>
+    <li><a href="zero-major.html">0.x の版の注意</a></li>
+    <li><a href="shoryaku.html">省いた桁と比較の記号</a></li>
+    <li><a href="taiki-kikan.html">待機期間（公開から日が浅い版を入れない）</a></li>
+  </ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../#guides">解説</a><a href="../../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+</body>
+</html>

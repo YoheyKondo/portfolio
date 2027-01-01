@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f1f1ec">
+<title>待機期間：公開から日が浅い版を入れない設定｜ユルミ測り</title>
+<meta name="description" content="乗っ取られた版が公開されても、公開から数日待ってから入れれば、取り下げに間に合うことがあります。pnpm の minimumReleaseAge、npm の min-release-age、Renovate の minimumReleaseAge の書き方と、効かない場面を説明します。">
+<meta property="og:title" content="待機期間：公開から日が浅い版を入れない設定">
+<meta property="og:description" content="乗っ取られた版が公開されても、公開から数日待ってから入れれば、取り下げに間に合うことがあります。pnpm の minimumReleaseAge、npm の min-release-age、Renovate の minimumReleaseAge の書き方と、効かない場面を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/yurumi-hakari/guide/taiki-kikan.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="ユルミ測り トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 23h26M3 23v-6M9 23v-3M16 23v-6M23 23v-3M29 23v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h17" stroke="#d1541f" stroke-width="3.2" stroke-linecap="round"/></svg>ユルミ測り</a>
+  <nav aria-label="メイン"><a href="../#hakaru">測る</a><a href="../#manifest">ファイル</a><a href="../#taiki">待機期間</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 待機期間（公開から日が浅い版を入れない）</p>
+<article class="doc">
+  <h1>待機期間（公開から日が浅い版を入れない）</h1>
+  <p class="lead">範囲を狭く書いても、範囲の中に悪い版が公開されれば、次に版を選び直したときに入ってしまいます。乗っ取られたアカウントから公開された版は、公開のあとで見つかって取り下げられることがあります。<b>公開から一定の時間がたった版だけを入れる</b>設定にしておくと、その間に取り下げが間に合う可能性が上がります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>3 つの道具の設定</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">道具</th><th scope="col">書く場所</th><th scope="col">設定</th><th scope="col">単位</th></tr></thead><tbody><tr><th scope="row">pnpm</th><td><code>pnpm-workspace.yaml</code></td><td><code>minimumReleaseAge: 4320</code></td><td>分（4320 分＝3 日）</td></tr><tr><th scope="row">npm</th><td><code>.npmrc</code></td><td><code>min-release-age=3</code></td><td>日</td></tr><tr><th scope="row">Renovate</th><td><code>renovate.json</code></td><td><code>&quot;minimumReleaseAge&quot;: &quot;3 days&quot;</code></td><td>「3 days」のような文字列</td></tr></tbody></table></div>
+  <p>ユルミ測りのトップの「公開されたばかりの版を待つ設定」で日数を選ぶと、3 つの設定例をまとめて出せます。</p>
+  <h2>pnpm</h2>
+  <pre><code>minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  - 急いで入れたいパッケージ</code></pre>
+  <ul>
+    <li>pnpm 10.16 で加わった設定で、公開から指定した分数がたっていない版は入れません。</li>
+    <li>pnpm 11 からは既定で 1440（1 日）になっています。0 にすると待ちません。</li>
+    <li><code>minimumReleaseAgeExclude</code> に書いたパッケージは、公開の時刻にかかわらず入れます。</li>
+  </ul>
+  <h2>npm</h2>
+  <pre><code>min-release-age=3</code></pre>
+  <ul>
+    <li>npm 11.10.0 で加わった設定で、公開から指定した日数より前に出ていた版だけを入れます。</li>
+    <li>それより前の npm には、<code>before</code> に日付を書いて、その日までに出ていた版だけを入れる方法があります。<code>before</code> と <code>min-release-age</code> は同時には使えません（npm の設定の説明より）。</li>
+  </ul>
+  <h2>Renovate</h2>
+  <pre><code>{
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict"
+}</code></pre>
+  <ul>
+    <li>新しい版ごとに、公開から指定した時間がたつまで更新を待ちます。待っている間は、更新のブランチに保留のチェックが付きます。</li>
+    <li><code>internalChecksFilter</code> が <code>strict</code>（既定）なら、待っている間はブランチも PR も作りません。Renovate の説明は、minimumReleaseAge を使うときはこの設定を勧めています。</li>
+    <li>セキュリティの修正の更新は、待機期間を待たずに出ます。</li>
+    <li>npm のほか、PyPI・crates.io・Packagist の更新でも、レジストリが公開の時刻を返す場合は待てます。Renovate の説明は、パッケージマネージャー側にも同じ待機期間を入れることを勧めています。</li>
+  </ul>
+  <h2>効かない場面</h2>
+  <ul>
+    <li>すでにロックファイルに入っている版は、待機期間では取り除けません。</li>
+    <li>待機期間のあいだに誰も問題に気付かなければ、悪い版も待機期間のあとで入ります。</li>
+    <li>急ぎの修正を入れたいときにも待つことになります。除外の設定を使うか、一時的に短くします。</li>
+  </ul>
+  <div class="box lv-narrow"><p>待機期間は、範囲を正しく書くこと（<a href="caret-tilde.html">^ と ~ の違い</a>）と、ロックファイルで版を固めること（<a href="lockfile.html">ロックファイルの役割</a>）の代わりにはなりません。3 つを組み合わせて使います。</p></div>
+
+  <div class="box lv-wide"><p>ユルミ測りの判定は、各方式の公式の説明をもとにこのサイトで決めた規則による<b>目安</b>で、安全を保証するものではありません。実際に入る版は、ロックファイル・ほかの依存との兼ね合い・公開されている版・道具の版によって変わります。大事な判断の前には、各方式の公式の説明も確かめてください。</p></div>
+  <p><a class="btn" href="../#hakaru">指定を測ってみる</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul>
+    <li><a href="caret-tilde.html">^ と ~ の違い</a></li>
+    <li><a href="zero-major.html">0.x の版の注意</a></li>
+    <li><a href="shoryaku.html">省いた桁と比較の記号</a></li>
+    <li><a href="lockfile.html">ロックファイルの役割</a></li>
+  </ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../#guides">解説</a><a href="../../">ほかのアプリ</a><span>入力はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+</body>
+</html>
