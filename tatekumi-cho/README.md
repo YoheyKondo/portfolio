@@ -13,6 +13,7 @@
 | `index.html` | ツール本体（句の入力・一覧・紙面の設定・紙面のプレビュー・PDF と JSON の保存） |
 | `assets/tate.js` | 組版の計算（縦書きの字の種類と位置・作者名の置き方・自動の並べ方・当たり判定・保存値の検査・見本） |
 | `assets/pdf.js` | ページの JPEG を並べた PDF の組み立て |
+| `assets/hozon.js` | できたファイルの保存（iPad・iPhone とアプリの中のブラウザの見分け、ダウンロード・共有、コンビニ印刷の 10MB の判定） |
 | `add.html` | 歌詞を足すページ（1曲ずつ足す・追加用の JSON の読み込み・歌詞だけの JSON の保存） |
 | `guide.html` | 使い方ガイド（画面の写真つき。写真は `guide/` の WebP で、歌詞はこのツールのために書いた見本だけを写す） |
 | `assets/add.js` | 歌詞を足すページの画面（紙面と同じ `localStorage` の作業内容に後ろから足す） |
@@ -20,7 +21,7 @@
 | `assets/style.css` | 見た目 |
 | `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
-| `tests/` | 単体テスト（`assets/tate.js`・`assets/pdf.js`） |
+| `tests/` | 単体テスト（`assets/tate.js`・`assets/pdf.js`・`assets/hozon.js`） |
 
 ## 作りのメモ
 
