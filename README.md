@@ -86,6 +86,7 @@ PHP / Node.js によるリアルタイムシステムの開発から、AWS 上�
 | [トメドキ予報](https://yoheykondo.github.io/portfolio/tomedoki-yoho/) | PostgreSQL・MySQL のマイグレーション SQL を貼ると、文ごとに「止めない・書き込み停止・全て停止」を判定し、表の書き直しの有無、行数からの所要時間の目安、ロック待ちの行列の時間軸、止めずに済む書き換え案を出す | [tomedoki-yoho/](tomedoki-yoho/) |
 | [ハコイリ算](https://yoheykondo.github.io/portfolio/hakoiri-zan/) | 手元で動かす言語モデルの大きさ・量子化・文脈の長さとメモリ容量から、重み・KV キャッシュ・余裕分の内訳と上限を帯グラフで示し、生成速度の目安と、手持ちの機械から載る大きさを逆算する | [hakoiri-zan/](hakoiri-zan/) |
 | [トリキメ照合](https://yoheykondo.github.io/portfolio/torikime-shogo/) | 旧版と新版の OpenAPI 定義（3.0・3.1）を比べて、変更をリクエスト・レスポンスの向きに合わせて「壊れる・要注意・安全」に分け、呼ぶ側・提供する側の直し方と、PR の説明・リリースノート用の Markdown を出す | [torikime-shogo/](torikime-shogo/) |
+| [タテクミ帖](https://yoheykondo.github.io/portfolio/tatekumi-cho/) | 川柳・俳句などの短い句をいくつも入れて、A4 の縦・横の紙面に縦書き（横書きも可）で並べ、位置と書体を紙面で見ながら整えて 1 つの PDF にまとめる。作業内容は JSON で保存・復元できる | [tatekumi-cho/](tatekumi-cho/) |
 | [テワタシ](https://yoheykondo.github.io/portfolio/tewatashi/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずにファイルと文字を相手のブラウザへ直接送る（WebRTC） | [tewatashi/](tewatashi/) |
 | [ニホンゴ関所](https://yoheykondo.github.io/portfolio/nihongo-sekisho/) | 日本語フォームの正規表現を「ー」「ヴ」「𠮷」などの落とし穴の文字で確かめ、JavaScript・PHP・HTML 向けに書き出す | [nihongo-sekisho/](nihongo-sekisho/) |
 | [イトデンワ](https://yoheykondo.github.io/portfolio/ito-denwa/) | 招待リンクと返事コードを交換するだけで、サーバーを通さずに 1 対 1 の音声・ビデオ通話をつなぐ（WebRTC） | [ito-denwa/](ito-denwa/) |
