@@ -1,0 +1,156 @@
+@import url("../../fonts/shippori-mincho-b1/font.css");
+@import url("../../fonts/yuji-syuku/font.css");
+@import url("../../fonts/kaisei-opti/font.css");
+@import url("../../fonts/zen-maru-gothic/font.css");
+@import url("../../fonts/zen-kaku-gothic-new/font.css");
+
+/* 方向性: 句会の清記用紙と短冊。生成りの和紙の地に、墨の文字と、落款の朱をひとつだけ置く。
+   支配色は生成りと墨、鋭いアクセントは朱（主ボタンと選んだ句の枠）。見出しは Shippori Mincho B1 800、本文はシステムのゴシック。
+   紙面そのものは白で、PDF に出るものと同じ見え方にする */
+:root{
+  color-scheme:light;
+  --washi:#f3ecdd;
+  --washi-fiber:rgba(120,100,70,.06);
+  --panel:#fffdf7;
+  --panel2:#f7f1e4;
+  --ink:#1d1b18;
+  --sub:#5a5247;
+  --line:#d6cbb6;
+  --shu:#b8382b;
+  --shu-ink:#9a2a1f;
+  --on-shu:#fff;
+  --f-head:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+
+/* 背景: 和紙の繊維（細い斜めの筋を2方向に重ねる）と、上からのやわらかい光 */
+body{
+  margin:0;color:var(--ink);font:16px/1.8 var(--f-body);overflow-x:clip;
+  background-color:var(--washi);
+  background-image:
+    radial-gradient(110% 50% at 50% -10%,rgba(255,255,255,.7),transparent 60%),
+    repeating-linear-gradient(63deg,var(--washi-fiber) 0 1px,transparent 1px 9px),
+    repeating-linear-gradient(-27deg,var(--washi-fiber) 0 1px,transparent 1px 13px);
+}
+a{color:var(--shu-ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,canvas:focus-visible,.file:focus-within{outline:3px solid var(--shu);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-head);font-weight:800;line-height:1.25;margin:0 0 .5em}
+h1{font-size:clamp(38px,6.6vw,76px);letter-spacing:.02em}
+h2{font-size:clamp(26px,3.6vw,36px)}
+h3{font-size:19px}
+p{margin:0 0 1em}
+.w{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.narrow{max-width:860px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--shu);color:var(--on-shu);padding:8px 14px;border-radius:4px;z-index:10}
+.skip:focus{top:8px}
+
+.bar{background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .w{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--f-head);font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}
+.logo svg{width:32px;height:32px;flex:none}
+.bar nav{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap}
+.bar nav a{color:var(--sub);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:4px;min-height:44px;display:inline-flex;align-items:center}
+.bar nav a:hover{color:var(--ink);background:var(--panel2)}
+
+.intro{padding-block:clamp(24px,5vw,56px) clamp(8px,2vw,20px)}
+.kicker{font-size:14px;letter-spacing:.2em;color:var(--sub);margin-bottom:10px}
+.intro h1 em{font-style:normal;color:var(--shu-ink)}
+.lead{max-width:44em;font-size:17px;color:var(--sub)}
+
+.work{padding-block:12px 40px}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:20px;align-items:start}
+.side,.main{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.card h3{margin-bottom:.6em}
+label{display:block;font-size:14px;color:var(--sub);margin:.7em 0 .25em}
+input[type=text],input[type=number],select,textarea{
+  width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:44px;
+}
+textarea{line-height:1.6;resize:vertical}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);margin-top:12px;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--shu)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.note{font-size:14px;color:var(--sub);margin:.6em 0 0}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:700;font-size:15px;
+  min-height:44px;padding:8px 18px;border-radius:4px;border:1px solid var(--shu);background:var(--shu);color:var(--on-shu);cursor:pointer;text-decoration:none;
+  transition:transform .12s,background-color .12s;
+}
+.btn:hover{background:var(--shu-ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--panel2)}
+.btn.danger{color:var(--shu-ink)}
+.btn.sm{font-size:14px;padding:6px 12px}
+.btn.xs{font-size:13px;font-weight:400;padding:4px 8px;min-height:36px;min-width:40px}
+.btn.big{font-size:18px;padding:10px 28px;min-height:52px}
+.file{cursor:pointer}
+
+.bulk{margin-top:14px;border-top:1px dashed var(--line);padding-top:8px}
+.bulk summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+
+.count{font-family:var(--f-body);font-size:14px;font-weight:400;color:var(--sub)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
+.list li{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 4px 4px 0;background:#fff}
+.list li.on{border-color:var(--shu);box-shadow:inset 3px 0 0 var(--shu)}
+.pick{flex:1;text-align:left;background:none;border:0;font:inherit;color:var(--ink);padding:6px 10px;cursor:pointer;min-height:44px;display:flex;flex-direction:column}
+.pick .qt{font-family:var(--f-head);font-weight:800;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.pick .meta{font-size:13px;color:var(--sub)}
+.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:180px}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.pages{display:flex;flex-wrap:wrap;gap:4px;margin-right:auto}
+.pg{font:inherit;font-size:15px;min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer}
+.pg[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+
+/* 紙面: 机の上に置いた白い紙。選んだ句があるあいだだけ指の操作をドラッグに使う（app.js の説明を参照） */
+.stage{display:flex;justify-content:center;padding:16px;background:#e4dccb;border-radius:4px;touch-action:manipulation;overflow:hidden}
+.stage.grab canvas{touch-action:none}
+canvas{display:block;background:#fff;box-shadow:0 2px 10px rgba(40,30,10,.18);cursor:pointer;max-width:100%}
+.hint{margin-top:10px}
+.sel{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.sel h3{font-size:16px}
+#selName{font-family:var(--f-head)}
+.nudge{display:flex;gap:6px;margin-top:12px}
+.out h3 + .row{margin-top:0}
+.out h3:not(:first-child){margin-top:20px}
+
+.howto{padding-block:clamp(28px,5vw,56px);border-top:1px solid var(--line)}
+.steps{margin:0;padding-left:1.4em;display:grid;gap:10px}
+.steps b{display:block;font-family:var(--f-head);font-size:18px}
+.steps span{color:var(--sub)}
+.plain{padding-left:1.2em;color:var(--sub)}
+
+.foot{border-top:1px solid var(--line);padding-block:20px;font-size:14px;color:var(--sub)}
+
+/* 開いたとき、見出し → 導入文の順に少しずつ現れる */
+.rise{animation:rise .5s ease-out both}
+.intro h1.rise{animation-delay:.08s}
+.intro .lead.rise{animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+@media (max-width:860px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .main{order:-1}
+  .stage{padding:8px}
+}
+@media (max-width:400px){
+  .two{grid-template-columns:minmax(0,1fr)}
+  .ops{max-width:120px}
+}
+@media (prefers-reduced-motion:reduce){
+  .rise{animation:none}
+  .btn{transition:none}
+}
+
+/* ダブルタップでの拡大を止める（全作品で共通。ボタンの連打で画面が拡大されないように。2本指で広げる拡大は残す）
+   Why not viewport の user-scalable=no / maximum-scale=1: iPhone の Safari は無視するうえ、拡大したい人が困る。
+   user-select は入力欄に付けない（Safari では入力できなくなることがある）。押すものだけ、連打で文字が選ばれないようにする */
+html { touch-action: manipulation; }
+button, summary, [role="button"] { -webkit-user-select: none; user-select: none; }
