@@ -227,3 +227,27 @@ a.btn{text-decoration:none}
 mark.pt{background:linear-gradient(transparent 55%,#ffe27a 55%);color:inherit;padding:0 1px}
 strong.ng{color:var(--shu);font-weight:700}
 .legend{font-size:14px;color:var(--sub)}
+
+/* 「？」のヒント。押すと下に短い説明が出る */
+.tip{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;padding:0;border:1px solid var(--shu);border-radius:50%;background:var(--panel);color:var(--shu);font:700 14px/1 var(--f-body);cursor:pointer;vertical-align:middle;flex:none;position:relative}
+.tip::after{content:"";position:absolute;inset:-9px}
+.tip[aria-expanded="true"]{background:var(--shu);color:var(--on-shu)}
+.tip-box{font-size:14px;line-height:1.7;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--shu);border-radius:4px;padding:8px 12px;margin:8px 0 0}
+.tip-box a{white-space:nowrap}
+.check-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.check-row .check{margin-top:0}
+
+/* 使い方ガイドを重ねて開く窓（guide-panel.js） */
+.guide-dlg{padding:0;border:1px solid var(--line);border-radius:8px;width:min(880px,94vw);max-width:94vw;height:90vh;max-height:90vh;background:var(--panel);color:var(--ink);overflow:hidden}
+.guide-dlg[open]{display:flex;flex-direction:column}
+.guide-dlg::backdrop{background:rgba(29,27,24,.55)}
+.guide-dlg-head{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 20px;border-bottom:1px solid var(--line);background:var(--panel2);flex:none}
+.guide-dlg-title{margin:0;flex:1;font-family:var(--f-head);font-weight:800;font-size:18px}
+.guide-dlg-page{font-size:14px;white-space:nowrap}
+.guide-dlg-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 clamp(16px,4vw,32px) 32px}
+.guide-dlg-body .doc{border:0;border-radius:0;padding:0;margin:0;background:none}
+body.guide-open{overflow:hidden}
+@media (max-width:859px){
+  .guide-dlg{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;border:0;border-radius:0}
+  .guide-dlg-page{display:none}
+}
