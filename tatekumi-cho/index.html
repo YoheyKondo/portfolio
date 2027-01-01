@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>タテクミ帖｜川柳・俳句を縦書きでA4に並べて1つのPDFにする</title>
-<meta name="description" content="川柳・俳句・短歌などの短い句をいくつも入れて、縦書きでA4の紙面に並べ、1つのPDFにまとめます。改行の位置は自由、A4横や横書きにも切り替えられ、句の位置はドラッグで動かせて、書体・字の大きさ・字間・行間も変えられます。作業内容はJSONファイルに保存して、あとから開き直せます。入力はどこにも送りません。">
-<meta property="og:title" content="タテクミ帖｜句を縦書きでA4に並べてPDFに">
-<meta property="og:description" content="短い句を縦書きでA4に並べ、位置と書体を整えて1つのPDFにまとめます。ブラウザの中だけで動きます。">
+<title>タテクミ帖｜歌詞や句を縦書きでA4に並べて1つのPDFにする</title>
+<meta name="description" content="歌詞・詩・川柳・俳句・短歌などをいくつも入れて、縦書きでA4の紙面に並べ、1つのPDFにまとめます。PDFに出す作品は一覧で選べます。改行の位置は自由、A4横や横書きにも切り替えられ、作品の位置はドラッグで動かせて、書体・字の大きさ・字間・行間も変えられます。作業内容はJSONファイルに保存して、あとから開き直せます。入力はどこにも送りません。">
+<meta property="og:title" content="タテクミ帖｜歌詞や句を縦書きでA4に並べてPDFに">
+<meta property="og:description" content="歌詞や句を縦書きでA4に並べ、位置と書体を整えて1つのPDFにまとめます。ブラウザの中だけで動きます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoheykondo.github.io/portfolio/tatekumi-cho/">
 <meta name="theme-color" content="#f3ecdd">
@@ -22,9 +22,9 @@
 
 <main id="main">
 <section class="intro"><div class="w">
-  <p class="kicker rise">縦組みの句集づくり</p>
-  <h1 class="rise">句を<em>縦</em>に並べて、<br>一冊のPDFに。</h1>
-  <p class="lead rise">川柳・俳句・短歌などの短い句を入れると、縦書きでA4の紙面に並べます。改行の位置は自由に決められ、用紙はA4の縦・横、書く向きは縦書き・横書きから選べます。位置は指やマウスで動かせ、書体や字の大きさも変えられます。できた紙面は1つのPDFにまとめて保存します。文字はこのブラウザの中だけで扱い、どこにも送りません。</p>
+  <p class="kicker rise">縦組みの歌詞集・句集づくり</p>
+  <h1 class="rise">歌詞も句も<em>縦</em>に並べて、<br>一冊のPDFに。</h1>
+  <p class="lead rise">歌詞・詩・川柳・俳句・短歌などを入れると、縦書きでA4の紙面に並べます。改行の位置は自由に決められ、用紙はA4の縦・横、書く向きは縦書き・横書きから選べます。位置は指やマウスで動かせ、書体や字の大きさも変えられます。できた紙面は1つのPDFにまとめて保存し、PDFに出す作品は一覧で選べます。文字はこのブラウザの中だけで扱い、どこにも送りません。</p>
 </div></section>
 
 <section class="work" id="work" aria-labelledby="h-work"><div class="w">
@@ -33,10 +33,10 @@
 
     <div class="side">
       <form class="card" id="fAdd" autocomplete="off">
-        <h3 id="hAdd">句を足す</h3>
-        <label for="qText">句（改行した所で次の列へ移ります。自動では折り返さないので、区切りたい所で改行してください。全角スペースは1字分あきます）</label>
-        <textarea id="qText" rows="3" maxlength="400" placeholder="例：書き初めの　筆より先に　猫が来る" required></textarea>
-        <label for="qAuthor">作者（任意）</label>
+        <h3 id="hAdd">作品を足す</h3>
+        <label for="qText">本文（題を入れるなら1行目に。改行した所で次の列へ移ります。自動では折り返さないので、区切りたい所で改行してください。全角スペースは1字分あきます）</label>
+        <textarea id="qText" rows="3" maxlength="2000" placeholder="例：書き初めの　筆より先に　猫が来る" required></textarea>
+        <label for="qAuthor">作者・作詞者など（任意）</label>
         <input id="qAuthor" type="text" maxlength="40" placeholder="例：墨丸">
         <div class="row">
           <button class="btn" id="bAdd" type="submit">紙面に足す</button>
@@ -44,15 +44,17 @@
         </div>
         <details class="bulk">
           <summary>まとめて入れる</summary>
-          <label for="bulkText">空行で句を区切ります。最後の行を「―」で始めると作者名になります。</label>
+          <label for="bulkText">空行で作品を区切ります（1つの作品の中では空行を使えません）。最後の行を「―」で始めると作者名になります。</label>
           <textarea id="bulkText" rows="6" placeholder="元日の　寝坊をゆるす　鐘の音&#10;― 春風&#10;&#10;年賀状　一言添えて　三日過ぎ"></textarea>
           <button class="btn ghost" id="bBulk" type="button">まとめて足す</button>
         </details>
       </form>
 
       <section class="card" aria-labelledby="hList">
-        <h3 id="hList">句の一覧 <span class="count" id="count"></span></h3>
-        <p class="note" id="listEmpty" hidden>まだ句がありません。上の欄から足してください。</p>
+        <h3 id="hList">一覧 <span class="count" id="count"></span></h3>
+        <p class="note">「PDF」のチェックを外した作品は、一覧と作業内容のファイルには残し、紙面とPDFには出しません。</p>
+        <div class="row sm-row"><button class="btn ghost xs" id="allOn" type="button">すべてPDFに出す</button><button class="btn ghost xs" id="allOff" type="button">すべて外す</button></div>
+        <p class="note" id="listEmpty" hidden>まだ作品がありません。上の欄から足すか、作業内容のファイルを開いてください。</p>
         <ol class="list" id="list"></ol>
       </section>
 
@@ -68,12 +70,11 @@
           <div><label for="sDir">書く向き</label><select id="sDir"><option value="tate">縦書き</option><option value="yoko">横書き</option></select></div>
           <div><label for="sTrack">字間</label><select id="sTrack"><option value="0">つめる</option><option value="0.08">ふつう</option><option value="0.2">ややあける</option><option value="0.4">あける</option></select></div>
           <div><label for="sLead">列（行）の間</label><select id="sLead"><option value="1.4">せまい</option><option value="1.7">ふつう</option><option value="2.2">ひろい</option></select></div>
-          <div><label for="sGap">句と句の間</label><select id="sGap"><option value="6">せまい（6mm）</option><option value="12">ふつう（12mm）</option><option value="20">ひろい（20mm）</option><option value="30">とてもひろい（30mm）</option></select></div>
-          <div><label for="sTiers">段の数</label><select id="sTiers"><option value="0">入るだけ</option><option value="1">1段</option><option value="2">2段</option><option value="3">3段</option></select></div>
+          <div><label for="sGap">作品と作品の間</label><select id="sGap"><option value="6">せまい（6mm）</option><option value="12">ふつう（12mm）</option><option value="20">ひろい（20mm）</option><option value="30">とてもひろい（30mm）</option></select></div>
           <div><label for="sMargin">紙の余白</label><select id="sMargin"><option value="12">せまい（12mm）</option><option value="20">ふつう（20mm）</option><option value="30">ひろい（30mm）</option></select></div>
         </div>
         <label class="check"><input id="sPageNum" type="checkbox"> ページ番号を入れる</label>
-        <p class="note">段の数・句と句の間・余白は「自動で並べる」で使います。書体や大きさを変えたあとも、並べ直せます。</p>
+        <p class="note">作品と作品の間・余白は「自動で並べる」で使います。書体や大きさを変えたあとも、並べ直せます。</p>
       </section>
     </div>
 
@@ -88,15 +89,15 @@
         <div class="stage" id="stage">
           <canvas id="cv" tabindex="0" role="img" aria-label="紙面のプレビュー"></canvas>
         </div>
-        <p class="note hint" id="hint">この紙面がそのままPDFになります。句をタップかクリックで選ぶと、ドラッグで動かせます。ダブルクリック（または選んで「文字を直す」）で入力欄に呼び出すと、改行の位置などを紙面で見ながら直せます。何もない所を押すと選ぶのをやめて、画面をスクロールできます。点線は紙の余白で、PDFには出ません。</p>
+        <p class="note hint" id="hint">この紙面がそのままPDFになります。作品をタップかクリックで選ぶと、ドラッグで動かせます。ダブルクリック（または選んで「文字を直す」）で入力欄に呼び出すと、改行の位置などを紙面で見ながら直せます。何もない所を押すと選ぶのをやめて、画面をスクロールできます。点線は紙の余白で、PDFには出ません。</p>
 
         <section class="sel" id="selPanel" aria-labelledby="hSel" hidden>
-          <h3 id="hSel">選んだ句：<span id="selName"></span></h3>
+          <h3 id="hSel">選んだ作品：<span id="selName"></span></h3>
           <div class="two">
             <div><label for="selRight">右から（mm）</label><input id="selRight" type="number" step="0.5" inputmode="decimal"></div>
             <div><label for="selTop">上から（mm）</label><input id="selTop" type="number" step="0.5" inputmode="decimal"></div>
-            <div><label for="selSize">この句の大きさ</label><select id="selSize"></select></div>
-            <div><label for="selFont">この句の書体</label><select id="selFont"></select></div>
+            <div><label for="selSize">この作品の大きさ</label><select id="selSize"></select></div>
+            <div><label for="selFont">この作品の書体</label><select id="selFont"></select></div>
             <div><label for="selPage">ページ</label><select id="selPage"></select></div>
           </div>
           <div class="nudge" role="group" aria-label="1mm ずつ動かす">
@@ -127,7 +128,7 @@
           <button class="btn ghost danger" id="bNew" type="button">白紙から始める</button>
         </div>
         <p class="note" id="fileStatus" role="status" aria-live="polite"></p>
-        <p class="note">句・作者・位置・書体などの設定を1つのJSONファイルにまとめて、この端末に保存します。あとで「JSONから開く」で同じ状態に戻せます。ほかの人に渡して続きを作ってもらうこともできます。作りかけは、このブラウザの中にも自動で残ります（端末の外へは送りません）。</p>
+        <p class="note">作品・作者・位置・PDFに出すか・書体などの設定を1つのJSONファイルにまとめて、この端末に保存します。あとで「JSONから開く」で同じ状態に戻せます。ほかの人に渡して続きを作ってもらうこともできます。作りかけは、このブラウザの中にも自動で残ります（端末の外へは送りません）。</p>
       </div>
     </div>
 
@@ -137,9 +138,9 @@
 <section class="howto" id="howto" aria-labelledby="h-howto"><div class="w narrow">
   <h2 id="h-howto">使い方</h2>
   <ol class="steps">
-    <li><b>句を足す</b><span>1句ずつ入れるか、「まとめて入れる」に貼りつけます。改行すると次の列（縦書きでは左の列、横書きでは下の行）へ移ります。5・7・5 などで自動に折り返すことはしないので、区切りたい所で改行してください。</span></li>
+    <li><b>作品を足す</b><span>1つずつ入れるか、「まとめて入れる」に貼りつけます。改行すると次の列（縦書きでは左の列、横書きでは下の行）へ移ります。自動で折り返すことはしないので、区切りたい所で改行してください。</span></li>
     <li><b>並べる</b><span>「自動で並べる」で、縦書きなら右から左へ上の段から、横書きなら上から下へ左の列から順に並べます。入りきらなければページが増えます。</span></li>
-    <li><b>整える</b><span>句を選んでドラッグするか、「右から」「上から」の mm で位置を決めます。書体と大きさは全体でも、句ごとにも変えられます。</span></li>
+    <li><b>整える</b><span>作品を選んでドラッグするか、「右から」「上から」の mm で位置を決めます。書体と大きさは全体でも、作品ごとにも変えられます。一覧の「PDF」のチェックで、PDFに出す作品を選べます。</span></li>
     <li><b>保存する</b><span>「PDFを保存」で全ページを1つのPDFにします。続きを作るときのために、作業内容はJSONでも保存できます。</span></li>
   </ol>
   <h3>縦書きで直すところ（横書きでは直しません）</h3>
@@ -152,7 +153,7 @@
 </main>
 
 <footer class="foot"><div class="w">
-  <p>タテクミ帖は、入力した句をこのブラウザの中だけで扱い、外部へ送りません。書体は SIL Open Font License の同梱フォントです。</p>
+  <p>タテクミ帖は、入力した文字をこのブラウザの中だけで扱い、外部へ送りません。書体は SIL Open Font License の同梱フォントです。</p>
   <p><a href="about.html">このサイトについて・プライバシー</a>　<a href="../">作品一覧へ</a></p>
 </div></footer>
 
