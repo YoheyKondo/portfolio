@@ -15,6 +15,7 @@
 | `assets/pdf.js` | ページの JPEG を並べた PDF の組み立て |
 | `assets/app.js` | 画面（キャンバスへの描画・ドラッグ・設定・PDF と JSON の保存と読み込み・localStorage） |
 | `assets/style.css` | 見た目 |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | 単体テスト（`assets/tate.js`・`assets/pdf.js`） |
 
