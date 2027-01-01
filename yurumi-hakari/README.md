@@ -20,6 +20,7 @@
 | `guide/shoryaku.html` | 解説：省いた桁と比較の記号（1.2・>1.2・<=1.3・*、条件のつなぎ方、プレリリース） |
 | `guide/lockfile.html` | 解説：ロックファイルの役割 |
 | `guide/taiki-kikan.html` | 解説：待機期間（pnpm・npm・Renovate） |
+| `about.html` | サイトについて・プライバシーポリシー・外部送信・免責 |
 | `sitemap.xml` | 検索エンジン向け |
 | `tests/` | 単体テスト（`assets/yurumi.js`） |
 
