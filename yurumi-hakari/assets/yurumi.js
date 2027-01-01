@@ -324,7 +324,6 @@
       raw: String(s).trim(),
     };
   }
-  const cv = (nums) => ({ nums, pre: false, stab: 'stable', key: nums.concat([STAB.stable, 0]), raw: fmt3(nums) });
   /* 安定度を書かなかった境界は、Composer の内部では -dev を付けて比べる (<1.3 は <1.3.0.0-dev)。
      そのため 2.0.0-RC1 は <2 に入らない。数直線 (リリース版) の上では付けない場合と同じ区間になる */
   const cvDev = (nums) => ({ nums, pre: false, implicit: true, stab: 'dev', key: nums.concat([STAB.dev, 0]), raw: fmt3(nums) });
@@ -462,7 +461,6 @@
       raw: String(s).trim(),
     };
   }
-  const pv = (nums) => parsePipVersion(fmt3(nums));
 
   function parsePip(input) {
     const s = String(input).trim();
