@@ -1,4 +1,4 @@
-/* タテクミ帖の「歌詞を足す」ページ。紙面の画面（app.js）と同じ localStorage の作業内容に、作品を後ろから足す。
+/* ウタツヅリの「歌詞を足す」ページ。紙面の画面（app.js）と同じ localStorage の作業内容に、作品を後ろから足す。
    組版と足し方の計算は tate.js（window.Tatekumi）に任せる。入力はどこにも送らない */
 (function () {
 'use strict';
@@ -80,7 +80,7 @@ $('fileAdd').addEventListener('change', async () => {
     const rest = adds.length - r.added.length;
     $('fileStatus').textContent = `「${f.name}」から ${r.added.length}件を足しました（全部で${r.doc.items.length}件・${r.doc.pages}ページ）。` + (rest ? `作品は ${T.LIMITS.items} 件までなので、残りの ${rest}件は足していません。` : '');
   } catch (e) {
-    $('fileStatus').textContent = 'このファイルは読み込めませんでした。タテクミ帖で保存したファイルか、下の「ファイルの書き方」に合わせたファイルを選んでください。';
+    $('fileStatus').textContent = 'このファイルは読み込めませんでした。ウタツヅリで保存したファイルか、下の「ファイルの書き方」に合わせたファイルを選んでください。';
   }
 });
 

@@ -43,7 +43,7 @@ Claude Code はルールを対象ファイルに触れたときに、スキル�
 | `npm ci`                                        | lint とテストに使う開発用パッケージを入れる（最初に 1 回）                                             |
 | `npm run lint`                                  | ESLint（JS）・Stylelint（CSS）・html-validate（HTML）・markdownlint（Markdown）                       |
 | `npm test`                                      | 各アプリの単体テスト（`<app>/tests/*.test.mjs`）と、検査スクリプト・フックのテスト（`.github/scripts/*.test.mjs`） |
-| `npm run e2e`                                   | タテクミ帖の E2E テスト（iPhone・iPad・Mac の Safari の画面）。先に `npx playwright install webkit` が要る。クラウドの作業場所ではブラウザを取り込めないので手元で動かす |
+| `npm run e2e`                                   | ウタツヅリの E2E テスト（iPhone・iPad・Mac の Safari の画面）。先に `npx playwright install webkit` が要る。クラウドの作業場所ではブラウザを取り込めないので手元で動かす |
 | `node .github/scripts/merge-policy.mjs <PR番号>` | 人の確認が必要な変更かの判定と CI の状態（`--wait` で CI の完了を待つ、`--local` でコミット済みの手元の差分を判定） |
 | `python3 -m http.server 8000`                   | 手元での表示確認（`http://localhost:8000/`）                                                           |
 

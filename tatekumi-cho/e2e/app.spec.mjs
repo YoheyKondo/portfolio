@@ -1,4 +1,4 @@
-// タテクミ帖の E2E テスト。iPhone・iPad（指で操作）と Mac の Safari（マウスで操作）の画面で、主な操作を通しで試す。
+// ウタツヅリの E2E テスト。iPhone・iPad（指で操作）と Mac の Safari（マウスで操作）の画面で、主な操作を通しで試す。
 // 設定と動かし方は playwright.config.mjs。毎回まっさらなブラウザで開くので、最初は見本の4句（題「新春句会」）が入っている
 import { test, expect } from '@playwright/test'
 /* global window, document -- page.evaluate() に渡す関数はブラウザの中で動く */
