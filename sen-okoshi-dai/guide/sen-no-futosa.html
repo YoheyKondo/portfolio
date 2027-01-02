@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4532">
+<title>仕上がり寸法と線の太さ：同じ絵でも、小さく作ると線が細くなる｜センオコシ台</title>
+<meta name="description" content="手描きの図案は、縮めて作ると線も同じ割合で細くなります。カット・刻印・スタンプで線が細すぎると何が起きるか、センオコシ台の下限の初期値とその考え方、画像の細かさ（dpi）の目安を説明します。">
+<meta property="og:title" content="仕上がり寸法と線の太さ：同じ絵でも、小さく作ると線が細くなる">
+<meta property="og:description" content="手描きの図案は、縮めて作ると線も同じ割合で細くなります。カット・刻印・スタンプで線が細すぎると何が起きるか、センオコシ台の下限の初期値とその考え方、画像の細かさ（dpi）の目安を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sen-okoshi-dai/guide/sen-no-futosa.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="センオコシ台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25c4-10 8-14 11-14s4 4 2 7-6 3-6 0 5-8 14-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="9" r="2.6" fill="#f2c230"/></svg>センオコシ台</a>
+  <nav aria-label="メイン"><a href="../#tsukue">線起こし</a><a href="../#kakunin">確かめる</a><a href="../#svg">SVG</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › 仕上がり寸法と線の太さ</p>
+<article class="doc">
+  <h1>仕上がり寸法と線の太さ</h1>
+  <p class="lead">図案を縮めて作ると、線の太さも同じ割合で細くなります。紙の上では十分に太く見えた線も、仕上がりの大きさでは<b>切れない・彫れない・押せない</b>細さになっていることがあります。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>縮めると、線はどれだけ細くなるか</h2>
+  <p>仕上がりの線の太さは、次の式で決まります。</p>
+  <div class="box note"><p>仕上がりの線の太さ ＝ 描いた線の太さ × 仕上がりの幅 ÷ 描いた図案の幅</p></div>
+  <p>たとえば、幅 210mm（A4 の短い辺）いっぱいに 2mm のペンで描いた図案を、幅 60mm のキーホルダーにすると、線は 2 × 60 ÷ 210 ≒ <b>0.57mm</b> になります。同じ図案を幅 30mm のはんこにすると、約 0.29mm です。</p>
+  <h2>細すぎる線で起きること</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">加工</th><th scope="col">線が細すぎると</th><th scope="col">初期値</th></tr></thead><tbody>
+    <tr><th scope="row">カット</th><td>細い部分が切り離されて残らない、熱で焦げたり縮んだりする、シートを剥がすときに切れる</td><td>0.5mm</td></tr>
+    <tr><th scope="row">刻印</th><td>線が消える、にじんでつぶれる、濃さがむらになる</td><td>0.15mm</td></tr>
+    <tr><th scope="row">スタンプ</th><td>版が欠ける、インクがのらずにかすれる</td><td>0.3mm</td></tr>
+  </tbody></table></div>
+  <p>初期値は、はじめて確かめるときの目安としてこのサイトで決めた値で、どの機械でも守れる値ではありません。紙や薄いシートをカッティングマシンで切るなら 1mm 以上、業者に頼むなら業者の入稿の決まり、というように、わかっている値があれば「判定の基準」の「いちばん細い線」に入れてください。</p>
+  <h2>センオコシ台の測り方</h2>
+  <p>仕上がりの大きさで、直径が「いちばん細い線」の円を図案の黒い所に当てていき、<b>円が通れない所</b>を赤で示します。線の途中が細くなった所や、とがった先も赤になります。面の四角い角は円が入りきらないので少し削れますが、ごく小さい削れは数えません。</p>
+  <p>画像は画素の集まりなので、測れる細かさには限りがあります。結果には 1 画素ぶんほどの誤差があり、画面の「1 画素 ＝ ○ mm」で大きさを確かめられます。</p>
+  <h2>画像の細かさの目安</h2>
+  <p>いちばん細い線が、仕上がりの大きさで<b>3 画素以上</b>になる細かさがあると、判定が安定します。</p>
+  <div class="box note"><p>1mm あたりの画素数 ＝ 画像の幅（画素）÷ 仕上がりの幅（mm）<br>dpi に直すと、1mm あたりの画素数 × 25.4</p></div>
+  <p>たとえば 0.3mm の線を 3 画素で測るには 1mm あたり 10 画素（約 254 dpi）が要ります。0.15mm なら 1mm あたり 20 画素（約 508 dpi）です。足りないときは、センオコシ台が「画像が粗い」と知らせます。スキャンの細かさは<a href="scan-no-kotsu.html">スキャンのコツ</a>で説明しています。</p>
+  <h2>線のすき間も細すぎないか</h2>
+  <p>黒い線だけでなく、線と線の間の白いすき間も、細すぎると埋まります。スタンプではインクがにじんでつながり、カットや刻印では熱でつぶれます。センオコシ台はいまのところ線の太さだけを測るので、すき間は画面で目で確かめてください。迷ったら、すき間も線と同じくらいの幅を取っておくと安心です。</p>
+
+  <div class="box"><p>センオコシ台の判定は、画像から測った<b>目安</b>です。使える線の太さやすき間は、機械・材料・業者によって違います。決まった値があれば、その値を判定の基準に入れて確かめてください。</p></div>
+  <p><a class="btn" href="../#tsukue">図案を線起こしする</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul>
+    <li><a href="scan-no-kotsu.html">手描き図案のスキャンのコツ</a></li>
+    <li><a href="shohen-to-sukima.html">外れる小片と閉じていない線</a></li>
+    <li><a href="svg-no-tsukaikata.html">書き出した SVG の使い方</a></li>
+  </ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../#guides">解説</a><a href="../../">ほかのアプリ</a><span>画像はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+</body>
+</html>
