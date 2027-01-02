@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4532">
+<title>書き出した SVG の使い方：カットは輪郭線、刻印は色の層、スタンプは反転に注意｜センオコシ台</title>
+<meta name="description" content="センオコシ台が書き出す SVG の中身と、加工のソフトに渡すときの注意です。寸法が mm で入っていること、カットの輪郭線、刻印の色の層、スタンプの左右反転、点の数となめらかさの関係を説明します。">
+<meta property="og:title" content="書き出した SVG の使い方：カットは輪郭線、刻印は色の層、スタンプは反転に注意">
+<meta property="og:description" content="センオコシ台が書き出す SVG の中身と、加工のソフトに渡すときの注意です。寸法が mm で入っていること、カットの輪郭線、刻印の色の層、スタンプの左右反転、点の数となめらかさの関係を説明します。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sen-okoshi-dai/guide/svg-no-tsukaikata.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="../" aria-label="センオコシ台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25c4-10 8-14 11-14s4 4 2 7-6 3-6 0 5-8 14-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="9" r="2.6" fill="#f2c230"/></svg>センオコシ台</a>
+  <nav aria-label="メイン"><a href="../#tsukue">線起こし</a><a href="../#kakunin">確かめる</a><a href="../#svg">SVG</a><a href="../#guides">解説</a></nav>
+</div></header>
+<main id="main"><div class="w narrow">
+<p class="crumb"><a href="../">トップ</a> › <a href="../#guides">解説</a> › SVG の使い方</p>
+<article class="doc">
+  <h1>書き出した SVG の使い方</h1>
+  <p class="lead">センオコシ台の SVG は、<b>仕上がりの寸法（mm）</b>がそのまま入った図形です。加工の道具のソフトに読み込めば、入れた幅の大きさで出てきます。</p>
+  <div class="ad-slot" data-ad="article-top"></div>
+  <h2>寸法の入り方</h2>
+  <p>SVG の幅と高さは <code>width="60mm"</code> のように mm で書き、中の座標も 1 ＝ 1mm にそろえています。ソフトによっては読み込むときに単位や解像度を聞かれるので、大きさが変わったら読み込みの設定で mm を選んでください。</p>
+  <h2>加工ごとの形</h2>
+  <div class="tbl"><table><thead><tr><th scope="col">加工</th><th scope="col">書き出す形</th><th scope="col">ソフトに渡すときの注意</th></tr></thead><tbody>
+    <tr><th scope="row">カット</th><td>輪郭だけの線（塗りなし、黒、太さ 0.1mm）。外側の輪郭と穴の輪郭がそれぞれ閉じた線になる</td><td>線の色や太さで「切る」「彫る」を分けるソフトがあります。使うソフトの決まりに合わせて色を変えてください</td></tr>
+    <tr><th scope="row">刻印</th><td>塗りつぶしの面。2 色・3 色では、灰色の濃さを変えた層を重ねる（濃い色が上）</td><td>色ごとに彫る強さや速さを変えられるソフトなら、層ごとに設定します</td></tr>
+    <tr><th scope="row">スタンプ</th><td>黒の塗りつぶしの面</td><td>版は押すと左右が逆になります。下を読んでください</td></tr>
+  </tbody></table></div>
+  <h2>スタンプの左右反転</h2>
+  <p>はんこの版は、押したときに正しい向きになるよう、<b>左右反転した形</b>で彫ります。</p>
+  <ul>
+    <li><b>業者に版を頼むとき</b>：反転は業者の側で行うことが多いので、反転しないで渡すのがふつうです。入稿の決まりで確かめてください。</li>
+    <li><b>自分で彫る・自分の機械で彫るとき</b>：「左右反転して書き出す」を選びます。文字が入っている図案は、反転のし忘れに特に気をつけます。</li>
+  </ul>
+  <h2>保存とコピー</h2>
+  <ul>
+    <li><b>SVG を保存</b>：<code>図案の名前-加工-幅x高さmm.svg</code> という名前のファイルになります。</li>
+    <li><b>コードをコピー</b>：SVG の中身を文字としてコピーします。ソフトによっては、そのまま貼り付けて図形にできます。できないときは、保存したファイルを開いてください。</li>
+  </ul>
+  <h2>点の数となめらかさ</h2>
+  <p>線起こしした輪郭は、たくさんの点でできています。点が多いと、加工のソフトが重くなったり、刃やレーザーの動きが細かく止まったりします。画面の「点の数」が多すぎるときは、「線のなめらかさ」を<b>なめらか</b>にすると減ります。逆に、小さな文字の角が丸まりすぎるときは<b>角ばったまま</b>にします。</p>
+  <h2>自動の線起こしでできないこと</h2>
+  <ul>
+    <li>線の中心を 1 本の線にする（中心線）変換はしません。手描きの線は、線の<b>両側の輪郭</b>として書き出します。</li>
+    <li>輪郭は画素の並びから自動で起こすので、細かい所は元の絵と少し違います。大事な図案は、加工の前に画面で重ねて確かめてください。</li>
+    <li>写真のような濃淡の多い画像は、色数の範囲でしか表せません。</li>
+  </ul>
+
+  <div class="box"><p>センオコシ台の判定は、画像から測った<b>目安</b>です。使える線の太さやすき間は、機械・材料・業者によって違います。決まった値があれば、その値を判定の基準に入れて確かめてください。</p></div>
+  <p><a class="btn" href="../#tsukue">図案を線起こしする</a></p>
+  <div class="ad-slot" data-ad="article-bottom"></div>
+  <h2>ほかの解説</h2>
+  <ul>
+    <li><a href="sen-no-futosa.html">仕上がり寸法と線の太さ</a></li>
+    <li><a href="scan-no-kotsu.html">手描き図案のスキャンのコツ</a></li>
+    <li><a href="shohen-to-sukima.html">外れる小片と閉じていない線</a></li>
+  </ul>
+</article>
+</div></main>
+<footer class="foot"><div class="w"><a href="../#guides">解説</a><a href="../../">ほかのアプリ</a><span>画像はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+</body>
+</html>

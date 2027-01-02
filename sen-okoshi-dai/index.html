@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>センオコシ台｜手描き図案を、仕上がり寸法で確かめながら SVG に線起こし</title>
+<meta name="description" content="手描き図案のスキャン画像を、ブラウザの中で SVG に線起こしします。仕上がりの幅（mm）を入れると、細すぎる線・外れる小片・閉じていない線を色で示します。カット・刻印・スタンプの加工方法に合わせて色数とゴミ取りを自動で調整し、SVG をコピー・保存できます。画像はどこにも送りません。">
+<meta property="og:title" content="センオコシ台｜手描き図案を、切れる・彫れる・押せる線に">
+<meta property="og:description" content="スキャンした手描き図案を SVG に線起こしし、仕上がり寸法（mm）で細すぎる線・外れる小片・閉じていない線を色で示します。画像はブラウザの外へ送りません。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yoheykondo.github.io/portfolio/sen-okoshi-dai/">
+<meta name="theme-color" content="#1d4532">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4532'/%3E%3Cpath d='M6 24c4-10 8-14 11-14s4 4 2 7-6 3-6 0 5-8 13-9' fill='none' stroke='%23f4f0e4' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='8' r='2.4' fill='%23f2c230'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="bar"><div class="w">
+  <a class="logo" href="./" aria-label="センオコシ台 トップへ"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25c4-10 8-14 11-14s4 4 2 7-6 3-6 0 5-8 14-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="9" r="2.6" fill="#f2c230"/></svg>センオコシ台</a>
+  <nav aria-label="メイン"><a href="#tsukue">線起こし</a><a href="#kakunin">確かめる</a><a href="#svg">SVG</a><a href="#guides">解説</a></nav>
+</div></header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="h-top"><div class="w">
+  <p class="kicker rise">SCAN TO SVG ／ 手描きの図案を、加工の線に</p>
+  <h1 id="h-top" class="rise">その図案、<br><em>切れる・彫れる・押せる</em>線ですか？</h1>
+  <p class="lead rise">スキャンした手描きの図案を、このブラウザの中で SVG に線起こしします。仕上がりの幅を mm で入れると、その大きさで作ったときに<b>細すぎる線</b>・<b>外れる小片</b>・<b>閉じていない線</b>を色で示します。画像はどこにも送らず、保存もしません。</p>
+  <ul class="legend rise" aria-label="色の意味">
+    <li class="lg-thin"><b>細すぎる線</b><span>仕上がりの太さが下限に届かない所。切れ残る・かすれる・欠ける</span></li>
+    <li class="lg-island"><b>外れる小片</b><span>ほかとつながらないかたまりや、小さすぎる点</span></li>
+    <li class="lg-gap"><b>閉じていない線</b><span>わずかなすき間で途切れている所。切り抜きが分かれない</span></li>
+  </ul>
+  <p class="caveat rise">判定は画像から測った<b>目安</b>です。使える線の太さは、機械・材料・業者によって違います。仕様が分かっていれば、その値を下の「判定の基準」に入れてください。</p>
+</div></section>
+
+<section class="desk" id="tsukue" aria-labelledby="h-tsukue"><div class="w">
+  <h2 id="h-tsukue"><span class="no">1</span>図案と加工を選ぶ</h2>
+  <p class="noad">作業の画面なので、広告は置いていません。</p>
+  <div class="desk-grid">
+    <div class="panel input-panel">
+      <div class="drop" id="drop">
+        <input type="file" id="fileInput" accept="image/*" class="vh">
+        <label for="fileInput" class="drop-label">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 34v6h32v-6M24 8v24M14 18l10-10 10 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>図案の画像を選ぶ</b>
+          <span>PNG・JPEG など。ここに落とす・貼り付けるでも入ります</span>
+        </label>
+      </div>
+      <div class="row">
+        <button type="button" class="btn ghost" id="sampleBtn">見本の図案で試す</button>
+        <span class="file-name" id="fileName" aria-live="polite"></span>
+      </div>
+      <p class="rights"><b>権利のある図案だけ使ってください。</b>自分で描いたもの、描いた人に使ってよいと言われたものに限ります。キャラクターやロゴなど、ほかの人が権利を持つ絵を加工して配ったり売ったりすることはできません。</p>
+      <p class="hint">画像はこのブラウザの中だけで処理し、外へ送りません。選んだ画像は保存もしないので、ページを閉じると消えます。</p>
+    </div>
+
+    <div class="panel settings" id="settings">
+      <fieldset class="proc">
+        <legend class="lbl">加工のしかた</legend>
+        <div class="proc-opts">
+          <label class="proc-opt"><input type="radio" name="process" value="cut" checked><span><b>カット</b><small>レーザーやカッティングマシンで切り抜く</small></span></label>
+          <label class="proc-opt"><input type="radio" name="process" value="engrave"><span><b>刻印</b><small>レーザーで表面を彫る・焼く</small></span></label>
+          <label class="proc-opt"><input type="radio" name="process" value="stamp"><span><b>スタンプ</b><small>ゴム印・消しゴムはんこの版</small></span></label>
+        </div>
+        <p class="hint" id="procNote"></p>
+      </fieldset>
+
+      <div class="size-row">
+        <label for="widthMm" class="lbl">仕上がりの幅</label>
+        <div class="unit-in"><input type="number" id="widthMm" min="1" max="2000" step="0.1" value="60" inputmode="decimal"><span>mm</span></div>
+        <p class="size-out">高さ <b id="heightOut">—</b> mm</p>
+      </div>
+
+      <div class="field">
+        <label for="threshold" class="lbl">白と黒の境目 <span class="val" id="thresholdVal">自動</span></label>
+        <input type="range" id="threshold" min="1" max="254" value="128">
+        <div class="row tight">
+          <label class="check"><input type="checkbox" id="autoThreshold" checked> 自動で決める</label>
+          <label class="check"><input type="checkbox" id="invert"> 白い線で描いた図案（白黒を反転）</label>
+        </div>
+      </div>
+
+      <div class="field" id="levelsField" hidden>
+        <label for="levels" class="lbl">色数（濃さの段階）</label>
+        <select id="levels">
+          <option value="1">1 色（黒だけ）</option>
+          <option value="2">2 色（濃い・薄い）</option>
+          <option value="3">3 色（濃い・中・薄い）</option>
+        </select>
+        <p class="hint">刻印では、濃さの段階ごとに灰色を変えた層に分けます。彫る強さは加工の道具の側で色ごとに決めます。</p>
+      </div>
+
+      <details class="more">
+        <summary>判定の基準と仕上げ（加工のしかたで自動で変わります）</summary>
+        <div class="grid2">
+          <label class="mini">いちばん細い線<span class="unit-in"><input type="number" id="minLineMm" min="0.01" max="20" step="0.01" inputmode="decimal"><span>mm</span></span></label>
+          <label class="mini">小さすぎる点<span class="unit-in"><input type="number" id="minAreaMm2" min="0" max="1000" step="0.01" inputmode="decimal"><span>mm²</span></span></label>
+          <label class="mini">途切れとみなすすき間<span class="unit-in"><input type="number" id="gapMm" min="0" max="50" step="0.1" inputmode="decimal"><span>mm</span></span></label>
+          <label class="mini">ゴミとして消す点<span class="unit-in"><input type="number" id="speckMm2" min="0" max="1000" step="0.01" inputmode="decimal"><span>mm²</span></span></label>
+        </div>
+        <label class="check" id="oneBodyWrap"><input type="checkbox" id="oneBody"> ひと続きで残す（切り絵・ステンシル）。離れたかたまりを外れる小片として示す</label>
+        <div class="grid2">
+          <label class="mini">線のなめらかさ
+            <select id="smooth">
+              <option value="fine">角ばったまま（画素に忠実）</option>
+              <option value="normal" selected>ふつう</option>
+              <option value="smooth">なめらか</option>
+            </select>
+          </label>
+          <label class="check mirror"><input type="checkbox" id="mirror"> 左右反転して書き出す（版を自分で彫るとき）</label>
+        </div>
+        <button type="button" class="btn small ghost" id="resetPreset">この加工の初期値に戻す</button>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="desk alt" id="kakunin" aria-labelledby="h-kakunin"><div class="w">
+  <h2 id="h-kakunin"><span class="no">2</span>仕上がり寸法で確かめる</h2>
+  <div class="check-grid">
+    <figure class="view">
+      <div class="view-box" id="viewBox">
+        <canvas id="view" width="600" height="400" role="img" aria-label="判定の結果を重ねた図案"></canvas>
+        <svg class="marks" id="marks" aria-hidden="true"></svg>
+        <p class="view-empty" id="viewEmpty">図案を選ぶと、ここに判定の結果が出ます。</p>
+        <p class="busy" id="busy" role="status" aria-live="polite" hidden></p>
+      </div>
+      <figcaption class="row tight">
+        <label class="check"><input type="checkbox" id="showOriginal"> 元の画像を下に重ねる</label>
+        <span class="scale" id="scaleNote"></span>
+      </figcaption>
+    </figure>
+    <div class="report" aria-live="polite">
+      <div class="counts">
+        <div class="count c-thin"><span class="n" id="cThin">–</span><span class="k">細すぎる線</span></div>
+        <div class="count c-island"><span class="n" id="cIsland">–</span><span class="k">外れる小片</span></div>
+        <div class="count c-gap"><span class="n" id="cGap">–</span><span class="k">閉じていない線</span></div>
+      </div>
+      <p class="verdict" id="verdict">図案を選ぶと、ここにまとめが出ます。</p>
+      <ul class="findings" id="findings"></ul>
+      <p class="caveat small">数は画像から測った目安です。画像 1 画素ぶん（<span id="pxMm">—</span> mm）ほどの誤差があります。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="desk" id="svg" aria-labelledby="h-svg"><div class="w">
+  <h2 id="h-svg"><span class="no">3</span>SVG を受け取る</h2>
+  <div class="svg-grid">
+    <div class="svg-preview" id="svgPreview"><p class="view-empty">線起こしの結果がここに出ます。</p></div>
+    <div class="svg-side">
+      <dl class="stats">
+        <div><dt>寸法</dt><dd id="sSize">—</dd></div>
+        <div><dt>輪郭の数</dt><dd id="sContours">—</dd></div>
+        <div><dt>点の数</dt><dd id="sNodes">—</dd></div>
+        <div><dt>大きさ</dt><dd id="sBytes">—</dd></div>
+      </dl>
+      <p class="hint" id="svgNote">単位は mm です。読み込むソフトで大きさが変わったときは、mm の寸法で読み込む設定を確かめてください。</p>
+      <div class="row">
+        <button type="button" class="btn" id="saveBtn" disabled>SVG を保存</button>
+        <button type="button" class="btn ghost" id="copyBtn" disabled>コードをコピー</button>
+      </div>
+      <details class="code">
+        <summary>SVG のコードを見る</summary>
+        <textarea id="svgCode" rows="8" readonly spellcheck="false" aria-label="SVG のコード"></textarea>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="guides" id="guides" aria-labelledby="h-guides"><div class="w">
+  <h2 id="h-guides">解説</h2>
+  <ul class="links">
+    <li><a href="guide/sen-no-futosa.html">仕上がり寸法と線の太さ<span>同じ絵でも、小さく作ると線が細くなる。加工ごとの下限の目安</span></a></li>
+    <li><a href="guide/scan-no-kotsu.html">手描き図案のスキャンのコツ<span>解像度・ペン・影。線起こしがきれいになる下ごしらえ</span></a></li>
+    <li><a href="guide/shohen-to-sukima.html">外れる小片と閉じていない線<span>切り絵・ステンシルのつなぎ（ブリッジ）と、途切れの直し方</span></a></li>
+    <li><a href="guide/svg-no-tsukaikata.html">書き出した SVG の使い方<span>カットは輪郭線、刻印は色の層、スタンプは反転に注意</span></a></li>
+  </ul>
+  <div class="ad-slot" data-ad="guides"></div>
+</div></section>
+
+</main>
+
+<footer class="foot"><div class="w"><a href="#guides">解説</a><a href="../">ほかのアプリ</a><span>画像はこのブラウザの外へ送らず、保存もしません。判定は目安です。</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/senokoshi.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
