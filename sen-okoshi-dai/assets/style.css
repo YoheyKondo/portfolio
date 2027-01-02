@@ -214,6 +214,8 @@ select{font:inherit;font-size:15px;min-height:42px;padding:6px 10px;border:2px s
 .doc h1{font-family:var(--head);font-weight:900;font-size:clamp(26px,4.4vw,38px);line-height:1.35;margin:0 0 14px}
 .doc h2{font-family:var(--head);font-weight:900;font-size:22px;line-height:1.4;margin:32px 0 10px;padding-left:12px;border-left:6px solid var(--mat)}
 .doc .lead{color:var(--ink);font-size:16.5px}
+.doc h3{font-family:var(--head);font-weight:900;font-size:17px;line-height:1.5;margin:22px 0 6px}
+.doc .note{font-size:13px;color:var(--sub);margin-top:28px}
 .doc p,.doc li{line-height:1.9}
 .doc ul,.doc ol{padding-left:1.4em}
 .tbl{overflow-x:auto;margin:12px 0}
