@@ -27,7 +27,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(null); });
 })();
 
-/* タテクミ帖：使い方ガイドを、ページを移らずに上に重ねる窓で開く（2027-01-02 本人「上に重ねる窓で開く」）
+/* ウタツヅリ：使い方ガイドを、ページを移らずに上に重ねる窓で開く（2027-01-02 本人「上に重ねる窓で開く」）
    guide.html へのリンクを押すと、guide.html を読み込んで本文（article）だけを窓に入れる。閉じると元の作業の場所に戻る。
    スマホでは全画面で開き、端末の戻るボタンでも閉じられる。
    Why not ガイドの文を index.html にも書く: guide.html と二重になり、直したときに片方だけ古くなる。

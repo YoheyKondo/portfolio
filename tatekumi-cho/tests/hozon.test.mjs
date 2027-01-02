@@ -1,4 +1,4 @@
-// タテクミ帖のファイルの保存 (assets/hozon.js) のうち、端末の見分けと大きさの判定のテスト
+// ウタツヅリのファイルの保存 (assets/hozon.js) のうち、端末の見分けと大きさの判定のテスト
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'

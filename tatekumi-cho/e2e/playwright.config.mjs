@@ -1,4 +1,4 @@
-// タテクミ帖の E2E テストの設定。iPhone・iPad の Safari と同じ仕組み（WebKit）で、画面の大きさと指の操作をまねて試す。
+// ウタツヅリの E2E テストの設定。iPhone・iPad の Safari と同じ仕組み（WebKit）で、画面の大きさと指の操作をまねて試す。
 // 使い方（リポジトリの直下で）: npm ci → npx playwright install webkit → npm run e2e
 // Why not CI で動かす: 2027-01-02 ユーザー決定「CIは不要」。手元の Mac で動かす
 import { defineConfig, devices } from '@playwright/test'

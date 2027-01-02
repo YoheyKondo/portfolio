@@ -1,4 +1,4 @@
-/* タテクミ帖の画面。組版の計算は tate.js（window.Tatekumi）、PDF の組み立ては pdf.js（window.TatekumiPdf）に任せ、
+/* ウタツヅリの画面。組版の計算は tate.js（window.Tatekumi）、PDF の組み立ては pdf.js（window.TatekumiPdf）に任せ、
    ここでは入力・キャンバスへの描画・ドラッグ・保存（JSON と localStorage）だけを行う。入力はどこにも送らない */
 (function () {
 'use strict';
@@ -826,7 +826,7 @@ $('fileImport').addEventListener('change', async () => {
     markSaved();
     $('fileStatus').textContent = `「${f.name}」を開きました（${doc.items.length}件・${doc.pages}ページ）。`;
   } catch (e) {
-    $('fileStatus').textContent = 'このファイルは開けませんでした。タテクミ帖の「作業ファイルに保存」で保存したファイルを選んでください。';
+    $('fileStatus').textContent = 'このファイルは開けませんでした。ウタツヅリの「作業ファイルに保存」で保存したファイルを選んでください。';
   }
 });
 // 追加で読み込む: 今の紙面を残したまま、ファイルの作品を後ろに足す（追加用の形でも、作業内容のファイルでもよい）
@@ -847,7 +847,7 @@ $('fileAdd').addEventListener('change', async () => {
     const n = doc.items.length - before;
     $('fileStatus').textContent = `「${f.name}」から ${n}件を足しました（全部で${doc.items.length}件・${doc.pages}ページ）。` + (n < adds.length ? `作品は ${T.LIMITS.items} 件までなので、残りの ${adds.length - n}件は足していません。` : '');
   } catch (e) {
-    $('fileStatus').textContent = 'このファイルは読み込めませんでした。タテクミ帖で保存したファイルか、下の「作品を足すファイルの書き方」に合わせたファイルを選んでください。';
+    $('fileStatus').textContent = 'このファイルは読み込めませんでした。ウタツヅリで保存したファイルか、下の「作品を足すファイルの書き方」に合わせたファイルを選んでください。';
   }
 });
 // 別のタブ（歌詞を足すページなど）で作業内容が変わったら、直している途中でなければ読み直す

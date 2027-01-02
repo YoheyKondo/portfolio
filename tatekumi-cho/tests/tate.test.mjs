@@ -1,4 +1,4 @@
-// タテクミ帖の組版の計算 (assets/tate.js) のテスト。node --test tatekumi-cho/tests/ で実行する
+// ウタツヅリの組版の計算 (assets/tate.js) のテスト。node --test tatekumi-cho/tests/ で実行する
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
