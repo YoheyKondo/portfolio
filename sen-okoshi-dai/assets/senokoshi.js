@@ -399,8 +399,7 @@
     const sk = skeletonize(mask, w, h);
     const gapPx = opt.gapPx, maxStrokePx = opt.maxStrokePx;
     const geoMax = Math.max(Math.ceil((gapPx + maxStrokePx) * 2.5), 12);
-    let searchR = 0;
-    const limit = opt.maxEndpoints || 4000;
+    const limit = opt.maxEndpoints || 2000;
     const ends = [];
     for (let p = 0; p < sk.length && ends.length < limit; p++) {
       if (sk[p] && neighborCount(sk, w, h, p) === 1) ends.push(p);
@@ -433,7 +432,7 @@
       const re = Math.sqrt(maxD2);
       /* 自分の線の続きとみなす範囲は、この線の太さとすき間から決める（細い線の小さな輪も見逃さないように） */
       const geoOwn = Math.max(Math.ceil((gapPx + 2 * re) * 2.5), 8);
-      searchR = Math.ceil(gapPx + re + maxStrokePx / 2);
+      const searchR = Math.ceil(gapPx + re + maxStrokePx / 2);
       const halfAt = (qx, qy) => {
         let m = 0;
         for (let yy = qy - 2; yy <= qy + 2; yy++) {
@@ -454,7 +453,6 @@
           if (!sk[q] || (seen[q] === stamp && stepOf[q] <= geoOwn)) continue;
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist > searchR) continue;
-          if (dist - re > gapPx + maxStrokePx) continue;
           const gap = Math.max(0, dist - re - halfAt(x, y));
           if (gap > gapPx) continue;
           if (!best || gap < best.gapPx) best = { x: ex, y: ey, tx: x, ty: y, gapPx: gap };
