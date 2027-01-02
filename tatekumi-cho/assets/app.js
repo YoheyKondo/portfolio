@@ -665,7 +665,12 @@ $('menuEdit').addEventListener('click', () => {
   } else if (id) startEdit(id);
 });
 $('menuClose').addEventListener('click', closeMenu);
-menu.addEventListener('click', (e) => { if (e.target === menu) closeMenu(); });
+// 窓の外の暗い所を押したら閉じる。Why not e.target だけで見る: 窓の内側の余白を押しても dialog 自身が target になる
+menu.addEventListener('click', (e) => {
+  if (e.target !== menu) return;
+  const r = menu.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeMenu();
+});
 menu.addEventListener('close', () => { menuId = null; });
 function say(text) { $('stageStatus').textContent = text; }
 cv.addEventListener('keydown', (e) => {
